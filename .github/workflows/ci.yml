@@ -20,18 +20,12 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: 2.118.0
-      - name: Detect local database harness
-        id: database
-        run: |
-          if [ -f supabase/config.toml ]; then
-            echo "enabled=true" >> "$GITHUB_OUTPUT"
-          fi
-      - run: supabase start
-        if: steps.database.outputs.enabled == 'true'
+      - run: npm exec -- supabase start --workdir .
+      - run: npm run db:reset:local
+      - run: npm run db:types
+      - run: git diff --exit-code -- src/types/database.generated.ts
       - run: npm run test:db
-        if: steps.database.outputs.enabled == 'true'
       - run: npm run test:integration
-        if: steps.database.outputs.enabled == 'true'
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - run: npm run build
