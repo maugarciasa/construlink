@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run test:unit
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.118.0
+      - name: Detect local database harness
+        id: database
+        run: |
+          if [ -f supabase/config.toml ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+      - run: supabase start
+        if: steps.database.outputs.enabled == 'true'
+      - run: npm run test:db
+        if: steps.database.outputs.enabled == 'true'
+      - run: npm run test:integration
+        if: steps.database.outputs.enabled == 'true'
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - run: npm run build
