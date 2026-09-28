@@ -897,6 +897,9 @@ isOneToOne: false
 "delete_budget_line":
 { Args: { "p_draft_id": string,"p_expected_version": number,"p_line_id": string,"p_work_id": string }; Returns: number
                            },
+"execute_financial_command":
+{ Args: { "p_command": Json,"p_key": string,"p_work_id": string }; Returns: Json
+                           },
 "forecast_snapshot":
 { Args: { "p_work_id": string }; Returns: Json
                            },

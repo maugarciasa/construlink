@@ -103,13 +103,16 @@ describe("authenticated work isolation over the Supabase Data API", () => {
     expect(foreignMetadata.data).toEqual([]);
   });
 
-  it("does not expose an owner-scoped financial RPC before its command handlers exist", async () => {
-    const { error } = await scenario.userB.client.rpc("execute_financial_command", {
+  it("rejects cross-owner and anonymous calls to the financial command", async () => {
+    const command = {
       p_work_id: scenario.workA,
       p_key: crypto.randomUUID(),
-      p_command: { version: 1, type: "record_expense" },
-    });
+      p_command: { version: 1, type: "confirm_commitment", occurredOn: "2026-09-28", items: [] },
+    };
+    const crossOwner = await scenario.userB.client.rpc("execute_financial_command", command);
+    const anonymous = await scenario.publicClient.rpc("execute_financial_command", command);
 
-    expect(error?.code).toBe("PGRST202");
+    expect(crossOwner.error?.code).toBe("42501");
+    expect(anonymous.error?.code).toBe("42501");
   });
 });

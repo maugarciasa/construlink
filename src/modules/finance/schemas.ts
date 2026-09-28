@@ -60,3 +60,81 @@ export const financialCommandEnvelopeSchema = z.object({
   type: financialCommandTypeSchema,
   version: z.literal(1),
 }).strict();
+
+const uuidSchema = z.uuid();
+const expectedVersionSchema = z.number().int().min(1).max(2147483647);
+const commitmentItemSchema = z.object({
+  scopeItemId: uuidSchema,
+  quantity: quantitySchema,
+  unitPrice: decimalUnitPriceSchema,
+}).strict();
+const recognitionItemSchema = z.object({
+  operationItemId: uuidSchema,
+  quantity: quantitySchema,
+}).strict();
+
+export const financialCommandSchema = z.discriminatedUnion("type", [
+  z.object({
+    version: z.literal(1),
+    type: z.literal("confirm_commitment"),
+    occurredOn: isoDateSchema,
+    counterpartyId: uuidSchema,
+    items: z.array(commitmentItemSchema).min(1).max(100),
+  }).strict().superRefine((command, context) => {
+    const ids = command.items.map((item) => item.scopeItemId);
+    if (new Set(ids).size !== ids.length) {
+      context.addIssue({ code: "custom", path: ["items"], message: "Cada item de escopo deve aparecer uma vez" });
+    }
+  }),
+  z.object({
+    version: z.literal(1),
+    type: z.literal("create_obligation"),
+    occurredOn: isoDateSchema,
+    operationId: uuidSchema,
+    expectedVersion: expectedVersionSchema,
+    counterpartyId: uuidSchema,
+    installments: z.array(z.object({
+      dueOn: isoDateSchema,
+      amount: positiveMoneySchema,
+    }).strict()).min(1).max(1200),
+  }).strict(),
+  z.object({
+    version: z.literal(1),
+    type: z.literal("recognize"),
+    occurredOn: isoDateSchema,
+    operationId: uuidSchema,
+    expectedVersion: expectedVersionSchema,
+    items: z.array(recognitionItemSchema).min(1).max(100),
+  }).strict().superRefine((command, context) => {
+    const ids = command.items.map((item) => item.operationItemId);
+    if (new Set(ids).size !== ids.length) {
+      context.addIssue({ code: "custom", path: ["items"], message: "Cada item da operação deve aparecer uma vez" });
+    }
+  }),
+]);
+
+export const financialCommandResultSchema = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("confirm_commitment"),
+    eventId: uuidSchema,
+    operationId: uuidSchema,
+    operationItemIds: z.array(uuidSchema).min(1),
+    confirmedTotalCents: nonNegativeMoneySchema,
+    operationVersion: z.number().int().positive(),
+  }).strict(),
+  z.object({
+    type: z.literal("create_obligation"),
+    eventId: uuidSchema,
+    operationId: uuidSchema,
+    obligationId: uuidSchema,
+    totalAmountCents: positiveMoneySchema,
+    operationVersion: z.number().int().positive(),
+  }).strict(),
+  z.object({
+    type: z.literal("recognize"),
+    eventId: uuidSchema,
+    operationId: uuidSchema,
+    recognizedAmountCents: positiveMoneySchema,
+    operationVersion: z.number().int().positive(),
+  }).strict(),
+]);

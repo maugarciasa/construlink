@@ -64,7 +64,7 @@ SELECT ok(NOT has_table_privilege('authenticated', 'public.finance_events', 'UPD
 SELECT ok(NOT has_table_privilege('authenticated', 'public.finance_events', 'DELETE'), 'authenticated cannot delete financial events directly');
 SELECT ok(has_table_privilege('authenticated', 'public.stages', 'INSERT'), 'authenticated can create owner-scoped stages');
 SELECT ok(has_table_privilege('authenticated', 'public.stages', 'UPDATE'), 'authenticated can edit owner-scoped stages');
-SELECT ok(NOT has_schema_privilege('authenticated', 'app_private', 'USAGE'), 'private command schema is not directly accessible');
+SELECT ok(has_schema_privilege('authenticated', 'app_private', 'USAGE'), 'authenticated can reach guarded private command functions');
 
 SELECT * FROM finish();
 ROLLBACK;

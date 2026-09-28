@@ -38,3 +38,58 @@ export interface FinancialCommandEnvelope {
   type: FinancialCommandType;
   version: 1;
 }
+
+export interface ConfirmCommitmentCommand extends FinancialCommandEnvelope {
+  type: "confirm_commitment";
+  occurredOn: ISODate;
+  counterpartyId: string;
+  items: Array<{
+    scopeItemId: string;
+    quantity: DecimalQuantity;
+    unitPrice: DecimalUnitPrice;
+  }>;
+}
+
+export interface CreateObligationCommand extends FinancialCommandEnvelope {
+  type: "create_obligation";
+  occurredOn: ISODate;
+  operationId: string;
+  expectedVersion: number;
+  counterpartyId: string;
+  installments: Array<{ dueOn: ISODate; amount: MoneyText }>;
+}
+
+export interface RecognizeCommand extends FinancialCommandEnvelope {
+  type: "recognize";
+  occurredOn: ISODate;
+  operationId: string;
+  expectedVersion: number;
+  items: Array<{ operationItemId: string; quantity: DecimalQuantity }>;
+}
+
+export type FinancialCommand = ConfirmCommitmentCommand | CreateObligationCommand | RecognizeCommand;
+
+export type FinancialCommandResult =
+  | {
+      type: "confirm_commitment";
+      eventId: string;
+      operationId: string;
+      operationItemIds: string[];
+      confirmedTotalCents: MoneyText;
+      operationVersion: number;
+    }
+  | {
+      type: "create_obligation";
+      eventId: string;
+      operationId: string;
+      obligationId: string;
+      totalAmountCents: MoneyText;
+      operationVersion: number;
+    }
+  | {
+      type: "recognize";
+      eventId: string;
+      operationId: string;
+      recognizedAmountCents: MoneyText;
+      operationVersion: number;
+    };

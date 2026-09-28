@@ -13,6 +13,7 @@ O parcelamento distribui os centavos restantes nas primeiras parcelas e preserva
 ## Compromisso, custo e caixa
 
 - Compromisso representa pedido ou contrato confirmado. Não é custo nem pagamento. Uma previsão ainda não faturada não entra em contas a pagar e permanece sem vencimento definido.
+- O comando de compromisso do núcleo atual só aceita itens com quantidade e preço unitário; frete e desconto ficam em zero. A aprovação de cotações deve introduzir rateio explícito por maiores restos antes de usar esse caminho, sem alterar compromissos já confirmados.
 - Custo reconhecido representa material recebido e aceito, serviço executado e aceito ou outra despesa cujo fato gerador foi confirmado. Material recebido é custo gerencial mesmo antes da instalação.
 - Caixa registra dinheiro realmente movimentado na data informada. Pagar antes do recebimento é antecipação e não custo. Aplicar crédito de fornecedor liquida obrigação sem nova saída de caixa.
 - Transferências entre contas da mesma obra têm duas pernas iguais e opostas e não geram custo ou fonte nova. Principal de financiamento não é custo nem receita operacional; juros e tarifas são custos de financiamento.
