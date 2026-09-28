@@ -1,0 +1,104 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { z } from "zod";
+
+const cents = z.string().regex(/^-?(0|[1-9]\d*)$/);
+const uuid = z.uuid();
+const date = z.iso.date();
+
+const responseSchema = z.object({
+  commitments: z.array(z.object({
+    id: uuid,
+    operationItemId: uuid,
+    quantityDelta: z.string(),
+    amountDeltaCents: cents,
+    occurredOn: date,
+  }).strict()),
+  recognitions: z.array(z.object({
+    id: uuid,
+    operationItemId: uuid,
+    quantityDelta: z.string(),
+    amountDeltaCents: cents,
+    occurredOn: date,
+  }).strict()),
+  payments: z.array(z.object({
+    id: uuid,
+    sourceKind: z.enum(["cash", "bank_direct"]),
+    amountCents: cents,
+    paidOn: date,
+    reference: z.string().nullable(),
+  }).strict()),
+  adjustments: z.array(z.object({
+    id: uuid,
+    installmentId: uuid,
+    amountDeltaCents: cents.nullable(),
+    reason: z.string(),
+    createdAt: z.string(),
+  }).strict()),
+  allocations: z.array(z.object({
+    paymentId: uuid,
+    financeEventId: uuid,
+    installmentId: uuid,
+    amountCents: cents,
+    installmentNumber: z.string(),
+    dueOn: date,
+  }).strict()),
+}).strict();
+
+export type FinancialEventDetail = z.infer<typeof responseSchema>;
+
+type RpcClient = {
+  rpc(name: string, args: Record<string, unknown>): PromiseLike<{ data: unknown; error: unknown }>;
+};
+
+export async function fetchFinancialEventDetail(
+  client: SupabaseClient,
+  workId: string,
+  eventId: string,
+): Promise<FinancialEventDetail> {
+  const rpcClient = client as unknown as RpcClient;
+  const { data, error } = await rpcClient.rpc("financial_event_detail", {
+    p_work_id: uuid.parse(workId),
+    p_event_id: uuid.parse(eventId),
+  });
+  if (error) throw error;
+  return responseSchema.parse(data);
+}
+
+type PaymentReference = Pick<FinancialEventDetail["payments"][number], "id" | "sourceKind">;
+type AllocationReference = Pick<FinancialEventDetail["allocations"][number],
+  "paymentId" | "financeEventId" | "installmentId" | "amountCents" | "installmentNumber" | "dueOn">;
+
+export function getReversibleAllocations(input: {
+  eventId: string;
+  eventType: string;
+  payments: PaymentReference[];
+  allocations: AllocationReference[];
+}) {
+  if (!["pay", "record_expense"].includes(input.eventType)) return [];
+
+  const cashPaymentIds = new Set(input.payments
+    .filter((payment) => payment.sourceKind === "cash")
+    .map((payment) => payment.id));
+  const groups = new Map<string, { original: bigint; net: bigint; allocation: AllocationReference }>();
+
+  for (const allocation of input.allocations) {
+    if (!cashPaymentIds.has(allocation.paymentId)) continue;
+    const key = `${allocation.paymentId}:${allocation.installmentId}`;
+    const group = groups.get(key) ?? { original: BigInt(0), net: BigInt(0), allocation };
+    const amount = BigInt(allocation.amountCents);
+    group.net += amount;
+    if (allocation.financeEventId === input.eventId && amount > BigInt(0)) group.original += amount;
+    groups.set(key, group);
+  }
+
+  return [...groups.values()].flatMap(({ allocation, original, net }) => {
+    const maximum = net > original ? original : net;
+    return maximum > BigInt(0) ? [{
+      paymentId: allocation.paymentId,
+      installmentId: allocation.installmentId,
+      installmentNumber: allocation.installmentNumber,
+      dueOn: allocation.dueOn,
+      maximumCents: maximum.toString(),
+    }] : [];
+  });
+}
