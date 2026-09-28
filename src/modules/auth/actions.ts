@@ -1,0 +1,41 @@
+"use server";
+
+import { z } from "zod";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+export interface RecoveryActionState {
+  sent?: boolean;
+}
+
+function recoveryRedirectUrl(): string {
+  const configuredUrl = process.env.NEXT_PUBLIC_APP_URL;
+  if (!configuredUrl) throw new Error("Application URL is not configured.");
+  const base = new URL(configuredUrl);
+  if (!['http:', 'https:'].includes(base.protocol)) throw new Error("Invalid application URL.");
+  if (
+    process.env.NODE_ENV === "production" &&
+    base.protocol !== "https:" &&
+    !["localhost", "127.0.0.1", "::1"].includes(base.hostname)
+  ) {
+    throw new Error("Password recovery requires HTTPS outside local development.");
+  }
+  const callback = new URL("/auth/callback", base);
+  callback.searchParams.set("next", "/atualizar-senha");
+  return callback.toString();
+}
+
+export async function requestPasswordRecoveryAction(
+  _state: RecoveryActionState,
+  formData: FormData,
+): Promise<RecoveryActionState> {
+  const email = z.string().trim().email().safeParse(formData.get("email"));
+  if (email.success) {
+    try {
+      const supabase = await createSupabaseServerClient();
+      await supabase.auth.resetPasswordForEmail(email.data, { redirectTo: recoveryRedirectUrl() });
+    } catch {
+      // The public response remains generic to avoid account enumeration.
+    }
+  }
+  return { sent: true };
+}

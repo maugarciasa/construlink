@@ -1,0 +1,63 @@
+import { randomBytes, randomUUID } from "node:crypto";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { deleteLocalWorkFixtures } from "../tests/helpers/local-cleanup";
+
+function getCredentials() {
+  const url = process.env.MINHA_OBRA_E2E_SUPABASE_URL;
+  const publishableKey = process.env.MINHA_OBRA_E2E_PUBLISHABLE_KEY;
+  const secretKey = process.env.MINHA_OBRA_E2E_SECRET_KEY;
+  if (!url || !publishableKey || !secretKey) {
+    throw new Error("Run authenticated E2E with MINHA_OBRA_E2E_CONFIG=valid against local Supabase.");
+  }
+
+  const parsed = new URL(url);
+  if (parsed.protocol !== "http:" || parsed.hostname !== "127.0.0.1" || parsed.port !== "56321") {
+    throw new Error("Refusing an E2E Auth target outside the isolated local Supabase API.");
+  }
+  return { url, publishableKey, secretKey };
+}
+
+export interface LocalE2EUser {
+  id: string;
+  email: string;
+  password: string;
+  client: SupabaseClient;
+  dispose(): Promise<void>;
+}
+
+export async function createLocalE2EUser(): Promise<LocalE2EUser> {
+  const { url, publishableKey, secretKey } = getCredentials();
+  const admin = createClient(url, secretKey, {
+    auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
+  });
+  const email = `e2e-${randomUUID()}@example.test`;
+  const password = `${randomBytes(24).toString("base64url")}aA1!`;
+  const created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+  if (created.error) throw created.error;
+
+  const client = createClient(url, publishableKey, {
+    auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
+  });
+  const signedIn = await client.auth.signInWithPassword({ email, password });
+  if (signedIn.error) {
+    await admin.auth.admin.deleteUser(created.data.user.id);
+    throw signedIn.error;
+  }
+
+  return {
+    id: created.data.user.id,
+    email,
+    password,
+    client,
+    async dispose() {
+      await client.auth.signOut();
+      const { data: works } = await admin.from("works").select("id").eq("owner_id", created.data.user.id);
+      const workIds = works?.map(({ id }) => id) ?? [];
+      if (workIds.length) {
+        deleteLocalWorkFixtures(workIds);
+      }
+      const deleted = await admin.auth.admin.deleteUser(created.data.user.id);
+      if (deleted.error) throw new Error("Could not remove local E2E Auth user.");
+    },
+  };
+}
