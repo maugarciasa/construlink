@@ -80,6 +80,8 @@ test.describe("relatórios financeiros", () => {
       try {
         const anonymous = await anonymousContext.request.get("/api/obras/" + workId + "/relatorios?formato=pdf");
         expect(anonymous.status()).toBe(401);
+        const anonymousCsv = await anonymousContext.request.get("/api/obras/" + workId + "/relatorios?formato=csv");
+        expect(anonymousCsv.status()).toBe(401);
       } finally {
         await anonymousContext.close();
       }
@@ -91,6 +93,11 @@ test.describe("relatórios financeiros", () => {
         return response.status;
       }, "/api/obras/" + workId + "/relatorios?formato=xlsx");
       expect(foreignStatus).toBe(404);
+      const foreignCsvStatus = await otherPage.evaluate(async (url) => {
+        const response = await fetch(url, { credentials: "same-origin" });
+        return response.status;
+      }, "/api/obras/" + workId + "/relatorios?formato=csv");
+      expect(foreignCsvStatus).toBe(404);
     } finally {
       await otherContext.close();
       await owner.dispose();

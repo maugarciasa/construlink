@@ -31,6 +31,37 @@ const report = {
   eventsTruncated: true,
 } satisfies ReportDocument;
 
+function parseCsv(csv: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = "";
+  let quoted = false;
+  for (let i = 1; i < csv.length; i++) {
+    const char = csv[i];
+    if (char === '"') {
+      if (quoted && csv[i + 1] === '"') { cell += '"'; i++; }
+      else quoted = !quoted;
+    } else if (char === ";" && !quoted) {
+      row.push(cell);
+      cell = "";
+    } else if (char === "\r" && !quoted) {
+      expect(csv[i + 1]).toBe("\n");
+      row.push(cell);
+      rows.push(row);
+      row = [];
+      cell = "";
+      i++;
+    } else {
+      if (char === "\n" && !quoted) throw new Error("Bare LF outside quoted CSV cell");
+      cell += char;
+    }
+  }
+  expect(quoted).toBe(false);
+  row.push(cell);
+  rows.push(row);
+  return rows;
+}
+
 describe("analytical CSV report", () => {
   it("exports the same filtered sections with exact cents and safe spreadsheet text", () => {
     const csv = createCsvReport(report);
@@ -49,6 +80,12 @@ describe("analytical CSV report", () => {
     expect(csv).toContain('"\'  =HYPERLINK(""evil"")\ntexto;extra"');
     expect(csv).toContain("'@Fornecedor");
     expect(csv).toContain("relatorio;eventos_truncados;sim");
+    expect(csv).toContain("relatorio;limite_eventos;5000");
     expect(csv).not.toContain("9.223372036854776e");
+    expect(csv).toContain("\r\n");
+    const rows = parseCsv(csv);
+    expect(rows.every((row) => row.length === rows[0].length)).toBe(true);
+    expect(rows.find((row) => row[0] === "indicador" && row[1] === "Custo realizado da construção")?.[4]).toBe(huge);
+    expect(rows.find((row) => row[0] === "evento")?.[13]).toBe('\'  =HYPERLINK("evil")\ntexto;extra');
   });
 });

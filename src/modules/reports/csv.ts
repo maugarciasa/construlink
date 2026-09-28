@@ -1,5 +1,6 @@
 import { rowsToCsv } from "../exports/format";
 import { getReportMetrics, reportCostDomainLabels, reportCostDomains } from "./metrics";
+import { REPORT_EVENT_LIMIT } from "./pagination";
 import type { ReportDocument } from "./types";
 
 const columns = [
@@ -24,6 +25,7 @@ export function createCsvReport(report: ReportDocument): string {
     { secao: "relatorio", item: "filtro_etapa", referencia: report.filters.stageId ?? "" },
     { secao: "relatorio", item: "filtro_ambiente", referencia: report.filters.environmentId ?? "" },
     { secao: "relatorio", item: "eventos_truncados", referencia: report.eventsTruncated ? "sim" : "não" },
+    { secao: "relatorio", item: "limite_eventos", referencia: String(REPORT_EVENT_LIMIT) },
   ];
   for (const metric of getReportMetrics(report.summary)) {
     rows.push({ secao: "indicador", item: metric.label, valor_centavos: metric.cents ?? "", descricao: metric.cents === null ? metric.unavailable ?? "Indisponível" : "" });
