@@ -4,19 +4,30 @@ import { financialCommandTypes } from "./types";
 
 const MAX_BIGINT = BigInt("9223372036854775807");
 const MIN_BIGINT = -MAX_BIGINT - BigInt(1);
+const MAX_CENTS_TEXT_LENGTH = 20;
 const canonicalMoney = /^(?:0|[1-9]\d*|-[1-9]\d*)$/;
 
 function isMoneyInRange(value: string): boolean {
+  if (value.length > MAX_CENTS_TEXT_LENGTH) return false;
   if (!canonicalMoney.test(value)) return false;
   const amount = BigInt(value);
   return amount >= MIN_BIGINT && amount <= MAX_BIGINT;
 }
 
 /** Signed integer cents transported as a canonical decimal string. */
-export const moneySchema = z.string().regex(canonicalMoney).refine(
-  isMoneyInRange,
-  "Valor em centavos excede o limite suportado",
-);
+export const moneySchema = z.string().superRefine((value, context) => {
+  if (value.length > MAX_CENTS_TEXT_LENGTH) {
+    context.addIssue({ code: "custom", message: "Valor em centavos excede o limite de caracteres" });
+    return;
+  }
+  if (!canonicalMoney.test(value)) {
+    context.addIssue({ code: "custom", message: "Valor em centavos deve ser texto inteiro canônico" });
+    return;
+  }
+  if (!isMoneyInRange(value)) {
+    context.addIssue({ code: "custom", message: "Valor em centavos excede o limite suportado" });
+  }
+});
 
 export const nonNegativeMoneySchema = moneySchema.refine(
   (value) => isMoneyInRange(value) && BigInt(value) >= BigInt(0),

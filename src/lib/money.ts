@@ -1,10 +1,14 @@
 const MAX_BIGINT = BigInt("9223372036854775807");
 const MIN_BIGINT = -MAX_BIGINT - BigInt(1);
 const MAX_INSTALLMENT_COUNT = 1200;
+const MAX_BRL_TEXT_LENGTH = 128;
 
 /** Parse a Brazilian Real input into exact integer cents. */
 export function parseBRL(text: string): bigint {
   if (typeof text !== "string") throw new TypeError("Valor monetário inválido");
+  if (text.length > MAX_BRL_TEXT_LENGTH) {
+    throw new RangeError(`A entrada monetária não pode exceder ${MAX_BRL_TEXT_LENGTH} caracteres`);
+  }
 
   let input = text.trim();
   if (input.startsWith("R$")) input = input.slice(2).trim();

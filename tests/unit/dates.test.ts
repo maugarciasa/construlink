@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { monthlyDueDates } from "../../src/lib/dates";
+import { isISODate, monthlyDueDates } from "../../src/lib/dates";
 import { isoDateSchema } from "../../src/modules/finance/schemas";
 
 describe("monthlyDueDates", () => {
@@ -29,6 +29,7 @@ describe("monthlyDueDates", () => {
 
   it("rejects invalid civil dates and non-positive counts", () => {
     expect(() => monthlyDueDates("2027-02-29", 2)).toThrow();
+    expect(() => monthlyDueDates("0000-01-01", 2)).toThrow();
     expect(() => monthlyDueDates("2027-1-01", 2)).toThrow();
     expect(() => monthlyDueDates("2027-01-01", 0)).toThrow();
   });
@@ -41,6 +42,8 @@ describe("monthlyDueDates", () => {
   it("validates strict Gregorian ISO civil dates", () => {
     expect(isoDateSchema.parse("2000-02-29")).toBe("2000-02-29");
     expect(isoDateSchema.safeParse("1900-02-29").success).toBe(false);
+    expect(isISODate("0000-01-01")).toBe(false);
+    expect(isoDateSchema.safeParse("0000-01-01").success).toBe(false);
     expect(isoDateSchema.safeParse("2027-2-01").success).toBe(false);
   });
 });

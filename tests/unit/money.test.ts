@@ -30,6 +30,11 @@ describe("parseBRL", () => {
   it("accepts the signed int64 lower boundary exactly", () => {
     expect(parseBRL("-92.233.720.368.547.758,08")).toBe(BigInt("-9223372036854775808"));
   });
+
+  it("limits raw input to 128 characters before trimming", () => {
+    expect(parseBRL(`${" ".repeat(127)}1`)).toBe(BigInt("100"));
+    expect(() => parseBRL(`${" ".repeat(128)}1`)).toThrow(/128/);
+  });
 });
 
 describe("splitInstallments", () => {
@@ -82,6 +87,7 @@ describe("financial money schemas", () => {
     expect(moneySchema.safeParse("1.00").success).toBe(false);
     expect(moneySchema.safeParse("9223372036854775808").success).toBe(false);
     expect(moneySchema.safeParse("-9223372036854775809").success).toBe(false);
+    expect(moneySchema.safeParse("1".repeat(21)).success).toBe(false);
   });
 
   it("validates decimal unit prices separately at six fractional places", () => {
