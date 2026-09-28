@@ -1,5 +1,6 @@
 const MAX_BIGINT = BigInt("9223372036854775807");
 const MIN_BIGINT = -MAX_BIGINT - BigInt(1);
+const MAX_INSTALLMENT_COUNT = 1200;
 
 /** Parse a Brazilian Real input into exact integer cents. */
 export function parseBRL(text: string): bigint {
@@ -31,6 +32,9 @@ export function splitInstallments(total: bigint, count: number): bigint[] {
   }
   if (!Number.isSafeInteger(count) || count <= 0) {
     throw new RangeError("A quantidade de parcelas deve ser um inteiro positivo");
+  }
+  if (count > MAX_INSTALLMENT_COUNT) {
+    throw new RangeError(`A quantidade de parcelas não pode exceder ${MAX_INSTALLMENT_COUNT}`);
   }
   if (BigInt(count) > total) {
     throw new RangeError("O valor não comporta parcelas positivas para essa quantidade");

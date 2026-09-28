@@ -4,7 +4,7 @@ O financeiro é um controle gerencial da obra, não contabilidade fiscal. Os liv
 
 ## Valores, datas e parcelas
 
-BRL é a moeda do MVP. Valores finais são centavos inteiros (`bigint`) e trafegam como strings inteiras no JSON. Quantidade e preço unitário usam decimal textual; preço unitário admite até seis casas, de acordo com `numeric(18,6)`. Não se usa aritmética binária para dinheiro.
+BRL é a moeda do MVP. Valores finais são centavos inteiros (`bigint`) e trafegam como strings inteiras no JSON. Quantidade e preço unitário usam decimal textual e são positivos, com até 12 casas inteiras e seis decimais (`numeric(18,6)`). Não se usa aritmética binária para dinheiro. Parcelamentos e calendários mensais aceitam de 1 a 1200 ocorrências.
 
 Datas de fato, registro e vencimento são separadas. Datas civis são `YYYY-MM-DD` no fuso da obra, inicialmente `America/Sao_Paulo`. Registro retroativo altera a competência do relatório sem apagar o instante e autor do registro. Caixa e reconhecimento futuros são proibidos; previsão fica em agenda própria.
 

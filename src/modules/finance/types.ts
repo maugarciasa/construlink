@@ -7,6 +7,9 @@ export type MoneyText = string;
 /** Decimal reais per unit at numeric(18,6) precision, transported as text. */
 export type DecimalUnitPrice = string;
 
+/** Positive numeric(18,6) quantity transported as decimal text. */
+export type DecimalQuantity = string;
+
 /** Civil calendar date in YYYY-MM-DD form. */
 export type ISODate = string;
 

@@ -34,6 +34,11 @@ export const decimalUnitPriceSchema = z.string().regex(
   "Preço unitário deve ser decimal positivo com até seis casas",
 ).refine((value) => /[1-9]/.test(value), "O preço unitário deve ser positivo");
 
+export const quantitySchema = z.string().regex(
+  /^(?:0|[1-9]\d{0,11})(?:\.\d{1,6})?$/,
+  "Quantidade deve usar numeric(18,6)",
+).refine((value) => /[1-9]/.test(value), "A quantidade deve ser positiva");
+
 export const isoDateSchema = z.string().regex(
   /^(\d{4})-(\d{2})-(\d{2})$/,
   "Data deve usar o formato YYYY-MM-DD",

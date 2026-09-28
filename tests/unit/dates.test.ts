@@ -19,10 +19,23 @@ describe("monthlyDueDates", () => {
     ]);
   });
 
+  it("rolls monthly dates across a year boundary", () => {
+    expect(monthlyDueDates("2027-12-31", 3)).toEqual([
+      "2027-12-31",
+      "2028-01-31",
+      "2028-02-29",
+    ]);
+  });
+
   it("rejects invalid civil dates and non-positive counts", () => {
     expect(() => monthlyDueDates("2027-02-29", 2)).toThrow();
     expect(() => monthlyDueDates("2027-1-01", 2)).toThrow();
     expect(() => monthlyDueDates("2027-01-01", 0)).toThrow();
+  });
+
+  it("rejects counts above 1200", () => {
+    expect(monthlyDueDates("2027-01-01", 1200)).toHaveLength(1200);
+    expect(() => monthlyDueDates("2027-01-01", 1201)).toThrow(/1200/);
   });
 
   it("validates strict Gregorian ISO civil dates", () => {

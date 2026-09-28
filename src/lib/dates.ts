@@ -1,3 +1,5 @@
+const MAX_MONTHLY_DUE_DATES = 1200;
+
 function daysInMonth(year: number, month: number): number {
   if (month === 2) {
     const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
@@ -19,6 +21,9 @@ export function monthlyDueDates(firstISO: string, count: number): string[] {
   if (!isISODate(firstISO)) throw new RangeError("A data inicial deve ser uma data ISO válida");
   if (!Number.isSafeInteger(count) || count <= 0) {
     throw new RangeError("A quantidade de vencimentos deve ser um inteiro positivo");
+  }
+  if (count > MAX_MONTHLY_DUE_DATES) {
+    throw new RangeError(`A quantidade de vencimentos não pode exceder ${MAX_MONTHLY_DUE_DATES}`);
   }
 
   const [yearText, monthText, dayText] = firstISO.split("-");
