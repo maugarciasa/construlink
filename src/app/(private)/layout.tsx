@@ -1,7 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { House } from "lucide-react";
 import { LogoutButton } from "@/modules/auth/forms";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { MobileNavigation } from "@/components/layout/mobile-navigation";
+import { NavigationLinks, type NavigationWork } from "@/components/layout/navigation-links";
+import { ThemeSwitch } from "@/components/layout/theme-switch";
 
 export const dynamic = "force-dynamic";
 
@@ -9,29 +13,46 @@ export default async function PrivateLayout({ children }: Readonly<{ children: R
   const supabase = await createSupabaseServerClient();
   const { data: { user }, error } = await supabase.auth.getUser();
   if (error || !user) redirect("/entrar");
-  const { data: works } = await supabase.from("works").select("id, name").order("created_at", { ascending: false });
+  const { data: sourceWorks } = await supabase.from("works").select("id, name").order("created_at", { ascending: false });
+  const works: NavigationWork[] = (sourceWorks ?? []).map(({ id, name }) => ({ id, name }));
 
   return (
-    <div className="min-h-screen md:grid md:grid-cols-[15rem_minmax(0,1fr)]">
-      <aside className="border-b p-5 md:border-b-0 md:border-r">
-        <Link className="text-xl font-semibold" href="/obras">Minha Obra</Link>
-        <nav aria-label="Navegação principal" className="mt-6 grid gap-2">
-          <Link className="rounded px-3 py-2 hover:bg-slate-100" href="/obras">Obras</Link>
-          <Link className="rounded px-3 py-2 hover:bg-slate-100" href="/obras/nova">Nova obra</Link>
-          {works?.map((work) => (
-            <Link className="truncate rounded px-3 py-2 text-sm hover:bg-slate-100" href={`/obras/${work.id}`} key={work.id}>
-              {work.name}
-            </Link>
-          ))}
-          <Link className="rounded px-3 py-2 hover:bg-slate-100" href="/configuracoes">Configurações</Link>
-        </nav>
-      </aside>
-      <div className="min-w-0">
-        <header className="flex items-center justify-between border-b px-6 py-4">
-          <p className="truncate text-sm text-slate-600">{user.email}</p>
+    <div className="app-shell">
+      <a className="skip-link" href="#main-content">Ir para conteúdo</a>
+      <aside aria-label="Navegação da área pessoal" className="app-sidebar">
+        <Link aria-label="Minha Obra, início" className="app-brand" href="/obras">
+          <span aria-hidden="true" className="app-brand-mark"><House size={19} strokeWidth={2.2} /></span>
+          <span>
+            <span className="app-brand-name">Minha Obra</span>
+            <span className="app-brand-caption">Acompanhamento pessoal</span>
+          </span>
+        </Link>
+        <NavigationLinks works={works} />
+        <div className="app-sidebar-footer">
+          <span className="app-sidebar-user" title={user.email ?? undefined}>{user.email ?? "Sessão ativa"}</span>
           <LogoutButton />
+        </div>
+      </aside>
+
+      <div className="app-layout-main">
+        <header className="app-header">
+          <div className="app-header-leading">
+            <MobileNavigation works={works} />
+            <Link aria-label="Minha Obra, início" className="app-brand mobile-brand" href="/obras">
+              <span aria-hidden="true" className="app-brand-mark"><House size={18} strokeWidth={2.2} /></span>
+              <span className="app-brand-name">Minha Obra</span>
+            </Link>
+            <span className="app-header-context">Acompanhamento da construção</span>
+          </div>
+          <div className="app-header-actions">
+            <span className="app-user-email" title={user.email ?? undefined}>{user.email ?? "Sessão ativa"}</span>
+            <ThemeSwitch />
+            <div className="desktop-logout"><LogoutButton /></div>
+          </div>
         </header>
-        <main className="mx-auto grid max-w-5xl gap-8 px-5 py-8 sm:px-8">{children}</main>
+        <main className="app-content" id="main-content" tabIndex={-1}>
+          {children}
+        </main>
       </div>
     </div>
   );
