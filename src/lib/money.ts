@@ -30,6 +30,9 @@ export function splitInstallments(total: bigint, count: number): bigint[] {
   if (typeof total !== "bigint" || total <= BigInt(0)) {
     throw new RangeError("O total deve ser positivo");
   }
+  if (total > MAX_BIGINT) {
+    throw new RangeError("O total excede o limite positivo int64 em centavos");
+  }
   if (!Number.isSafeInteger(count) || count <= 0) {
     throw new RangeError("A quantidade de parcelas deve ser um inteiro positivo");
   }

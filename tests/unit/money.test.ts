@@ -62,6 +62,13 @@ describe("splitInstallments", () => {
     expect(splitInstallments(BigInt("1200"), 1200)).toHaveLength(1200);
     expect(() => splitInstallments(BigInt("1201"), 1201)).toThrow(/1200/);
   });
+
+  it("enforces the positive signed int64 total range", () => {
+    expect(splitInstallments(BigInt("9223372036854775807"), 1)).toEqual([
+      BigInt("9223372036854775807"),
+    ]);
+    expect(() => splitInstallments(BigInt("9223372036854775808"), 1)).toThrow(/int64/i);
+  });
 });
 
 describe("financial money schemas", () => {
