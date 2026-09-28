@@ -41,9 +41,23 @@ test.describe("orçamento versionado", () => {
       await page.getByRole("button", { name: "Publicar orçamento" }).click();
       await expect(page.locator(".budget-current-value")).toHaveText("R$ 0,01");
 
+      const archivedCategory = await owner.client.from("categories")
+        .select("id")
+        .eq("work_id", workId)
+        .eq("name", "Materiais")
+        .single();
+      expect(archivedCategory.error).toBeNull();
+      expect(archivedCategory.data).not.toBeNull();
+      const categoryId = archivedCategory.data!.id;
+      const archive = await owner.client.from("categories")
+        .update({ archived_at: new Date().toISOString() })
+        .eq("id", categoryId);
+      expect(archive.error).toBeNull();
+
       const budgetRevision = page.locator(".budget-start-form");
       await budgetRevision.getByLabel("Motivo da revisão", { exact: true }).fill("Ajuste de quantidade");
       await budgetRevision.getByRole("button", { name: "Criar revisão", exact: true }).click();
+      await expect(page.getByLabel("Categoria — Revestimento")).toHaveValue(categoryId);
       await page.getByLabel("Quantidade — Revestimento").fill("2");
       await page.getByLabel("Preço unitário — Revestimento").fill("0,025");
       await page.getByRole("button", { name: "Salvar item" }).last().click();
@@ -54,6 +68,9 @@ test.describe("orçamento versionado", () => {
       await expect(history.filter({ hasText: "Ajuste de quantidade" }).getByText("R$ 0,05", { exact: true })).toBeVisible();
       await expect(history.filter({ hasText: "Orçamento inicial" }).getByText("R$ 0,01", { exact: true })).toBeVisible();
       await expect(page.locator(".budget-current-value")).toHaveText("R$ 0,05");
+      const snapshot = await owner.client.rpc("budget_snapshot", { p_work_id: workId });
+      expect(snapshot.error).toBeNull();
+      expect((snapshot.data as { lines: Array<{ category_id: string }> }).lines[0].category_id).toBe(categoryId);
       expect(workId).toMatch(/^[0-9a-f-]{36}$/i);
     } finally {
       if (workId) deleteLocalBudgetFixtures([workId]);

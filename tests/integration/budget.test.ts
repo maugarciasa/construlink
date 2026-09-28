@@ -177,4 +177,72 @@ describe("versioned budget commands", () => {
     const snapshot = await budgetSnapshot(scenario.userA.client, scenario.workA);
     expect(snapshot.current_total_cents).toBe("5000");
   });
+
+  it("deletes an owned draft line through its command without direct table DELETE", async () => {
+    const categoryId = await addCategory(scenario.userA.client, scenario.workA);
+    const draftId = await createDraft(scenario.userA.client, scenario.workA, "Orçamento inicial");
+    const saved = await addLine(scenario.userA.client, scenario.workA, draftId, categoryId, "12.500000");
+
+    const deleted = await scenario.userA.client.rpc("delete_budget_line", {
+      p_work_id: scenario.workA,
+      p_draft_id: draftId,
+      p_line_id: saved.line_id,
+      p_expected_version: saved.version,
+    });
+    expect(deleted.error).toBeNull();
+
+    const line = await scenario.userA.client.from("budget_lines").select("id").eq("id", saved.line_id).maybeSingle();
+    expect(line.error).toBeNull();
+    expect(line.data).toBeNull();
+    const version = await scenario.userA.client.from("budget_versions").select("version").eq("id", draftId).single();
+    expect(version.error).toBeNull();
+    expect(version.data).not.toBeNull();
+    expect(version.data!.version).toBe(saved.version + 1);
+  });
+
+  it("rejects publishing a forecast draft version changed in another tab", async () => {
+    const categoryId = await addCategory(scenario.userA.client, scenario.workA);
+    const budgetDraftId = await createDraft(scenario.userA.client, scenario.workA, "Orçamento inicial");
+    const budgetLine = await addLine(scenario.userA.client, scenario.workA, budgetDraftId, categoryId, "12.500000");
+    const budgetPublished = await scenario.userA.client.rpc("publish_budget", {
+      p_work_id: scenario.workA,
+      p_draft_id: budgetDraftId,
+      p_expected_version: budgetLine.version,
+    });
+    expect(budgetPublished.error).toBeNull();
+
+    const forecastDraft = await scenario.userA.client.rpc("create_forecast_draft", {
+      p_work_id: scenario.workA,
+      p_reason: "Revisão manual",
+      p_as_of: "2026-09-28",
+      p_coverage_complete: false,
+    });
+    expect(forecastDraft.error).toBeNull();
+    const savedForecastLine = await scenario.userA.client.rpc("save_forecast_line", {
+      p_work_id: scenario.workA,
+      p_draft_id: forecastDraft.data!,
+      p_expected_version: 1,
+      p_scope_item_id: budgetLine.scope_item_id,
+      p_remaining_cost_cents: "12345",
+      p_note: "Estimativa conferida",
+    });
+    expect(savedForecastLine.error).toBeNull();
+
+    const versionedClient = scenario.userA.client as unknown as {
+      rpc(name: string, args: Record<string, unknown>): Promise<{ data: unknown; error: { code: string } | null }>;
+    };
+    const stalePublish = await versionedClient.rpc("publish_forecast", {
+      p_work_id: scenario.workA,
+      p_draft_id: forecastDraft.data!,
+      p_expected_version: 1,
+    });
+    expect(stalePublish.error?.code).toBe("40001");
+
+    const currentPublish = await versionedClient.rpc("publish_forecast", {
+      p_work_id: scenario.workA,
+      p_draft_id: forecastDraft.data!,
+      p_expected_version: 2,
+    });
+    expect(currentPublish.error).toBeNull();
+  });
 });

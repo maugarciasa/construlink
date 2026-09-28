@@ -18,6 +18,15 @@ import type { BudgetLineSnapshot, BudgetSnapshot, BudgetVersion, ForecastSnapsho
 type Classification = { id: string; name: string; domain?: string };
 type ScopeItem = { id: string; name: string; unit: string };
 
+function includeArchivedSnapshot(
+  options: Classification[],
+  id: string | null | undefined,
+  name: string | null | undefined,
+) {
+  if (!id || !name || options.some((option) => option.id === id)) return options;
+  return [...options, { id, name: `${name} (arquivada)` }];
+}
+
 function ActionFeedback({ state }: { state: BudgetActionState }) {
   if (state.error) return <p className="text-sm text-[var(--danger)]" role="alert">{state.error}</p>;
   if (state.success) return <p className="text-sm text-[var(--success)]" role="status">{state.success}</p>;
@@ -90,6 +99,9 @@ function BudgetLineForm({
   const [state, action, pending] = useActionState<BudgetActionState, FormData>(saveBudgetLineAction, {});
   const key = line?.line_id ?? "new";
   const suffix = line ? ` — ${line.name}` : "";
+  const categoryOptions = includeArchivedSnapshot(categories, line?.category_id, line?.category_name);
+  const stageOptions = includeArchivedSnapshot(stages, line?.stage_id, line?.stage_name);
+  const environmentOptions = includeArchivedSnapshot(environments, line?.environment_id, line?.environment_name);
   return (
     <form action={action} className="budget-line-form">
       <input name="workId" type="hidden" value={workId} />
@@ -131,7 +143,7 @@ function BudgetLineForm({
             id={`category-${key}`}
             label={`Categoria${suffix}`}
             name="categoryId"
-            options={categories}
+            options={categoryOptions}
           />
           <SelectField
             defaultValue={line?.stage_id ?? ""}
@@ -139,7 +151,7 @@ function BudgetLineForm({
             id={`stage-${key}`}
             label={`Etapa${suffix}`}
             name="stageId"
-            options={stages}
+            options={stageOptions}
           />
           <SelectField
             defaultValue={line?.environment_id ?? ""}
@@ -147,7 +159,7 @@ function BudgetLineForm({
             id={`environment-${key}`}
             label={`Ambiente${suffix}`}
             name="environmentId"
-            options={environments}
+            options={environmentOptions}
           />
           <div className="grid gap-1.5">
             <FieldLabel htmlFor={`unit-${key}`}>Unidade{suffix}</FieldLabel>
@@ -430,6 +442,7 @@ function ForecastPublisher({ workId, draft }: { workId: string; draft: ForecastV
     <form action={action} className="flex flex-wrap items-center gap-3 border-t border-border pt-4">
       <input name="workId" type="hidden" value={workId} />
       <input name="draftId" type="hidden" value={draft.id} />
+      <input name="expectedVersion" type="hidden" value={draft.version} />
       <Button disabled={pending || draft.lines.length === 0} type="submit" variant="primary">
         {pending ? "Publicando…" : "Publicar estimativa U"}
       </Button>

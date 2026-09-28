@@ -49,7 +49,7 @@ INSERT INTO public.forecast_lines (id, work_id, forecast_version_id, scope_item_
 SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claim.sub" = '13000000-0000-4000-8000-000000000001';
 SELECT lives_ok(
-  $$SELECT public.publish_forecast('23000000-0000-4000-8000-000000000001', '73000000-0000-4000-8000-000000000001')$$,
+  $$SELECT public.publish_forecast('23000000-0000-4000-8000-000000000001', '73000000-0000-4000-8000-000000000001', 2)$$,
   'owner can atomically publish a forecast snapshot'
 );
 SELECT is((SELECT status FROM public.forecast_versions WHERE id = '73000000-0000-4000-8000-000000000001'), 'published', 'forecast is published');

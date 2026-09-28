@@ -910,7 +910,7 @@ isOneToOne: false
 { Args: { "p_is_initial"?: boolean,"p_version_id": string,"p_work_id": string }; Returns: string
                            },
 "publish_forecast":
-{ Args: { "p_draft_id": string,"p_work_id": string }; Returns: string
+{ Args: { "p_draft_id": string,"p_expected_version": number,"p_work_id": string }; Returns: string
                            },
 "publish_forecast_version":
 { Args: { "p_version_id": string,"p_work_id": string }; Returns: string

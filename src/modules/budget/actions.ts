@@ -196,10 +196,17 @@ export async function saveForecastLineAction(_state: BudgetActionState, formData
 export async function publishForecastAction(_state: BudgetActionState, formData: FormData): Promise<BudgetActionState> {
   const workId = value(formData, "workId");
   const draftId = value(formData, "draftId");
-  if (![workId, draftId].every((id) => /^[0-9a-f-]{36}$/i.test(id))) return { error: "Rascunho inválido." };
+  const expectedVersion = Number(value(formData, "expectedVersion"));
+  if (![workId, draftId].every((id) => /^[0-9a-f-]{36}$/i.test(id)) || !Number.isSafeInteger(expectedVersion) || expectedVersion < 1) {
+    return { error: "Rascunho inválido." };
+  }
   const { supabase, user, error: authError } = await activeOwner();
   if (authError || !user) return { error: "Sua sessão expirou. Entre novamente." };
-  const { error } = await supabase.rpc("publish_forecast", { p_work_id: workId, p_draft_id: draftId });
+  const { error } = await supabase.rpc("publish_forecast", {
+    p_work_id: workId,
+    p_draft_id: draftId,
+    p_expected_version: expectedVersion,
+  });
   if (error) return { error: commandError(error.code) };
   revalidatePath(route(workId));
   return { success: "Estimativa restante publicada com autoria e data de revisão." };

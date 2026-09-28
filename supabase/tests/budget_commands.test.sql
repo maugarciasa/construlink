@@ -112,6 +112,8 @@ SELECT is(
 SELECT is((SELECT count(*) FROM public.budget_versions
   WHERE work_id = '24000000-0000-4000-8000-000000000001' AND is_initial), 1::bigint,
   'one immutable baseline exists');
+SELECT is(has_table_privilege('authenticated', 'public.budget_lines', 'DELETE'), false,
+  'authenticated cannot delete budget rows outside the owner-checked command');
 
 UPDATE public.scope_items
 SET name = 'Alvenaria reclassificada', category_id = '34000000-0000-4000-8000-000000000002'
@@ -145,6 +147,24 @@ SELECT is((SELECT count(*) FROM public.budget_versions
 SELECT is((SELECT count(*) FROM public.finance_events
   WHERE work_id = '24000000-0000-4000-8000-000000000001'), 0::bigint,
   'budget publication does not create financial effects');
+SELECT set_config('test.delete_draft', public.create_budget_draft(
+  '24000000-0000-4000-8000-000000000001', 'Revisão removível'
+)::text, true);
+SELECT lives_ok(
+  $$SELECT public.delete_budget_line(
+    '24000000-0000-4000-8000-000000000001', current_setting('test.delete_draft')::uuid,
+    (SELECT id FROM public.budget_lines WHERE work_id = '24000000-0000-4000-8000-000000000001'
+      AND budget_version_id = current_setting('test.delete_draft')::uuid LIMIT 1), 2
+  )$$,
+  'owner can remove an item through the protected draft command'
+);
+SELECT is((SELECT count(*) FROM public.budget_lines
+  WHERE work_id = '24000000-0000-4000-8000-000000000001'
+    AND budget_version_id = current_setting('test.delete_draft')::uuid), 0::bigint,
+  'protected deletion removes only the draft line');
+SELECT is((SELECT version FROM public.budget_versions
+  WHERE id = current_setting('test.delete_draft')::uuid), 3,
+  'protected deletion advances the draft version');
 
 SELECT is(
   public.budget_snapshot('24000000-0000-4000-8000-000000000002')->>'current_total_cents',
@@ -181,9 +201,21 @@ SELECT public.save_forecast_line(
   (public.budget_snapshot('24000000-0000-4000-8000-000000000001') #>> '{lines,0,scope_item_id}')::uuid,
   '12345', 'Estimativa revisada manualmente'
 );
+SELECT throws_ok(
+  $$SELECT public.publish_forecast(
+    '24000000-0000-4000-8000-000000000001', current_setting('test.forecast_draft')::uuid, 1
+  )$$,
+  '40001', NULL, 'forecast publication rejects a stale draft version'
+);
+SELECT throws_ok(
+  $$SELECT public.publish_forecast(
+    '24000000-0000-4000-8000-000000000001', current_setting('test.forecast_draft')::uuid, NULL::integer
+  )$$,
+  '40001', NULL, 'forecast publication rejects a missing expected version'
+);
 SELECT lives_ok(
   $$SELECT public.publish_forecast(
-    '24000000-0000-4000-8000-000000000001', current_setting('test.forecast_draft')::uuid
+    '24000000-0000-4000-8000-000000000001', current_setting('test.forecast_draft')::uuid, 2
   )$$,
   'owner can publish a manually entered U forecast'
 );
@@ -229,7 +261,7 @@ SELECT is((SELECT remaining_cost_cents::text FROM public.forecast_lines
   'stale draft keeps its manually entered U in history');
 SELECT throws_ok(
   $$SELECT public.publish_forecast('24000000-0000-4000-8000-000000000001',
-    current_setting('test.forecast_stale_draft')::uuid)$$,
+    current_setting('test.forecast_stale_draft')::uuid, 2)$$,
   '55000', NULL, 'stale U cannot be published after financial activity'
 );
 SELECT set_config('test.forecast_fresh_draft', public.create_forecast_draft(
@@ -238,6 +270,11 @@ SELECT set_config('test.forecast_fresh_draft', public.create_forecast_draft(
 SELECT is((SELECT status FROM public.forecast_versions
   WHERE id = current_setting('test.forecast_fresh_draft')::uuid), 'draft',
   'a fresh U revision can replace an invalidated draft');
+SELECT throws_ok(
+  $$SELECT public.publish_forecast('24000000-0000-4000-8000-000000000001',
+    current_setting('test.forecast_fresh_draft')::uuid, NULL::integer)$$,
+  '40001', NULL, 'forecast publication rejects a null version before coverage checks'
+);
 RESET ROLE;
 
 SELECT * FROM finish();
