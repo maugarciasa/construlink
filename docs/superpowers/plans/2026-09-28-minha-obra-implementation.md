@@ -316,6 +316,7 @@ expect((await scenario.summary()).recognized).toBe('1501');
 ```
 
 - [ ] Implementar agregações independentes por livro e join apenas de resultados já agrupados. Incluir escopo construção/terreno/documentação/financiamento e principal à parte. Consistência de todos os indicadores no mesmo snapshot.
+- [ ] Nunca selecionar `bigint` financeiro bruto via PostgREST/JSON; criar RPC/view owner-scoped que serialize cada centavo como texto no SQL. Testar valor acima de `Number.MAX_SAFE_INTEGER`; revogar leitura bruta de colunas monetárias se necessária para impedir conversão prematura em `number`.
 - [ ] Separar competência e caixa, acumulados e período; não atribuir adiantamento sem classificação às categorias de custo. Cartões explicam quando a projeção é parcial ou antiga.
 - [ ] Implementar EAC R+K+U e alertas determinísticos: vencido, saldo de caixa insuficiente para próximos vencimentos e EAC acima de orçamento definido. Sem AI e sem limiar percentual inventado.
 - [ ] Testar junção multiplicadora, orçamento zero/ausente, retroatividade, créditos, financiamento direto e projeção desatualizada. Rodar banco/integração e commit `feat: calculate consistent financial summaries`.
