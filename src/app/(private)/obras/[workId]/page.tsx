@@ -26,7 +26,10 @@ export default async function WorkOverviewPage({ params }: { params: Promise<{ w
           <h1 className="text-3xl font-semibold">{work.name}</h1>
           <p>{characteristics.buildingType ?? "Tipo de residência não definido"}</p>
         </div>
-        <Link className="rounded border px-4 py-2" href={`/configuracoes?workId=${work.id}`}>Editar obra</Link>
+        <div className="flex flex-wrap gap-3">
+          <Link className="rounded border px-4 py-2" href={`/obras/${work.id}/orcamento`}>Orçamento</Link>
+          <Link className="rounded border px-4 py-2" href={`/configuracoes?workId=${work.id}`}>Editar obra</Link>
+        </div>
       </header>
       <section aria-label="Configuração cadastrada" className="grid gap-4 rounded border p-5 sm:grid-cols-2">
         <div>

@@ -17,7 +17,7 @@ INSERT INTO public.budget_lines (id, work_id, budget_version_id, scope_item_id, 
 SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claim.sub" = '13000000-0000-4000-8000-000000000001';
 SELECT lives_ok(
-  $$SELECT public.publish_budget_version('23000000-0000-4000-8000-000000000001', '53000000-0000-4000-8000-000000000001', true)$$,
+  $$SELECT public.publish_budget('23000000-0000-4000-8000-000000000001', '53000000-0000-4000-8000-000000000001', 2)$$,
   'owner can atomically publish the initial budget'
 );
 SELECT is((SELECT line_total_cents FROM public.budget_lines WHERE id = '63000000-0000-4000-8000-000000000001'), 25100::bigint, 'budget line stores exact integer cents');
@@ -35,7 +35,7 @@ INSERT INTO public.budget_lines (id, work_id, budget_version_id, scope_item_id, 
 SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claim.sub" = '13000000-0000-4000-8000-000000000001';
 SELECT lives_ok(
-  $$SELECT public.publish_budget_version('23000000-0000-4000-8000-000000000001', '53000000-0000-4000-8000-000000000002', false)$$,
+  $$SELECT public.publish_budget('23000000-0000-4000-8000-000000000001', '53000000-0000-4000-8000-000000000002', 2)$$,
   'owner can atomically publish a revised budget'
 );
 SELECT is((SELECT status FROM public.budget_versions WHERE id = '53000000-0000-4000-8000-000000000001'), 'superseded', 'prior budget remains as a superseded snapshot');
@@ -49,7 +49,7 @@ INSERT INTO public.forecast_lines (id, work_id, forecast_version_id, scope_item_
 SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claim.sub" = '13000000-0000-4000-8000-000000000001';
 SELECT lives_ok(
-  $$SELECT public.publish_forecast_version('23000000-0000-4000-8000-000000000001', '73000000-0000-4000-8000-000000000001')$$,
+  $$SELECT public.publish_forecast('23000000-0000-4000-8000-000000000001', '73000000-0000-4000-8000-000000000001')$$,
   'owner can atomically publish a forecast snapshot'
 );
 SELECT is((SELECT status FROM public.forecast_versions WHERE id = '73000000-0000-4000-8000-000000000001'), 'published', 'forecast is published');

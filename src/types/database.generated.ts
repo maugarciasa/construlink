@@ -32,13 +32,13 @@ isOneToOne: false
                   ]
                 },"budget_lines": {
                   Row: {
-                    "budget_version_id": string,"created_at": string,"created_by": string,"id": string,"line_total_cents": number | null,"notes": string | null,"quantity": number,"scope_item_id": string,"unit": string,"unit_price": number,"work_id": string
+                    "budget_version_id": string,"category_id_snapshot": string,"category_name_snapshot": string,"cost_domain_snapshot": string,"created_at": string,"created_by": string,"environment_id_snapshot": string | null,"environment_name_snapshot": string | null,"id": string,"item_type_snapshot": string,"line_total_cents": number | null,"notes": string | null,"quantity": number,"scope_item_id": string,"scope_name_snapshot": string,"stage_id_snapshot": string | null,"stage_name_snapshot": string | null,"unit": string,"unit_price": number,"work_id": string
                   }
                   Insert: {
-                    "budget_version_id": string,"created_at"?: string,"created_by"?: string,"id"?: string,"line_total_cents"?: never,"notes"?: string | null,"quantity": number,"scope_item_id": string,"unit": string,"unit_price": number,"work_id": string
+                    "budget_version_id": string,"category_id_snapshot": string,"category_name_snapshot": string,"cost_domain_snapshot": string,"created_at"?: string,"created_by"?: string,"environment_id_snapshot"?: string | null,"environment_name_snapshot"?: string | null,"id"?: string,"item_type_snapshot": string,"line_total_cents"?: never,"notes"?: string | null,"quantity": number,"scope_item_id": string,"scope_name_snapshot": string,"stage_id_snapshot"?: string | null,"stage_name_snapshot"?: string | null,"unit": string,"unit_price": number,"work_id": string
                   }
                   Update: {
-                    "budget_version_id"?: string,"created_at"?: string,"created_by"?: string,"id"?: string,"line_total_cents"?: never,"notes"?: string | null,"quantity"?: number,"scope_item_id"?: string,"unit"?: string,"unit_price"?: number,"work_id"?: string
+                    "budget_version_id"?: string,"category_id_snapshot"?: string,"category_name_snapshot"?: string,"cost_domain_snapshot"?: string,"created_at"?: string,"created_by"?: string,"environment_id_snapshot"?: string | null,"environment_name_snapshot"?: string | null,"id"?: string,"item_type_snapshot"?: string,"line_total_cents"?: never,"notes"?: string | null,"quantity"?: number,"scope_item_id"?: string,"scope_name_snapshot"?: string,"stage_id_snapshot"?: string | null,"stage_name_snapshot"?: string | null,"unit"?: string,"unit_price"?: number,"work_id"?: string
                   }
                   Relationships: [
                     {
@@ -400,13 +400,13 @@ isOneToOne: false
                   ]
                 },"forecast_versions": {
                   Row: {
-                    "as_of": string,"coverage_complete": boolean,"created_at": string,"created_by": string,"id": string,"is_current": boolean,"published_at": string | null,"reason": string,"status": string,"updated_at": string,"version": number,"version_number": number,"work_id": string
+                    "as_of": string,"coverage_complete": boolean,"created_at": string,"created_by": string,"id": string,"is_current": boolean,"is_stale": boolean,"published_at": string | null,"reason": string,"stale_at": string | null,"status": string,"updated_at": string,"version": number,"version_number": number,"work_id": string
                   }
                   Insert: {
-                    "as_of"?: string,"coverage_complete"?: boolean,"created_at"?: string,"created_by"?: string,"id"?: string,"is_current"?: boolean,"published_at"?: string | null,"reason": string,"status"?: string,"updated_at"?: string,"version"?: number,"version_number": number,"work_id": string
+                    "as_of"?: string,"coverage_complete"?: boolean,"created_at"?: string,"created_by"?: string,"id"?: string,"is_current"?: boolean,"is_stale"?: boolean,"published_at"?: string | null,"reason": string,"stale_at"?: string | null,"status"?: string,"updated_at"?: string,"version"?: number,"version_number": number,"work_id": string
                   }
                   Update: {
-                    "as_of"?: string,"coverage_complete"?: boolean,"created_at"?: string,"created_by"?: string,"id"?: string,"is_current"?: boolean,"published_at"?: string | null,"reason"?: string,"status"?: string,"updated_at"?: string,"version"?: number,"version_number"?: number,"work_id"?: string
+                    "as_of"?: string,"coverage_complete"?: boolean,"created_at"?: string,"created_by"?: string,"id"?: string,"is_current"?: boolean,"is_stale"?: boolean,"published_at"?: string | null,"reason"?: string,"stale_at"?: string | null,"status"?: string,"updated_at"?: string,"version"?: number,"version_number"?: number,"work_id"?: string
                   }
                   Relationships: [
                     {
@@ -882,17 +882,44 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "current_actor_id":
+            "budget_snapshot":
+{ Args: { "p_work_id": string }; Returns: Json
+                           },
+"create_budget_draft":
+{ Args: { "p_reason": string,"p_work_id": string }; Returns: string
+                           },
+"create_forecast_draft":
+{ Args: { "p_as_of": string,"p_coverage_complete": boolean,"p_reason": string,"p_work_id": string }; Returns: string
+                           },
+"current_actor_id":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"delete_budget_line":
+{ Args: { "p_draft_id": string,"p_expected_version": number,"p_line_id": string,"p_work_id": string }; Returns: number
+                           },
+"forecast_snapshot":
+{ Args: { "p_work_id": string }; Returns: Json
                            },
 "owns_work":
 { Args: { "p_work_id": string }; Returns: boolean
                            },
+"publish_budget":
+{ Args: { "p_draft_id": string,"p_expected_version": number,"p_work_id": string }; Returns: string
+                           },
 "publish_budget_version":
 { Args: { "p_is_initial"?: boolean,"p_version_id": string,"p_work_id": string }; Returns: string
                            },
+"publish_forecast":
+{ Args: { "p_draft_id": string,"p_work_id": string }; Returns: string
+                           },
 "publish_forecast_version":
 { Args: { "p_version_id": string,"p_work_id": string }; Returns: string
+                           },
+"save_budget_line":
+{ Args: { "p_draft_id": string,"p_expected_version": number,"p_line": Json,"p_work_id": string }; Returns: Json
+                           },
+"save_forecast_line":
+{ Args: { "p_draft_id": string,"p_expected_version": number,"p_note": string,"p_remaining_cost_cents": string,"p_scope_item_id": string,"p_work_id": string }; Returns: Json
                            }
           }
           Enums: {
