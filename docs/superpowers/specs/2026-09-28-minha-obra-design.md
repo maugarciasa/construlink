@@ -140,7 +140,7 @@ Materiais recebidos são custo gerencial da obra, mesmo antes de instalação. N
 ### 6.2 Dinheiro e quantidades
 
 - Moeda única BRL no MVP. Dinheiro persistido em `bigint` de centavos; transporte JSON como string inteira; operações TypeScript com `bigint`. Nunca `parseFloat`, soma em `number` ou arredondamento binário financeiro.
-- Tipos Supabase/PostgREST gerados podem mapear PostgreSQL `bigint` para TypeScript `number`; não ler valores monetários `int8` diretamente no cliente, pois a precisão pode perder-se no JSON antes da conversão. Consultas financeiras serializam centavos como texto no SQL (RPC/view) e só então convertem a `bigint` na aplicação.
+- Tipos Supabase/PostgREST gerados podem mapear PostgreSQL `bigint` e `numeric(18,6)` para TypeScript `number`; não ler esses valores financeiros diretamente no cliente, pois a precisão pode perder-se no JSON antes da conversão. Consultas financeiras serializam centavos e decimais exatos como texto no SQL (RPC/view) e só então convertem na aplicação.
 - Quantidade `numeric(18,6)`; preço unitário em reais `numeric(18,6)` para permitir preços menores que um centavo. Multiplicação e conversão para centavos no PostgreSQL, arredondamento comercial por item. Entrada/saída decimal textual; testes equivalentes na camada pura.
 - Frete e desconto comerciais rateados por valor bruto, método de maiores restos, desempate por ID estável. Soma do rateio igual ao total original. Total comercial não negativo. Desconto maior que base é rejeitado.
 - Parcelamento distribui restos de centavos pelas primeiras parcelas. Ex.: 100 centavos/3 = 34, 33, 33. Vencimento mensal em dia inexistente usa último dia do mês, exibido antes da confirmação.
