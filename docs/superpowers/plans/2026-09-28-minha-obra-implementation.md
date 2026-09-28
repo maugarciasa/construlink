@@ -81,7 +81,7 @@ type FinancialSummary = {
 
 Criar em T03 o helper de integração `createScenario()` em `tests/helpers/scenario.ts`, exclusivamente para Supabase local. Retorna IDs `workId`, `accountId`, `counterpartyId`, `scopeItemId` e métodos `command(key, payload): Promise<CommandResult>`, `summary(): Promise<FinancialSummary>`, `dispose(): Promise<void>`. O helper cria usuário fictício via admin local, mas comandos e consultas usam sessão authenticated real. Testes com `try/finally` ou `afterEach` sempre limpam o projeto local. `summary` começa disponível quando T11 é implementada; até lá testes consultam efeitos específicos e asserções pgTAP. Nunca usar mocks como prova de RLS ou transações.
 
-## T01 — Fundação reproduzível
+## Task 1: Fundação reproduzível
 
 **Responsável/arquivos:** `package.json`, `package-lock.json`, `tsconfig.json`, `next.config.ts`, `eslint.config.mjs`, `vitest.config.ts`, `playwright.config.ts`, `.gitignore`, `.env.example`, `.github/workflows/ci.yml`, `src/app/layout.tsx`, `README.md`, `tests/unit/environment.test.ts`.
 
@@ -109,7 +109,7 @@ Criar em T03 o helper de integração `createScenario()` em `tests/helpers/scena
 - [ ] CI roda instalação imutável, lint, tipos, unitários, banco local, integração, E2E e build. Credenciais fictícias somente no ambiente efêmero. Smoke inicial: página carrega e configuração ausente produz erro controlado, sem segredo.
 - [ ] Executar `npm run lint`, `npm run typecheck`, `npm run test:unit`, `npm run build`; registrar versões/saídas e commit `chore: initialize Minha Obra application`.
 
-## T02 — Dinheiro, datas e oráculos financeiros
+## Task 2: Dinheiro, datas e oráculos financeiros
 
 **Arquivos:** `src/lib/money.ts`, `src/lib/dates.ts`, `src/modules/finance/types.ts`, `src/modules/finance/schemas.ts`, `tests/unit/money.test.ts`, `tests/unit/dates.test.ts`, `docs/finance/policy.md`.
 
@@ -130,7 +130,7 @@ expect(monthlyDueDates('2027-01-31', 3))
 - [ ] Documentar exemplos financeiros da especificação, distinguindo estorno, devolução, desconto e adiantamento; copiar política sem inventar valores reais.
 - [ ] Rodar unitários, revisar entradas BRL e commit `feat: define exact money and financial contracts`.
 
-## T03 — Schema, migrations, RLS e harness local
+## Task 3: Schema, migrations, RLS e harness local
 
 **Arquivos:** `supabase/config.toml`, `supabase/migrations/`, `supabase/tests/schema.test.sql`, `supabase/tests/rls.test.sql`, `src/types/database.generated.ts`, `tests/helpers/scenario.ts`, `tests/integration/isolation.test.ts`.
 
@@ -156,7 +156,7 @@ alter table public.recognition_effects
 
 **Gate:** se policies só funcionarem com service_role, a tarefa falha.
 
-## T04 — Autenticação, primeira obra e classificações
+## Task 4: Autenticação, primeira obra e classificações
 
 **Arquivos:** `src/lib/supabase/server.ts`, `src/lib/supabase/client.ts`, `src/modules/auth/`, `src/modules/works/`, rotas de autenticação, `src/app/(private)/layout.tsx`, rotas `obras`/`configuracoes`, `e2e/onboarding.spec.ts`.
 
@@ -177,7 +177,7 @@ await expect(page.getByRole('heading', { name: 'Obra de teste', exact: true })).
 
 - [ ] Testar recuperação com e-mail local capturado, expiração de sessão e tentativa de reutilizar cache após logout/login de outro usuário. Rodar Playwright, integração e commit `feat: add private onboarding and work setup`.
 
-## T05 — Design system e navegação
+## Task 5: Design system e navegação
 
 **Arquivos:** `src/app/globals.css`, `src/components/ui/`, `src/components/layout/`, `docs/design/system.md`, `e2e/accessibility.spec.ts`.
 
@@ -196,7 +196,7 @@ await page.emulateMedia({ reducedMotion: 'reduce' });
 - [ ] Inspecionar screenshots renderizadas e medir contraste; registrar problemas encontrados/corrigidos. Automação sem inspeção não comprova direção premium.
 - [ ] Rodar Playwright visual/acessibilidade e commit `feat: establish Minha Obra design system`.
 
-## T06 — Orçamento inicial, versões e estimativa restante
+## Task 6: Orçamento inicial, versões e estimativa restante
 
 **Arquivos:** `src/modules/budget/`, `src/app/(private)/obras/[obraId]/orcamento/page.tsx`, `supabase/tests/budget.test.sql`, `tests/integration/budget.test.ts`, `e2e/budget.spec.ts`, migration gerada `budget_commands`.
 
@@ -214,7 +214,7 @@ select is((select count(*) from public.budget_versions
 - [ ] Criar revisão manual de U por item de escopo, com cobertura e data; vincular compromisso a item sem consumir U por preço automaticamente. Mudança posterior invalida projeção anterior.
 - [ ] Testar que revisão de orçamento não altera efeitos financeiros, e que reclassificar preserva leitura histórica. Rodar banco/integração/E2E e commit `feat: add versioned budgets and cost forecasts`.
 
-## T07 — Motor transacional, compromisso e reconhecimento
+## Task 7: Motor transacional, compromisso e reconhecimento
 
 **Arquivos:** `src/modules/finance/{schemas,commands,types}.ts`, implementação SQL privada e wrapper público em migration `commitment_commands`, `supabase/tests/commitment.test.sql`, `tests/integration/commands.test.ts`.
 
@@ -242,7 +242,7 @@ IDs exemplificam formato; testes usam IDs efetivamente retornados por `createSce
 - [ ] Provar que repetir chave/payload retorna mesmo eventId e mantém contagem dos efeitos; chave repetida com payload diferente falha. Injetar erro antes da auditoria e verificar rollback completo.
 - [ ] Receber 4/10 unidades reconhece 400000 centavos e mantém K 600000; segunda entrega não pode superar saldo. Rodar banco e integração, revisar privilégios e commit `feat: add atomic commitments and recognition`.
 
-## T08 — Pagamentos, caixa, aportes e financiamento
+## Task 8: Pagamentos, caixa, aportes e financiamento
 
 **Arquivos:** handlers financeiros e migration `payment_cash_commands`, `supabase/tests/payments.test.sql`, `tests/integration/payments.test.ts`, `tests/integration/concurrency.test.ts`, `src/modules/finance/components/account-form.tsx`.
 
@@ -263,7 +263,7 @@ expect(settled.filter(x => x.status === 'fulfilled')).toHaveLength(1);
 
 - [ ] Cobrir financiamento do exemplo da especificação, aporte e transferência; conferir somas de alocações e créditos. Rodar banco/integração e commit `feat: settle obligations without duplicating costs`.
 
-## T09 — Correções, cancelamentos, devoluções e estornos
+## Task 9: Correções, cancelamentos, devoluções e estornos
 
 **Arquivos:** handlers financeiros e migration `financial_adjustments`, `supabase/tests/reversals.test.sql`, `tests/integration/reversals.test.ts`, `docs/finance/corrections.md`.
 
@@ -284,7 +284,7 @@ await expect(refundCredit('1')).rejects.toMatchObject({ code: 'VALIDATION' });
 
 - [ ] Testar estorno bloqueado de crédito já consumido, lançamento retroativo e auditoria completa. Rodar banco/integração e commit `feat: preserve financial history through corrections`.
 
-## T10 — Comprovantes privados
+## Task 10: Comprovantes privados
 
 **Arquivos:** `src/modules/documents/`, migration `document_policies`, `tests/integration/storage.test.ts`, `e2e/receipts.spec.ts`.
 
@@ -303,7 +303,7 @@ await expect(page.getByRole('button', { name: 'Abrir comprovante' })).toBeVisibl
 
 - [ ] Testar interrupção e nova tentativa sem duplicar vínculo; URL pública deve falhar. Rodar integração e E2E, commit `feat: store private financial receipts`.
 
-## T11 — Agregações financeiras e dashboard
+## Task 11: Agregações financeiras e dashboard
 
 **Arquivos:** migration `financial_summary`, `src/modules/finance/queries.ts`, `src/modules/dashboard/`, `tests/integration/summary.test.ts`, `supabase/tests/summary.test.sql`.
 
@@ -320,7 +320,7 @@ expect((await scenario.summary()).recognized).toBe('1501');
 - [ ] Implementar EAC R+K+U e alertas determinísticos: vencido, saldo de caixa insuficiente para próximos vencimentos e EAC acima de orçamento definido. Sem AI e sem limiar percentual inventado.
 - [ ] Testar junção multiplicadora, orçamento zero/ausente, retroatividade, créditos, financiamento direto e projeção desatualizada. Rodar banco/integração e commit `feat: calculate consistent financial summaries`.
 
-## T12 — Fluxos financeiros completos na interface
+## Task 12: Fluxos financeiros completos na interface
 
 **Arquivos:** rotas financeiro/novo/detalhe/contas-a-pagar/contas, `src/modules/finance/components/`, `src/app/(private)/obras/[obraId]/page.tsx`, `e2e/finance.spec.ts`.
 
@@ -339,7 +339,7 @@ await expect(page.getByRole('heading', { name: 'Registrar despesa' })).toBeVisib
 
 - [ ] Inspecionar light/dark e viewports definidos; operar tudo por teclado; testar rede interrompida após commit e retry com mesma chave. Rodar E2E, commit `feat: deliver daily financial workflows`.
 
-## T13 — Exportação completa do MVP
+## Task 13: Exportação completa do MVP
 
 **Arquivos:** `src/modules/exports/`, `src/app/api/exports/[exportId]/route.ts`, migration `export_snapshots`, `tests/integration/export.test.ts`, `e2e/export.spec.ts`.
 
@@ -357,7 +357,7 @@ expect(csvTextCell('Concreto')).toBe('Concreto');
 - [ ] Disponibilizar pacote separado dos objetos anexados, com manifest de hash/tamanho e erro explícito se houver objeto ausente. Links temporários não contam como cópia dos arquivos. Limpar artefatos temporários após 24 h; nunca apagar originais.
 - [ ] Comparar totais e contagens do snapshot com SQL; exportação é portabilidade, não substitui backup de Auth/configuração. Rodar integração/E2E e commit `feat: export complete owner data`.
 
-## T14 — Matriz de aceitação e revisão integral
+## Task 14: Matriz de aceitação e revisão integral
 
 **Arquivos:** `e2e/acceptance.spec.ts`, `tests/integration/acceptance.test.ts`, `docs/validation/acceptance.md`.
 
@@ -381,7 +381,7 @@ npm run build
 - [ ] Revisar chamadas privilegiadas, schema gerado, precisão, exposição de segredo e logs. Testar 10.000 eventos fictícios locais: meta p95 de resumo < 1 s e lista inicial < 2 s no ambiente documentado; medir, não presumir. Se falhar, analisar query plan e índices antes de cache.
 - [ ] Pedir revisão independente de implementação pelo workflow escolhido, corrigir achados bloqueantes e repetir somente testes afetados mais gates exigidos. Commit `test: verify MVP financial and access guarantees`.
 
-## T15 — Docker, EasyPanel, backup e staging
+## Task 15: Docker, EasyPanel, backup e staging
 
 **Arquivos:** `Dockerfile`, `.dockerignore`, `compose.yaml`, `next.config.ts`, rotas health, `scripts/backup.mjs`, `scripts/restore-check.mjs`, `docs/operations/deploy.md`, `docs/operations/backup.md`.
 
@@ -394,7 +394,7 @@ npm run build
 - [ ] Implementar backup consistente de banco + objetos e restauração em destino isolado, incluindo Auth/roles/configuração. Testar RLS, autenticação, hashes e indicadores restaurados. Guardar relatório e tempo real; meta RPO 24 h/RTO 4 h precisa de evidência.
 - [ ] Publicar imagem por digest em staging, aplicar migrations revisadas, executar a suíte E2E com fixtures de staging e testar rollback de imagem. Se configuração pública embutida mudar entre ambientes, gerar imagem de produção do mesmo commit/pipeline e validar o artefato específico, conforme runbook. Commit `ops: package and validate isolated deployment`.
 
-## T16 — Entrada em operação e entrega
+## Task 16: Entrada em operação e entrega
 
 **Arquivos:** `README.md`, `docs/validation/release.md`, `docs/operations/deploy.md`, `docs/backlog.md`.
 
@@ -407,7 +407,7 @@ npm run build
 - [ ] Entregar links para repositório, aplicação, arquitetura/ER, migrations, política financeira, testes, instalação, Docker, backup, limitações e backlog. Marcar quais verificações foram locais, staging e produção.
 - [ ] Release só recebe “MVP concluído” com todos os fluxos funcionais, saldos corretos, auditoria preservada, backup restaurável e nenhum bloqueador conhecido. Sem acesso/dados reais, entregar “MVP validado em staging; produção pendente”.
 
-## T17 — Cotações, fornecedores, pedidos e entregas
+## Task 17: Cotações, fornecedores, pedidos e entregas
 
 **Arquivos:** `src/modules/purchasing/`, migrations `supplier_quotes_orders`, RLS/pgTAP da fase, rotas fornecedor/cotação/pedido, `tests/integration/purchasing.test.ts`, `e2e/purchasing.spec.ts`.
 
@@ -420,7 +420,7 @@ npm run build
 - [ ] Cancelar saldo não entregue exige motivo e chama cancelamento financeiro. Devolução entregue usa `return`; não permitir deletar o pedido para apagar compromisso.
 - [ ] E2E compara fornecedores, aprova uma proposta, recebe parte e verifica orçamento, custo, dívida e histórico após reload. Testar mobile e concorrência. Commit `feat: manage supplier quotes and partial deliveries`.
 
-## T18 — Prestadores, contratos, medições e diárias
+## Task 18: Prestadores, contratos, medições e diárias
 
 **Arquivos:** `src/modules/professionals/`, migration `professional_contracts_measurements`, RLS/pgTAP, rotas profissionais/contratos/medições, `tests/integration/professionals.test.ts`, `e2e/professionals.spec.ts`.
 
@@ -433,7 +433,7 @@ npm run build
 - [ ] Cancelar medição aprovada usa ajuste/estorno apropriado. Preservar quem mediu/aprovou e documento relacionado.
 - [ ] E2E percorre cadastro, contrato, diária/medição, aprovação, antecipação e saldo. Isolamento RLS e soma conferida por consulta SQL. Commit `feat: track professional contracts and measurements`.
 
-## T19 — Acompanhamento físico e diário da construção
+## Task 19: Acompanhamento físico e diário da construção
 
 **Arquivos:** `src/modules/progress/`, migrations `work_progress_journal`, rotas execução/diário, `tests/integration/progress.test.ts`, `e2e/progress.spec.ts`.
 
@@ -446,7 +446,7 @@ npm run build
 - [ ] Fotos usam fluxo privado comprovado, metadata de captura apenas se presente e descrição/etapa opcional. Sem EXIF inferido como data ou localização oficial.
 - [ ] E2E cria diário e atualiza progresso em mobile, verifica a linha do tempo após reload e prova invariância do livro financeiro. Commit `feat: record physical construction progress`.
 
-## T20 — Biblioteca documental, fotos e garantias
+## Task 20: Biblioteca documental, fotos e garantias
 
 **Arquivos:** `src/modules/documents/`, migration `document_versions_links`, RLS/pgTAP, UI de documentos, `tests/integration/documents.test.ts`, `e2e/documents.spec.ts`.
 
@@ -459,7 +459,7 @@ npm run build
 - [ ] Fotos e anexos têm limite e MIME alinhados com tarefa 10; preservar privacidade e remover metadado EXIF somente via decisão informada ao usuário.
 - [ ] Rodar testes adversariais Storage/RLS, E2E light/dark e teclado. Commit `feat: catalog private project documents and warranty`.
 
-## T21 — Relatórios PDF/XLSX e visões analíticas
+## Task 21: Relatórios PDF/XLSX e visões analíticas
 
 **Arquivos:** `src/modules/reports/`, migrations `report_snapshots`, rotas de relatórios/job download, templates, `tests/integration/reports.test.ts`, `e2e/reports.spec.ts`.
 
@@ -471,7 +471,7 @@ npm run build
 - [ ] Neutralizar células XLSX com fórmulas externas ou texto malicioso; tratar strings e datas civis sem fórmula executável. Saídas/arquivos privados com URL temporária.
 - [ ] Testar retry de job e expiração sem duplicar/reter dados indefinidamente. Playwright inicia relatório, aguarda estado e abre download. Commit `feat: export financial and construction reports`.
 
-## T22 — PWA sem cache financeiro offline
+## Task 22: PWA sem cache financeiro offline
 
 **Arquivos:** `src/app/manifest.ts`, `src/app/sw.ts` ou solução de service worker mantida, ícones de marca original, `tests/unit/pwa.test.ts`, `e2e/pwa.spec.ts`.
 
@@ -483,7 +483,7 @@ npm run build
 - [ ] Oferecer instalação quando browser dá suporte; UX não afirma que iOS/desktop oferecem o mesmo prompt nativo.
 - [ ] Playwright simula offline após autenticação e prova que nenhuma transação ou informação financeira privada é mostrada/cacheada. Conferir Lighthouse/browser em instalação permitida; declarar limitações do ambiente. Commit `feat: add privacy-safe installable PWA shell`.
 
-## T23 — Importação versionada de SINAPI e CUB
+## Task 23: Importação versionada de SINAPI e CUB
 
 **Arquivos:** `src/modules/reference-prices/`, migration `reference_datasets`, `scripts/import-reference-dataset.mjs`, UI de importação/consulta, `tests/integration/reference-prices.test.ts`, documentação da fonte/licença.
 
@@ -496,7 +496,7 @@ npm run build
 - [ ] Sem buscar raspagem periódica não autorizada ou dados sem licença. Se API oficial estável não existir, entregar importação repetível de arquivos oficiais e dizer isso na UI/documentação.
 - [ ] Validar valores contra documento fonte e segunda leitura independente. Commit `feat: import versioned SINAPI and CUB references`.
 
-## T24 — Assistente de IA com consentimento e revisão
+## Task 24: Assistente de IA com consentimento e revisão
 
 **Arquivos:** `src/modules/assistant/`, servidor de provedor, migration `assistant_requests`, `.env.example` sem valores, `tests/unit/assistant-validation.test.ts`, `tests/integration/assistant.test.ts`, `e2e/assistant.spec.ts`.
 
@@ -509,7 +509,7 @@ npm run build
 - [ ] Resposta oferece rascunho de categoria/etapa/linha estimada com referência para conferência. Requer ação humana para persistir; orçamento aprovado não é editado automaticamente.
 - [ ] Testes executam com mock apenas no adapter externo; integração do domínio verifica política contra banco real e prova nenhuma mutação financeira. Se API/custo/credencial faltar, deixar IA desativada explicitamente, sem botão decorativo. Commit `feat: suggest reviewed construction inputs with AI`.
 
-## T25 — Regressão e liberação das fases 0–5
+## Task 25: Regressão e liberação das fases 0–5
 
 **Arquivos:** `docs/validation/release.md`, `docs/operations/*`, README, suite integrada e pipeline.
 
