@@ -106,14 +106,14 @@ Criar em T03 o helper de integração `createScenario()` em `tests/helpers/scena
 }
 ```
 
-- [ ] CI roda instalação imutável, lint, tipos, unitários, banco local, integração, E2E e build. Credenciais fictícias somente no ambiente efêmero. Smoke inicial: página carrega e configuração ausente produz erro controlado, sem segredo.
+- [ ] CI roda instalação imutável, lint, tipos, unitários, E2E e build. Os jobs de banco/integração ficam guardados só até T03 criar Supabase local e harness; T03 deve remover a condição e exigir os gates de banco/integração para liberar as fases 0/1. Nenhum dado financeiro vai no CI compartilhado; usar só fixtures efêmeras. Smoke inicial cobre configuração explícita controlada, sem segredo.
 - [ ] Executar `npm run lint`, `npm run typecheck`, `npm run test:unit`, `npm run build`; registrar versões/saídas e commit `chore: initialize Minha Obra application`.
 
 ## Task 2: Dinheiro, datas e oráculos financeiros
 
 **Arquivos:** `src/lib/money.ts`, `src/lib/dates.ts`, `src/modules/finance/types.ts`, `src/modules/finance/schemas.ts`, `tests/unit/money.test.ts`, `tests/unit/dates.test.ts`, `docs/finance/policy.md`.
 
-**Entrada:** F01–F16. **Saída:** `parseBRL(text): bigint`, `splitInstallments(total, count): bigint[]`, `monthlyDueDates(firstISO, count): string[]`; Money e schemas compartilhados.
+**Entrada:** F01–F16. **Saída:** `parseBRL(text): bigint`, `splitInstallments(total, count): bigint[]`, `monthlyDueDates(firstISO, count): string[]`, `DecimalQuantity` e schema `numeric(18,6)`; Money e schemas compartilhados.
 
 - [ ] Criar estes testes e executar `npm run test:unit -- tests/unit/money.test.ts` antes de implementar:
 
@@ -125,8 +125,8 @@ expect(monthlyDueDates('2027-01-31', 3))
   .toEqual(['2027-01-31', '2027-02-28', '2027-03-31']);
 ```
 
-- [ ] Implementar parsing por grupos decimais, sem `Number` intermediário. Rejeitar campos ambíguos, mais de duas casas para valor monetário final, overflow e parcela não positiva. Preço unitário de seis casas usa schema decimal próprio.
-- [ ] Implementar partilha com quociente/resto inteiro e calendário civil. Adicionar invariantes de soma para diversos totais/quantidades e exemplos de anos bissextos.
+- [ ] Implementar parsing por grupos decimais, sem `Number` intermediário. Rejeitar campos ambíguos, mais de duas casas para valor monetário final, overflow e parcela não positiva. Preço unitário e quantidade são texto decimal validado em escala até seis casas/precisão 18 e no máximo 12 inteiras; quantidade de entrada é estritamente positiva.
+- [ ] Implementar partilha com quociente/resto inteiro e calendário civil. Bloquear `count` fora de 1–1200 antes de alocar arrays de parcelas/datas (limite operacional máximo de 100 anos para impedir exaustão de memória). Adicionar invariantes de soma, limites de int64, rollover de ano e exemplos de anos bissextos.
 - [ ] Documentar exemplos financeiros da especificação, distinguindo estorno, devolução, desconto e adiantamento; copiar política sem inventar valores reais.
 - [ ] Rodar unitários, revisar entradas BRL e commit `feat: define exact money and financial contracts`.
 
@@ -152,7 +152,7 @@ alter table public.recognition_effects
 
 - [ ] Criar RLS em toda tabela exposta; grants mínimos por operação. Tabelas financeiras: sem INSERT/UPDATE/DELETE para authenticated; RPC privilegiada dedicada, sem bypass genérico. Auditar assinatura, search_path, role e EXECUTE de cada função.
 - [ ] Criar helper local com bloqueio explícito quando URL não for loopback/projeto efêmero permitido. Preparar fixtures sem produção, sem seed automático de dinheiro no deploy.
-- [ ] Recriar banco somente local descartável, executar `npm run test:db` e `npm run test:integration`, gerar tipos pela CLI, verificar diff e commit `feat: add isolated financial schema and RLS`.
+- [ ] Recriar banco somente local descartável, executar `npm run test:db` e `npm run test:integration`, gerar tipos pela CLI, verificar diff, remover do workflow CI os guards introduzidos por T01 e tornar banco/integração gates obrigatórios; provar CI sem config incompleta e commit `feat: add isolated financial schema and RLS`.
 
 **Gate:** se policies só funcionarem com service_role, a tarefa falha.
 
