@@ -66,6 +66,7 @@ test.describe("design system responsivo e acessível", () => {
       await page.getByLabel("Nome da obra").fill("Obra visual local");
       await page.getByRole("button", { name: "Criar obra" }).click();
       await expect(page.getByRole("heading", { name: "Obra visual local" })).toBeVisible();
+      const workId = new URL(page.url()).pathname.split("/").at(-1)!;
 
       await page.goto("/obras");
       await page.keyboard.press("Tab");
@@ -98,6 +99,34 @@ test.describe("design system responsivo e acessível", () => {
             animations: "disabled",
           });
         }
+      }
+
+      await page.goto(`/configuracoes?workId=${workId}`);
+      const stagesSection = page.locator("section").filter({ has: page.getByRole("heading", { name: "Etapas" }) });
+      await stagesSection.getByRole("button", { name: "Arquivar etapa" }).first().click();
+      const archivedDetails = stagesSection.locator("details");
+      await expect(archivedDetails).toBeVisible();
+      await archivedDetails.locator("summary").click();
+      const archivedLabel = archivedDetails.locator("p.text-slate-500").first();
+      await expect(archivedLabel).toContainText("arquivado");
+      for (const theme of ["light", "dark"] as const) {
+        const themeSwitch = page.getByRole("switch", { name: "Tema escuro" });
+        if ((await themeSwitch.getAttribute("aria-checked")) !== String(theme === "dark")) {
+          await themeSwitch.click();
+        }
+        const archivedColors = await archivedLabel.evaluate((node) => {
+          function tokenColor(name: string): string {
+            const token = document.createElement("span");
+            token.style.color = `var(--${name})`;
+            document.body.append(token);
+            const value = getComputedStyle(token).color;
+            token.remove();
+            return value;
+          }
+          return { foreground: getComputedStyle(node).color, muted: tokenColor("muted") };
+        });
+        expect(archivedColors.foreground, `${theme} archived classification text`).toBe(archivedColors.muted);
+        expect((await readThemeContrast(page)).mutedOnSurface).toBeGreaterThanOrEqual(4.5);
       }
 
       // Playwright controls CSS viewport, not the browser chrome zoom control.

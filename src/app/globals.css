@@ -163,6 +163,10 @@ textarea[aria-invalid="true"] {
   color: var(--muted);
 }
 
+.text-slate-500 {
+  color: var(--muted);
+}
+
 .bg-slate-100 {
   background-color: var(--surface-soft);
 }
