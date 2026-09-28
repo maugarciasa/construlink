@@ -125,8 +125,8 @@ expect(monthlyDueDates('2027-01-31', 3))
   .toEqual(['2027-01-31', '2027-02-28', '2027-03-31']);
 ```
 
-- [ ] Implementar parsing por grupos decimais, sem `Number` intermediário. Rejeitar campos ambíguos, mais de duas casas para valor monetário final, overflow e parcela não positiva. Preço unitário e quantidade são texto decimal validado em escala até seis casas/precisão 18 e no máximo 12 inteiras; quantidade de entrada é estritamente positiva.
-- [ ] Implementar partilha com quociente/resto inteiro e calendário civil. `splitInstallments` rejeita totais fora do int64 positivo. Bloquear `count` fora de 1–1200 antes de alocar arrays de parcelas/datas (limite operacional máximo de 100 anos para impedir exaustão de memória). Adicionar invariantes de soma, limites de int64, rollover de ano e exemplos de anos bissextos.
+- [ ] Implementar parsing por grupos decimais, sem `Number` intermediário. Rejeitar campos ambíguos, mais de duas casas para valor monetário final, overflow e parcela não positiva. Bloquear texto BRL bruto acima de 128 caracteres e centavos canônicos acima de 20 caracteres antes de converter com `BigInt`. Preço unitário e quantidade são texto decimal validado em escala até seis casas/precisão 18 e no máximo 12 inteiras; quantidade de entrada é estritamente positiva.
+- [ ] Implementar partilha com quociente/resto inteiro e calendário civil; rejeitar ano ISO zero por incompatibilidade com PostgreSQL. `splitInstallments` rejeita totais fora do int64 positivo. Bloquear `count` fora de 1–1200 antes de alocar arrays de parcelas/datas (limite operacional máximo de 100 anos para impedir exaustão de memória). Adicionar invariantes de soma, limites de int64, rollover de ano e exemplos de anos bissextos.
 - [ ] Documentar exemplos financeiros da especificação, distinguindo estorno, devolução, desconto e adiantamento; copiar política sem inventar valores reais.
 - [ ] Rodar unitários, revisar entradas BRL e commit `feat: define exact money and financial contracts`.
 
