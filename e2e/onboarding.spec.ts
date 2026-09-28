@@ -84,16 +84,52 @@ test.describe("autenticação e primeira obra", () => {
       expect(updated.data!.characteristics).toMatchObject({ lot: { widthM: 12, lengthM: 25 } });
       expect(updated.data!.version).toBe(2);
 
-      const categoryCount = await owner.client.from("categories").select("id", { count: "exact", head: true }).eq("work_id", workId);
+      const [initialStages, initialCategories] = await Promise.all([
+        owner.client.from("stages").select("id", { count: "exact" }).eq("work_id", workId).order("sort_order").limit(1).single(),
+        owner.client.from("categories").select("id", { count: "exact" }).eq("work_id", workId).order("sort_order").limit(1).single(),
+      ]);
+      expect(initialStages.error).toBeNull();
+      expect(initialCategories.error).toBeNull();
+      if (!initialStages.data || !initialCategories.data) {
+        throw new Error("Initial suggested stage and category fixtures were not found.");
+      }
+
+      const stagesSection = page.locator("section").filter({ has: page.getByRole("heading", { name: "Etapas" }) });
+      const firstStageForm = stagesSection.locator("form").nth(1);
+      await firstStageForm.getByLabel("Nome", { exact: true }).fill("Preparação personalizada");
+      await firstStageForm.getByRole("button", { name: "Salvar" }).click();
+      await expect.poll(async () => {
+        const row = await owner.client.from("stages").select("name").eq("id", initialStages.data.id).single();
+        return row.data?.name;
+      }).toBe("Preparação personalizada");
+
+      const categoriesSection = page.locator("section").filter({ has: page.getByRole("heading", { name: "Categorias" }) });
+      const firstCategoryForm = categoriesSection.locator("form").nth(1);
+      await firstCategoryForm.getByLabel("Nome", { exact: true }).fill("Materiais personalizados");
+      await firstCategoryForm.getByRole("button", { name: "Salvar" }).click();
+      await expect.poll(async () => {
+        const row = await owner.client.from("categories").select("name").eq("id", initialCategories.data.id).single();
+        return row.data?.name;
+      }).toBe("Materiais personalizados");
+
       await page.getByRole("button", { name: "Conferir itens sugeridos" }).click();
       await expect(page.getByRole("status")).toContainText("alterações existentes foram preservadas");
-      const categoryCountAfterRetry = await owner.client.from("categories").select("id", { count: "exact", head: true }).eq("work_id", workId);
-      expect(categoryCountAfterRetry.count).toBe(categoryCount.count);
+      const [stageAfterRetry, categoryAfterRetry] = await Promise.all([
+        owner.client.from("stages").select("id", { count: "exact" }).eq("work_id", workId).order("sort_order").limit(1).single(),
+        owner.client.from("categories").select("id", { count: "exact" }).eq("work_id", workId).order("sort_order").limit(1).single(),
+      ]);
+      expect(stageAfterRetry.count).toBe(initialStages.count);
+      expect(categoryAfterRetry.count).toBe(initialCategories.count);
+      const [preservedStage, preservedCategory] = await Promise.all([
+        owner.client.from("stages").select("name").eq("id", initialStages.data.id).single(),
+        owner.client.from("categories").select("name").eq("id", initialCategories.data.id).single(),
+      ]);
+      expect(preservedStage.data?.name).toBe("Preparação personalizada");
+      expect(preservedCategory.data?.name).toBe("Materiais personalizados");
 
       const stageForm = page.locator("form").filter({ has: page.getByLabel("Nova etapa") });
       await stageForm.getByLabel("Nova etapa").fill("Etapa adicional");
       await stageForm.getByRole("button", { name: "Adicionar" }).click();
-      const stagesSection = page.locator("section").filter({ has: page.getByRole("heading", { name: "Etapas" }) });
       await expect(stagesSection.getByLabel("Nome", { exact: true }).last()).toHaveValue("Etapa adicional");
     } finally {
       await owner.dispose();
