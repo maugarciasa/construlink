@@ -126,7 +126,7 @@ expect(monthlyDueDates('2027-01-31', 3))
 ```
 
 - [ ] Implementar parsing por grupos decimais, sem `Number` intermediário. Rejeitar campos ambíguos, mais de duas casas para valor monetário final, overflow e parcela não positiva. Preço unitário e quantidade são texto decimal validado em escala até seis casas/precisão 18 e no máximo 12 inteiras; quantidade de entrada é estritamente positiva.
-- [ ] Implementar partilha com quociente/resto inteiro e calendário civil. Bloquear `count` fora de 1–1200 antes de alocar arrays de parcelas/datas (limite operacional máximo de 100 anos para impedir exaustão de memória). Adicionar invariantes de soma, limites de int64, rollover de ano e exemplos de anos bissextos.
+- [ ] Implementar partilha com quociente/resto inteiro e calendário civil. `splitInstallments` rejeita totais fora do int64 positivo. Bloquear `count` fora de 1–1200 antes de alocar arrays de parcelas/datas (limite operacional máximo de 100 anos para impedir exaustão de memória). Adicionar invariantes de soma, limites de int64, rollover de ano e exemplos de anos bissextos.
 - [ ] Documentar exemplos financeiros da especificação, distinguindo estorno, devolução, desconto e adiantamento; copiar política sem inventar valores reais.
 - [ ] Rodar unitários, revisar entradas BRL e commit `feat: define exact money and financial contracts`.
 
