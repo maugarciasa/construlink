@@ -1,9 +1,12 @@
 import PDFDocument from "pdfkit";
 import { PassThrough } from "node:stream";
-import { formatCents, formatCivilDate } from "../dashboard/format";
+import { formatCents as formatScreenCents, formatCivilDate } from "../dashboard/format";
 import { getReportMetrics, reportCostDomainLabels, reportCostDomains } from "./metrics";
 import { getReportDimensionFilterNotice } from "./types";
 import type { ReportDocument } from "./types";
+
+// The standard Helvetica font is WinAnsi-encoded and has no U+2212, so use an ASCII minus.
+const formatCents = (cents: string) => formatScreenCents(cents).replace("−", "-");
 
 const eventLabels: Record<ReportDocument["events"][number]["type"], string> = {
   record_expense: "Despesa", confirm_commitment: "Compromisso", create_obligation: "Obrigação",

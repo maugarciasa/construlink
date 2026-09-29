@@ -25,12 +25,17 @@ export function validateMeasurement(input: {
   return requested;
 }
 
-/** Matches PostgreSQL round(quantity * unit_price * 100) using exact decimals. */
-export function calculateMeasurement(quantity: string, unitPrice: string): string {
+/** Matches PostgreSQL round(quantity * unit_price * 100) using exact decimals; may be zero. */
+export function measurementCents(quantity: string, unitPrice: string): string {
   const validQuantity = quantitySchema.parse(quantity);
   const validPrice = decimalUnitPriceSchema.parse(unitPrice);
   const product = micros(validQuantity) * micros(validPrice);
-  const cents = (product + ROUNDING_DENOMINATOR / BigInt(2)) / ROUNDING_DENOMINATOR;
-  if (cents <= BigInt(0)) throw new RangeError("Medição deve corresponder a pelo menos um centavo.");
-  return cents.toString();
+  return ((product + ROUNDING_DENOMINATOR / BigInt(2)) / ROUNDING_DENOMINATOR).toString();
+}
+
+/** A measurement to record: same rounding, but it must be worth at least one cent. */
+export function calculateMeasurement(quantity: string, unitPrice: string): string {
+  const cents = measurementCents(quantity, unitPrice);
+  if (cents === "0") throw new RangeError("Medição deve corresponder a pelo menos um centavo.");
+  return cents;
 }

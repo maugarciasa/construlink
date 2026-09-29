@@ -4,7 +4,8 @@ import { randomUUID } from "node:crypto";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatCents, formatCivilDate } from "@/modules/dashboard/format";
 import { fetchFinancialAccounts } from "@/modules/finance/activity";
-import { calculateMeasurement } from "@/modules/professionals/domain";
+import { formatUnitPrice } from "@/modules/budget/format";
+import { measurementCents } from "@/modules/professionals/domain";
 import {
   ContractEditor,
   MeasurementApprovalForm,
@@ -32,7 +33,7 @@ function remainingScopeCents(contract: Awaited<ReturnType<typeof fetchProfession
   return contract.lines.reduce((sum, line) => {
     if (BigInt(line.remainingQuantity.split(".")[0] ?? "0") === BigInt(0)
         && !/[1-9]/.test(line.remainingQuantity.split(".")[1] ?? "")) return sum;
-    return sum + BigInt(calculateMeasurement(line.remainingQuantity, line.unitPrice));
+    return sum + BigInt(measurementCents(line.remainingQuantity, line.unitPrice));
   }, BigInt(0)).toString();
 }
 
@@ -121,7 +122,7 @@ export default async function ProfessionalsPage({ params }: PageProps) {
               <p>{version.reason} · {version.paymentTerms}</p>
               <small>{version.validUntil ? `Vigência ${formatCivilDate(version.validFrom)} a ${formatCivilDate(version.validUntil)}` : `Vigência desde ${formatCivilDate(version.validFrom)}`}</small>
               {version.lines.map((line) => <div className="professional-scope-row" key={line.scopeItemId}>
-                <span><strong>{line.scopeName}</strong><small>{line.pricingMode === "daily" ? "Diárias" : line.pricingMode === "fixed" ? "Valor fixo" : "Por unidade"} · {line.quantity} {line.unit} × {formatCents(calculateMeasurement("1", line.unitPrice))}</small></span>
+                <span><strong>{line.scopeName}</strong><small>{line.pricingMode === "daily" ? "Diárias" : line.pricingMode === "fixed" ? "Valor fixo" : "Por unidade"} · {line.quantity} {line.unit} × {formatUnitPrice(line.unitPrice)}</small></span>
                 <strong>{formatCents(line.amountCents)}</strong>
               </div>)}
             </section>)}</div>

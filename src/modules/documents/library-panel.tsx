@@ -233,8 +233,8 @@ export function LibraryPanel({
     const form = event.currentTarget;
     const formData = new FormData(form);
     if (pendingDocumentId) formData.set("documentId", pendingDocumentId);
-    startTransition(() => {
-      void saveLibraryItemAction(formData).then((result) => {
+    startTransition(async () => {
+      await saveLibraryItemAction(formData).then((result) => {
         if (!result.ok) {
           setPendingDocumentId(result.documentId ?? null);
           setError(result.error);
@@ -254,8 +254,8 @@ export function LibraryPanel({
     setSettingsMessage("");
     setSettingsError("");
     const formData = new FormData(event.currentTarget);
-    startSettingsTransition(() => {
-      void setLibraryNoticeWindowAction(formData).then((result) => {
+    startSettingsTransition(async () => {
+      await setLibraryNoticeWindowAction(formData).then((result) => {
         if (!result.ok) {
           setSettingsError(result.error);
           return;
@@ -443,8 +443,8 @@ function LibraryItemCard({
     const form = event.currentTarget;
     const formData = new FormData(form);
     if (pendingDocumentId) formData.set("documentId", pendingDocumentId);
-    startTransition(() => {
-      void appendLibraryVersionAction(formData).then((result) => {
+    startTransition(async () => {
+      await appendLibraryVersionAction(formData).then((result) => {
         if (!result.ok) {
           setPendingDocumentId(result.documentId ?? null);
           setError(result.error);
@@ -464,8 +464,8 @@ function LibraryItemCard({
     setNotice("");
     const form = event.currentTarget;
     const formData = new FormData(form);
-    startTransition(() => {
-      void updateLibraryItemAction(formData).then((result) => {
+    startTransition(async () => {
+      await updateLibraryItemAction(formData).then((result) => {
         if (!result.ok) {
           setError(result.error);
           return;

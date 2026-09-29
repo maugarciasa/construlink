@@ -135,6 +135,13 @@ describe("financial report files", () => {
     expect(content.toLowerCase()).toContain("53656d20616d6269656e7465");
   });
 
+  it("writes negative amounts with an ASCII minus the standard PDF font can encode", async () => {
+    const negativeReport = { ...report, summary: { ...report.summary, cashBalanceCents: "-500" } };
+    const content = readPdfTextStreams(await createPdfReport(negativeReport)).toLowerCase();
+    // "-R$ 5,00" in the hex text operators pdfkit writes.
+    expect(content).toContain("2d522420352c3030");
+  });
+
   it("explains dimension-filter scope in exports and labels installment credits as settled", async () => {
     const filteredReport = { ...report, filters: { ...report.filters, categoryId: "45000000-0000-4000-8000-000000000010" } };
     const pdf = Buffer.from(await createPdfReport(filteredReport));

@@ -23,7 +23,12 @@ function localAdminClient() {
 test.describe("comprovantes privados", () => {
   test.skip(process.env.CONSTRULINK_E2E_CONFIG !== "valid", "requer Supabase local e Auth real");
 
-  test("anexa comprovante privado e mantém o acesso após recarregar", async ({ page }) => {
+  // The 12 MiB case crosses the 10 MB default body buffer of the Next.js proxy.
+  for (const { label, bytes } of [
+    { label: "pequeno", bytes: Buffer.from("%PDF-1.7\nComprovante privado de teste\n%%EOF\n", "utf8") },
+    { label: "de 12 MiB", bytes: Buffer.concat([Buffer.from("%PDF-1.7\n"), Buffer.alloc(12 * 1024 * 1024, "%\n"), Buffer.from("%%EOF\n")]) },
+  ]) test(`anexa comprovante ${label} e mantém o acesso após recarregar`, async ({ page }) => {
+    test.setTimeout(90_000);
     const owner = await createLocalE2EUser();
     let workId: string | undefined;
     try {
@@ -37,7 +42,6 @@ test.describe("comprovantes privados", () => {
 
       await page.goto(`/obras/${workId}/comprovantes`);
       await expect(page.getByRole("heading", { name: "Comprovantes", exact: true })).toBeVisible();
-      const bytes = Buffer.from("%PDF-1.7\nComprovante privado de teste\n%%EOF\n", "utf8");
       await page.locator("#receipt-file").setInputFiles({
         name: "nota-de-teste.pdf",
         mimeType: "application/pdf",
