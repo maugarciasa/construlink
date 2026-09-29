@@ -46,6 +46,10 @@ O ambiente usa estas variáveis, sem incluir credenciais nos args de build:
 
 Auth/Storage de usuários usam a sessão, sem service_role no runtime comum. Chave administrativa usada excepcionalmente para bootstrap/backup fica no job específico, fora da imagem e frontend. O processo normal de login não precisa conhecer senha do banco.
 
+Configurações obrigatórias de Auth no projeto remoto (Dashboard Supabase -> Authentication):
+- **Email / Password Security**: ativar "Secure password change" / "Require reauthentication to update password" (`secure_password_change = true`), exigindo reautenticação ou login recente para alteração de senha.
+- **Sessions**: configurar o "Inactivity timeout" para 168 horas (7 dias) (`[auth.sessions] inactivity_timeout = "168h"`).
+
 Variáveis `NEXT_PUBLIC_*` são embutidas no build: staging e produção podem exigir imagens distintas quando as URLs diferem. Portanto, gerar artefato de produção pelo mesmo pipeline/commit validado, com parâmetros públicos do destino; validar essa imagem contra o destino antes da liberação. Não afirmar que alterar env do container troca URL já embutida no JavaScript. Alternativa de configuração pública em runtime somente mediante decisão arquitetural documentada e testes.
 
 ## 4. Instalação local
