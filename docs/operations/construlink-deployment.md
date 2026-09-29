@@ -7,9 +7,11 @@ Atualizado em 29/09/2026. As fases 0–5 têm implementação local; implantaç�
 | Ambiente | Aplicação | Dados | Finalidade |
 |---|---|---|---|
 | Desenvolvimento | Next.js local | Supabase local com project_id e portas próprios | Implementação e testes com dados fictícios |
-| CI | Processo/container efêmero | Supabase efêmero local | Recriar migrations e executar testes |
+| Gate local (`merge-sem-actions.sh`) | Worktree efêmero isolado | Supabase efêmero / local compartilhado | Validar ci, audit, lint, types, unit, build, Docker e gitleaks antes do merge |
 | Staging | Serviço EasyPanel independente | Projeto Supabase exclusivo de homologação | Validar imagem, autenticação, Storage, restauração e E2E |
 | Produção | Serviço EasyPanel Construlink | Projeto Supabase exclusivo de produção | Dados reais do proprietário |
+
+O CI no GitHub Actions (`.github/workflows/ci.yml`) está desativado (`# DISABLED`). O gate real de integridade e merge é o script local `scripts/merge-sem-actions.sh`, executado pelo mantenedor em worktree descartável isolado.
 
 Não usar banco, bucket, chave, domínio, serviço, rede privilegiada ou configuração do Nallon. Compartilhar fisicamente o VPS só será possível se houver capacidade e autorização para o novo serviço; nenhum serviço existente deve ser reiniciado como parte desse deploy.
 
@@ -25,7 +27,7 @@ Preencher `docs/operations/environment-record.md` na execução, sem segredos:
 - E-mail do primeiro proprietário e provedor SMTP.
 - Local de backup externo, retenção, responsável e processo de recuperação de chave.
 - Versões de runtime, Supabase CLI, schema e digest Docker aprovado.
-- Destino/credencial usados por cada job de CI, com separação entre ambiente e permissão.
+- Registro de execução do portão local (`scripts/merge-sem-actions.sh`), com commit match e digest da imagem.
 
 Esses são pré-requisitos de publicação. Credenciais devem ser fornecidas por configuração segura, nunca anexadas ao relatório. Sem destinos definidos, concluir ambiente local e registrar publicação como bloqueada.
 
@@ -39,16 +41,31 @@ O ambiente usa estas variáveis, sem incluir credenciais nos args de build:
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Build da imagem e cliente | Chave publicável, protegida por RLS |
 | `NEXT_PUBLIC_APP_URL` | Build e runtime servidor | Origem canônica e validação de redirects |
 | `CONSTRULINK_SUPABASE_INTERNAL_URL` | Runtime servidor, opcional | URL alcançável pelo container para sondar PostgREST; vazia, usa a URL pública |
+| `CONSTRULINK_DOCUMENT_VERIFIER_SECRET` | Runtime servidor, obrigatória | Segredo de 64 caracteres hex (32 bytes) para importações seguras e comprovantes privados; falha fechada se ausente ou inválido |
+| `SUPABASE_SECRET_KEY` | Runtime servidor, opcional | Usada exclusivamente pelo assistente de IA opcional (`src/modules/assistant/admin-client.ts`), nunca pela aplicação principal |
+| `OPENAI_API_KEY` | Runtime servidor, opcional | Chave de API OpenAI do assistente de IA (quando habilitado) |
+| `CONSTRULINK_AI_PROVIDER` | Runtime servidor, opcional | Provedor do assistente ("disabled" por padrão, "openai", etc.) |
+| `CONSTRULINK_AI_DAILY_BUDGET_CENTS` | Runtime servidor, opcional | Teto diário de custo em centavos para a assistente |
+| `CONSTRULINK_AI_MONTHLY_BUDGET_CENTS` | Runtime servidor, opcional | Teto mensal de custo em centavos para a assistente |
 | `APP_RELEASE_SHA` | Imagem/runtime | Conferir versão publicada |
 | `PORT` | Runtime servidor | 3000 no container |
 | `BACKUP_DATABASE_URL` | Somente job de backup | Acesso restrito ao dump |
 | `BACKUP_DESTINATION` | Somente job de backup | Destino externo independente |
 
-Auth/Storage de usuários usam a sessão, sem service_role no runtime comum. Chave administrativa usada excepcionalmente para bootstrap/backup fica no job específico, fora da imagem e frontend. O processo normal de login não precisa conhecer senha do banco.
+A aplicação principal do Construlink opera estritamente com a sessão autenticada do usuário e a chave publicável/anon sujeita a RLS, nunca recebendo a `service_role` key. A `service_role` key (`SUPABASE_SECRET_KEY`) é de uso exclusivo do assistente de IA opcional em `src/modules/assistant/admin-client.ts` para operações administrativas isoladas, quando explicitamente habilitado. Chave administrativa usada excepcionalmente para bootstrap/backup fica em job específico, fora da imagem e do frontend. O processo normal de login não precisa conhecer senha do banco.
 
 Configurações obrigatórias de Auth no projeto remoto (Dashboard Supabase -> Authentication):
 - **Email / Password Security**: ativar "Secure password change" / "Require reauthentication to update password" (`secure_password_change = true`), exigindo reautenticação ou login recente para alteração de senha.
 - **Sessions**: configurar o "Inactivity timeout" para 168 horas (7 dias) (`[auth.sessions] inactivity_timeout = "168h"`).
+
+Cabeçalhos de segurança (configurados em `next.config.ts` e aplicados a todas as rotas):
+- `X-Content-Type-Options: nosniff`
+- `Referrer-Policy: strict-origin-when-cross-origin`
+- `X-Frame-Options: DENY`
+- `Permissions-Policy: camera=(), microphone=(), geolocation=()`
+- `Strict-Transport-Security: max-age=31536000; includeSubDomains` (em produção com HTTPS)
+- `Content-Security-Policy-Report-Only`: política com `default-src 'self'`, `frame-ancestors 'none'`, `connect-src 'self' <supabase>`, `img-src 'self' data: blob: <supabase>`, `script-src 'self' 'unsafe-inline'`, `style-src 'self' 'unsafe-inline'`, `font-src 'self' data:`, `object-src 'none'`, `base-uri 'self'`
+- Cookies de sessão do Supabase: configurados com flag `Secure` em conexões HTTPS (`getSupabaseCookieOptions()`).
 
 Variáveis `NEXT_PUBLIC_*` são embutidas no build: staging e produção podem exigir imagens distintas quando as URLs diferem. Portanto, gerar artefato de produção pelo mesmo pipeline/commit validado, com parâmetros públicos do destino; validar essa imagem contra o destino antes da liberação. Não afirmar que alterar env do container troca URL já embutida no JavaScript. Alternativa de configuração pública em runtime somente mediante decisão arquitetural documentada e testes.
 
@@ -78,7 +95,7 @@ Instalação não deve depender de comandos, arquivos ou segredos existentes em 
 
 ## 6. Pipeline e publicação
 
-1. CI roda lint, tipos, testes unitários, banco/RLS, integração, E2E e build no commit de release.
+1. Portão local (`scripts/merge-sem-actions.sh`) valida em worktree efêmero isolado: `npm ci`, `npm audit`, `npm run lint`, `npm run typecheck`, `npm run test:unit`, `npm run build`, build da imagem Docker (`docker compose --env-file .env.example build app` quando arquivos de container/build são alterados) e `gitleaks` sobre o range de commits da PR. Testes de banco (`test:db`), integração (`test:integration`) e E2E (`test:e2e`) são comprovados com o Supabase local antes da flag `--banco-conferido`.
 2. Construir imagem de staging com configuração pública correta; registrar digest e publicar em registro próprio.
 3. Aplicar migrations de staging após revisar diff e permissões, verificando project ref e histórico. Gerar tipos a partir do schema efetivo e conferir divergências.
 4. EasyPanel executa a imagem por digest, TLS, env adequado e health checks. Validar domínio, redirects de Auth e SMTP.
@@ -154,11 +171,15 @@ Se a restauração falhar, impedir declaração de “backup validado”; corrig
 - [ ] RLS/RPC/Storage testados com usuários distintos e sem bypass administrativo.
 - [ ] Sem fixtures financeiras no build/seed de produção.
 - [ ] Docker e configuração reproduzíveis, release identificado.
+- [ ] Cabeçalhos de segurança (HSTS, CSP-Report-Only, X-Frame-Options, X-Content-Type-Options, Permissions-Policy) e cookie Secure ativos e verificados.
+- [ ] Configurações de Auth remotas ativas no Dashboard: "Secure password change" (reautenticação) e limite de inatividade de sessão de 168h.
+- [ ] Segredo `CONSTRULINK_DOCUMENT_VERIFIER_SECRET` configurado no servidor e hash correspondente provisionado no banco.
 - [ ] SMTP/recuperação testados no destino.
 - [ ] Backup e restauração completos demonstrados.
 - [ ] Rollback de imagem praticado e compatibilidade de schema registrada.
 - [ ] Primeiro fluxo financeiro real validado ou explicitamente marcado NÃO TESTADO.
 - [ ] Limitações e backlog entregues.
+
 
 ## 12. Estado local e evidências
 
