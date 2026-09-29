@@ -23,6 +23,6 @@ Campos textuais de XLSX permanecem células string, sem fórmula ou hyperlink. O
 
 ## Verificação T21
 
-Validação executada contra o Supabase local isolado `minha-obra-local-20260928-a83d`; nenhuma instância remota foi vinculada. PgTAP confere a janela exata de 1.501 reconhecimentos mais eventos financeiros e decisões de crédito. A integração verifica os eventos no recorte dimensional, soma os efeitos de reconhecimento por consulta SQL paginada e testa decisões de crédito aceitas/rejeitadas, isolamento, centavos, saldo parcial e não duplicação de custo. O Playwright é executado na porta `3001` neste ambiente porque a porta `3000` já pertence a outro projeto local.
+Validação executada contra o Supabase local isolado `construlink-local-20260928-a83d`; nenhuma instância remota foi vinculada. PgTAP confere a janela exata de 1.501 reconhecimentos mais eventos financeiros e decisões de crédito. A integração verifica os eventos no recorte dimensional, soma os efeitos de reconhecimento por consulta SQL paginada e testa decisões de crédito aceitas/rejeitadas, isolamento, centavos, saldo parcial e não duplicação de custo. O Playwright é executado na porta `3001` neste ambiente porque a porta `3000` já pertence a outro projeto local.
 
-Comandos focados e resultados registrados em [task-21-report.md](../../.superpowers/sdd/2026-09-28-minha-obra-implementation/task-21-report.md). O estado de testes e eventuais limitações também está no ledger de execução SDD.
+Comandos focados e resultados registrados em [task-21-report.md](../../.superpowers/sdd/2026-09-28-construlink-implementation/task-21-report.md). O estado de testes e eventuais limitações também está no ledger de execução SDD.

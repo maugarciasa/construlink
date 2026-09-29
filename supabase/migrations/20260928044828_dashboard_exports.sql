@@ -19,10 +19,10 @@ for each row execute function public.prevent_financial_history_mutation();
 
 alter table public.export_snapshots enable row level security;
 create policy export_snapshots_owner_select on public.export_snapshots
-for select to authenticated, minha_obra_finance_executor using (public.owns_work(work_id));
+for select to authenticated, construlink_finance_executor using (public.owns_work(work_id));
 create policy export_snapshots_executor_insert on public.export_snapshots
-for insert to minha_obra_finance_executor
+for insert to construlink_finance_executor
 with check (public.owns_work(work_id) and actor_id = (select public.current_actor_id()));
 revoke all on table public.export_snapshots from public, anon, authenticated;
 grant select on table public.export_snapshots to authenticated;
-grant select, insert on table public.export_snapshots to minha_obra_finance_executor;
+grant select, insert on table public.export_snapshots to construlink_finance_executor;

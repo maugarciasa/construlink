@@ -75,20 +75,20 @@ for each row execute function public.prevent_financial_history_mutation();
 alter table public.documents enable row level security;
 alter table public.document_links enable row level security;
 create policy documents_owner_select on public.documents
-for select to authenticated, minha_obra_finance_executor using (public.owns_work(work_id));
+for select to authenticated, construlink_finance_executor using (public.owns_work(work_id));
 create policy documents_owner_insert_pending on public.documents for insert to authenticated
 with check (public.owns_work(work_id) and created_by = (select auth.uid()) and status = 'pending');
-create policy documents_executor_update on public.documents for update to minha_obra_finance_executor
+create policy documents_executor_update on public.documents for update to construlink_finance_executor
 using (public.owns_work(work_id)) with check (public.owns_work(work_id));
 create policy document_links_owner_select on public.document_links
-for select to authenticated, minha_obra_finance_executor using (public.owns_work(work_id));
-create policy document_links_executor_insert on public.document_links for insert to minha_obra_finance_executor
+for select to authenticated, construlink_finance_executor using (public.owns_work(work_id));
+create policy document_links_executor_insert on public.document_links for insert to construlink_finance_executor
 with check (public.owns_work(work_id) and created_by = (select public.current_actor_id()));
 revoke all on table public.documents, public.document_links from public, anon, authenticated;
 grant select, insert on table public.documents to authenticated;
 grant select on table public.document_links to authenticated;
-grant select, update on table public.documents to minha_obra_finance_executor;
-grant select, insert on table public.document_links to minha_obra_finance_executor;
+grant select, update on table public.documents to construlink_finance_executor;
+grant select, insert on table public.document_links to construlink_finance_executor;
 grant select, update, delete on table public.documents to service_role;
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)

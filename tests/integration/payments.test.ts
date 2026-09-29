@@ -7,7 +7,7 @@ import type { Scenario } from "../helpers/scenario";
 import { createScenario } from "../helpers/scenario";
 import { deleteLocalBudgetFixtures } from "../helpers/local-cleanup";
 
-const PROJECT_ID = "minha-obra-local-20260928-a83d";
+const PROJECT_ID = "construlink-local-20260928-a83d";
 type Command = Record<string, unknown>;
 type CommandResult = { data: Record<string, unknown> | null; error: { code?: string; message?: string } | null };
 
@@ -24,7 +24,7 @@ function cleanPaymentFixture(workId: string) {
   if (!/^[0-9a-f-]{36}$/i.test(workId)) throw new Error("Invalid work fixture ID.");
   const root = process.cwd();
   const config = readFileSync(resolve(root, "supabase/config.toml"), "utf8");
-  if (!config.includes(`project_id = "${PROJECT_ID}"`)) throw new Error("Refusing cleanup outside Minha Obra local.");
+  if (!config.includes(`project_id = "${PROJECT_ID}"`)) throw new Error("Refusing cleanup outside Construlink local.");
   const sql = `do $cleanup$
   begin
     alter table public.audit_log disable trigger audit_log_immutable;

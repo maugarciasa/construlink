@@ -52,7 +52,7 @@ Em 29/09/2026, um usuário Auth sintético e um PDF privado foram criados no Sup
 
 Os bytes do PDF foram copiados para uma árvore local e depois enviados novamente ao objeto privado. A leitura posterior produziu o mesmo SHA-256 da cópia, `a69045d60028f78f4eebab480976bd25f5940c14cf8a7b2ce3e35ccbb6122fd3`. O Supabase CLI 2.118.0 retornou `StorageUnsupportedOperationError` ao tentar `storage cp --local` entre Storage e sistema de arquivos; o teste local de bytes usou a Storage API. Os exemplos CLI com `--project-ref` para projeto hospedado ainda precisam ser exercitados em staging.
 
-O usuário sintético, o objeto, a base e o archive temporários foram removidos e a ausência foi verificada. A revisão automática bloqueou a remoção de arquivos de fixture sem segredo que restaram em `%TEMP%\minha-obra-storage-probe-8d5e4f7b-2342-47ca-a3a4-c61a88b8c9e7`. O ensaio local não mediu RPO/RTO nem coordenou um ponto de corte sob uploads concorrentes. Portanto, restore integral Supabase e login Auth após restore continuam não comprovados.
+O usuário sintético, o objeto, a base e o archive temporários foram removidos e a ausência foi verificada. A revisão automática bloqueou a remoção de arquivos de fixture sem segredo que restaram em `%TEMP%\construlink-storage-probe-8d5e4f7b-2342-47ca-a3a4-c61a88b8c9e7`. O ensaio local não mediu RPO/RTO nem coordenou um ponto de corte sob uploads concorrentes. Portanto, restore integral Supabase e login Auth após restore continuam não comprovados.
 ## Recuperação integral Supabase
 
 O dump local e a checagem acima não são um backup integral validado de um projeto Supabase hospedado. Backups do banco não incluem os bytes dos objetos do Storage. Um restore real precisa preservar separadamente os dados Auth e suas configurações, migrations, funções/políticas, buckets e os arquivos reais. O método aceito varia com a versão e o plano do projeto. Não envie `database.dump` para um projeto hospedado usando `pg_restore` sem validar antes o procedimento suportado pela versão do Supabase; objetos gerenciados e ownership podem requerer dumps lógicos e etapas específicas.
@@ -72,7 +72,7 @@ Ensaio obrigatório em destino novo, isolado e descartável:
    ```
 
    Gere o mesmo inventário usando `$verifyRoot` como raiz dos objetos e compare os arrays `objects` dos manifests ordenados por `path`, sem escrever caminhos no log compartilhado. Confirme que todo documento `ready` tem o objeto referenciado, o tamanho e o SHA-256 esperado; valide a leitura com sessão autenticada de staging. Nunca torne o bucket público e não use/registre URL assinada. Metadados PostgreSQL sozinhos não recriam os arquivos.
-4. Reaplique e confira as migrations/políticas próprias do Minha Obra. Faça login com a identidade restaurada, leia um documento e valide RLS com outro usuário de staging.
+4. Reaplique e confira as migrations/políticas próprias do Construlink. Faça login com a identidade restaurada, leia um documento e valide RLS com outro usuário de staging.
 5. Recalcule custo, pago, obrigação em aberto, saldo de caixa e projeção; compare com valores registrados no ponto de corte. Registre tempo, divergências, RPO/RTO observados e elimine cópias temporárias por procedimento seguro.
 
 O gate só passa depois de um restore integral demonstrado em staging com objetos e login. O script atual não gera manifest de objetos/contagens financeiras e não executa nem certifica esse ensaio. Nesta fase, portanto, restore integral Supabase permanece não comprovado.

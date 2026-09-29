@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-const PROJECT_ID = "minha-obra-local-20260928-a83d";
+const PROJECT_ID = "construlink-local-20260928-a83d";
 
 export function deleteLocalWorkFixtures(workIds: string[]) {
   if (workIds.length === 0) return;
@@ -12,7 +12,7 @@ export function deleteLocalWorkFixtures(workIds: string[]) {
   const root = process.cwd();
   const config = readFileSync(resolve(root, "supabase/config.toml"), "utf8");
   if (!config.includes(`project_id = "${PROJECT_ID}"`)) {
-    throw new Error("Refusing cleanup outside the isolated local Minha Obra project.");
+    throw new Error("Refusing cleanup outside the isolated local Construlink project.");
   }
 
   const ids = workIds.map((id) => `'${id}'::uuid`).join(", ");
@@ -54,7 +54,7 @@ export function deleteLocalBudgetFixtures(workIds: string[]) {
   const root = process.cwd();
   const config = readFileSync(resolve(root, "supabase/config.toml"), "utf8");
   if (!config.includes(`project_id = "${PROJECT_ID}"`)) {
-    throw new Error("Refusing cleanup outside the isolated local Minha Obra project.");
+    throw new Error("Refusing cleanup outside the isolated local Construlink project.");
   }
 
   const ids = workIds.map((id) => `'${id}'::uuid`).join(", ");
@@ -95,7 +95,7 @@ export function deleteLocalFinancialFixtures(workIds: string[]) {
   const root = process.cwd();
   const config = readFileSync(resolve(root, "supabase/config.toml"), "utf8");
   if (!config.includes(`project_id = "${PROJECT_ID}"`)) {
-    throw new Error("Refusing financial cleanup outside the isolated local Minha Obra project.");
+    throw new Error("Refusing financial cleanup outside the isolated local Construlink project.");
   }
   const ids = workIds.map((id) => `'${id}'::uuid`).join(", ");
   const cleanup = `do $finance_cleanup$

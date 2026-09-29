@@ -1,4 +1,4 @@
-# Minha Obra
+# Construlink
 
 Aplicação web privada para organizar orçamento e construção residencial. Este repositório é independente; não reutiliza banco, credenciais ou infraestrutura de outros projetos.
 
@@ -6,7 +6,7 @@ Aplicação web privada para organizar orçamento e construção residencial. Es
 
 - Node.js 24.x para desenvolvimento, CI e container.
 - Next.js 16.3.6, React 19.3.0, Tailwind CSS 4.3.3 e TypeScript strict.
-- Supabase CLI 2.118.0; PostgreSQL/Auth/Storage locais usam o projeto `minha-obra-local-20260928-a83d` e portas próprias.
+- Supabase CLI 2.118.0; PostgreSQL/Auth/Storage locais usam o projeto `construlink-local-20260928-a83d` e portas próprias.
 - Vitest 5.0.2 e Playwright 1.63.0. Versões resolvidas estão no `package-lock.json`.
 - Docker é necessário para o Supabase local e testes de banco/integração.
 
@@ -41,14 +41,14 @@ npm run typecheck
 npm run test:unit
 npm run test:db
 npm run test:integration
-$env:MINHA_OBRA_E2E_CONFIG = 'valid'; npm run test:e2e
+$env:CONSTRULINK_E2E_CONFIG = 'valid'; npm run test:e2e
 npm run build
 ```
 
-O E2E sem `MINHA_OBRA_E2E_CONFIG=valid` roda apenas o smoke sem configuração e pula os cenários autenticados. A configuração `valid` é apenas para os testes locais controlados; ela não configura uma instalação ou produção.
+O E2E sem `CONSTRULINK_E2E_CONFIG=valid` roda apenas o smoke sem configuração e pula os cenários autenticados. A configuração `valid` é apenas para os testes locais controlados; ela não configura uma instalação ou produção.
 
 ## Estado de implementação
 
 A aplicação local cobre as fases 0–5 descritas no plano, incluindo controle financeiro diário, compras, profissionais, progresso, documentos privados, relatórios, PWA, importação manual de referências e assistente opcional. Testes unitários, SQL, integração e E2E passaram no ambiente local isolado. Ela não foi publicada; staging, release remoto e restore integral continuam sem comprovação.
 
-O plano, decisões, invariantes, critérios e limitações estão em [plano de implementação](docs/superpowers/plans/2026-09-28-minha-obra-implementation.md), [especificação](docs/superpowers/specs/2026-09-28-minha-obra-design.md) e [política financeira](docs/finance/policy.md). Consulte também [registro de validação e implantação](docs/validation/release.md), [matriz de aceitação](docs/validation/acceptance.md), [backlog residual priorizado](docs/validation/backlog.md), [runbook de implantação](docs/operations/minha-obra-deployment.md), [backup e restauração](docs/operations/backup.md), [importação SINAPI/CUB](docs/references/imports.md) e [política da assistente](docs/assistant/policy.md).
+O plano, decisões, invariantes, critérios e limitações estão em [plano de implementação](docs/superpowers/plans/2026-09-28-construlink-implementation.md), [especificação](docs/superpowers/specs/2026-09-28-construlink-design.md) e [política financeira](docs/finance/policy.md). Consulte também [registro de validação e implantação](docs/validation/release.md), [matriz de aceitação](docs/validation/acceptance.md), [backlog residual priorizado](docs/validation/backlog.md), [runbook de implantação](docs/operations/construlink-deployment.md), [backup e restauração](docs/operations/backup.md), [importação SINAPI/CUB](docs/references/imports.md) e [política da assistente](docs/assistant/policy.md).

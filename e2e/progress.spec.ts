@@ -17,7 +17,7 @@ function clearProgressHistory(workId: string) {
     throw new Error("Refusing cleanup for an invalid progress fixture ID.");
   }
   const root = process.cwd();
-  if (!readFileSync(resolve(root, "supabase/config.toml"), "utf8").includes('project_id = "minha-obra-local-20260928-a83d"')) {
+  if (!readFileSync(resolve(root, "supabase/config.toml"), "utf8").includes('project_id = "construlink-local-20260928-a83d"')) {
     throw new Error("Refusing progress cleanup outside the isolated local Supabase project.");
   }
   const id = `'${workId}'::uuid`;
@@ -45,7 +45,7 @@ function clearProgressHistory(workId: string) {
 }
 
 test.describe("evolução física da obra", () => {
-  test.skip(process.env.MINHA_OBRA_E2E_CONFIG !== "valid", "requer Supabase local e Auth real");
+  test.skip(process.env.CONSTRULINK_E2E_CONFIG !== "valid", "requer Supabase local e Auth real");
 
   test("registra progresso e diário no celular, recarrega histórico e preserva livro financeiro", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });

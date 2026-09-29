@@ -74,7 +74,7 @@ describe("PWA privacy boundary", () => {
   it("publishes standalone install metadata with original light and dark-compatible branding", () => {
     const value = manifest();
     expect(value).toMatchObject({
-      name: "Minha Obra",
+      name: "Construlink",
       start_url: "/",
       scope: "/",
       display: "standalone",
@@ -98,8 +98,8 @@ describe("PWA privacy boundary", () => {
   it("precaches only the public offline shell assets", async () => {
     const worker = createWorker();
     await worker.dispatch("install");
-    expect(await worker.caches.keys()).toEqual(["minha-obra-shell-v1"]);
-    expect([...worker.stores.get("minha-obra-shell-v1")!.keys()]).toEqual([
+    expect(await worker.caches.keys()).toEqual(["construlink-shell-v1"]);
+    expect([...worker.stores.get("construlink-shell-v1")!.keys()]).toEqual([
       "https://app.test/offline.html",
       "https://app.test/icons/icon.svg",
       "https://app.test/icons/icon-180.png",
@@ -112,12 +112,12 @@ describe("PWA privacy boundary", () => {
   it("never caches a private navigation and shows generic offline content when network fails", async () => {
     const worker = createWorker();
     await worker.dispatch("install");
-    const before = [...worker.stores.get("minha-obra-shell-v1")!.keys()];
+    const before = [...worker.stores.get("construlink-shell-v1")!.keys()];
     const online = await worker.dispatch("fetch", {
       request: { url: "https://app.test/obras/work-id/financeiro", method: "GET", mode: "navigate" },
     });
     expect(await (online.response as Response).text()).toContain("/obras/work-id/financeiro");
-    expect([...worker.stores.get("minha-obra-shell-v1")!.keys()]).toEqual(before);
+    expect([...worker.stores.get("construlink-shell-v1")!.keys()]).toEqual(before);
 
     worker.setOffline(true);
     const offline = await worker.dispatch("fetch", {
@@ -126,20 +126,20 @@ describe("PWA privacy boundary", () => {
     const body = await (offline.response as Response).text();
     expect(body).toContain("Sem conexão");
     expect(body).not.toContain("/obras/work-id/financeiro");
-    expect([...worker.stores.get("minha-obra-shell-v1")!.keys()]).toEqual(before);
+    expect([...worker.stores.get("construlink-shell-v1")!.keys()]).toEqual(before);
   });
 
   it("lets API and document fetches pass through without reading or writing CacheStorage", async () => {
     const worker = createWorker();
     await worker.dispatch("install");
-    const before = [...worker.stores.get("minha-obra-shell-v1")!.keys()];
+    const before = [...worker.stores.get("construlink-shell-v1")!.keys()];
     for (const url of ["https://app.test/api/finance", "https://app.test/obras/work-id/documentos/file-id"]) {
       const result = await worker.dispatch("fetch", {
         request: { url, method: "GET", mode: "cors" },
       });
       expect(result.intercepted).toBe(false);
     }
-    expect([...worker.stores.get("minha-obra-shell-v1")!.keys()]).toEqual(before);
+    expect([...worker.stores.get("construlink-shell-v1")!.keys()]).toEqual(before);
   });
 
   it("clears only its own shell cache at the logout navigation", async () => {
@@ -155,7 +155,7 @@ describe("PWA privacy boundary", () => {
       data: { type: "CLEAR_PWA_SHELL" },
       ports: [{ postMessage: (message: unknown) => acknowledgements.push(message) }],
     });
-    expect(worker.deletions).toEqual(["minha-obra-shell-v1"]);
+    expect(worker.deletions).toEqual(["construlink-shell-v1"]);
     expect(await worker.caches.keys()).toEqual(["unrelated-cache"]);
     expect(acknowledgements).toEqual([{ type: "PWA_SHELL_CLEARED" }]);
   });

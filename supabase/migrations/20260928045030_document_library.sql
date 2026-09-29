@@ -73,27 +73,27 @@ alter table public.document_library_items force row level security;
 alter table public.document_library_versions enable row level security;
 alter table public.document_library_versions force row level security;
 create policy document_library_items_owner_select on public.document_library_items
-  for select to authenticated, minha_obra_finance_executor using (public.owns_work(work_id));
+  for select to authenticated, construlink_finance_executor using (public.owns_work(work_id));
 create policy document_library_items_executor_insert on public.document_library_items
-  for insert to minha_obra_finance_executor
+  for insert to construlink_finance_executor
   with check (public.owns_work(work_id) and created_by = (select public.current_actor_id()));
 create policy document_library_items_executor_update on public.document_library_items
-  for update to minha_obra_finance_executor
+  for update to construlink_finance_executor
   using (public.owns_work(work_id)) with check (public.owns_work(work_id));
 create policy document_library_versions_owner_select on public.document_library_versions
-  for select to authenticated, minha_obra_finance_executor using (public.owns_work(work_id));
+  for select to authenticated, construlink_finance_executor using (public.owns_work(work_id));
 create policy document_library_versions_executor_insert on public.document_library_versions
-  for insert to minha_obra_finance_executor
+  for insert to construlink_finance_executor
   with check (public.owns_work(work_id) and created_by = (select public.current_actor_id()));
 
 revoke all on public.document_library_items, public.document_library_versions from public, anon, authenticated, service_role;
 grant select on public.document_library_items, public.document_library_versions to authenticated;
-grant select, insert, update on public.document_library_items to minha_obra_finance_executor;
-grant select, insert on public.document_library_versions to minha_obra_finance_executor;
+grant select, insert, update on public.document_library_items to construlink_finance_executor;
+grant select, insert on public.document_library_versions to construlink_finance_executor;
 -- Privileged local cleanup remains possible; no application action uses this service role.
 grant select, delete on public.document_library_items, public.document_library_versions to service_role;
 
-grant create on schema public to minha_obra_finance_executor;
+grant create on schema public to construlink_finance_executor;
 
 create function public.create_document_library_item(
   p_work_id uuid,
@@ -183,7 +183,7 @@ end;
 $$;
 revoke all on function public.create_document_library_item(uuid, uuid, text, text, text, text, text, date, date, text) from public, anon, service_role;
 grant execute on function public.create_document_library_item(uuid, uuid, text, text, text, text, text, date, date, text) to authenticated;
-alter function public.create_document_library_item(uuid, uuid, text, text, text, text, text, date, date, text) owner to minha_obra_finance_executor;
+alter function public.create_document_library_item(uuid, uuid, text, text, text, text, text, date, date, text) owner to construlink_finance_executor;
 
 create function public.append_document_library_version(
   p_work_id uuid,
@@ -246,7 +246,7 @@ end;
 $$;
 revoke all on function public.append_document_library_version(uuid, uuid, uuid, text) from public, anon, service_role;
 grant execute on function public.append_document_library_version(uuid, uuid, uuid, text) to authenticated;
-alter function public.append_document_library_version(uuid, uuid, uuid, text) owner to minha_obra_finance_executor;
+alter function public.append_document_library_version(uuid, uuid, uuid, text) owner to construlink_finance_executor;
 
 create function public.update_document_library_item(
   p_work_id uuid,
@@ -293,7 +293,7 @@ end;
 $$;
 revoke all on function public.update_document_library_item(uuid, uuid, text, text, text, text, text, date, date) from public, anon, service_role;
 grant execute on function public.update_document_library_item(uuid, uuid, text, text, text, text, text, date, date) to authenticated;
-alter function public.update_document_library_item(uuid, uuid, text, text, text, text, text, date, date) owner to minha_obra_finance_executor;
+alter function public.update_document_library_item(uuid, uuid, text, text, text, text, text, date, date) owner to construlink_finance_executor;
 
 create function public.document_library_snapshot(p_work_id uuid)
 returns jsonb
@@ -348,6 +348,6 @@ end;
 $$;
 revoke all on function public.document_library_snapshot(uuid) from public, anon, service_role;
 grant execute on function public.document_library_snapshot(uuid) to authenticated;
-alter function public.document_library_snapshot(uuid) owner to minha_obra_finance_executor;
+alter function public.document_library_snapshot(uuid) owner to construlink_finance_executor;
 
-revoke create on schema public from minha_obra_finance_executor;
+revoke create on schema public from construlink_finance_executor;

@@ -2,7 +2,7 @@ BEGIN;
 SELECT no_plan();
 
 INSERT INTO auth.users (id, email) VALUES
-  ('14000000-0000-4000-8000-000000000001', 'budget-commands-owner@minha-obra.test');
+  ('14000000-0000-4000-8000-000000000001', 'budget-commands-owner@construlink.test');
 INSERT INTO public.works (id, owner_id, name, created_by) VALUES
   ('24000000-0000-4000-8000-000000000001', '14000000-0000-4000-8000-000000000001', 'Budget commands', '14000000-0000-4000-8000-000000000001'),
   ('24000000-0000-4000-8000-000000000002', '14000000-0000-4000-8000-000000000001', 'Zero budget', '14000000-0000-4000-8000-000000000001');

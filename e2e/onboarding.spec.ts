@@ -17,7 +17,7 @@ async function createWork(page: import("@playwright/test").Page, name: string) {
 }
 
 async function findRecoveryLink(email: string): Promise<string> {
-  const mailUrl = process.env.MINHA_OBRA_E2E_MAIL_URL;
+  const mailUrl = process.env.CONSTRULINK_E2E_MAIL_URL;
   if (!mailUrl) throw new Error("Local mail capture is not configured for authenticated E2E.");
   const endAt = Date.now() + 15_000;
   while (Date.now() < endAt) {
@@ -41,7 +41,7 @@ async function findRecoveryLink(email: string): Promise<string> {
 }
 
 test.describe("autenticação e primeira obra", () => {
-  test.skip(process.env.MINHA_OBRA_E2E_CONFIG !== "valid", "requer Supabase local e Auth real");
+  test.skip(process.env.CONSTRULINK_E2E_CONFIG !== "valid", "requer Supabase local e Auth real");
 
   test("protege rotas privadas e preserva a primeira obra após recarregar", async ({ page }) => {
     const owner = await createLocalE2EUser();

@@ -10,10 +10,10 @@ O site apresenta um painel de obra com indicadores financeiros, andamento e aler
 
 O material público destaca uso no celular, ações recorrentes próximas à navegação principal e atualização da obra para consulta do cliente. Essas são características anunciadas pelo fornecedor, não observações de uma conta autenticada.
 
-## Decisões para Minha Obra
+## Decisões para Construlink
 
 - A referência confirma a utilidade de reunir orçamento, financeiro, progresso, fotografias, fornecedores, documentos e profissionais. Esses domínios já fazem parte do escopo próprio do projeto.
-- Minha Obra prioriza o proprietário de uma residência e a rastreabilidade financeira. Seus indicadores separam custo reconhecido, obrigação e caixa; pagamentos não repetem custos. Essa regra foi definida pelo projeto e não é inferida da referência.
+- Construlink prioriza o proprietário de uma residência e a rastreabilidade financeira. Seus indicadores separam custo reconhecido, obrigação e caixa; pagamentos não repetem custos. Essa regra foi definida pelo projeto e não é inferida da referência.
 - A navegação móvel deve facilitar registro de despesas e consulta de vencimentos. O produto também conserva visão densa no desktop para orçamento e análise.
 - Recursos comerciais anunciados pela referência — planos, cobrança, equipe multiempresa, portal de cliente, assinatura digital e operação de construtora — não são requisitos deste sistema pessoal e não foram adicionados por causa da referência.
 - A importação de SINAPI/CUB e a assistência de IA seguem fontes, permissões, consentimento, limites de custo e revisão humana próprios. A publicidade da referência não serve como prova de licença, qualidade de dado ou adequação jurídica.

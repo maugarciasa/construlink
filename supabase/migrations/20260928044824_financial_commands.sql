@@ -45,14 +45,14 @@ for each row execute function public.prevent_financial_history_mutation();
 alter table public.command_requests enable row level security;
 alter table public.audit_log enable row level security;
 create policy command_requests_owner_select on public.command_requests
-for select to authenticated, minha_obra_finance_executor using (public.owns_work(work_id));
+for select to authenticated, construlink_finance_executor using (public.owns_work(work_id));
 create policy command_requests_executor_insert on public.command_requests
-for insert to minha_obra_finance_executor
+for insert to construlink_finance_executor
 with check (public.owns_work(work_id) and actor_id = (select public.current_actor_id()));
 create policy audit_log_owner_select on public.audit_log
-for select to authenticated, minha_obra_finance_executor using (public.owns_work(work_id));
+for select to authenticated, construlink_finance_executor using (public.owns_work(work_id));
 create policy audit_log_executor_insert on public.audit_log
-for insert to minha_obra_finance_executor
+for insert to construlink_finance_executor
 with check (public.owns_work(work_id) and actor_id = (select public.current_actor_id()) and exists (
   select 1 from public.finance_events as e
   where e.work_id = audit_log.work_id and e.id = audit_log.finance_event_id
@@ -60,4 +60,4 @@ with check (public.owns_work(work_id) and actor_id = (select public.current_acto
 ));
 revoke all on table public.command_requests, public.audit_log from public, anon, authenticated;
 grant select on table public.command_requests, public.audit_log to authenticated;
-grant select, insert on table public.command_requests, public.audit_log to minha_obra_finance_executor;
+grant select, insert on table public.command_requests, public.audit_log to construlink_finance_executor;

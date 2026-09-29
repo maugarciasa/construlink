@@ -18,7 +18,7 @@ async function createWork(page: import("@playwright/test").Page, name: string) {
 }
 
 test.describe("orçamento versionado", () => {
-  test.skip(process.env.MINHA_OBRA_E2E_CONFIG !== "valid", "requer Supabase local e Auth real");
+  test.skip(process.env.CONSTRULINK_E2E_CONFIG !== "valid", "requer Supabase local e Auth real");
 
   test("mantém ausência distinta de zero e preserva baseline após revisão", async ({ page }) => {
     const owner = await createLocalE2EUser();

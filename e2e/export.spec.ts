@@ -11,8 +11,8 @@ async function signIn(page: Page, email: string, password: string) {
 }
 
 function localAdminClient() {
-  const url = process.env.MINHA_OBRA_E2E_SUPABASE_URL ?? "";
-  const secret = process.env.MINHA_OBRA_E2E_SECRET_KEY ?? "";
+  const url = process.env.CONSTRULINK_E2E_SUPABASE_URL ?? "";
+  const secret = process.env.CONSTRULINK_E2E_SECRET_KEY ?? "";
   const parsed = new URL(url);
   if (!secret || parsed.protocol !== "http:" || parsed.hostname !== "127.0.0.1" || parsed.port !== "56321") {
     throw new Error("Export E2E cleanup is restricted to isolated loopback Supabase.");
@@ -21,7 +21,7 @@ function localAdminClient() {
 }
 
 test.describe("exportação integral privada", () => {
-  test.skip(process.env.MINHA_OBRA_E2E_CONFIG !== "valid", "requer Supabase local e sessão Auth real");
+  test.skip(process.env.CONSTRULINK_E2E_CONFIG !== "valid", "requer Supabase local e sessão Auth real");
 
   test("nega exportação sem sessão", async ({ request }) => {
     const response = await request.get(`/api/obras/${randomUUID()}/export`);

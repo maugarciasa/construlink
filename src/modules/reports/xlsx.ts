@@ -17,7 +17,7 @@ function setTextColumns(worksheet: ExcelJS.Worksheet, columns: number[]) {
 
 export async function createXlsxReport(report: ReportDocument): Promise<Uint8Array> {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "Minha Obra";
+  workbook.creator = "Construlink";
   workbook.created = new Date(report.generatedAt);
   workbook.subject = "Relatório financeiro da obra";
 

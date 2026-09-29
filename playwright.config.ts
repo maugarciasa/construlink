@@ -8,10 +8,10 @@ import { resolve } from "node:path";
 const require = createRequire(import.meta.url);
 const { loadEnvConfig } = require("@next/env") as typeof import("@next/env");
 
-const validConfiguration = process.env.MINHA_OBRA_E2E_CONFIG === "valid";
-const e2ePort = Number(process.env.MINHA_OBRA_E2E_PORT ?? "3000");
+const validConfiguration = process.env.CONSTRULINK_E2E_CONFIG === "valid";
+const e2ePort = Number(process.env.CONSTRULINK_E2E_PORT ?? "3000");
 if (!Number.isInteger(e2ePort) || e2ePort < 1 || e2ePort > 65535) {
-  throw new Error("MINHA_OBRA_E2E_PORT must be a valid TCP port.");
+  throw new Error("CONSTRULINK_E2E_PORT must be a valid TCP port.");
 }
 const appUrl = `http://localhost:${e2ePort}`;
 
@@ -19,8 +19,8 @@ function localSupabaseEnvironment(): Record<string, string> {
   const root = process.cwd();
   loadEnvConfig(root);
   const config = readFileSync(resolve(root, "supabase/config.toml"), "utf8");
-  if (!config.includes('project_id = "minha-obra-local-20260928-a83d"')) {
-    throw new Error("Authenticated E2E requires the isolated Minha Obra local Supabase project.");
+  if (!config.includes('project_id = "construlink-local-20260928-a83d"')) {
+    throw new Error("Authenticated E2E requires the isolated Construlink local Supabase project.");
   }
 
   const cli = resolve(root, "node_modules/supabase/dist/supabase.js");
@@ -54,7 +54,7 @@ function localSupabaseEnvironment(): Record<string, string> {
     throw new Error("Authenticated E2E requires the isolated loopback Supabase API on port 56321.");
   }
 
-  const configuredDocumentVerifier = process.env.MINHA_OBRA_DOCUMENT_VERIFIER_SECRET;
+  const configuredDocumentVerifier = process.env.CONSTRULINK_DOCUMENT_VERIFIER_SECRET;
   if (configuredDocumentVerifier && !/^[0-9a-f]{64}$/i.test(configuredDocumentVerifier)) {
     throw new Error("The local document verifier secret must contain 64 hexadecimal characters.");
   }
@@ -84,19 +84,19 @@ function localSupabaseEnvironment(): Record<string, string> {
     NEXT_PUBLIC_SUPABASE_URL: url,
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: publishableKey,
     NEXT_PUBLIC_APP_URL: appUrl,
-    MINHA_OBRA_E2E_SUPABASE_URL: url,
-    MINHA_OBRA_E2E_PUBLISHABLE_KEY: publishableKey,
-    MINHA_OBRA_E2E_SECRET_KEY: secretKey,
-    MINHA_OBRA_E2E_MAIL_URL: "http://127.0.0.1:56324",
-    MINHA_OBRA_DOCUMENT_VERIFIER_SECRET: documentVerifierSecret,
+    CONSTRULINK_E2E_SUPABASE_URL: url,
+    CONSTRULINK_E2E_PUBLISHABLE_KEY: publishableKey,
+    CONSTRULINK_E2E_SECRET_KEY: secretKey,
+    CONSTRULINK_E2E_MAIL_URL: "http://127.0.0.1:56324",
+    CONSTRULINK_DOCUMENT_VERIFIER_SECRET: documentVerifierSecret,
     SUPABASE_SECRET_KEY: "",
     OPENAI_API_KEY: "",
-    MINHA_OBRA_AI_MODEL: "",
-    MINHA_OBRA_AI_MONTHLY_BUDGET_USD: "",
-    MINHA_OBRA_AI_INPUT_USD_PER_MILLION_TOKENS: "",
-    MINHA_OBRA_AI_OUTPUT_USD_PER_MILLION_TOKENS: "",
-    MINHA_OBRA_AI_MAX_INPUT_TOKENS: "",
-    MINHA_OBRA_AI_MAX_OUTPUT_TOKENS: "",
+    CONSTRULINK_AI_MODEL: "",
+    CONSTRULINK_AI_MONTHLY_BUDGET_USD: "",
+    CONSTRULINK_AI_INPUT_USD_PER_MILLION_TOKENS: "",
+    CONSTRULINK_AI_OUTPUT_USD_PER_MILLION_TOKENS: "",
+    CONSTRULINK_AI_MAX_INPUT_TOKENS: "",
+    CONSTRULINK_AI_MAX_OUTPUT_TOKENS: "",
   };
 }
 
@@ -106,19 +106,19 @@ const authenticatedEnvironment = validConfiguration
       NEXT_PUBLIC_SUPABASE_URL: "",
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "",
       NEXT_PUBLIC_APP_URL: "",
-      MINHA_OBRA_E2E_SUPABASE_URL: "",
-      MINHA_OBRA_E2E_PUBLISHABLE_KEY: "",
-      MINHA_OBRA_E2E_SECRET_KEY: "",
-      MINHA_OBRA_E2E_MAIL_URL: "",
-      MINHA_OBRA_DOCUMENT_VERIFIER_SECRET: "",
+      CONSTRULINK_E2E_SUPABASE_URL: "",
+      CONSTRULINK_E2E_PUBLISHABLE_KEY: "",
+      CONSTRULINK_E2E_SECRET_KEY: "",
+      CONSTRULINK_E2E_MAIL_URL: "",
+      CONSTRULINK_DOCUMENT_VERIFIER_SECRET: "",
       SUPABASE_SECRET_KEY: "",
       OPENAI_API_KEY: "",
-      MINHA_OBRA_AI_MODEL: "",
-      MINHA_OBRA_AI_MONTHLY_BUDGET_USD: "",
-      MINHA_OBRA_AI_INPUT_USD_PER_MILLION_TOKENS: "",
-      MINHA_OBRA_AI_OUTPUT_USD_PER_MILLION_TOKENS: "",
-      MINHA_OBRA_AI_MAX_INPUT_TOKENS: "",
-      MINHA_OBRA_AI_MAX_OUTPUT_TOKENS: "",
+      CONSTRULINK_AI_MODEL: "",
+      CONSTRULINK_AI_MONTHLY_BUDGET_USD: "",
+      CONSTRULINK_AI_INPUT_USD_PER_MILLION_TOKENS: "",
+      CONSTRULINK_AI_OUTPUT_USD_PER_MILLION_TOKENS: "",
+      CONSTRULINK_AI_MAX_INPUT_TOKENS: "",
+      CONSTRULINK_AI_MAX_OUTPUT_TOKENS: "",
     };
 
 Object.assign(process.env, authenticatedEnvironment);

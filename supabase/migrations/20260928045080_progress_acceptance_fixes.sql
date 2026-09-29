@@ -35,7 +35,7 @@ begin
     raise exception using errcode = '22023', message = 'actual dates cannot be in the future';
   end if;
 
-  perform pg_catalog.set_config('minha_obra.stage_schedule_action', 'on', true);
+  perform pg_catalog.set_config('construlink.stage_schedule_action', 'on', true);
   update public.stages
   set planned_start_on = p_planned_start_on,
       planned_end_on = p_planned_end_on,
@@ -46,14 +46,14 @@ begin
   if not found then
     raise exception using errcode = '40001', message = 'stage changed; refresh before saving';
   end if;
-  perform pg_catalog.set_config('minha_obra.stage_schedule_action', 'off', true);
+  perform pg_catalog.set_config('construlink.stage_schedule_action', 'off', true);
 
   return pg_catalog.jsonb_build_object('stage_id', p_stage_id, 'version', v_next_version);
 end;
 $$;
 
 alter function app_private.update_stage_schedule(uuid, uuid, integer, date, date, date, date)
-  owner to minha_obra_finance_executor;
+  owner to construlink_finance_executor;
 revoke all on function app_private.update_stage_schedule(uuid, uuid, integer, date, date, date, date)
   from public, anon;
 grant execute on function app_private.update_stage_schedule(uuid, uuid, integer, date, date, date, date)

@@ -14,8 +14,8 @@ async function signIn(page: Page, email: string, password: string) {
 }
 
 function localAdminClient() {
-  const url = process.env.MINHA_OBRA_E2E_SUPABASE_URL ?? "";
-  const secret = process.env.MINHA_OBRA_E2E_SECRET_KEY ?? "";
+  const url = process.env.CONSTRULINK_E2E_SUPABASE_URL ?? "";
+  const secret = process.env.CONSTRULINK_E2E_SECRET_KEY ?? "";
   const parsed = new URL(url);
   if (!secret || parsed.protocol !== "http:" || parsed.hostname !== "127.0.0.1" || parsed.port !== "56321") {
     throw new Error("Document library E2E cleanup is restricted to isolated loopback Supabase.");
@@ -33,7 +33,7 @@ function deleteDocumentLibraryCounterparty(workId: string, counterpartyId: strin
   const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   if (!uuid.test(workId) || !uuid.test(counterpartyId)) throw new Error("Invalid document-library E2E cleanup ID.");
   const root = process.cwd();
-  const projectId = "minha-obra-local-20260928-a83d";
+  const projectId = "construlink-local-20260928-a83d";
   if (!readFileSync(resolve(root, "supabase/config.toml"), "utf8").includes(`project_id = "${projectId}"`)) {
     throw new Error("Refusing document-library cleanup outside the isolated local Supabase project.");
   }
@@ -77,7 +77,7 @@ async function saveDocument(page: Page, input: {
 }
 
 test.describe("biblioteca privada de documentos", () => {
-  test.skip(process.env.MINHA_OBRA_E2E_CONFIG !== "valid", "requer Supabase local, Storage e Auth reais");
+  test.skip(process.env.CONSTRULINK_E2E_CONFIG !== "valid", "requer Supabase local, Storage e Auth reais");
 
   test("valida metadados, filtros móveis, alertas configuráveis e versões imutáveis", async ({ page }) => {
     const owner = await createLocalE2EUser();

@@ -3,9 +3,9 @@ import { PwaRuntime } from "@/modules/pwa/runtime";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Minha Obra",
+  title: "Construlink",
   description: "Controle pessoal da construção da sua casa.",
-  appleWebApp: { capable: true, statusBarStyle: "default", title: "Minha Obra" },
+  appleWebApp: { capable: true, statusBarStyle: "default", title: "Construlink" },
   icons: {
     icon: [{ url: "/icons/icon.svg", type: "image/svg+xml" }],
     apple: [{ url: "/icons/icon-180.png", sizes: "180x180", type: "image/png" }],

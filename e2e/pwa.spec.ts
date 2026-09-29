@@ -59,7 +59,7 @@ test.describe("PWA privacy boundary", () => {
   });
 
   test("does not show private financial page offline and real logout clears only the shell cache", async ({ page }) => {
-    test.skip(process.env.MINHA_OBRA_E2E_CONFIG !== "valid", "requer Supabase local e sessão Auth real");
+    test.skip(process.env.CONSTRULINK_E2E_CONFIG !== "valid", "requer Supabase local e sessão Auth real");
     const owner = await createLocalE2EUser();
     try {
       await page.goto("/");
@@ -80,7 +80,7 @@ test.describe("PWA privacy boundary", () => {
       })).toBe(true);
       await expect.poll(() => page.evaluate(async () => {
         const names = await caches.keys();
-        for (const name of names.filter((value) => value.startsWith("minha-obra-shell-"))) {
+        for (const name of names.filter((value) => value.startsWith("construlink-shell-"))) {
           const cache = await caches.open(name);
           if (await cache.match("/offline.html")) return true;
         }
@@ -108,7 +108,7 @@ test.describe("PWA privacy boundary", () => {
       await page.goto(privateUrl);
       await page.getByRole("button", { name: "Sair" }).click();
       await expect(page).toHaveURL(/\/entrar$/);
-      await expect.poll(() => page.evaluate(async () => (await caches.keys()).filter((name) => name.startsWith("minha-obra-shell-")).length)).toBe(0);
+      await expect.poll(() => page.evaluate(async () => (await caches.keys()).filter((name) => name.startsWith("construlink-shell-")).length)).toBe(0);
     } finally {
       await owner.dispose();
     }

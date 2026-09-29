@@ -1075,12 +1075,12 @@ begin
 end;
 $$;
 
-grant minha_obra_finance_executor to postgres with set true;
-grant execute on function app_private.is_contract_uuid(text) to minha_obra_finance_executor;
-grant create on schema app_private to minha_obra_finance_executor;
-alter function app_private.execute_payment_cash_command(uuid, uuid, jsonb) owner to minha_obra_finance_executor;
-alter function app_private.execute_financial_command(uuid, uuid, jsonb) owner to minha_obra_finance_executor;
-revoke create on schema app_private from minha_obra_finance_executor;
+grant construlink_finance_executor to postgres with set true;
+grant execute on function app_private.is_contract_uuid(text) to construlink_finance_executor;
+grant create on schema app_private to construlink_finance_executor;
+alter function app_private.execute_payment_cash_command(uuid, uuid, jsonb) owner to construlink_finance_executor;
+alter function app_private.execute_financial_command(uuid, uuid, jsonb) owner to construlink_finance_executor;
+revoke create on schema app_private from construlink_finance_executor;
 revoke all on function app_private.execute_payment_cash_command(uuid, uuid, jsonb) from public, anon, authenticated;
 revoke all on function app_private.execute_financial_command(uuid, uuid, jsonb) from public, anon;
 grant execute on function app_private.execute_payment_cash_command(uuid, uuid, jsonb) to postgres;

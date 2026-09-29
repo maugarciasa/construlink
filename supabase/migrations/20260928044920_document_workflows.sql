@@ -1,15 +1,15 @@
 -- The trusted server reads actual bytes, checks signature, size and SHA-256, then calls this narrow transition.
 revoke insert on public.documents from authenticated;
-create policy documents_executor_insert_pending on public.documents for insert to minha_obra_finance_executor
+create policy documents_executor_insert_pending on public.documents for insert to construlink_finance_executor
 with check (
   public.owns_work(work_id)
   and created_by = (select public.current_actor_id())
   and status = 'pending'
 );
-grant insert on public.documents to minha_obra_finance_executor;
-grant usage on schema storage to minha_obra_finance_executor;
-grant select on storage.objects to minha_obra_finance_executor;
-create policy work_documents_executor_verify on storage.objects for select to minha_obra_finance_executor
+grant insert on public.documents to construlink_finance_executor;
+grant usage on schema storage to construlink_finance_executor;
+grant select on storage.objects to construlink_finance_executor;
+create policy work_documents_executor_verify on storage.objects for select to construlink_finance_executor
 using (
   bucket_id = 'work-documents'
   and exists (
@@ -26,10 +26,10 @@ create table app_private.document_verifier_config (
   secret_hash bytea not null check (octet_length(secret_hash) = 32)
 );
 revoke all on table app_private.document_verifier_config from public, anon, authenticated, service_role;
-grant usage on schema app_private to minha_obra_finance_executor;
-grant select on table app_private.document_verifier_config to minha_obra_finance_executor;
+grant usage on schema app_private to construlink_finance_executor;
+grant select on table app_private.document_verifier_config to construlink_finance_executor;
 -- Ownership changes below require CREATE on the function schemas; revert before commit.
-grant create on schema public, app_private to minha_obra_finance_executor;
+grant create on schema public, app_private to construlink_finance_executor;
 
 create table app_private.document_upload_claims (
   work_id uuid not null,
@@ -43,11 +43,11 @@ create table app_private.document_upload_claims (
 );
 alter table app_private.document_upload_claims enable row level security;
 create policy document_upload_claims_executor_all on app_private.document_upload_claims
-for all to minha_obra_finance_executor
+for all to construlink_finance_executor
 using (public.owns_work(work_id) and actor_id = (select public.current_actor_id()))
 with check (public.owns_work(work_id) and actor_id = (select public.current_actor_id()));
 revoke all on table app_private.document_upload_claims from public, anon, authenticated, service_role;
-grant select, insert, delete on table app_private.document_upload_claims to minha_obra_finance_executor;
+grant select, insert, delete on table app_private.document_upload_claims to construlink_finance_executor;
 
 create function app_private.has_document_verifier_credential()
 returns boolean
@@ -74,9 +74,9 @@ begin
     and extensions.digest(pg_catalog.convert_to(v_candidate, 'UTF8'), 'sha256') = v_secret_hash;
 end;
 $$;
-alter function app_private.has_document_verifier_credential() owner to minha_obra_finance_executor;
+alter function app_private.has_document_verifier_credential() owner to construlink_finance_executor;
 revoke all on function app_private.has_document_verifier_credential() from public, anon, authenticated, service_role;
-grant execute on function app_private.has_document_verifier_credential() to minha_obra_finance_executor;
+grant execute on function app_private.has_document_verifier_credential() to construlink_finance_executor;
 
 create or replace function public.reserve_private_document(
   p_work_id uuid,
@@ -118,7 +118,7 @@ end;
 $$;
 revoke all on function public.reserve_private_document(uuid, text, text, bigint) from public, anon, service_role;
 grant execute on function public.reserve_private_document(uuid, text, text, bigint) to authenticated;
-alter function public.reserve_private_document(uuid, text, text, bigint) owner to minha_obra_finance_executor;
+alter function public.reserve_private_document(uuid, text, text, bigint) owner to construlink_finance_executor;
 
 -- Storage paths are exposed only to server actions carrying the verifier credential.
 create function public.document_workflow_record(
@@ -170,7 +170,7 @@ end;
 $$;
 revoke all on function public.document_workflow_record(uuid, uuid, text) from public, anon, service_role;
 grant execute on function public.document_workflow_record(uuid, uuid, text) to authenticated;
-alter function public.document_workflow_record(uuid, uuid, text) owner to minha_obra_finance_executor;
+alter function public.document_workflow_record(uuid, uuid, text) owner to construlink_finance_executor;
 
 -- One content hash wins for a pending reservation. Same-content retries are safe;
 -- concurrent attempts with different bytes cannot replace each other's object.
@@ -226,7 +226,7 @@ end;
 $$;
 revoke all on function public.claim_private_document_upload(uuid, uuid, text) from public, anon, service_role;
 grant execute on function public.claim_private_document_upload(uuid, uuid, text) to authenticated;
-alter function public.claim_private_document_upload(uuid, uuid, text) owner to minha_obra_finance_executor;
+alter function public.claim_private_document_upload(uuid, uuid, text) owner to construlink_finance_executor;
 
 create or replace function public.confirm_private_document(
   p_work_id uuid,
@@ -318,7 +318,7 @@ end;
 $$;
 revoke all on function public.confirm_private_document(uuid, uuid, text, text, bigint) from public, anon, service_role;
 grant execute on function public.confirm_private_document(uuid, uuid, text, text, bigint) to authenticated;
-alter function public.confirm_private_document(uuid, uuid, text, text, bigint) owner to minha_obra_finance_executor;
+alter function public.confirm_private_document(uuid, uuid, text, text, bigint) owner to construlink_finance_executor;
 
 -- Link only a confirmed document to one existing record in the same owned work.
 -- The unique indexes above make this command safe to retry without duplicate links.
@@ -400,7 +400,7 @@ end;
 $$;
 revoke all on function public.link_private_document(uuid, uuid, uuid, uuid, uuid) from public, anon, service_role;
 grant execute on function public.link_private_document(uuid, uuid, uuid, uuid, uuid) to authenticated;
-alter function public.link_private_document(uuid, uuid, uuid, uuid, uuid) owner to minha_obra_finance_executor;
+alter function public.link_private_document(uuid, uuid, uuid, uuid, uuid) owner to construlink_finance_executor;
 
 -- Exposed Data API writes are limited to guarded reserve/confirm commands.
 revoke insert, update, delete on public.documents from authenticated;
@@ -419,5 +419,5 @@ create unique index document_links_payment_document_once
   on public.document_links (work_id, document_id, payment_id)
   where payment_id is not null;
 
-revoke create on schema public, app_private from minha_obra_finance_executor;
+revoke create on schema public, app_private from construlink_finance_executor;
 

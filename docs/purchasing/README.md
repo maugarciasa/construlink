@@ -22,4 +22,4 @@ As tabelas de cotação, pedido e entrega são protegidas por RLS e permitem lei
 
 ## Verificação
 
-Após a migration ser aplicada ao banco local isolado, execute os testes unitários do módulo com `npx vitest run tests/unit/purchasing`, o teste pgTAP com `npm run test:db` e o teste de fluxo autenticado com `MINHA_OBRA_E2E_CONFIG=valid npx playwright test e2e/purchasing.spec.ts`. Os testes de integração usam `tests/integration/purchasing.test.ts` no Supabase local isolado. Não rode reset ou aplique migrations em banco compartilhado para verificar este módulo.
+Após a migration ser aplicada ao banco local isolado, execute os testes unitários do módulo com `npx vitest run tests/unit/purchasing`, o teste pgTAP com `npm run test:db` e o teste de fluxo autenticado com `CONSTRULINK_E2E_CONFIG=valid npx playwright test e2e/purchasing.spec.ts`. Os testes de integração usam `tests/integration/purchasing.test.ts` no Supabase local isolado. Não rode reset ou aplique migrations em banco compartilhado para verificar este módulo.

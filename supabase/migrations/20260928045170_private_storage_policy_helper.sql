@@ -19,9 +19,9 @@ as $$
     );
 $$;
 
-grant create on schema app_private to minha_obra_finance_executor;
-alter function app_private.can_access_work_document_path(text, text) owner to minha_obra_finance_executor;
-revoke create on schema app_private from minha_obra_finance_executor;
+grant create on schema app_private to construlink_finance_executor;
+alter function app_private.can_access_work_document_path(text, text) owner to construlink_finance_executor;
+revoke create on schema app_private from construlink_finance_executor;
 revoke all on function app_private.can_access_work_document_path(text, text) from public, anon, service_role;
 grant usage on schema app_private to authenticated;
 grant execute on function app_private.can_access_work_document_path(text, text) to authenticated;

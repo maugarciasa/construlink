@@ -63,7 +63,7 @@ export function AssistantPanel({ workId }: { workId: string }) {
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Sugestão opcional</p>
         <h2 className="text-xl font-semibold" id="assistant-title">Rascunho assistido por IA</h2>
         <p className="max-w-3xl text-sm leading-6 text-slate-600 dark:text-slate-300">
-          Enviamos somente a descrição digitada nesta ação à OpenAI. O Minha Obra não salva o texto enviado nem o rascunho.
+          Enviamos somente a descrição digitada nesta ação à OpenAI. O Construlink não salva o texto enviado nem o rascunho.
           A OpenAI pode reter conteúdo em logs de abuso por até 30 dias; <code>store=false</code> não remove essa retenção.
           Não envie CPF, dados bancários, contatos, anexos, valores ou medidas sem conferi-los.
         </p>

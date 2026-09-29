@@ -95,7 +95,7 @@ function isSha256(value: string | null): string | null {
 }
 
 function documentVerifierSecret(): string {
-  const secret = process.env.MINHA_OBRA_DOCUMENT_VERIFIER_SECRET;
+  const secret = process.env.CONSTRULINK_DOCUMENT_VERIFIER_SECRET;
   if (!secret || !/^[0-9a-f]{64}$/i.test(secret)) {
     throw new Error("A confirmação segura de comprovantes não está configurada.");
   }

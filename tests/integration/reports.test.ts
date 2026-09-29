@@ -10,7 +10,7 @@ import { cleanupLocalProfessionalRows } from "../helpers/professional-cleanup";
 import { executeFinancialCommand } from "../../src/modules/finance/commands";
 import { fetchFinancialReportSnapshot } from "../../src/modules/reports/snapshot";
 
-const PROJECT_ID = "minha-obra-local-20260928-a83d";
+const PROJECT_ID = "construlink-local-20260928-a83d";
 
 function localInsertRecognitionEvents(workId: string, ownerId: string, operationItemId: string, occurredOn: string) {
   const root = process.cwd();

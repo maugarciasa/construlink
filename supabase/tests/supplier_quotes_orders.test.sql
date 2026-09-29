@@ -2,8 +2,8 @@ begin;
 select no_plan();
 
 insert into auth.users (id,email) values
-  ('18000000-0000-4000-8000-000000000001','purchasing-owner@minha-obra.test'),
-  ('18000000-0000-4000-8000-000000000002','purchasing-other@minha-obra.test');
+  ('18000000-0000-4000-8000-000000000001','purchasing-owner@construlink.test'),
+  ('18000000-0000-4000-8000-000000000002','purchasing-other@construlink.test');
 insert into public.works (id,owner_id,name,timezone,created_by) values
   ('28000000-0000-4000-8000-000000000001','18000000-0000-4000-8000-000000000001','Compras','America/Sao_Paulo','18000000-0000-4000-8000-000000000001'),
   ('28000000-0000-4000-8000-000000000002','18000000-0000-4000-8000-000000000002','Privada','America/Sao_Paulo','18000000-0000-4000-8000-000000000002');

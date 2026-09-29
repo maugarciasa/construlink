@@ -100,7 +100,7 @@ begin
       raise exception using errcode = '23514', message = 'approved budget content is immutable';
     elsif (new.status, new.approved_at, new.is_initial, new.is_current)
           is distinct from (old.status, old.approved_at, old.is_initial, old.is_current)
-          and current_setting('minha_obra.publish_budget_version', true) is distinct from 'on' then
+          and current_setting('construlink.publish_budget_version', true) is distinct from 'on' then
       raise exception using errcode = '23514', message = 'publish budget versions through publish_budget_version';
     end if;
   end if;
@@ -162,7 +162,7 @@ begin
   if p_is_initial and exists (select 1 from public.budget_versions where work_id = p_work_id and is_initial) then
     raise exception using errcode = '23514', message = 'initial budget is already defined';
   end if;
-  perform set_config('minha_obra.publish_budget_version', 'on', true);
+  perform set_config('construlink.publish_budget_version', 'on', true);
   update public.budget_versions
   set status = 'superseded', is_current = false, version = version + 1
   where work_id = p_work_id and is_current;
@@ -173,7 +173,7 @@ begin
   if not found then
     raise exception using errcode = '23514', message = 'draft budget version not found';
   end if;
-  perform set_config('minha_obra.publish_budget_version', 'off', true);
+  perform set_config('construlink.publish_budget_version', 'off', true);
   return p_version_id;
 end;
 $$;
@@ -248,7 +248,7 @@ begin
       raise exception using errcode = '23514', message = 'published forecast content is immutable';
     elsif (new.status, new.published_at, new.is_current)
           is distinct from (old.status, old.published_at, old.is_current)
-          and current_setting('minha_obra.publish_forecast_version', true) is distinct from 'on' then
+          and current_setting('construlink.publish_forecast_version', true) is distinct from 'on' then
       raise exception using errcode = '23514', message = 'publish forecast versions through publish_forecast_version';
     end if;
   end if;
@@ -273,7 +273,7 @@ begin
   if not exists (select 1 from public.forecast_lines where work_id = p_work_id and forecast_version_id = p_version_id) then
     raise exception using errcode = '23514', message = 'forecast version requires at least one line';
   end if;
-  perform set_config('minha_obra.publish_forecast_version', 'on', true);
+  perform set_config('construlink.publish_forecast_version', 'on', true);
   update public.forecast_versions
   set status = 'superseded', is_current = false, version = version + 1
   where work_id = p_work_id and is_current;
@@ -283,7 +283,7 @@ begin
   if not found then
     raise exception using errcode = '23514', message = 'draft forecast version not found';
   end if;
-  perform set_config('minha_obra.publish_forecast_version', 'off', true);
+  perform set_config('construlink.publish_forecast_version', 'off', true);
   return p_version_id;
 end;
 $$;

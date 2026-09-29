@@ -4,22 +4,22 @@ do $$
 declare
   v_executor record;
 begin
-  if not exists (select 1 from pg_catalog.pg_roles where rolname = 'minha_obra_finance_executor') then
-    create role minha_obra_finance_executor nologin nosuperuser nocreatedb nocreaterole noreplication noinherit nobypassrls;
+  if not exists (select 1 from pg_catalog.pg_roles where rolname = 'construlink_finance_executor') then
+    create role construlink_finance_executor nologin nosuperuser nocreatedb nocreaterole noreplication noinherit nobypassrls;
   else
     select rolsuper, rolcreaterole, rolcreatedb, rolcanlogin, rolreplication, rolinherit, rolbypassrls
-    into v_executor from pg_catalog.pg_roles where rolname = 'minha_obra_finance_executor';
+    into v_executor from pg_catalog.pg_roles where rolname = 'construlink_finance_executor';
     if v_executor.rolsuper or v_executor.rolcreaterole or v_executor.rolcreatedb
        or v_executor.rolcanlogin or v_executor.rolreplication or v_executor.rolinherit or v_executor.rolbypassrls then
-      raise exception 'pre-existing minha_obra_finance_executor role does not have the required least-privilege flags';
+      raise exception 'pre-existing construlink_finance_executor role does not have the required least-privilege flags';
     end if;
   end if;
 end;
 $$;
 create schema if not exists app_private authorization postgres;
 revoke all on schema app_private from public, anon, authenticated;
-grant usage on schema app_private to minha_obra_finance_executor;
-grant usage on schema public to minha_obra_finance_executor;
+grant usage on schema app_private to construlink_finance_executor;
+grant usage on schema public to construlink_finance_executor;
 create function public.current_actor_id()
 returns uuid
 language sql
@@ -30,26 +30,26 @@ as $$
   select auth.uid();
 $$;
 revoke all on function public.current_actor_id() from public, anon;
-grant execute on function public.current_actor_id() to minha_obra_finance_executor;
-grant execute on function public.owns_work(uuid) to minha_obra_finance_executor;
-grant select on public.works to minha_obra_finance_executor;
+grant execute on function public.current_actor_id() to construlink_finance_executor;
+grant execute on function public.owns_work(uuid) to construlink_finance_executor;
+grant select on public.works to construlink_finance_executor;
 create policy works_finance_executor_select on public.works
-for select to minha_obra_finance_executor using (owner_id = (select public.current_actor_id()));
+for select to construlink_finance_executor using (owner_id = (select public.current_actor_id()));
 
 create policy stages_finance_executor_select on public.stages
-for select to minha_obra_finance_executor using (public.owns_work(work_id));
+for select to construlink_finance_executor using (public.owns_work(work_id));
 create policy categories_finance_executor_select on public.categories
-for select to minha_obra_finance_executor using (public.owns_work(work_id));
+for select to construlink_finance_executor using (public.owns_work(work_id));
 create policy environments_finance_executor_select on public.environments
-for select to minha_obra_finance_executor using (public.owns_work(work_id));
+for select to construlink_finance_executor using (public.owns_work(work_id));
 create policy scope_items_finance_executor_select on public.scope_items
-for select to minha_obra_finance_executor using (public.owns_work(work_id));
+for select to construlink_finance_executor using (public.owns_work(work_id));
 create policy budget_versions_finance_executor_select on public.budget_versions
-for select to minha_obra_finance_executor using (public.owns_work(work_id));
+for select to construlink_finance_executor using (public.owns_work(work_id));
 create policy budget_lines_finance_executor_select on public.budget_lines
-for select to minha_obra_finance_executor using (public.owns_work(work_id));
+for select to construlink_finance_executor using (public.owns_work(work_id));
 grant select on public.stages, public.categories, public.environments, public.scope_items,
-  public.budget_versions, public.budget_lines to minha_obra_finance_executor;
+  public.budget_versions, public.budget_lines to construlink_finance_executor;
 
 create table public.counterparties (
   id uuid primary key default gen_random_uuid(),
@@ -508,8 +508,8 @@ begin
   end if;
   if old.status = 'confirmed'
      and new.status in ('closed', 'cancelled')
-     and current_user = 'minha_obra_finance_executor'
-     and current_setting('minha_obra.operation_transition', true) = 'on'
+     and current_user = 'construlink_finance_executor'
+     and current_setting('construlink.operation_transition', true) = 'on'
      and (to_jsonb(new) - array['status','version','updated_at'])
          = (to_jsonb(old) - array['status','version','updated_at']) then
     return new;
@@ -594,7 +594,7 @@ begin
   foreach v_table in array v_financial_tables loop
     execute format('alter table public.%I enable row level security', v_table);
     execute format(
-      'create policy %I on public.%I for select to authenticated, minha_obra_finance_executor using (public.owns_work(work_id))',
+      'create policy %I on public.%I for select to authenticated, construlink_finance_executor using (public.owns_work(work_id))',
       v_table || '_owner_select', v_table
     );
     if v_table in ('finance_events') then
@@ -607,29 +607,29 @@ begin
       v_with_check := 'public.owns_work(work_id)';
     end if;
     if v_table not in ('operations', 'operation_items') then
-      execute format('create policy %I on public.%I for insert to minha_obra_finance_executor with check (%s)',
+      execute format('create policy %I on public.%I for insert to construlink_finance_executor with check (%s)',
         v_table || '_executor_insert', v_table, v_with_check);
     end if;
     execute format('revoke all on table public.%I from public, anon, authenticated', v_table);
     execute format('grant select on table public.%I to authenticated', v_table);
-    execute format('grant select, insert on table public.%I to minha_obra_finance_executor', v_table);
+    execute format('grant select, insert on table public.%I to construlink_finance_executor', v_table);
   end loop;
 end;
 $$;
 
-create policy operations_executor_insert on public.operations for insert to minha_obra_finance_executor
+create policy operations_executor_insert on public.operations for insert to construlink_finance_executor
 with check (public.owns_work(work_id) and created_by = (select public.current_actor_id()) and status = 'draft');
-create policy operations_executor_update on public.operations for update to minha_obra_finance_executor
+create policy operations_executor_update on public.operations for update to construlink_finance_executor
 using (public.owns_work(work_id))
 with check (public.owns_work(work_id));
-create policy operations_executor_delete on public.operations for delete to minha_obra_finance_executor
+create policy operations_executor_delete on public.operations for delete to construlink_finance_executor
 using (public.owns_work(work_id) and status = 'draft');
-create policy operation_items_executor_insert on public.operation_items for insert to minha_obra_finance_executor
+create policy operation_items_executor_insert on public.operation_items for insert to construlink_finance_executor
 with check (public.owns_work(work_id) and created_by = (select public.current_actor_id()) and exists (
   select 1 from public.operations as o where o.work_id = operation_items.work_id
     and o.id = operation_items.operation_id and o.status = 'draft'
 ));
-create policy operation_items_executor_update on public.operation_items for update to minha_obra_finance_executor
+create policy operation_items_executor_update on public.operation_items for update to construlink_finance_executor
 using (public.owns_work(work_id) and exists (
   select 1 from public.operations as o where o.work_id = operation_items.work_id
     and o.id = operation_items.operation_id and o.status = 'draft'
@@ -638,9 +638,9 @@ with check (public.owns_work(work_id) and exists (
   select 1 from public.operations as o where o.work_id = operation_items.work_id
     and o.id = operation_items.operation_id and o.status = 'draft'
 ));
-create policy operation_items_executor_delete on public.operation_items for delete to minha_obra_finance_executor
+create policy operation_items_executor_delete on public.operation_items for delete to construlink_finance_executor
 using (public.owns_work(work_id) and exists (
   select 1 from public.operations as o where o.work_id = operation_items.work_id
     and o.id = operation_items.operation_id and o.status = 'draft'
 ));
-grant update, delete on public.operations, public.operation_items to minha_obra_finance_executor;
+grant update, delete on public.operations, public.operation_items to construlink_finance_executor;

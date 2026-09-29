@@ -50,11 +50,11 @@ for each row execute function public.prevent_financial_history_mutation();
 alter table public.supplier_credit_claims enable row level security;
 alter table public.supplier_credit_claim_decisions enable row level security;
 create policy supplier_credit_claims_owner_select on public.supplier_credit_claims
-for select to authenticated, minha_obra_finance_executor using (public.owns_work(work_id));
+for select to authenticated, construlink_finance_executor using (public.owns_work(work_id));
 create policy supplier_credit_claim_decisions_owner_select on public.supplier_credit_claim_decisions
-for select to authenticated, minha_obra_finance_executor using (public.owns_work(work_id));
+for select to authenticated, construlink_finance_executor using (public.owns_work(work_id));
 create policy supplier_credit_claims_executor_insert on public.supplier_credit_claims
-for insert to minha_obra_finance_executor with check (
+for insert to construlink_finance_executor with check (
   public.owns_work(work_id) and exists (
     select 1 from public.finance_events as event
     where event.work_id = supplier_credit_claims.work_id
@@ -63,7 +63,7 @@ for insert to minha_obra_finance_executor with check (
   )
 );
 create policy supplier_credit_claim_decisions_executor_insert on public.supplier_credit_claim_decisions
-for insert to minha_obra_finance_executor with check (
+for insert to construlink_finance_executor with check (
   public.owns_work(work_id) and exists (
     select 1 from public.finance_events as event
     where event.work_id = supplier_credit_claim_decisions.work_id
@@ -73,7 +73,7 @@ for insert to minha_obra_finance_executor with check (
 );
 revoke all on table public.supplier_credit_claims, public.supplier_credit_claim_decisions from public, anon;
 grant select on table public.supplier_credit_claims, public.supplier_credit_claim_decisions to authenticated;
-grant select, insert on table public.supplier_credit_claims, public.supplier_credit_claim_decisions to minha_obra_finance_executor;
+grant select, insert on table public.supplier_credit_claims, public.supplier_credit_claim_decisions to construlink_finance_executor;
 
 -- A discount can change money without changing received/committed quantity.
 alter table public.commitment_effects drop constraint commitment_effects_quantity_delta_check;
@@ -445,11 +445,11 @@ begin
       end if;
     end loop;
 
-    perform pg_catalog.set_config('minha_obra.operation_version_update', 'on', true);
+    perform pg_catalog.set_config('construlink.operation_version_update', 'on', true);
     update public.operations set version=version+1
       where work_id=p_work_id and id=v_operation.id and version=v_operation_version
       returning version into v_operation_version;
-    perform pg_catalog.set_config('minha_obra.operation_version_update', 'off', true);
+    perform pg_catalog.set_config('construlink.operation_version_update', 'off', true);
     if not found then raise exception using errcode='40001', message='operation changed while adjusting'; end if;
     v_total := 0;
     for v_item_record in select value from jsonb_array_elements(p_command->'items') as rows(value) loop
@@ -509,10 +509,10 @@ begin
         and coalesce((select sum(effect.quantity_delta) from public.recognition_effects as effect
           where effect.work_id=item.work_id and effect.operation_item_id=item.id),0) > 0
     ) then
-      perform pg_catalog.set_config('minha_obra.operation_transition','on',true);
+      perform pg_catalog.set_config('construlink.operation_transition','on',true);
       update public.operations set status='cancelled',version=version
         where work_id=p_work_id and id=v_operation.id;
-      perform pg_catalog.set_config('minha_obra.operation_transition','off',true);
+      perform pg_catalog.set_config('construlink.operation_transition','off',true);
     end if;
     if v_type = 'cancel' then
       v_result := pg_catalog.jsonb_build_object('type','cancel','eventId',v_event_id::text,'operationId',v_operation.id::text,
@@ -720,9 +720,9 @@ begin
 end;
 $$;
 
-grant create on schema app_private to minha_obra_finance_executor;
-grant minha_obra_finance_executor to postgres with set true;
-alter function app_private.execute_financial_adjustment_command(uuid,uuid,jsonb) owner to minha_obra_finance_executor;
+grant create on schema app_private to construlink_finance_executor;
+grant construlink_finance_executor to postgres with set true;
+alter function app_private.execute_financial_adjustment_command(uuid,uuid,jsonb) owner to construlink_finance_executor;
 revoke all on function app_private.execute_financial_adjustment_command(uuid,uuid,jsonb) from public, anon, authenticated;
 grant execute on function app_private.execute_financial_adjustment_command(uuid,uuid,jsonb) to postgres;
 
@@ -758,7 +758,7 @@ begin
 end;
 $$;
 
-alter function app_private.execute_financial_command(uuid,uuid,jsonb) owner to minha_obra_finance_executor;
-revoke create on schema app_private from minha_obra_finance_executor;
+alter function app_private.execute_financial_command(uuid,uuid,jsonb) owner to construlink_finance_executor;
+revoke create on schema app_private from construlink_finance_executor;
 revoke all on function app_private.execute_financial_command(uuid,uuid,jsonb) from public, anon;
 grant execute on function app_private.execute_financial_command(uuid,uuid,jsonb) to postgres, authenticated;

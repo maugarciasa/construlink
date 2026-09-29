@@ -11,7 +11,7 @@ async function signIn(page: Page, email: string, password: string) {
 }
 
 test.describe("fluxos financeiros diários", () => {
-  test.skip(process.env.MINHA_OBRA_E2E_CONFIG !== "valid", "requer Supabase local e sessão Auth real");
+  test.skip(process.env.CONSTRULINK_E2E_CONFIG !== "valid", "requer Supabase local e sessão Auth real");
 
   test("registra despesa parcelada, aceita pagamento parcial e preserva o custo após recarregar", async ({ page }) => {
     const owner = await createLocalE2EUser();

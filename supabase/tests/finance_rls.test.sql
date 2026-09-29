@@ -2,8 +2,8 @@ BEGIN;
 SELECT no_plan();
 
 INSERT INTO auth.users (id, email) VALUES
-  ('14000000-0000-4000-8000-000000000001', 'finance-owner-a@minha-obra.test'),
-  ('14000000-0000-4000-8000-000000000002', 'finance-owner-b@minha-obra.test');
+  ('14000000-0000-4000-8000-000000000001', 'finance-owner-a@construlink.test'),
+  ('14000000-0000-4000-8000-000000000002', 'finance-owner-b@construlink.test');
 INSERT INTO public.works (id, owner_id, name, created_by) VALUES
   ('24000000-0000-4000-8000-000000000001', '14000000-0000-4000-8000-000000000001', 'Finance A', '14000000-0000-4000-8000-000000000001'),
   ('24000000-0000-4000-8000-000000000002', '14000000-0000-4000-8000-000000000002', 'Finance B', '14000000-0000-4000-8000-000000000002');
@@ -20,11 +20,11 @@ RESET ROLE;
 
 DO $$
 begin
-  execute pg_catalog.format('grant minha_obra_finance_executor to %I with set true', current_user);
+  execute pg_catalog.format('grant construlink_finance_executor to %I with set true', current_user);
 end;
 $$;
 
-SET LOCAL ROLE minha_obra_finance_executor;
+SET LOCAL ROLE construlink_finance_executor;
 SET LOCAL "request.jwt.claim.sub" = '14000000-0000-4000-8000-000000000001';
 INSERT INTO public.finance_events (work_id, actor_id, type, occurred_on, reason, idempotency_key, command_version)
   VALUES ('24000000-0000-4000-8000-000000000001', '14000000-0000-4000-8000-000000000001', 'record_expense', DATE '2026-09-28', 'executor own write', '54000000-0000-4000-8000-000000000003', 1);
@@ -42,7 +42,7 @@ $$;
 RESET ROLE;
 SELECT is((SELECT count(*) FROM public.finance_events WHERE work_id = '24000000-0000-4000-8000-000000000001'), 2::bigint, 'executor write is visible to the owner after resetting role');
 
-SET LOCAL ROLE minha_obra_finance_executor;
+SET LOCAL ROLE construlink_finance_executor;
 SET LOCAL "request.jwt.claim.sub" = '14000000-0000-4000-8000-000000000002';
 DO $$
 declare

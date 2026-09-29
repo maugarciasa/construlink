@@ -29,7 +29,7 @@ async function importCsv(page: Page, versionLabel: string, competence: string, c
 }
 
 test.describe("cost references", () => {
-  test.skip(process.env.MINHA_OBRA_E2E_CONFIG !== "valid", "requires isolated local Supabase and real Auth session");
+  test.skip(process.env.CONSTRULINK_E2E_CONFIG !== "valid", "requires isolated local Supabase and real Auth session");
 
   test("opens reference imports from the budget workspace", async ({ page }) => {
     const owner = await createLocalE2EUser();

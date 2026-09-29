@@ -2,7 +2,7 @@ begin;
 select no_plan();
 
 insert into auth.users (id, email) values
-  ('15000000-0000-4000-8000-000000000101', 'payments-owner@minha-obra.test');
+  ('15000000-0000-4000-8000-000000000101', 'payments-owner@construlink.test');
 insert into public.works (id, owner_id, name, timezone, created_by) values
   ('25000000-0000-4000-8000-000000000101', '15000000-0000-4000-8000-000000000101', 'Payments fixture', 'America/Sao_Paulo', '15000000-0000-4000-8000-000000000101');
 insert into public.counterparties (id, work_id, name, created_by) values

@@ -9,7 +9,7 @@ import { getLocalDocumentVerifier } from "../helpers/local-document-verifier";
 import type { Scenario } from "../helpers/scenario";
 import { createScenario } from "../helpers/scenario";
 
-const LOCAL_PROJECT_ID = "minha-obra-local-20260928-a83d";
+const LOCAL_PROJECT_ID = "construlink-local-20260928-a83d";
 
 type Result = { data: unknown; error: { code?: string; message?: string } | null };
 type RpcClient = { rpc(name: string, args: Record<string, unknown>): Promise<Result> };
@@ -51,7 +51,7 @@ function localAdminClient(): SupabaseClient {
 
 async function addReadyDocument(scenario: Scenario, filename: string, bytes: Buffer): Promise<string> {
   const verifier = await getLocalDocumentVerifier();
-  process.env.MINHA_OBRA_DOCUMENT_VERIFIER_SECRET = verifier.secret;
+  process.env.CONSTRULINK_DOCUMENT_VERIFIER_SECRET = verifier.secret;
   const reserved = await reserveDocument(scenario.userA.client, {
     workId: scenario.workA,
     filename,
@@ -94,7 +94,7 @@ function clearLibraryReferenceFixtures(workIds: string[]) {
   }
   const root = process.cwd();
   if (!readFileSync(resolve(root, "supabase/config.toml"), "utf8").includes(`project_id = "${LOCAL_PROJECT_ID}"`)) {
-    throw new Error("Refusing reference cleanup outside the isolated local Minha Obra project.");
+    throw new Error("Refusing reference cleanup outside the isolated local Construlink project.");
   }
   const ids = workIds.map((id) => `'${id}'::uuid`).join(", ");
   const cleanup = `do $document_library_reference_cleanup$\nbegin\n  delete from public.counterparties where work_id in (${ids});\n  delete from public.environments where work_id in (${ids});\n  delete from public.stages where work_id in (${ids});\nend;\n$document_library_reference_cleanup$;`;

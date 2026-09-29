@@ -2,8 +2,8 @@ BEGIN;
 SELECT no_plan();
 
 INSERT INTO auth.users (id, email) VALUES
-  ('15000000-0000-4000-8000-000000000001', 'document-a@minha-obra.test'),
-  ('15000000-0000-4000-8000-000000000002', 'document-b@minha-obra.test');
+  ('15000000-0000-4000-8000-000000000001', 'document-a@construlink.test'),
+  ('15000000-0000-4000-8000-000000000002', 'document-b@construlink.test');
 INSERT INTO public.works (id, owner_id, name, timezone, created_by) VALUES
   ('25000000-0000-4000-8000-000000000001', '15000000-0000-4000-8000-000000000001', 'Obra A', 'America/Sao_Paulo', '15000000-0000-4000-8000-000000000001'),
   ('25000000-0000-4000-8000-000000000002', '15000000-0000-4000-8000-000000000002', 'Obra B', 'America/Sao_Paulo', '15000000-0000-4000-8000-000000000002');
@@ -27,7 +27,7 @@ VALUES ('55000000-0000-4000-8000-000000000001', '25000000-0000-4000-8000-0000000
 SELECT ok(has_function_privilege('authenticated', 'public.confirm_private_document(uuid,uuid,text,text,bigint)', 'EXECUTE'), 'confirmation RPC is callable but requires a server-only credential');
 SELECT ok(NOT has_function_privilege('anon', 'public.confirm_private_document(uuid,uuid,text,text,bigint)', 'EXECUTE'), 'anonymous users cannot confirm documents');
 SELECT ok((SELECT prosecdef FROM pg_proc WHERE oid = 'public.confirm_private_document(uuid,uuid,text,text,bigint)'::regprocedure), 'confirmation runs in a restricted definer function');
-SELECT is((SELECT r.rolname FROM pg_proc p JOIN pg_roles r ON r.oid = p.proowner WHERE p.oid = 'public.confirm_private_document(uuid,uuid,text,text,bigint)'::regprocedure), 'minha_obra_finance_executor', 'confirmation is owned by the no-login finance executor');
+SELECT is((SELECT r.rolname FROM pg_proc p JOIN pg_roles r ON r.oid = p.proowner WHERE p.oid = 'public.confirm_private_document(uuid,uuid,text,text,bigint)'::regprocedure), 'construlink_finance_executor', 'confirmation is owned by the no-login finance executor');
 SELECT ok(NOT has_function_privilege('anon', 'public.link_private_document(uuid,uuid,uuid,uuid,uuid)', 'EXECUTE'), 'anonymous users cannot link documents');
 SELECT ok((SELECT prosecdef FROM pg_proc WHERE oid = 'public.link_private_document(uuid,uuid,uuid,uuid,uuid)'::regprocedure), 'document linking runs in a restricted definer function');
 SELECT ok((SELECT prosecdef FROM pg_proc WHERE oid = 'public.document_workflow_record(uuid,uuid,text)'::regprocedure), 'server-only workflow lookup runs in a restricted definer function');
@@ -38,7 +38,7 @@ SELECT ok(NOT has_table_privilege('authenticated', 'public.documents', 'DELETE')
 SELECT ok(NOT has_column_privilege('authenticated', 'public.documents', 'storage_path', 'SELECT'), 'owners cannot read Storage paths through the Data API');
 SELECT ok(NOT has_table_privilege('authenticated', 'public.document_links', 'INSERT'), 'clients cannot bypass the guarded link command');
 SELECT ok(NOT has_table_privilege('authenticated', 'app_private.document_upload_claims', 'SELECT'), 'owners cannot read hash claims');
-SELECT ok(NOT has_table_privilege('minha_obra_finance_executor', 'app_private.document_upload_claims', 'UPDATE'), 'hash claims do not grant UPDATE solely for a row lock');
+SELECT ok(NOT has_table_privilege('construlink_finance_executor', 'app_private.document_upload_claims', 'UPDATE'), 'hash claims do not grant UPDATE solely for a row lock');
 SELECT ok(has_function_privilege('authenticated', 'public.reserve_private_document(uuid,text,text,bigint)', 'EXECUTE'), 'authenticated owners can request a server-generated reservation');
 SELECT ok(NOT EXISTS (
   SELECT 1 FROM pg_policies WHERE schemaname = 'storage' AND tablename = 'objects'

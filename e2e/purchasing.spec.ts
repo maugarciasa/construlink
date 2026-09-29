@@ -25,7 +25,7 @@ function civilDate(timezone: string) {
 function cleanPurchasingRows(workId: string) {
   if (!/^[0-9a-f-]{36}$/i.test(workId)) throw new Error("Refusing purchasing cleanup for an invalid work ID.");
   const root = process.cwd();
-  if (!readFileSync(resolve(root, "supabase/config.toml"), "utf8").includes('project_id = "minha-obra-local-20260928-a83d"')) {
+  if (!readFileSync(resolve(root, "supabase/config.toml"), "utf8").includes('project_id = "construlink-local-20260928-a83d"')) {
     throw new Error("Refusing purchasing cleanup outside the isolated local database.");
   }
   const sql = [
@@ -65,7 +65,7 @@ function cleanPurchasingRows(workId: string) {
 }
 
 test.describe("cotações e compras", () => {
-  test.skip(process.env.MINHA_OBRA_E2E_CONFIG !== "valid", "requer Supabase local e sessão Auth real");
+  test.skip(process.env.CONSTRULINK_E2E_CONFIG !== "valid", "requer Supabase local e sessão Auth real");
 
   test("compara propostas, confirma um pedido, reconhece entrega parcial e cancela saldo não pago", async ({ page }) => {
     const owner = await createLocalE2EUser();

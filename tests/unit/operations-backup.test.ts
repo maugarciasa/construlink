@@ -48,14 +48,14 @@ describe("local-only backup safeguards", () => {
   });
 
   it("detects repository paths without rejecting a sibling backup directory", () => {
-    const repository = resolve("C:/workspace/minha-obra");
+    const repository = resolve("C:/workspace/construlink");
 
     expect(backupModule.isPathWithin(repository, join(repository, "backups"))).toBe(true);
     expect(backupModule.isPathWithin(repository, join(repository, "..", "backups"))).toBe(false);
   });
 
   it("accepts only an absolute local destination outside the repository", async () => {
-    const directory = await mkdtemp(join(tmpdir(), "minha-obra-destination-test-"));
+    const directory = await mkdtemp(join(tmpdir(), "construlink-destination-test-"));
     temporaryPaths.push(directory);
     const repository = join(directory, "repository");
     const inRepository = join(repository, "backups");
@@ -72,7 +72,7 @@ describe("local-only backup safeguards", () => {
   });
 
   it("rejects a broken symlink before creating a destination inside the repository", async () => {
-    const directory = await mkdtemp(join(tmpdir(), "minha-obra-broken-link-test-"));
+    const directory = await mkdtemp(join(tmpdir(), "construlink-broken-link-test-"));
     temporaryPaths.push(directory);
     const repository = join(directory, "repository");
     const outside = join(directory, "outside");
@@ -88,7 +88,7 @@ describe("local-only backup safeguards", () => {
   });
 
   it("detects backup artifact tampering from its SHA-256 manifest", async () => {
-    const directory = await mkdtemp(join(tmpdir(), "minha-obra-backup-test-"));
+    const directory = await mkdtemp(join(tmpdir(), "construlink-backup-test-"));
     temporaryPaths.push(directory);
     const archive = join(directory, "database.dump");
     await writeFile(archive, "backup-content");

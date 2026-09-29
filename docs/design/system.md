@@ -1,4 +1,4 @@
-# Design system — Minha Obra
+# Design system — Construlink
 
 Interface para uma pessoa proprietária acompanhar a própria construção. A linguagem vem de desenhos de obra, acabamentos minerais e registros financeiros: hierarquia tipográfica e linhas orientam a leitura; cartões só agrupam conteúdo quando isso ajuda a comparação.
 
@@ -34,7 +34,7 @@ Desktop mantém navegação fixa, contexto no cabeçalho e conteúdo em fluxo à
 
 360 px
 ┌──────────────────────────────────────────┐
-│ menu   Minha Obra                 tema    │
+│ menu   Construlink                 tema    │
 ├──────────────────────────────────────────┤
 │ título e conteúdo em coluna única         │
 └──────────────────────────────────────────┘

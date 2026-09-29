@@ -84,7 +84,7 @@ type ReadClient = {
 };
 
 function verifierSecret(): string | null {
-  const secret = process.env.MINHA_OBRA_DOCUMENT_VERIFIER_SECRET;
+  const secret = process.env.CONSTRULINK_DOCUMENT_VERIFIER_SECRET;
   return secret && /^[0-9a-f]{64}$/i.test(secret) ? secret : null;
 }
 

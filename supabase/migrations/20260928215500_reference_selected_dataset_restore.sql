@@ -229,8 +229,8 @@ begin
   );
 end;
 $$;
-grant create on schema public to minha_obra_finance_executor;
-alter function public.import_cost_reference_version(uuid, uuid, jsonb) owner to minha_obra_finance_executor;
-revoke create on schema public from minha_obra_finance_executor;
+grant create on schema public to construlink_finance_executor;
+alter function public.import_cost_reference_version(uuid, uuid, jsonb) owner to construlink_finance_executor;
+revoke create on schema public from construlink_finance_executor;
 revoke all on function public.import_cost_reference_version(uuid, uuid, jsonb) from public, anon, service_role;
 grant execute on function public.import_cost_reference_version(uuid, uuid, jsonb) to authenticated;

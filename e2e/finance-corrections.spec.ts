@@ -11,7 +11,7 @@ async function signIn(page: Page, email: string, password: string) {
 }
 
 test.describe("detail and auditable financial correction", () => {
-  test.skip(process.env.MINHA_OBRA_E2E_CONFIG !== "valid", "requires isolated local Supabase and real Auth session");
+  test.skip(process.env.CONSTRULINK_E2E_CONFIG !== "valid", "requires isolated local Supabase and real Auth session");
 
   test("opens an event detail and reverses only part of a cash payment without undoing cost", async ({ page }) => {
     const owner = await createLocalE2EUser();

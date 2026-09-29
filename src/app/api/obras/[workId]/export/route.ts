@@ -53,7 +53,7 @@ export async function GET(_request: Request, context: { params: Promise<{ workId
 
   let tempPath: string | undefined;
   try {
-    tempPath = await mkdtemp(join(tmpdir(), "minha-obra-export-"));
+    tempPath = await mkdtemp(join(tmpdir(), "construlink-export-"));
     const contentPath = join(tempPath, "conteudo");
     const attachmentPath = join(contentPath, "attachments");
     const tablePath = join(contentPath, "tables");
@@ -123,7 +123,7 @@ export async function GET(_request: Request, context: { params: Promise<{ workId
       headers: {
         "Content-Type": "application/zip",
         "Content-Length": String(archiveStats.size),
-        "Content-Disposition": `attachment; filename="minha-obra-${workId.data}.zip"`,
+        "Content-Disposition": `attachment; filename="construlink-${workId.data}.zip"`,
         "Cache-Control": "private, no-store",
         "X-Content-Type-Options": "nosniff",
       },

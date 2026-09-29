@@ -2,7 +2,7 @@ begin;
 
 drop policy cost_reference_source_executor_select on storage.objects;
 create policy cost_reference_source_executor_select on storage.objects
-for select to minha_obra_finance_executor
+for select to construlink_finance_executor
 using (
   storage.objects.bucket_id = 'cost-reference-files'
   and exists (

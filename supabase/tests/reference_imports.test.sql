@@ -2,8 +2,8 @@ BEGIN;
 SELECT no_plan();
 
 INSERT INTO auth.users (id, email) VALUES
-  ('17000000-0000-4000-8000-000000000001', 'reference-a@minha-obra.test'),
-  ('17000000-0000-4000-8000-000000000002', 'reference-b@minha-obra.test');
+  ('17000000-0000-4000-8000-000000000001', 'reference-a@construlink.test'),
+  ('17000000-0000-4000-8000-000000000002', 'reference-b@construlink.test');
 INSERT INTO public.works (id, owner_id, name, timezone, created_by) VALUES
   ('27000000-0000-4000-8000-000000000001', '17000000-0000-4000-8000-000000000001', 'Obra referência A', 'America/Sao_Paulo', '17000000-0000-4000-8000-000000000001'),
   ('27000000-0000-4000-8000-000000000002', '17000000-0000-4000-8000-000000000002', 'Obra referência B', 'America/Sao_Paulo', '17000000-0000-4000-8000-000000000002');
@@ -29,7 +29,7 @@ SELECT ok((SELECT prosecdef FROM pg_proc WHERE oid = 'public.import_cost_referen
 SELECT is(
   (SELECT r.rolname FROM pg_proc p JOIN pg_roles r ON r.oid = p.proowner
    WHERE p.oid = 'public.import_cost_reference_version(uuid,uuid,jsonb)'::regprocedure),
-  'minha_obra_finance_executor',
+  'construlink_finance_executor',
   'the import RPC runs as the restricted finance executor'
 );
 SELECT ok(EXISTS (
@@ -88,7 +88,7 @@ SELECT ok(EXISTS (
 SELECT ok(EXISTS (
   SELECT 1 FROM pg_proc p JOIN pg_roles r ON r.oid = p.proowner
   WHERE p.oid = 'app_private.can_delete_unlinked_cost_reference_source(text)'::regprocedure
-    AND p.prosecdef AND r.rolname = 'minha_obra_finance_executor'
+    AND p.prosecdef AND r.rolname = 'construlink_finance_executor'
     AND has_function_privilege('authenticated', p.oid, 'EXECUTE')
     AND NOT has_function_privilege('anon', p.oid, 'EXECUTE')
 ), 'hidden linkage check runs as the restricted executor and is callable only by authenticated users');

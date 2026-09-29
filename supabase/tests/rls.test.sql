@@ -2,8 +2,8 @@ BEGIN;
 SELECT no_plan();
 
 INSERT INTO auth.users (id, email) VALUES
-  ('10000000-0000-4000-8000-000000000001', 'owner-a@minha-obra.test'),
-  ('10000000-0000-4000-8000-000000000002', 'owner-b@minha-obra.test');
+  ('10000000-0000-4000-8000-000000000001', 'owner-a@construlink.test'),
+  ('10000000-0000-4000-8000-000000000002', 'owner-b@construlink.test');
 
 INSERT INTO public.works (id, owner_id, name, timezone, created_by) VALUES
   ('20000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001', 'Obra A', 'America/Sao_Paulo', '10000000-0000-4000-8000-000000000001'),
@@ -66,7 +66,7 @@ SELECT throws_ok($$SELECT app_private.execute_financial_command(
 INSERT INTO public.works (id, owner_id, name, timezone, created_by) VALUES
   ('20000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-000000000002', 'Obra B lock', 'America/Sao_Paulo', '10000000-0000-4000-8000-000000000002');
 RESET ROLE;
-SET LOCAL ROLE minha_obra_finance_executor;
+SET LOCAL ROLE construlink_finance_executor;
 SET LOCAL "request.jwt.claim.sub" = '10000000-0000-4000-8000-000000000001';
 SELECT is((SELECT id FROM public.works WHERE id = '20000000-0000-4000-8000-000000000001' FOR UPDATE), '20000000-0000-4000-8000-000000000001'::uuid, 'finance executor takes the shared work-row lock');
 SELECT is((SELECT id FROM public.works WHERE id = '20000000-0000-4000-8000-000000000003' FOR UPDATE), NULL::uuid, 'finance executor cannot lock another owner work');

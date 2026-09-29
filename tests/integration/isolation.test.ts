@@ -9,7 +9,7 @@ describe("authenticated work isolation over the Supabase Data API", () => {
 
   beforeAll(async () => {
     const verifier = await getLocalDocumentVerifier();
-    process.env.MINHA_OBRA_DOCUMENT_VERIFIER_SECRET = verifier.secret;
+    process.env.CONSTRULINK_DOCUMENT_VERIFIER_SECRET = verifier.secret;
     scenario = await createScenario();
   });
 
@@ -73,7 +73,7 @@ describe("authenticated work isolation over the Supabase Data API", () => {
   });
 
   it("permits private upload only from a pending owned document and reads only ready owner files", async () => {
-    const bytes = Buffer.from("%PDF-1.7\nMinha Obra private storage test\n%%EOF\n", "utf8");
+    const bytes = Buffer.from("%PDF-1.7\nConstrulink private storage test\n%%EOF\n", "utf8");
     const reserved = await reserveDocument(scenario.userA.client, {
       workId: scenario.workA,
       filename: "comprovante-teste.pdf",

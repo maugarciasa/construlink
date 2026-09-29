@@ -46,7 +46,7 @@ describe("health endpoints", () => {
 
   it("uses the server-only Supabase URL for container readiness probes", async () => {
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://127.0.0.1:56321");
-    vi.stubEnv("MINHA_OBRA_SUPABASE_INTERNAL_URL", "http://host.docker.internal:56321");
+    vi.stubEnv("CONSTRULINK_SUPABASE_INTERNAL_URL", "http://host.docker.internal:56321");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_local-test");
     const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
@@ -86,7 +86,7 @@ describe("health endpoints", () => {
 
   it("fails closed when the server-only Supabase URL is invalid", async () => {
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://project.supabase.co");
-    vi.stubEnv("MINHA_OBRA_SUPABASE_INTERNAL_URL", "http://database.example.com");
+    vi.stubEnv("CONSTRULINK_SUPABASE_INTERNAL_URL", "http://database.example.com");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_local-test");
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);

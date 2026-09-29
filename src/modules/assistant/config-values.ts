@@ -28,12 +28,12 @@ function parseBoundedInteger(value: string | undefined, maximum: number): number
 export function readAssistantConfigValues(environment: Record<string, string | undefined>): ConfiguredAssistantRuntime | null {
   const supabaseSecretKey = environment.SUPABASE_SECRET_KEY?.trim();
   const apiKey = environment.OPENAI_API_KEY?.trim();
-  const model = environment.MINHA_OBRA_AI_MODEL?.trim();
-  const monthlyBudgetMicrosUsd = parseUsdMicros(environment.MINHA_OBRA_AI_MONTHLY_BUDGET_USD);
-  const inputRateMicrosUsdPerMillion = parseUsdMicros(environment.MINHA_OBRA_AI_INPUT_USD_PER_MILLION_TOKENS);
-  const outputRateMicrosUsdPerMillion = parseUsdMicros(environment.MINHA_OBRA_AI_OUTPUT_USD_PER_MILLION_TOKENS);
-  const maxInputTokens = parseBoundedInteger(environment.MINHA_OBRA_AI_MAX_INPUT_TOKENS, 20_000);
-  const maxOutputTokens = parseBoundedInteger(environment.MINHA_OBRA_AI_MAX_OUTPUT_TOKENS, 4_096);
+  const model = environment.CONSTRULINK_AI_MODEL?.trim();
+  const monthlyBudgetMicrosUsd = parseUsdMicros(environment.CONSTRULINK_AI_MONTHLY_BUDGET_USD);
+  const inputRateMicrosUsdPerMillion = parseUsdMicros(environment.CONSTRULINK_AI_INPUT_USD_PER_MILLION_TOKENS);
+  const outputRateMicrosUsdPerMillion = parseUsdMicros(environment.CONSTRULINK_AI_OUTPUT_USD_PER_MILLION_TOKENS);
+  const maxInputTokens = parseBoundedInteger(environment.CONSTRULINK_AI_MAX_INPUT_TOKENS, 20_000);
+  const maxOutputTokens = parseBoundedInteger(environment.CONSTRULINK_AI_MAX_OUTPUT_TOKENS, 4_096);
 
   if (
     !supabaseSecretKey || supabaseSecretKey.length > 512

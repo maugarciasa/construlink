@@ -12,7 +12,7 @@ import type { Scenario } from "../helpers/scenario";
 import { createScenario } from "../helpers/scenario";
 import { deleteLocalBudgetFixtures, deleteLocalFinancialFixtures } from "../helpers/local-cleanup";
 
-const PROJECT_ID = "minha-obra-local-20260928-a83d";
+const PROJECT_ID = "construlink-local-20260928-a83d";
 const EVENT_COUNT = 10_000;
 const FIXTURE_DATE = "2026-09-28";
 
@@ -24,7 +24,7 @@ function assertLocalFixtureTarget(workId: string, actorId: string, operationItem
   const root = process.cwd();
   const config = readFileSync(resolve(root, "supabase/config.toml"), "utf8");
   if (!config.includes(`project_id = "${PROJECT_ID}"`)) {
-    throw new Error("Performance fixture requires the isolated local Minha Obra project.");
+    throw new Error("Performance fixture requires the isolated local Construlink project.");
   }
 
   return root;
@@ -534,7 +534,7 @@ async function measureSummaryRpcLayers(client: Scenario["userA"]["client"], work
     schemaOnlyP95Ms: Number(schemaLatency.p95Ms.toFixed(4)),
     schemaOnlyMedianMs: Number(schemaLatency.medianMs.toFixed(4)),
     database: measureSummaryInsidePostgres(workId, actorId),
-    executionPlan: process.env.MINHA_OBRA_CAPTURE_RPC_PLAN === "true"
+    executionPlan: process.env.CONSTRULINK_CAPTURE_RPC_PLAN === "true"
       ? captureSummaryExecutionPlan(workId, actorId)
       : undefined,
     samples: 20,
@@ -597,13 +597,13 @@ describe("financial summary and initial activity performance", () => {
     const firstPage = await fetchFinancialActivity(client, scenario.workA, { limit: 50 });
     expect(firstPage).toHaveLength(50);
 
-    const summaryLatency = process.env.MINHA_OBRA_CAPTURE_RPC_PROFILE === "true"
+    const summaryLatency = process.env.CONSTRULINK_CAPTURE_RPC_PROFILE === "true"
       ? await measureCallsWithHttp(client, () => fetchFinancialSummary(client, scenario!.workA, FIXTURE_DATE), 5, 20, true)
       : await measureCalls(() => fetchFinancialSummary(client, scenario!.workA, FIXTURE_DATE));
     const measuredSummaryLatency = "latency" in summaryLatency ? summaryLatency.latency : summaryLatency;
     const activityLatency = await measureCalls(() => fetchFinancialActivity(client, scenario!.workA, { limit: 50 }));
 
-    console.info("Minha Obra 10,000-event performance sample", JSON.stringify({
+    console.info("Construlink 10,000-event performance sample", JSON.stringify({
       eventCount: count.count,
       summaryRpcP95Ms: Number(measuredSummaryLatency.p95Ms.toFixed(2)),
       summaryRpcMedianMs: Number(measuredSummaryLatency.medianMs.toFixed(2)),
@@ -624,15 +624,15 @@ describe("financial summary and initial activity performance", () => {
     }));
 
     if ("http" in summaryLatency) {
-      console.info("Minha Obra HTTP timing on acceptance samples", JSON.stringify(summaryLatency.http));
+      console.info("Construlink HTTP timing on acceptance samples", JSON.stringify(summaryLatency.http));
     }
-    if (process.env.MINHA_OBRA_COMPARE_OWNER_POLICY === "true") {
-      console.info("Minha Obra isolated owner-policy comparison", JSON.stringify(
+    if (process.env.CONSTRULINK_COMPARE_OWNER_POLICY === "true") {
+      console.info("Construlink isolated owner-policy comparison", JSON.stringify(
         compareSummaryOwnerPolicies(scenario.workA, scenario.userA.id),
       ));
     }
-    if (process.env.MINHA_OBRA_CAPTURE_RPC_PROFILE === "true") {
-      console.info("Minha Obra summary RPC layer profile", JSON.stringify(
+    if (process.env.CONSTRULINK_CAPTURE_RPC_PROFILE === "true") {
+      console.info("Construlink summary RPC layer profile", JSON.stringify(
         await measureSummaryRpcLayers(client, scenario.workA, scenario.userA.id),
       ));
     }

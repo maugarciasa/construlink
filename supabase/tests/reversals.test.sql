@@ -2,8 +2,8 @@ begin;
 select no_plan();
 
 insert into auth.users (id,email) values
-  ('1a000000-0000-4000-8000-000000000101','adjust-owner@minha-obra.test'),
-  ('1a000000-0000-4000-8000-000000000102','adjust-other@minha-obra.test');
+  ('1a000000-0000-4000-8000-000000000101','adjust-owner@construlink.test'),
+  ('1a000000-0000-4000-8000-000000000102','adjust-other@construlink.test');
 insert into public.works(id,owner_id,name,timezone,created_by) values
   ('2a000000-0000-4000-8000-000000000101','1a000000-0000-4000-8000-000000000101','Adjustment fixture','America/Sao_Paulo','1a000000-0000-4000-8000-000000000101');
 insert into public.counterparties(id,work_id,name,created_by) values

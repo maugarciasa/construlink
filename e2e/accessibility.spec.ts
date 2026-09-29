@@ -6,7 +6,7 @@ import { createLocalE2EUser } from "./local-supabase";
 const widths = [360, 390, 768, 1024, 1280, 1440] as const;
 const screenshotDirectory = join(
   process.cwd(),
-  ".superpowers/sdd/2026-09-28-minha-obra-implementation/design-review",
+  ".superpowers/sdd/2026-09-28-construlink-implementation/design-review",
 );
 
 async function signIn(page: import("@playwright/test").Page, email: string, password: string) {
@@ -55,7 +55,7 @@ async function readThemeContrast(page: import("@playwright/test").Page) {
 }
 
 test.describe("design system responsivo e acessível", () => {
-  test.skip(process.env.MINHA_OBRA_E2E_CONFIG !== "valid", "requer Supabase local e Auth real");
+  test.skip(process.env.CONSTRULINK_E2E_CONFIG !== "valid", "requer Supabase local e Auth real");
 
   test("skip link, tema persistente, navegação móvel, zoom e quatro larguras", async ({ page }) => {
     const owner = await createLocalE2EUser();
@@ -165,7 +165,7 @@ test.describe("design system responsivo e acessível", () => {
       await page.keyboard.press("Tab");
       await expect(page.getByRole("link", { name: "Ir para conteúdo" })).toBeFocused();
 
-      await page.evaluate(() => localStorage.setItem("minha-obra-theme", "dark"));
+      await page.evaluate(() => localStorage.setItem("construlink-theme", "dark"));
       await page.reload();
       await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
       await expect(page.getByRole("switch", { name: "Tema escuro" })).toHaveAttribute("aria-checked", "true");

@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-const PROJECT_ID = "minha-obra-local-20260928-a83d";
+const PROJECT_ID = "construlink-local-20260928-a83d";
 const API_PORT = "56321";
 let cachedLocalCredentials: LocalCredentials | undefined;
 
@@ -79,7 +79,7 @@ function deleteLocalDocumentMetadata(documentIds: string[]) {
   const root = process.cwd();
   const config = readFileSync(resolve(root, "supabase/config.toml"), "utf8");
   if (!config.includes(`project_id = "${PROJECT_ID}"`)) {
-    throw new Error("Refusing document cleanup outside the isolated local Minha Obra project.");
+    throw new Error("Refusing document cleanup outside the isolated local Construlink project.");
   }
   const ids = documentIds.map((id) => `'${id}'::uuid`).join(", ");
   const cleanup = `do $document_cleanup$

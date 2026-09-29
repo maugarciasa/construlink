@@ -1,4 +1,4 @@
-# Minha Obra — runbook de implantação e recuperação
+# Construlink — runbook de implantação e recuperação
 
 Atualizado em 29/09/2026. As fases 0–5 têm implementação local; implantação remota, restore integral e credenciais continuam pendentes. O estado de release e as evidências recentes estão em [release.md](../validation/release.md) e [acceptance.md](../validation/acceptance.md).
 
@@ -9,7 +9,7 @@ Atualizado em 29/09/2026. As fases 0–5 têm implementação local; implantaç�
 | Desenvolvimento | Next.js local | Supabase local com project_id e portas próprios | Implementação e testes com dados fictícios |
 | CI | Processo/container efêmero | Supabase efêmero local | Recriar migrations e executar testes |
 | Staging | Serviço EasyPanel independente | Projeto Supabase exclusivo de homologação | Validar imagem, autenticação, Storage, restauração e E2E |
-| Produção | Serviço EasyPanel Minha Obra | Projeto Supabase exclusivo de produção | Dados reais do proprietário |
+| Produção | Serviço EasyPanel Construlink | Projeto Supabase exclusivo de produção | Dados reais do proprietário |
 
 Não usar banco, bucket, chave, domínio, serviço, rede privilegiada ou configuração do Nallon. Compartilhar fisicamente o VPS só será possível se houver capacidade e autorização para o novo serviço; nenhum serviço existente deve ser reiniciado como parte desse deploy.
 
@@ -38,7 +38,7 @@ O ambiente usa estas variáveis, sem incluir credenciais nos args de build:
 | `NEXT_PUBLIC_SUPABASE_URL` | Build da imagem e configuração servidor | URL pública do projeto correto |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Build da imagem e cliente | Chave publicável, protegida por RLS |
 | `NEXT_PUBLIC_APP_URL` | Build e runtime servidor | Origem canônica e validação de redirects |
-| `MINHA_OBRA_SUPABASE_INTERNAL_URL` | Runtime servidor, opcional | URL alcançável pelo container para sondar PostgREST; vazia, usa a URL pública |
+| `CONSTRULINK_SUPABASE_INTERNAL_URL` | Runtime servidor, opcional | URL alcançável pelo container para sondar PostgREST; vazia, usa a URL pública |
 | `APP_RELEASE_SHA` | Imagem/runtime | Conferir versão publicada |
 | `PORT` | Runtime servidor | 3000 no container |
 | `BACKUP_DATABASE_URL` | Somente job de backup | Acesso restrito ao dump |
@@ -50,7 +50,7 @@ Variáveis `NEXT_PUBLIC_*` são embutidas no build: staging e produção podem e
 
 ## 4. Instalação local
 
-1. Clonar exclusivamente o repositório Minha Obra.
+1. Clonar exclusivamente o repositório Construlink.
 2. Instalar runtime fixado e Docker funcional.
 3. Executar `npm ci`.
 4. Consultar `supabase start --help`; iniciar o Supabase com configuração local do projeto.
@@ -82,7 +82,7 @@ Instalação não deve depender de comandos, arquivos ou segredos existentes em 
 6. Preparar backup de produção se já houver dados, antes de migrar. Para primeira instalação, preservar configurações e confirmar ausência de dados inesperados.
 7. Gerar imagem de produção do mesmo commit, com parâmetros públicos de produção. Fazer inspeção do artefato e smoke compatível com banco real sem fixtures monetárias.
 8. Aplicar migrations aditivas no projeto de produção explicitamente identificado. Não editar migration já aplicada nem aplicar schema em outro projeto por vínculo herdado.
-9. Atualizar serviço Minha Obra por digest. Não afetar outros serviços EasyPanel.
+9. Atualizar serviço Construlink por digest. Não afetar outros serviços EasyPanel.
 10. Verificar readiness, SHA, HTTPS, sessão e acesso mobile; acompanhar logs de falhas, sem dados sensíveis.
 11. Validar persistência com os primeiros dados reais fornecidos pelo usuário, comparando saldos e comprovantes.
 12. Registrar release, migrations aplicadas, resultados, falhas e limitações.

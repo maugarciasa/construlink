@@ -1,4 +1,4 @@
-# Minha Obra — arquitetura e especificação
+# Construlink — arquitetura e especificação
 
 Data: 28/09/2026. Estado: proposta técnica para implementação; produto ainda não desenvolvido.
 

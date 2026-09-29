@@ -10,7 +10,7 @@ import { createScenario } from "../helpers/scenario";
 import { fetchFinancialSummary } from "../../src/modules/dashboard/summary";
 import { executeFinancialCommand } from "../../src/modules/finance/commands";
 
-const PROJECT_ID = "minha-obra-local-20260928-a83d";
+const PROJECT_ID = "construlink-local-20260928-a83d";
 
 function shiftCivilDate(value: string, days: number): string {
   const [year, month, day] = value.split("-").map(Number);
@@ -37,7 +37,7 @@ function cleanSummaryFinancialFixture(workId: string): void {
   const root = process.cwd();
   const config = readFileSync(resolve(root, "supabase/config.toml"), "utf8");
   if (!config.includes(`project_id = "${PROJECT_ID}"`) || !/^[0-9a-f-]{36}$/i.test(workId)) {
-    throw new Error("Refusing financial cleanup outside the isolated Minha Obra local project.");
+    throw new Error("Refusing financial cleanup outside the isolated Construlink local project.");
   }
   const sql = `do $cleanup$
   begin

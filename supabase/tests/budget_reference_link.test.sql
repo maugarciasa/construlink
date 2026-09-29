@@ -2,8 +2,8 @@ BEGIN;
 SELECT no_plan();
 
 INSERT INTO auth.users (id, email) VALUES
-  ('18000000-0000-4000-8000-000000000001', 'budget-reference-a@minha-obra.test'),
-  ('18000000-0000-4000-8000-000000000002', 'budget-reference-b@minha-obra.test');
+  ('18000000-0000-4000-8000-000000000001', 'budget-reference-a@construlink.test'),
+  ('18000000-0000-4000-8000-000000000002', 'budget-reference-b@construlink.test');
 INSERT INTO public.works (id, owner_id, name, created_by) VALUES
   ('28000000-0000-4000-8000-000000000001', '18000000-0000-4000-8000-000000000001', 'Obra A sintética', '18000000-0000-4000-8000-000000000001'),
   ('28000000-0000-4000-8000-000000000002', '18000000-0000-4000-8000-000000000002', 'Obra B sintética', '18000000-0000-4000-8000-000000000002');

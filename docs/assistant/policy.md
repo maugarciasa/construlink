@@ -8,14 +8,14 @@ Ative somente depois de aprovar fornecedor, tratamento dos dados, modelo e teto 
 
 - `SUPABASE_SECRET_KEY` (chave secreta Supabase server-only; necessária para que somente RPCs privilegiadas possam registrar reservas e uso)
 - `OPENAI_API_KEY`
-- `MINHA_OBRA_AI_MODEL`
-- `MINHA_OBRA_AI_MONTHLY_BUDGET_USD`
-- `MINHA_OBRA_AI_INPUT_USD_PER_MILLION_TOKENS`
-- `MINHA_OBRA_AI_OUTPUT_USD_PER_MILLION_TOKENS`
-- `MINHA_OBRA_AI_MAX_INPUT_TOKENS`
-- `MINHA_OBRA_AI_MAX_OUTPUT_TOKENS`
+- `CONSTRULINK_AI_MODEL`
+- `CONSTRULINK_AI_MONTHLY_BUDGET_USD`
+- `CONSTRULINK_AI_INPUT_USD_PER_MILLION_TOKENS`
+- `CONSTRULINK_AI_OUTPUT_USD_PER_MILLION_TOKENS`
+- `CONSTRULINK_AI_MAX_INPUT_TOKENS`
+- `CONSTRULINK_AI_MAX_OUTPUT_TOKENS`
 
-O limite também precisa ser provisionado por usuário pelo operador do banco em `app_private.assistant_monthly_budgets`. Use o UUID do usuário autenticado e um valor igual ou menor que `MINHA_OBRA_AI_MONTHLY_BUDGET_USD`. A função usa o menor teto e serializa reservas do mesmo usuário; cliente autenticado não tem permissão para executar RPCs de reserva/finalização. O servidor deriva `user_id` de `auth.getUser()` e usa a chave Supabase secreta somente no servidor; o banco também confirma que a obra pertence a esse usuário. Sem a chave, sem a linha privada ou sem os outros parâmetros, a entrada fica oculta e nenhuma chamada ocorre.
+O limite também precisa ser provisionado por usuário pelo operador do banco em `app_private.assistant_monthly_budgets`. Use o UUID do usuário autenticado e um valor igual ou menor que `CONSTRULINK_AI_MONTHLY_BUDGET_USD`. A função usa o menor teto e serializa reservas do mesmo usuário; cliente autenticado não tem permissão para executar RPCs de reserva/finalização. O servidor deriva `user_id` de `auth.getUser()` e usa a chave Supabase secreta somente no servidor; o banco também confirma que a obra pertence a esse usuário. Sem a chave, sem a linha privada ou sem os outros parâmetros, a entrada fica oculta e nenhuma chamada ocorre.
 
 ```sql
 insert into app_private.assistant_monthly_budgets (user_id, monthly_budget_usd)

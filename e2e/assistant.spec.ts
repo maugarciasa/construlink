@@ -12,7 +12,7 @@ type AssistantReadClient = {
 };
 
 test.describe("assistente de rascunho", () => {
-  test.skip(process.env.MINHA_OBRA_E2E_CONFIG !== "valid", "requer Supabase local e Auth real");
+  test.skip(process.env.CONSTRULINK_E2E_CONFIG !== "valid", "requer Supabase local e Auth real");
 
   test("não mostra entrada nem cria uso quando provedor e orçamento não estão configurados", async ({ page }) => {
     const owner = await createLocalE2EUser();

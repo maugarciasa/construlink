@@ -6,7 +6,7 @@ A biblioteca organiza arquivos gerais por obra e mantém versões antigas consul
 
 Os arquivos usam o bucket privado `work-documents` e o fluxo de reserva, validação de bytes e confirmação descrito em [`src/modules/documents/README.md`](../../src/modules/documents/README.md). O servidor aceita PDF, JPEG, PNG e WebP até 15 MiB. O navegador recebe apenas metadados seguros e uma URL assinada de curta duração quando o proprietário solicita abrir um arquivo. O caminho do objeto e o hash não fazem parte do snapshot da biblioteca.
 
-O envio só fica disponível quando `MINHA_OBRA_DOCUMENT_VERIFIER_SECRET` está configurado no servidor como 64 caracteres hexadecimais e o hash SHA-256 UTF-8 correspondente foi provisionado em `app_private.document_verifier_config`. Use o procedimento seguro do guia de documentos; não coloque o segredo em migrations, arquivos versionados, build args ou logs. Sem a configuração, a página explica que o envio está offline e mantém disponíveis arquivos já cadastrados. As chamadas de envio também falham fechadas se o segredo e o hash não corresponderem.
+O envio só fica disponível quando `CONSTRULINK_DOCUMENT_VERIFIER_SECRET` está configurado no servidor como 64 caracteres hexadecimais e o hash SHA-256 UTF-8 correspondente foi provisionado em `app_private.document_verifier_config`. Use o procedimento seguro do guia de documentos; não coloque o segredo em migrations, arquivos versionados, build args ou logs. Sem a configuração, a página explica que o envio está offline e mantém disponíveis arquivos já cadastrados. As chamadas de envio também falham fechadas se o segredo e o hash não corresponderem.
 
 ## Metadados, filtros e garantias
 

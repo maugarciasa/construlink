@@ -7,7 +7,7 @@ import type { Scenario } from "../helpers/scenario";
 import { createScenario } from "../helpers/scenario";
 import { deleteLocalBudgetFixtures } from "../helpers/local-cleanup";
 
-const PROJECT_ID = "minha-obra-local-20260928-a83d";
+const PROJECT_ID = "construlink-local-20260928-a83d";
 
 type Command = Record<string, unknown>;
 type CommandResult = {
@@ -30,7 +30,7 @@ function cleanFinancialFixture(workId: string) {
   const root = process.cwd();
   const config = readFileSync(resolve(root, "supabase/config.toml"), "utf8");
   if (!config.includes(`project_id = "${PROJECT_ID}"`) || !/^[0-9a-f-]{36}$/i.test(workId)) {
-    throw new Error("Refusing financial cleanup outside the isolated Minha Obra local project.");
+    throw new Error("Refusing financial cleanup outside the isolated Construlink local project.");
   }
   const sql = `do $cleanup$
   begin
@@ -206,7 +206,7 @@ describe("atomic financial commands", () => {
       .eq("work_id", scenario.workA);
     const payments = await scenario.userA.client.from("payments").select("id").eq("work_id", scenario.workA);
     expect(commitmentEffects.data?.map((row) => row.amount_delta_cents)).toEqual([1000000]);
-    expect(recognitionEffects.data?.map((row) => row.amount_delta_cents)).toEqual([400000, 600000]);
+    expect(recognitionEffects.data?.map((row) => row.amount_delta_cents).sort((a, b) => a - b)).toEqual([400000, 600000]);
     expect(payments.data).toHaveLength(0);
     const tooMuch = await runCommand(scenario.userA.client, scenario.workA, "65000000-0000-4000-8000-000000000007", {
       version: 1,

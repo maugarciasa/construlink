@@ -1,4 +1,4 @@
-# Minha Obra — Implementation Plan
+# Construlink — Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -8,7 +8,7 @@
 
 **Tech Stack:** Next.js App Router, React, TypeScript strict, Tailwind, shadcn/ui, Lucide, Supabase PostgreSQL/Auth/Storage, Zod, React Hook Form, Recharts, Vitest, pgTAP, Playwright, Docker e EasyPanel.
 
-**Spec:** [Arquitetura, modelo de dados e política financeira](../specs/2026-09-28-minha-obra-design.md).
+**Spec:** [Arquitetura, modelo de dados e política financeira](../specs/2026-09-28-construlink-design.md).
 
 ## Global Constraints
 
@@ -87,7 +87,7 @@ Criar em T03 o helper de integração `createScenario()` em `tests/helpers/scena
 
 **Entrada:** repositório vazio inspecionado. **Saída:** Next.js independente e scripts reproduzíveis. Nenhum remoto herdado.
 
-- [ ] Conferir cwd e `git status`, criar branch `codex/minha-obra-mvp`, sem alterar branch de outro projeto. Verificar documentação atual e fixar versões compatíveis, inclusive runtime Docker; manter registro em README.
+- [ ] Conferir cwd e `git status`, criar branch `codex/construlink-mvp`, sem alterar branch de outro projeto. Verificar documentação atual e fixar versões compatíveis, inclusive runtime Docker; manter registro em README.
 - [ ] Criar teste de leitura estrita de configuração: URL Supabase inválida falha; variáveis secretas não integram objeto público.
 - [ ] Criar projeto Next com App Router e `src/`, TypeScript strict e Tailwind; instalar dependências da stack com lockfile. Separar `server-only` de código público.
 - [ ] Definir scripts abaixo, com integração local separada da suíte pura:
@@ -107,7 +107,7 @@ Criar em T03 o helper de integração `createScenario()` em `tests/helpers/scena
 ```
 
 - [ ] CI roda instalação imutável, lint, tipos, unitários, E2E e build. Os jobs de banco/integração ficam guardados só até T03 criar Supabase local e harness; T03 deve remover a condição e exigir os gates de banco/integração para liberar as fases 0/1. Nenhum dado financeiro vai no CI compartilhado; usar só fixtures efêmeras. Smoke inicial cobre configuração explícita controlada, sem segredo.
-- [ ] Executar `npm run lint`, `npm run typecheck`, `npm run test:unit`, `npm run build`; registrar versões/saídas e commit `chore: initialize Minha Obra application`.
+- [ ] Executar `npm run lint`, `npm run typecheck`, `npm run test:unit`, `npm run build`; registrar versões/saídas e commit `chore: initialize Construlink application`.
 
 ## Task 2: Dinheiro, datas e oráculos financeiros
 
@@ -194,7 +194,7 @@ await page.emulateMedia({ reducedMotion: 'reduce' });
 ```
 
 - [ ] Inspecionar screenshots renderizadas e medir contraste; registrar problemas encontrados/corrigidos. Automação sem inspeção não comprova direção premium.
-- [ ] Rodar Playwright visual/acessibilidade e commit `feat: establish Minha Obra design system`.
+- [ ] Rodar Playwright visual/acessibilidade e commit `feat: establish Construlink design system`.
 
 ## Task 6: Orçamento inicial, versões e estimativa restante
 
@@ -390,8 +390,8 @@ npm run build
 
 - [ ] Configurar `output: 'standalone'`; Docker multi-stage, `npm ci`, build, cópia de standalone/static/public, usuário sem root, porta 3000, imagem base fixada. Nenhum `.env`, dump ou fixture no contexto final.
 - [ ] Implementar liveness sem consulta externa e readiness com verificação mínima de dependência/schema, sem vazar dados. `/api/health/ready` retorna HTTP 503 se ambiente/schema incompatível; release SHA disponível para validar versão publicada.
-- [ ] Seguir [runbook de implantação](../../operations/minha-obra-deployment.md). Criar serviço EasyPanel e Supabase exclusivos; separar staging e produção. Nenhuma migration automática em cada boot da aplicação.
-- [ ] Validar artefato local com `docker build -t minha-obra:local .` e `docker compose up -d`; executar smoke HTTP, login e financeiro contra banco local/efêmero explicitamente selecionado.
+- [ ] Seguir [runbook de implantação](../../operations/construlink-deployment.md). Criar serviço EasyPanel e Supabase exclusivos; separar staging e produção. Nenhuma migration automática em cada boot da aplicação.
+- [ ] Validar artefato local com `docker build -t construlink:local .` e `docker compose up -d`; executar smoke HTTP, login e financeiro contra banco local/efêmero explicitamente selecionado.
 - [ ] Implementar backup consistente de banco + objetos e restauração em destino isolado, incluindo Auth/roles/configuração. Testar RLS, autenticação, hashes e indicadores restaurados. Guardar relatório e tempo real; meta RPO 24 h/RTO 4 h precisa de evidência.
 - [ ] Publicar imagem por digest em staging, aplicar migrations revisadas, executar a suíte E2E com fixtures de staging e testar rollback de imagem. Se configuração pública embutida mudar entre ambientes, gerar imagem de produção do mesmo commit/pipeline e validar o artefato específico, conforme runbook. Commit `ops: package and validate isolated deployment`.
 

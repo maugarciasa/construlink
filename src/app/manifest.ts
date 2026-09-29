@@ -3,8 +3,8 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "Minha Obra",
-    short_name: "Minha Obra",
+    name: "Construlink",
+    short_name: "Construlink",
     description: "Acompanhe sua construção com segurança.",
     start_url: "/",
     scope: "/",

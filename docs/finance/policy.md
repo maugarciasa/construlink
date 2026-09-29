@@ -1,4 +1,4 @@
-# Política financeira do Minha Obra
+# Política financeira do Construlink
 
 O financeiro é um controle gerencial da obra, não contabilidade fiscal. Os livros de compromisso, custo reconhecido, obrigação, crédito e caixa são fatos separados. Um contrato pode criar compromisso sem criar custo ou conta a pagar; receber e aceitar material ou serviço cria reconhecimento de custo; pagar uma parcela movimenta caixa e liquida obrigação, sem criar custo.
 

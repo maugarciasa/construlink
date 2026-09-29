@@ -49,19 +49,19 @@ on conflict (work_id) do nothing;
 alter table public.document_library_settings enable row level security;
 alter table public.document_library_settings force row level security;
 create policy document_library_settings_owner_select on public.document_library_settings
-  for select to authenticated, minha_obra_finance_executor using (public.owns_work(work_id));
+  for select to authenticated, construlink_finance_executor using (public.owns_work(work_id));
 create policy document_library_settings_executor_insert on public.document_library_settings
-  for insert to minha_obra_finance_executor
+  for insert to construlink_finance_executor
   with check (public.owns_work(work_id) and created_by = (select public.current_actor_id()));
 create policy document_library_settings_executor_update on public.document_library_settings
-  for update to minha_obra_finance_executor
+  for update to construlink_finance_executor
   using (public.owns_work(work_id)) with check (public.owns_work(work_id));
 revoke all on public.document_library_settings from public, anon, authenticated, service_role;
 grant select on public.document_library_settings to authenticated;
-grant select, insert, update on public.document_library_settings to minha_obra_finance_executor;
+grant select, insert, update on public.document_library_settings to construlink_finance_executor;
 
 -- PostgreSQL requires the new function owner to have CREATE on its schema.
-grant create on schema public to minha_obra_finance_executor;
+grant create on schema public to construlink_finance_executor;
 
 create function public.create_document_library_item_with_metadata(
   p_work_id uuid,
@@ -179,7 +179,7 @@ end;
 $$;
 revoke all on function public.create_document_library_item_with_metadata(uuid, uuid, text, text, text, text, text, text, uuid, uuid, uuid, text[], date, date) from public, anon, service_role;
 grant execute on function public.create_document_library_item_with_metadata(uuid, uuid, text, text, text, text, text, text, uuid, uuid, uuid, text[], date, date) to authenticated;
-alter function public.create_document_library_item_with_metadata(uuid, uuid, text, text, text, text, text, text, uuid, uuid, uuid, text[], date, date) owner to minha_obra_finance_executor;
+alter function public.create_document_library_item_with_metadata(uuid, uuid, text, text, text, text, text, text, uuid, uuid, uuid, text[], date, date) owner to construlink_finance_executor;
 
 create function public.update_document_library_item_with_metadata(
   p_work_id uuid,
@@ -250,7 +250,7 @@ end;
 $$;
 revoke all on function public.update_document_library_item_with_metadata(uuid, uuid, text, text, text, text, text, uuid, uuid, uuid, text[], date, date) from public, anon, service_role;
 grant execute on function public.update_document_library_item_with_metadata(uuid, uuid, text, text, text, text, text, uuid, uuid, uuid, text[], date, date) to authenticated;
-alter function public.update_document_library_item_with_metadata(uuid, uuid, text, text, text, text, text, uuid, uuid, uuid, text[], date, date) owner to minha_obra_finance_executor;
+alter function public.update_document_library_item_with_metadata(uuid, uuid, text, text, text, text, text, uuid, uuid, uuid, text[], date, date) owner to construlink_finance_executor;
 
 create or replace function public.document_library_snapshot(p_work_id uuid)
 returns jsonb
@@ -317,7 +317,7 @@ end;
 $$;
 revoke all on function public.document_library_snapshot(uuid) from public, anon, service_role;
 grant execute on function public.document_library_snapshot(uuid) to authenticated;
-alter function public.document_library_snapshot(uuid) owner to minha_obra_finance_executor;
+alter function public.document_library_snapshot(uuid) owner to construlink_finance_executor;
 
 create function public.document_library_settings_snapshot(p_work_id uuid)
 returns jsonb
@@ -345,7 +345,7 @@ end;
 $$;
 revoke all on function public.document_library_settings_snapshot(uuid) from public, anon, service_role;
 grant execute on function public.document_library_settings_snapshot(uuid) to authenticated;
-alter function public.document_library_settings_snapshot(uuid) owner to minha_obra_finance_executor;
+alter function public.document_library_settings_snapshot(uuid) owner to construlink_finance_executor;
 
 create function public.set_document_library_notice_window(p_work_id uuid, p_notice_window_days smallint)
 returns smallint
@@ -370,6 +370,6 @@ end;
 $$;
 revoke all on function public.set_document_library_notice_window(uuid, smallint) from public, anon, service_role;
 grant execute on function public.set_document_library_notice_window(uuid, smallint) to authenticated;
-alter function public.set_document_library_notice_window(uuid, smallint) owner to minha_obra_finance_executor;
+alter function public.set_document_library_notice_window(uuid, smallint) owner to construlink_finance_executor;
 
-revoke create on schema public from minha_obra_finance_executor;
+revoke create on schema public from construlink_finance_executor;

@@ -41,7 +41,7 @@ export default async function DocumentLibraryPage({ params }: { params: Promise<
   const settings = documentLibrarySettingsSnapshotSchema.safeParse(settingsResult.data);
   if (!settings.success) throw new Error("A biblioteca retornou configurações inválidas.");
 
-  const uploadConfigured = /^[0-9a-f]{64}$/i.test(process.env.MINHA_OBRA_DOCUMENT_VERIFIER_SECRET ?? "");
+  const uploadConfigured = /^[0-9a-f]{64}$/i.test(process.env.CONSTRULINK_DOCUMENT_VERIFIER_SECRET ?? "");
 
   return (
     <div className="mx-auto grid w-full max-w-6xl gap-6">

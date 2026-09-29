@@ -16,7 +16,7 @@ function todayInSaoPaulo() {
 }
 
 test.describe("contratos profissionais", () => {
-  test.skip(process.env.MINHA_OBRA_E2E_CONFIG !== "valid", "requer Supabase local e sessão Auth real");
+  test.skip(process.env.CONSTRULINK_E2E_CONFIG !== "valid", "requer Supabase local e sessão Auth real");
 
   test("aprova uma medição sem duplicar o custo e preserva o histórico após recarregar", async ({ page }) => {
     test.setTimeout(60_000);

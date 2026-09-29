@@ -4,12 +4,12 @@ import { calculateCostMicrosUsd, estimateInputTokens, readAssistantConfigValues,
 const completeEnvironment = {
   SUPABASE_SECRET_KEY: "unit-test-sentinel-not-a-credential",
   OPENAI_API_KEY: "unit-test-sentinel-not-a-credential",
-  MINHA_OBRA_AI_MODEL: "test-model",
-  MINHA_OBRA_AI_MONTHLY_BUDGET_USD: "3.5",
-  MINHA_OBRA_AI_INPUT_USD_PER_MILLION_TOKENS: "0.15",
-  MINHA_OBRA_AI_OUTPUT_USD_PER_MILLION_TOKENS: "0.6",
-  MINHA_OBRA_AI_MAX_INPUT_TOKENS: "2000",
-  MINHA_OBRA_AI_MAX_OUTPUT_TOKENS: "500",
+  CONSTRULINK_AI_MODEL: "test-model",
+  CONSTRULINK_AI_MONTHLY_BUDGET_USD: "3.5",
+  CONSTRULINK_AI_INPUT_USD_PER_MILLION_TOKENS: "0.15",
+  CONSTRULINK_AI_OUTPUT_USD_PER_MILLION_TOKENS: "0.6",
+  CONSTRULINK_AI_MAX_INPUT_TOKENS: "2000",
+  CONSTRULINK_AI_MAX_OUTPUT_TOKENS: "500",
 };
 
 describe("assistant server configuration", () => {
@@ -17,13 +17,13 @@ describe("assistant server configuration", () => {
     expect(readAssistantConfigValues({})).toBeNull();
     expect(readAssistantConfigValues({ ...completeEnvironment, SUPABASE_SECRET_KEY: "" })).toBeNull();
     expect(readAssistantConfigValues({ ...completeEnvironment, OPENAI_API_KEY: "" })).toBeNull();
-    expect(readAssistantConfigValues({ ...completeEnvironment, MINHA_OBRA_AI_MONTHLY_BUDGET_USD: "" })).toBeNull();
-    expect(readAssistantConfigValues({ ...completeEnvironment, MINHA_OBRA_AI_INPUT_USD_PER_MILLION_TOKENS: "NaN" })).toBeNull();
+    expect(readAssistantConfigValues({ ...completeEnvironment, CONSTRULINK_AI_MONTHLY_BUDGET_USD: "" })).toBeNull();
+    expect(readAssistantConfigValues({ ...completeEnvironment, CONSTRULINK_AI_INPUT_USD_PER_MILLION_TOKENS: "NaN" })).toBeNull();
   });
 
   it("rejects token limits outside hard request bounds", () => {
-    expect(readAssistantConfigValues({ ...completeEnvironment, MINHA_OBRA_AI_MAX_INPUT_TOKENS: "20001" })).toBeNull();
-    expect(readAssistantConfigValues({ ...completeEnvironment, MINHA_OBRA_AI_MAX_OUTPUT_TOKENS: "4097" })).toBeNull();
+    expect(readAssistantConfigValues({ ...completeEnvironment, CONSTRULINK_AI_MAX_INPUT_TOKENS: "20001" })).toBeNull();
+    expect(readAssistantConfigValues({ ...completeEnvironment, CONSTRULINK_AI_MAX_OUTPUT_TOKENS: "4097" })).toBeNull();
   });
 
   it("calculates a conservative fixed-point cost without floating-point money", () => {

@@ -2,8 +2,8 @@ BEGIN;
 SELECT no_plan();
 
 INSERT INTO auth.users (id, email) VALUES
-  ('11000000-0000-4000-8000-000000000001', 'identity-owner@minha-obra.test'),
-  ('11000000-0000-4000-8000-000000000002', 'identity-other@minha-obra.test');
+  ('11000000-0000-4000-8000-000000000001', 'identity-owner@construlink.test'),
+  ('11000000-0000-4000-8000-000000000002', 'identity-other@construlink.test');
 INSERT INTO public.works (id, owner_id, name, created_by) VALUES
   ('21000000-0000-4000-8000-000000000001', '11000000-0000-4000-8000-000000000001', 'Identity test', '11000000-0000-4000-8000-000000000001');
 INSERT INTO public.stages (id, work_id, name, sort_order, created_by) VALUES

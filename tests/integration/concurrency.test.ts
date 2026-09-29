@@ -7,7 +7,7 @@ import type { Scenario } from "../helpers/scenario";
 import { createScenario } from "../helpers/scenario";
 import { deleteLocalBudgetFixtures } from "../helpers/local-cleanup";
 
-const PROJECT_ID = "minha-obra-local-20260928-a83d";
+const PROJECT_ID = "construlink-local-20260928-a83d";
 type CommandResult = { data: Record<string, unknown> | null; error: { code?: string; message?: string } | null };
 
 async function command(client: SupabaseClient, workId: string, key: string, payload: Record<string, unknown>): Promise<CommandResult> {
@@ -20,7 +20,7 @@ async function command(client: SupabaseClient, workId: string, key: string, payl
 function cleanFixture(workId: string) {
   const root = process.cwd();
   if (!readFileSync(resolve(root, "supabase/config.toml"), "utf8").includes(`project_id = "${PROJECT_ID}"`)) {
-    throw new Error("Refusing cleanup outside Minha Obra local.");
+    throw new Error("Refusing cleanup outside Construlink local.");
   }
   const sql = `do $cleanup$
   begin

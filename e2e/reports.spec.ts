@@ -8,7 +8,7 @@ import { executeFinancialCommand } from "../src/modules/finance/commands";
 import { deleteLocalBudgetFixtures, deleteLocalFinancialFixtures } from "../tests/helpers/local-cleanup";
 import { cleanupLocalProfessionalRows } from "../tests/helpers/professional-cleanup";
 
-const appUrl = `http://localhost:${process.env.MINHA_OBRA_E2E_PORT ?? "3000"}`;
+const appUrl = `http://localhost:${process.env.CONSTRULINK_E2E_PORT ?? "3000"}`;
 
 async function signIn(page: Page, email: string, password: string) {
   await page.goto("/entrar");
@@ -49,7 +49,7 @@ function readPdfTextStreams(bytes: Uint8Array) {
 }
 
 test.describe("relatórios financeiros", () => {
-  test.skip(process.env.MINHA_OBRA_E2E_CONFIG !== "valid", "requer Supabase local e sessão Auth real");
+  test.skip(process.env.CONSTRULINK_E2E_CONFIG !== "valid", "requer Supabase local e sessão Auth real");
 
   test("filtra eventos e baixa PDF, XLSX e CSV reais", async ({ page }) => {
     const owner = await createLocalE2EUser();

@@ -5,12 +5,12 @@ for insert to authenticated
 with check (public.owns_work(work_id) and created_by = (select auth.uid()));
 grant insert on public.counterparties to authenticated;
 
-grant usage on schema extensions to minha_obra_finance_executor;
-grant execute on function extensions.digest(bytea, text) to minha_obra_finance_executor;
-grant create on schema app_private to minha_obra_finance_executor;
-grant update (updated_at) on public.works to minha_obra_finance_executor;
+grant usage on schema extensions to construlink_finance_executor;
+grant execute on function extensions.digest(bytea, text) to construlink_finance_executor;
+grant create on schema app_private to construlink_finance_executor;
+grant update (updated_at) on public.works to construlink_finance_executor;
 create policy works_finance_executor_update on public.works
-for update to minha_obra_finance_executor
+for update to construlink_finance_executor
 using (owner_id = (select public.current_actor_id()))
 with check (owner_id = (select public.current_actor_id()));
 
@@ -45,15 +45,15 @@ begin
     return new;
   end if;
   if old.status = 'confirmed' and new.status in ('closed', 'cancelled')
-     and current_user = 'minha_obra_finance_executor'
-     and current_setting('minha_obra.operation_transition', true) = 'on'
+     and current_user = 'construlink_finance_executor'
+     and current_setting('construlink.operation_transition', true) = 'on'
      and (to_jsonb(new) - array['status','version','updated_at'])
          = (to_jsonb(old) - array['status','version','updated_at']) then
     return new;
   end if;
   if old.status = 'confirmed' and new.status = 'confirmed'
-     and current_user = 'minha_obra_finance_executor'
-     and current_setting('minha_obra.operation_version_update', true) = 'on'
+     and current_user = 'construlink_finance_executor'
+     and current_setting('construlink.operation_version_update', true) = 'on'
      and new.version = old.version + 1
      and (to_jsonb(new) - array['version','updated_at'])
          = (to_jsonb(old) - array['version','updated_at']) then
@@ -353,11 +353,11 @@ begin
     insert into public.finance_events (work_id, actor_id, type, occurred_on, reason, idempotency_key, command_version)
     values (p_work_id, v_actor_id, v_type, v_occurred_on, v_reason, p_key, 1)
     returning id into v_event_id;
-    perform pg_catalog.set_config('minha_obra.operation_version_update', 'on', true);
+    perform pg_catalog.set_config('construlink.operation_version_update', 'on', true);
     update public.operations set version = version + 1
     where work_id = p_work_id and id = v_operation.id and version = v_expected_version
     returning version into v_next_version;
-    perform pg_catalog.set_config('minha_obra.operation_version_update', 'off', true);
+    perform pg_catalog.set_config('construlink.operation_version_update', 'off', true);
     if not found then raise exception using errcode = '40001', message = 'operation changed while creating obligation'; end if;
     insert into public.obligations (
       work_id, operation_id, counterparty_id, obligation_type, description, original_amount_cents, created_by
@@ -463,11 +463,11 @@ begin
     insert into public.finance_events (work_id, actor_id, type, occurred_on, reason, idempotency_key, command_version)
     values (p_work_id, v_actor_id, v_type, v_occurred_on, v_reason, p_key, 1)
     returning id into v_event_id;
-    perform pg_catalog.set_config('minha_obra.operation_version_update', 'on', true);
+    perform pg_catalog.set_config('construlink.operation_version_update', 'on', true);
     update public.operations set version = version + 1
     where work_id = p_work_id and id = v_operation.id and version = v_expected_version
     returning version into v_next_version;
-    perform pg_catalog.set_config('minha_obra.operation_version_update', 'off', true);
+    perform pg_catalog.set_config('construlink.operation_version_update', 'off', true);
     if not found then raise exception using errcode = '40001', message = 'operation changed while recognizing'; end if;
     for v_item_record in select value from jsonb_array_elements(p_command->'items') as items(value) loop
       v_operation_item_id := (v_item_record->>'operationItemId')::uuid;
@@ -506,9 +506,9 @@ begin
 end;
 $$;
 
-grant minha_obra_finance_executor to postgres with set true;
-alter function app_private.execute_financial_command(uuid, uuid, jsonb) owner to minha_obra_finance_executor;
-revoke create on schema app_private from minha_obra_finance_executor;
+grant construlink_finance_executor to postgres with set true;
+alter function app_private.execute_financial_command(uuid, uuid, jsonb) owner to construlink_finance_executor;
+revoke create on schema app_private from construlink_finance_executor;
 revoke all on function app_private.execute_financial_command(uuid, uuid, jsonb) from public, anon, authenticated;
 grant execute on function app_private.execute_financial_command(uuid, uuid, jsonb) to postgres;
 grant usage on schema app_private to authenticated;

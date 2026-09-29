@@ -138,7 +138,7 @@ begin
        is distinct from (old.id, old.work_id, old.version_number, old.created_by, old.created_at) then
       raise exception using errcode = '23514', message = 'forecast version identity is immutable';
     end if;
-    if current_setting('minha_obra.invalidate_forecast', true) = 'on'
+    if current_setting('construlink.invalidate_forecast', true) = 'on'
        and new.is_stale and new.stale_at is not null
        and ((old.status = 'published' and old.is_current and new.status = 'published' and new.is_current)
          or (old.status = 'draft' and new.status = 'stale' and not new.is_current and new.published_at is null))
@@ -154,7 +154,7 @@ begin
       raise exception using errcode = '23514', message = 'published forecast content is immutable';
     elsif (new.status, new.published_at, new.is_current, new.is_stale, new.stale_at)
           is distinct from (old.status, old.published_at, old.is_current, old.is_stale, old.stale_at)
-          and current_setting('minha_obra.publish_forecast_version', true) is distinct from 'on' then
+          and current_setting('construlink.publish_forecast_version', true) is distinct from 'on' then
       raise exception using errcode = '23514', message = 'publish forecast versions through publish_forecast';
     end if;
   end if;
@@ -696,16 +696,16 @@ security definer
 set search_path = ''
 as $$
 begin
-  perform set_config('minha_obra.invalidate_forecast', 'on', true);
+  perform set_config('construlink.invalidate_forecast', 'on', true);
   update public.forecast_versions
   set status = case when status = 'draft' then 'stale' else status end,
       is_stale = true, stale_at = pg_catalog.now(), version = version + 1
   where work_id = p_work_id and not is_stale
     and ((status = 'published' and is_current) or status = 'draft');
-  perform set_config('minha_obra.invalidate_forecast', 'off', true);
+  perform set_config('construlink.invalidate_forecast', 'off', true);
 end;
 $$;
-revoke all on function app_private.invalidate_current_forecast(uuid) from public, anon, authenticated, minha_obra_finance_executor;
+revoke all on function app_private.invalidate_current_forecast(uuid) from public, anon, authenticated, construlink_finance_executor;
 
 create function app_private.mark_financial_change_stale()
 returns trigger
@@ -722,7 +722,7 @@ begin
   return new;
 end;
 $$;
-revoke all on function app_private.mark_financial_change_stale() from public, anon, authenticated, minha_obra_finance_executor;
+revoke all on function app_private.mark_financial_change_stale() from public, anon, authenticated, construlink_finance_executor;
 create trigger commitment_effects_invalidate_forecast after insert or update or delete on public.commitment_effects
 for each row execute function app_private.mark_financial_change_stale();
 create trigger recognition_effects_invalidate_forecast after insert or update or delete on public.recognition_effects

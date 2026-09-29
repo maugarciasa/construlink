@@ -6,20 +6,20 @@ O Dockerfile usa Node `24.21.0` fixado pelo digest OCI, `npm ci` e o artefato st
 
 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` e `NEXT_PUBLIC_APP_URL` são configurações públicas de build do Next.js. O Compose exige as três e as injeta também no runtime das rotas do servidor. Gere a imagem com os valores do ambiente de destino; mudar essas variáveis depois não altera o código público já compilado. Nunca forneça `service_role`, `secret key`, senha de banco ou token de gestão ao build.
 
-`MINHA_OBRA_SUPABASE_INTERNAL_URL` é opcional e só é lida pelo healthcheck do servidor. Use-a quando a URL pública não for alcançável dentro do container, por exemplo `http://host.docker.internal:56321` no Docker Desktop local. Para Supabase remoto acessível por HTTPS, deixe-a vazia ou configure uma URL interna alcançável pelo container. Não use `127.0.0.1` como endpoint de outro serviço dentro do container.
+`CONSTRULINK_SUPABASE_INTERNAL_URL` é opcional e só é lida pelo healthcheck do servidor. Use-a quando a URL pública não for alcançável dentro do container, por exemplo `http://host.docker.internal:56321` no Docker Desktop local. Para Supabase remoto acessível por HTTPS, deixe-a vazia ou configure uma URL interna alcançável pelo container. Não use `127.0.0.1` como endpoint de outro serviço dentro do container.
 
-O recurso de comprovantes exige `MINHA_OBRA_DOCUMENT_VERIFIER_SECRET` no ambiente servidor, gerado com 32 bytes criptograficamente aleatórios e 64 caracteres hexadecimais. Provisione com cliente SQL seguro apenas o SHA-256 UTF-8 do segredo em `app_private.document_verifier_config`; não grave o segredo em migrations, build args ou logs. Sem segredo correspondente, uploads, confirmações e links de documentos falham fechados. Rotacione segredo e hash juntos.
+O recurso de comprovantes exige `CONSTRULINK_DOCUMENT_VERIFIER_SECRET` no ambiente servidor, gerado com 32 bytes criptograficamente aleatórios e 64 caracteres hexadecimais. Provisione com cliente SQL seguro apenas o SHA-256 UTF-8 do segredo em `app_private.document_verifier_config`; não grave o segredo em migrations, build args ou logs. Sem segredo correspondente, uploads, confirmações e links de documentos falham fechados. Rotacione segredo e hash juntos.
 
 O Compose publica a porta somente em `127.0.0.1` e não contém credenciais. Para configurar um ambiente local no Docker Desktop, exporte os valores publicáveis do Supabase local e ajuste somente a URL interna do healthcheck para alcançar o host. A URL pública permanece no loopback da máquina para o navegador:
 
 ```powershell
-$env:MINHA_OBRA_SUPABASE_INTERNAL_URL = "http://host.docker.internal:56321"
+$env:CONSTRULINK_SUPABASE_INTERNAL_URL = "http://host.docker.internal:56321"
 docker compose config --quiet
 docker compose up --build --detach
 docker compose ps
 ```
 
-Para `npm run dev` diretamente no host, deixe `MINHA_OBRA_SUPABASE_INTERNAL_URL` vazia; o endpoint usa `NEXT_PUBLIC_SUPABASE_URL`.
+Para `npm run dev` diretamente no host, deixe `CONSTRULINK_SUPABASE_INTERNAL_URL` vazia; o endpoint usa `NEXT_PUBLIC_SUPABASE_URL`.
 
 Defina `APP_PORT` para escolher outra porta local. Defina `APP_RELEASE_SHA` com o commit de release; o endpoint `/api/health/release` aceita somente um SHA hexadecimal de 7 a 64 caracteres e retorna `unknown` se ausente ou inválido. O padrão `local` do Compose é apenas para desenvolvimento.
 

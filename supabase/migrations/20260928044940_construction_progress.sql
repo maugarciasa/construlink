@@ -127,7 +127,7 @@ set search_path = ''
 as $$
 begin
   if row(new.actual_start_on, new.actual_end_on) is distinct from row(old.actual_start_on, old.actual_end_on)
-     and pg_catalog.current_setting('minha_obra.stage_schedule_action', true) is distinct from 'on' then
+     and pg_catalog.current_setting('construlink.stage_schedule_action', true) is distinct from 'on' then
     raise exception using errcode = '42501', message = 'actual stage dates require an explicit schedule action';
   end if;
   return new;
@@ -194,40 +194,40 @@ alter table public.construction_photo_details enable row level security;
 
 create policy stage_progress_heads_owner_select on public.stage_progress_heads for select to authenticated
 using (public.owns_work(work_id));
-create policy stage_progress_heads_executor_select on public.stage_progress_heads for select to minha_obra_finance_executor
+create policy stage_progress_heads_executor_select on public.stage_progress_heads for select to construlink_finance_executor
 using (public.owns_work(work_id));
-create policy stage_progress_heads_executor_insert on public.stage_progress_heads for insert to minha_obra_finance_executor
+create policy stage_progress_heads_executor_insert on public.stage_progress_heads for insert to construlink_finance_executor
 with check (public.owns_work(work_id) and created_by = (select public.current_actor_id()) and updated_by = (select public.current_actor_id()));
-create policy stage_progress_heads_executor_update on public.stage_progress_heads for update to minha_obra_finance_executor
+create policy stage_progress_heads_executor_update on public.stage_progress_heads for update to construlink_finance_executor
 using (public.owns_work(work_id))
 with check (public.owns_work(work_id) and updated_by = (select public.current_actor_id()));
 
 create policy stage_progress_revisions_owner_select on public.stage_progress_revisions for select to authenticated
 using (public.owns_work(work_id));
-create policy stage_progress_revisions_executor_select on public.stage_progress_revisions for select to minha_obra_finance_executor
+create policy stage_progress_revisions_executor_select on public.stage_progress_revisions for select to construlink_finance_executor
 using (public.owns_work(work_id));
-create policy stage_progress_revisions_executor_insert on public.stage_progress_revisions for insert to minha_obra_finance_executor
+create policy stage_progress_revisions_executor_insert on public.stage_progress_revisions for insert to construlink_finance_executor
 with check (public.owns_work(work_id) and created_by = (select public.current_actor_id()));
 
 create policy construction_journal_owner_select on public.construction_journal_entries for select to authenticated
 using (public.owns_work(work_id));
-create policy construction_journal_executor_select on public.construction_journal_entries for select to minha_obra_finance_executor
+create policy construction_journal_executor_select on public.construction_journal_entries for select to construlink_finance_executor
 using (public.owns_work(work_id));
-create policy construction_journal_executor_insert on public.construction_journal_entries for insert to minha_obra_finance_executor
+create policy construction_journal_executor_insert on public.construction_journal_entries for insert to construlink_finance_executor
 with check (public.owns_work(work_id) and created_by = (select public.current_actor_id()));
 
 create policy construction_resolutions_owner_select on public.construction_occurrence_resolutions for select to authenticated
 using (public.owns_work(work_id));
-create policy construction_resolutions_executor_select on public.construction_occurrence_resolutions for select to minha_obra_finance_executor
+create policy construction_resolutions_executor_select on public.construction_occurrence_resolutions for select to construlink_finance_executor
 using (public.owns_work(work_id));
-create policy construction_resolutions_executor_insert on public.construction_occurrence_resolutions for insert to minha_obra_finance_executor
+create policy construction_resolutions_executor_insert on public.construction_occurrence_resolutions for insert to construlink_finance_executor
 with check (public.owns_work(work_id) and created_by = (select public.current_actor_id()));
 
 create policy construction_photos_owner_select on public.construction_photo_details for select to authenticated
 using (public.owns_work(work_id));
-create policy construction_photos_executor_select on public.construction_photo_details for select to minha_obra_finance_executor
+create policy construction_photos_executor_select on public.construction_photo_details for select to construlink_finance_executor
 using (public.owns_work(work_id));
-create policy construction_photos_executor_insert on public.construction_photo_details for insert to minha_obra_finance_executor
+create policy construction_photos_executor_insert on public.construction_photo_details for insert to construlink_finance_executor
 with check (public.owns_work(work_id) and created_by = (select public.current_actor_id()));
 
 revoke all on table public.stage_progress_heads, public.stage_progress_revisions,
@@ -236,13 +236,13 @@ revoke all on table public.stage_progress_heads, public.stage_progress_revisions
 grant select on table public.stage_progress_heads, public.stage_progress_revisions,
   public.construction_journal_entries, public.construction_occurrence_resolutions,
   public.construction_photo_details to authenticated;
-grant select, insert, update on table public.stage_progress_heads to minha_obra_finance_executor;
+grant select, insert, update on table public.stage_progress_heads to construlink_finance_executor;
 grant select, insert on table public.stage_progress_revisions,
   public.construction_journal_entries, public.construction_occurrence_resolutions,
-  public.construction_photo_details to minha_obra_finance_executor;
+  public.construction_photo_details to construlink_finance_executor;
 grant select, update (planned_start_on, planned_end_on, actual_start_on, actual_end_on)
-  on public.stages to minha_obra_finance_executor;
-create policy stages_progress_executor_update on public.stages for update to minha_obra_finance_executor
+  on public.stages to construlink_finance_executor;
+create policy stages_progress_executor_update on public.stages for update to construlink_finance_executor
 using (public.owns_work(work_id)) with check (public.owns_work(work_id));
 
 create function app_private.record_stage_progress(
@@ -321,9 +321,9 @@ begin
   );
 end;
 $$;
-grant create on schema app_private to minha_obra_finance_executor;
-grant minha_obra_finance_executor to postgres with set true;
-alter function app_private.record_stage_progress(uuid, uuid, integer, numeric, text, date) owner to minha_obra_finance_executor;
+grant create on schema app_private to construlink_finance_executor;
+grant construlink_finance_executor to postgres with set true;
+alter function app_private.record_stage_progress(uuid, uuid, integer, numeric, text, date) owner to construlink_finance_executor;
 revoke all on function app_private.record_stage_progress(uuid, uuid, integer, numeric, text, date) from public, anon;
 grant execute on function app_private.record_stage_progress(uuid, uuid, integer, numeric, text, date) to authenticated;
 
@@ -372,7 +372,7 @@ begin
     raise exception using errcode = '22023', message = 'actual dates cannot be in the future';
   end if;
 
-  perform pg_catalog.set_config('minha_obra.stage_schedule_action', 'on', true);
+  perform pg_catalog.set_config('construlink.stage_schedule_action', 'on', true);
   update public.stages
   set planned_start_on = p_planned_start_on,
       planned_end_on = p_planned_end_on,
@@ -380,14 +380,14 @@ begin
       actual_end_on = p_actual_end_on
   where work_id = p_work_id and id = p_stage_id and archived_at is null and version = p_expected_version
   returning version into v_next_version;
-  perform pg_catalog.set_config('minha_obra.stage_schedule_action', 'off', true);
+  perform pg_catalog.set_config('construlink.stage_schedule_action', 'off', true);
   if not found then
     raise exception using errcode = '40001', message = 'stage changed; refresh before saving';
   end if;
   return pg_catalog.jsonb_build_object('stage_id', p_stage_id, 'version', v_next_version);
 end;
 $$;
-alter function app_private.update_stage_schedule(uuid, uuid, integer, date, date, date, date) owner to minha_obra_finance_executor;
+alter function app_private.update_stage_schedule(uuid, uuid, integer, date, date, date, date) owner to construlink_finance_executor;
 revoke all on function app_private.update_stage_schedule(uuid, uuid, integer, date, date, date, date) from public, anon;
 grant execute on function app_private.update_stage_schedule(uuid, uuid, integer, date, date, date, date) to authenticated;
 create function public.update_stage_schedule(
@@ -435,7 +435,7 @@ begin
   order by s.sort_order, s.id;
 end;
 $$;
-alter function app_private.stage_progress_overview(uuid) owner to minha_obra_finance_executor;
+alter function app_private.stage_progress_overview(uuid) owner to construlink_finance_executor;
 revoke all on function app_private.stage_progress_overview(uuid) from public, anon;
 grant execute on function app_private.stage_progress_overview(uuid) to authenticated;
 create function public.stage_progress_overview(p_work_id uuid)
@@ -468,7 +468,7 @@ begin
   order by r.revision desc;
 end;
 $$;
-alter function app_private.stage_progress_history(uuid, uuid) owner to minha_obra_finance_executor;
+alter function app_private.stage_progress_history(uuid, uuid) owner to construlink_finance_executor;
 revoke all on function app_private.stage_progress_history(uuid, uuid) from public, anon;
 grant execute on function app_private.stage_progress_history(uuid, uuid) to authenticated;
 create function public.stage_progress_history(p_work_id uuid, p_stage_id uuid)
@@ -493,7 +493,7 @@ begin
   order by r.stage_id, r.revision desc;
 end;
 $$;
-alter function app_private.stage_progress_timeline(uuid) owner to minha_obra_finance_executor;
+alter function app_private.stage_progress_timeline(uuid) owner to construlink_finance_executor;
 revoke all on function app_private.stage_progress_timeline(uuid) from public, anon;
 grant execute on function app_private.stage_progress_timeline(uuid) to authenticated;
 create function public.stage_progress_timeline(p_work_id uuid)
@@ -552,7 +552,7 @@ begin
   );
 end;
 $$;
-alter function app_private.create_construction_journal_entry(uuid, uuid, text, date, text, text, text, text, text) owner to minha_obra_finance_executor;
+alter function app_private.create_construction_journal_entry(uuid, uuid, text, date, text, text, text, text, text) owner to construlink_finance_executor;
 revoke all on function app_private.create_construction_journal_entry(uuid, uuid, text, date, text, text, text, text, text) from public, anon;
 grant execute on function app_private.create_construction_journal_entry(uuid, uuid, text, date, text, text, text, text, text) to authenticated;
 create function public.create_construction_journal_entry(
@@ -598,7 +598,7 @@ begin
   );
 end;
 $$;
-alter function app_private.resolve_construction_occurrence(uuid, uuid, text) owner to minha_obra_finance_executor;
+alter function app_private.resolve_construction_occurrence(uuid, uuid, text) owner to construlink_finance_executor;
 revoke all on function app_private.resolve_construction_occurrence(uuid, uuid, text) from public, anon;
 grant execute on function app_private.resolve_construction_occurrence(uuid, uuid, text) to authenticated;
 create function public.resolve_construction_occurrence(p_work_id uuid, p_entry_id uuid, p_note text)
@@ -628,7 +628,7 @@ begin
   order by e.occurred_on desc, e.created_at desc, e.id desc;
 end;
 $$;
-alter function app_private.construction_journal_timeline(uuid) owner to minha_obra_finance_executor;
+alter function app_private.construction_journal_timeline(uuid) owner to construlink_finance_executor;
 revoke all on function app_private.construction_journal_timeline(uuid) from public, anon;
 grant execute on function app_private.construction_journal_timeline(uuid) to authenticated;
 create function public.construction_journal_timeline(p_work_id uuid)
@@ -691,7 +691,7 @@ begin
   return v_id;
 end;
 $$;
-alter function app_private.register_construction_photo(uuid, uuid, uuid, uuid, timestamptz, text) owner to minha_obra_finance_executor;
+alter function app_private.register_construction_photo(uuid, uuid, uuid, uuid, timestamptz, text) owner to construlink_finance_executor;
 revoke all on function app_private.register_construction_photo(uuid, uuid, uuid, uuid, timestamptz, text) from public, anon;
 grant execute on function app_private.register_construction_photo(uuid, uuid, uuid, uuid, timestamptz, text) to authenticated;
 create function public.register_construction_photo(
@@ -722,7 +722,7 @@ begin
   order by p.created_at desc, p.id desc;
 end;
 $$;
-alter function app_private.construction_photo_timeline(uuid) owner to minha_obra_finance_executor;
+alter function app_private.construction_photo_timeline(uuid) owner to construlink_finance_executor;
 revoke all on function app_private.construction_photo_timeline(uuid) from public, anon;
 grant execute on function app_private.construction_photo_timeline(uuid) to authenticated;
 create function public.construction_photo_timeline(p_work_id uuid)
@@ -735,5 +735,5 @@ as $$ select * from app_private.construction_photo_timeline($1); $$;
 revoke all on function public.construction_photo_timeline(uuid) from public, anon;
 grant execute on function public.construction_photo_timeline(uuid) to authenticated;
 
-revoke create on schema app_private from minha_obra_finance_executor;
+revoke create on schema app_private from construlink_finance_executor;
 grant usage on schema app_private to authenticated;

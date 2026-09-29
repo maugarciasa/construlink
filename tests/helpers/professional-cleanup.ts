@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-const PROJECT_ID = "minha-obra-local-20260928-a83d";
+const PROJECT_ID = "construlink-local-20260928-a83d";
 
 export function cleanupLocalProfessionalRows(workId: string) {
   if (!/^[0-9a-f-]{36}$/i.test(workId)) throw new Error("Invalid professional fixture work ID.");

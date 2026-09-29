@@ -4,10 +4,10 @@ Estado local atualizado em 29/09/2026. A matriz completa está em [aceitação](
 
 ## Ambiente comprovado
 
-- Projeto Supabase local isolado: `minha-obra-local-20260928-a83d`, API em loopback na porta `56321`.
+- Projeto Supabase local isolado: `construlink-local-20260928-a83d`, API em loopback na porta `56321`.
 - Aplicação Next.js, PostgreSQL, Auth e Storage foram exercitados somente em ambiente local controlado com contas e dados de teste.
 - Migration local mais recente aplicada e confirmada no histórico local: `20260929130000_budget_reference_link.sql` (vínculo de item de orçamento a referência importada, com snapshot imutável e sugestão de preço só em rascunho); a validação de fuso `20260929110000_validate_work_timezone.sql` também está aplicada.
-- `docker compose config --quiet` e o build da imagem passaram com valores públicos locais. Um smoke do container Node 24.21.0 confirmou liveness e readiness HTTP 200 e estado Docker `healthy`, usando `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:56321` para o cliente e `MINHA_OBRA_SUPABASE_INTERNAL_URL=http://host.docker.internal:56321` somente para a sonda interna. O container e a rede do smoke foram removidos; a imagem não foi publicada.
+- `docker compose config --quiet` e o build da imagem passaram com valores públicos locais. Um smoke do container Node 24.21.0 confirmou liveness e readiness HTTP 200 e estado Docker `healthy`, usando `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:56321` para o cliente e `CONSTRULINK_SUPABASE_INTERNAL_URL=http://host.docker.internal:56321` somente para a sonda interna. O container e a rede do smoke foram removidos; a imagem não foi publicada.
 - Auth local foi reiniciado preservando os volumes; integração confirmou que o endpoint rejeita senha de 10 caracteres e aceita exatamente 12. Nenhum projeto remoto foi configurado ou alterado.
 
 ## Verificações executadas
@@ -22,7 +22,7 @@ Estado local atualizado em 29/09/2026. A matriz completa está em [aceitação](
 | `npm run test:db` | 25 arquivos, 576 testes passaram |
 | `npm run test:integration` | 20/20 arquivos, 59/59 testes passaram, incluindo gate de desempenho e financiamento direto |
 | Amostra XLSX oficial CAIXA (verificação manual local) | arquivo de agosto de 2026, seis planilhas, UF SP; passou; arquivo original fora do repositório |
-| Playwright autenticado local (`MINHA_OBRA_E2E_CONFIG=valid npm run test:e2e`) | 24/24 passaram | Suíte completa contra o Supabase local isolado, incluindo filtros e exportações de relatórios.
+| Playwright autenticado local (`CONSTRULINK_E2E_CONFIG=valid npm run test:e2e`) | 24/24 passaram | Suíte completa contra o Supabase local isolado, incluindo filtros e exportações de relatórios.
 | `npm run build` | passou; rotas App Router geradas |
 | `docker compose config --quiet` | passou |
 | `docker compose build app` | passou com Node 24.21.0, base OCI fixada por digest |

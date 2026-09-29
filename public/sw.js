@@ -1,5 +1,5 @@
 /* Privacy boundary: only public shell assets are cached. Never cache navigations or private responses. */
-const SHELL_CACHE = "minha-obra-shell-v1";
+const SHELL_CACHE = "construlink-shell-v1";
 const SHELL_ASSETS = ["/offline.html", "/icons/icon.svg", "/icons/icon-180.png", "/icons/icon-192.png", "/icons/icon-512.png"];
 const PRIVATE_PATH = /^\/(?:api(?:\/|$)|auth(?:\/|$)|rest(?:\/|$)|storage(?:\/|$)|functions(?:\/|$)|realtime(?:\/|$)|graphql(?:\/|$)|obras(?:\/|$)|configuracoes(?:\/|$))/i;
 const SHELL_URL = new URL("/offline.html", self.location.origin).href;
@@ -17,7 +17,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
     const names = await caches.keys();
     await Promise.all(names
-      .filter((name) => name.startsWith("minha-obra-shell-") && name !== SHELL_CACHE)
+      .filter((name) => name.startsWith("construlink-shell-") && name !== SHELL_CACHE)
       .map((name) => caches.delete(name)));
     await self.clients.claim();
   })());

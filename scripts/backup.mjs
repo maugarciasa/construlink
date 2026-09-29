@@ -195,7 +195,7 @@ async function createBackup() {
   const connection = parseLocalDatabaseUrl(process.env.BACKUP_DATABASE_URL);
   const destination = await resolveLocalBackupDestination(process.env.BACKUP_DESTINATION);
   const timestamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
-  const backupDirectory = await mkdtemp(join(destination, `minha-obra-${timestamp}-`));
+  const backupDirectory = await mkdtemp(join(destination, `construlink-${timestamp}-`));
   const archivePath = join(backupDirectory, "database.dump");
 
   try {

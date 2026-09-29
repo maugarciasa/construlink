@@ -3,11 +3,11 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { deleteLocalWorkFixtures } from "../tests/helpers/local-cleanup";
 
 function getCredentials() {
-  const url = process.env.MINHA_OBRA_E2E_SUPABASE_URL;
-  const publishableKey = process.env.MINHA_OBRA_E2E_PUBLISHABLE_KEY;
-  const secretKey = process.env.MINHA_OBRA_E2E_SECRET_KEY;
+  const url = process.env.CONSTRULINK_E2E_SUPABASE_URL;
+  const publishableKey = process.env.CONSTRULINK_E2E_PUBLISHABLE_KEY;
+  const secretKey = process.env.CONSTRULINK_E2E_SECRET_KEY;
   if (!url || !publishableKey || !secretKey) {
-    throw new Error("Run authenticated E2E with MINHA_OBRA_E2E_CONFIG=valid against local Supabase.");
+    throw new Error("Run authenticated E2E with CONSTRULINK_E2E_CONFIG=valid against local Supabase.");
   }
 
   const parsed = new URL(url);

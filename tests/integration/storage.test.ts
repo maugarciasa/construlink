@@ -6,7 +6,7 @@ import { verifyDocumentBytes } from "../../src/modules/documents/content";
 import { getDocumentUrl, reserveDocument, uploadAndConfirmDocument } from "../../src/modules/documents/workflows";
 import { getLocalDocumentVerifier } from "../helpers/local-document-verifier";
 
-const validPdf = Buffer.from("%PDF-1.7\nMinha Obra comprovante de teste\n%%EOF\n", "utf8");
+const validPdf = Buffer.from("%PDF-1.7\nConstrulink comprovante de teste\n%%EOF\n", "utf8");
 
 function completeJpeg() {
   return Buffer.from("ffd8ffc0000b080001000101011100ffda0008010100003f001122ffd9", "hex");
@@ -47,7 +47,7 @@ describe("private document workflow", () => {
 
   beforeAll(async () => {
     const verifier = await getLocalDocumentVerifier();
-    process.env.MINHA_OBRA_DOCUMENT_VERIFIER_SECRET = verifier.secret;
+    process.env.CONSTRULINK_DOCUMENT_VERIFIER_SECRET = verifier.secret;
   });
 
   afterEach(async () => {
@@ -268,7 +268,7 @@ describe("private document workflow", () => {
     scenario.registerDocument(reservation.documentId);
     scenario.registerStorageObject(reservation.storagePath);
 
-    const verifier = process.env.MINHA_OBRA_DOCUMENT_VERIFIER_SECRET;
+    const verifier = process.env.CONSTRULINK_DOCUMENT_VERIFIER_SECRET;
     if (!verifier) throw new Error("The local integration document verifier was not initialized.");
     const hash = verifyDocumentBytes(validPdf, "application/pdf", validPdf.byteLength).sha256Hex;
     const claimed = await scenario.userA.client.rpc("claim_private_document_upload", {

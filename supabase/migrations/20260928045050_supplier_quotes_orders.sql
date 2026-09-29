@@ -284,13 +284,13 @@ declare
 begin
   foreach v_table in array v_tables loop
     execute format('alter table public.%I enable row level security', v_table);
-    execute format('create policy %I on public.%I for select to authenticated, minha_obra_finance_executor using (public.owns_work(work_id))',
+    execute format('create policy %I on public.%I for select to authenticated, construlink_finance_executor using (public.owns_work(work_id))',
       v_table || '_owner_select', v_table);
-    execute format('create policy %I on public.%I for insert to minha_obra_finance_executor with check (public.owns_work(work_id))',
+    execute format('create policy %I on public.%I for insert to construlink_finance_executor with check (public.owns_work(work_id))',
       v_table || '_executor_insert', v_table);
     execute format('revoke all on table public.%I from public, anon, authenticated', v_table);
     execute format('grant select on table public.%I to authenticated', v_table);
-    execute format('grant select, insert on table public.%I to minha_obra_finance_executor', v_table);
+    execute format('grant select, insert on table public.%I to construlink_finance_executor', v_table);
     execute format('create trigger %I before update or delete on public.%I for each row execute function public.prevent_purchasing_history_mutation()',
       v_table || '_immutable', v_table);
   end loop;
@@ -949,20 +949,20 @@ $$;
 -- row-scoped reads/inserts needed here. The public wrappers remain invoker APIs.
 grant select on public.supplier_quotes, public.supplier_quote_items, public.supplier_quote_decisions,
   public.supplier_orders, public.supplier_order_items, public.supplier_deliveries,
-  public.supplier_delivery_items, public.purchasing_command_requests to minha_obra_finance_executor;
+  public.supplier_delivery_items, public.purchasing_command_requests to construlink_finance_executor;
 grant insert on public.supplier_quotes, public.supplier_quote_items, public.supplier_quote_decisions,
   public.supplier_orders, public.supplier_order_items, public.supplier_deliveries,
-  public.supplier_delivery_items, public.purchasing_command_requests to minha_obra_finance_executor;
+  public.supplier_delivery_items, public.purchasing_command_requests to construlink_finance_executor;
 grant select on public.counterparties, public.scope_items, public.operations, public.operation_items,
   public.command_requests, public.finance_events, public.commitment_effects, public.recognition_effects,
-  public.obligations, public.installments, public.installment_adjustments, public.payment_allocations to minha_obra_finance_executor;
+  public.obligations, public.installments, public.installment_adjustments, public.payment_allocations to construlink_finance_executor;
 grant usage on schema app_private to authenticated;
 grant execute on function app_private.purchasing_actor(uuid),
   app_private.allocate_quote_adjustment(uuid,uuid,bigint,text), app_private.supplier_quote_finance_items(uuid,uuid),
   app_private.find_purchasing_request(uuid,uuid,uuid,text,bytea),
   app_private.create_supplier_quote(uuid,uuid,jsonb), app_private.reject_supplier_quote(uuid,uuid,uuid,text),
   app_private.confirm_supplier_quote(uuid,uuid,uuid,date), app_private.record_supplier_delivery(uuid,uuid,uuid,jsonb),
-  app_private.cancel_supplier_order_balance(uuid,uuid,uuid,date,text) to minha_obra_finance_executor;
+  app_private.cancel_supplier_order_balance(uuid,uuid,uuid,date,text) to construlink_finance_executor;
 
 create function public.create_supplier_quote(p_work_id uuid,p_key uuid,p_payload jsonb)
 returns jsonb language sql security invoker set search_path = ''
@@ -980,18 +980,18 @@ create function public.cancel_supplier_order_balance(p_work_id uuid,p_order_id u
 returns jsonb language sql security invoker set search_path = ''
 as $$ select app_private.cancel_supplier_order_balance(p_work_id,p_order_id,p_key,p_occurred_on,p_reason); $$;
 
-grant create on schema app_private to minha_obra_finance_executor;
-grant minha_obra_finance_executor to postgres with set true;
-alter function app_private.purchasing_actor(uuid) owner to minha_obra_finance_executor;
-alter function app_private.allocate_quote_adjustment(uuid,uuid,bigint,text) owner to minha_obra_finance_executor;
-alter function app_private.supplier_quote_finance_items(uuid,uuid) owner to minha_obra_finance_executor;
-alter function app_private.find_purchasing_request(uuid,uuid,uuid,text,bytea) owner to minha_obra_finance_executor;
-alter function app_private.create_supplier_quote(uuid,uuid,jsonb) owner to minha_obra_finance_executor;
-alter function app_private.reject_supplier_quote(uuid,uuid,uuid,text) owner to minha_obra_finance_executor;
-alter function app_private.confirm_supplier_quote(uuid,uuid,uuid,date) owner to minha_obra_finance_executor;
-alter function app_private.record_supplier_delivery(uuid,uuid,uuid,jsonb) owner to minha_obra_finance_executor;
-alter function app_private.cancel_supplier_order_balance(uuid,uuid,uuid,date,text) owner to minha_obra_finance_executor;
-revoke create on schema app_private from minha_obra_finance_executor;
+grant create on schema app_private to construlink_finance_executor;
+grant construlink_finance_executor to postgres with set true;
+alter function app_private.purchasing_actor(uuid) owner to construlink_finance_executor;
+alter function app_private.allocate_quote_adjustment(uuid,uuid,bigint,text) owner to construlink_finance_executor;
+alter function app_private.supplier_quote_finance_items(uuid,uuid) owner to construlink_finance_executor;
+alter function app_private.find_purchasing_request(uuid,uuid,uuid,text,bytea) owner to construlink_finance_executor;
+alter function app_private.create_supplier_quote(uuid,uuid,jsonb) owner to construlink_finance_executor;
+alter function app_private.reject_supplier_quote(uuid,uuid,uuid,text) owner to construlink_finance_executor;
+alter function app_private.confirm_supplier_quote(uuid,uuid,uuid,date) owner to construlink_finance_executor;
+alter function app_private.record_supplier_delivery(uuid,uuid,uuid,jsonb) owner to construlink_finance_executor;
+alter function app_private.cancel_supplier_order_balance(uuid,uuid,uuid,date,text) owner to construlink_finance_executor;
+revoke create on schema app_private from construlink_finance_executor;
 
 revoke all on function app_private.purchasing_actor(uuid),
   app_private.allocate_quote_adjustment(uuid,uuid,bigint,text), app_private.supplier_quote_finance_items(uuid,uuid),

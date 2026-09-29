@@ -50,7 +50,7 @@ function characteristics(data: ReturnType<typeof createWorkSchema.parse>) {
 }
 
 function stableSetupId(workId: string, kind: string, name: string): string {
-  const bytes = createHash("sha256").update(`minha-obra:initial:${workId}:${kind}:${name}`).digest().subarray(0, 16);
+  const bytes = createHash("sha256").update(`construlink:initial:${workId}:${kind}:${name}`).digest().subarray(0, 16);
   bytes[6] = (bytes[6] & 0x0f) | 0x50;
   bytes[8] = (bytes[8] & 0x3f) | 0x80;
   const hex = bytes.toString("hex");

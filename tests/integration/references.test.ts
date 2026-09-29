@@ -9,7 +9,7 @@ import { getLocalDocumentVerifier, type LocalDocumentVerifier } from "../helpers
 import type { Scenario } from "../helpers/scenario";
 import { createScenario } from "../helpers/scenario";
 
-const LOCAL_PROJECT_ID = "minha-obra-local-20260928-a83d";
+const LOCAL_PROJECT_ID = "construlink-local-20260928-a83d";
 const sourceMime = "text/csv";
 
 type RpcResult = { data: unknown; error: { code?: string; message?: string } | null };

@@ -59,7 +59,7 @@ with check (
   )
 );
 create policy cost_reference_source_executor_select on storage.objects
-for select to minha_obra_finance_executor
+for select to construlink_finance_executor
 using (
   bucket_id = 'cost-reference-files'
   and exists (
@@ -68,7 +68,7 @@ using (
       and public.owns_work(w.id)
   )
 );
-grant select on storage.objects to minha_obra_finance_executor;
+grant select on storage.objects to construlink_finance_executor;
 
 create table public.cost_reference_datasets (
   id uuid primary key default gen_random_uuid(),
@@ -163,19 +163,19 @@ alter table public.cost_reference_versions enable row level security;
 alter table public.cost_reference_items enable row level security;
 
 create policy cost_reference_datasets_owner_select on public.cost_reference_datasets
-for select to authenticated, minha_obra_finance_executor using (public.owns_work(work_id));
+for select to authenticated, construlink_finance_executor using (public.owns_work(work_id));
 create policy cost_reference_datasets_executor_insert on public.cost_reference_datasets
-for insert to minha_obra_finance_executor
+for insert to construlink_finance_executor
 with check (public.owns_work(work_id) and created_by = (select public.current_actor_id()));
 create policy cost_reference_versions_owner_select on public.cost_reference_versions
-for select to authenticated, minha_obra_finance_executor using (public.owns_work(work_id));
+for select to authenticated, construlink_finance_executor using (public.owns_work(work_id));
 create policy cost_reference_versions_executor_insert on public.cost_reference_versions
-for insert to minha_obra_finance_executor
+for insert to construlink_finance_executor
 with check (public.owns_work(work_id) and imported_by = (select public.current_actor_id()));
 create policy cost_reference_items_owner_select on public.cost_reference_items
-for select to authenticated, minha_obra_finance_executor using (public.owns_work(work_id));
+for select to authenticated, construlink_finance_executor using (public.owns_work(work_id));
 create policy cost_reference_items_executor_insert on public.cost_reference_items
-for insert to minha_obra_finance_executor
+for insert to construlink_finance_executor
 with check (public.owns_work(work_id) and created_by = (select public.current_actor_id()));
 
 revoke all on table public.cost_reference_datasets, public.cost_reference_versions, public.cost_reference_items
@@ -187,7 +187,7 @@ grant select (
   source_sha256, item_count, imported_at, imported_by
 ) on table public.cost_reference_versions to authenticated;
 grant select, insert on table public.cost_reference_datasets, public.cost_reference_versions, public.cost_reference_items
-  to minha_obra_finance_executor;
+  to construlink_finance_executor;
 
 create function app_private.reject_cost_reference_mutation()
 returns trigger
@@ -396,9 +396,9 @@ begin
 end;
 $$;
 
-grant create on schema public to minha_obra_finance_executor;
-alter function public.import_cost_reference_version(uuid, uuid, jsonb) owner to minha_obra_finance_executor;
-revoke create on schema public from minha_obra_finance_executor;
+grant create on schema public to construlink_finance_executor;
+alter function public.import_cost_reference_version(uuid, uuid, jsonb) owner to construlink_finance_executor;
+revoke create on schema public from construlink_finance_executor;
 revoke all on function public.import_cost_reference_version(uuid, uuid, jsonb) from public, anon, service_role;
 grant execute on function public.import_cost_reference_version(uuid, uuid, jsonb) to authenticated;
 
@@ -423,8 +423,8 @@ begin
   return v_path;
 end;
 $$;
-grant create on schema public to minha_obra_finance_executor;
-alter function public.cost_reference_source_record(uuid, uuid) owner to minha_obra_finance_executor;
-revoke create on schema public from minha_obra_finance_executor;
+grant create on schema public to construlink_finance_executor;
+alter function public.cost_reference_source_record(uuid, uuid) owner to construlink_finance_executor;
+revoke create on schema public from construlink_finance_executor;
 revoke all on function public.cost_reference_source_record(uuid, uuid) from public, anon, service_role;
 grant execute on function public.cost_reference_source_record(uuid, uuid) to authenticated;

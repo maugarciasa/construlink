@@ -23,7 +23,7 @@ async function importFixture(page: Page, version: string, month: string, price: 
 }
 
 test.describe("referência no orçamento", () => {
-  test.skip(process.env.MINHA_OBRA_E2E_CONFIG !== "valid", "requer Supabase local isolado e Auth real");
+  test.skip(process.env.CONSTRULINK_E2E_CONFIG !== "valid", "requer Supabase local isolado e Auth real");
 
   test("vincula origem, sugere diferença na revisão e preserva o aprovado", async ({ page }) => {
     test.setTimeout(90_000);

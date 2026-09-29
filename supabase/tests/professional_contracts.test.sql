@@ -2,8 +2,8 @@ BEGIN;
 SELECT no_plan();
 
 INSERT INTO auth.users (id, email) VALUES
-  ('17000000-0000-4000-8000-000000000001', 'professional-owner-a@minha-obra.test'),
-  ('17000000-0000-4000-8000-000000000002', 'professional-owner-b@minha-obra.test');
+  ('17000000-0000-4000-8000-000000000001', 'professional-owner-a@construlink.test'),
+  ('17000000-0000-4000-8000-000000000002', 'professional-owner-b@construlink.test');
 INSERT INTO public.works (id, owner_id, name, timezone, created_by) VALUES
   ('27000000-0000-4000-8000-000000000001', '17000000-0000-4000-8000-000000000001', 'Profissionais A', 'America/Sao_Paulo', '17000000-0000-4000-8000-000000000001'),
   ('27000000-0000-4000-8000-000000000002', '17000000-0000-4000-8000-000000000002', 'Profissionais B', 'America/Sao_Paulo', '17000000-0000-4000-8000-000000000002');

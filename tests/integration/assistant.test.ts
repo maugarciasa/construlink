@@ -17,7 +17,7 @@ const config: AssistantRuntimeConfig = {
   maxInputTokens: 2_000,
   maxOutputTokens: 500,
 };
-const LOCAL_PROJECT_ID = "minha-obra-local-20260928-a83d";
+const LOCAL_PROJECT_ID = "construlink-local-20260928-a83d";
 
 const description = "Planejar itens gerais para a etapa de vedação.";
 const validOutput = JSON.stringify({

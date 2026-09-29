@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-const LOCAL_PROJECT_ID = "minha-obra-local-20260928-a83d";
+const LOCAL_PROJECT_ID = "construlink-local-20260928-a83d";
 const LOCAL_API_PORT = "56321";
 
 type LocalCredentials = { url: string; publishableKey: string; secretKey: string };
@@ -126,7 +126,7 @@ function sharedLocalTestSecret(): string {
 export function getLocalDocumentVerifier(): Promise<LocalDocumentVerifier> {
   localVerifier ??= Promise.resolve().then(() => {
     const credentials = localCredentials();
-    const environmentSecret = process.env.MINHA_OBRA_DOCUMENT_VERIFIER_SECRET;
+    const environmentSecret = process.env.CONSTRULINK_DOCUMENT_VERIFIER_SECRET;
     if (environmentSecret && !/^[0-9a-f]{64}$/i.test(environmentSecret)) {
       throw new Error("The configured document-verifier secret must be 64 hexadecimal characters.");
     }

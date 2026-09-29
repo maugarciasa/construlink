@@ -33,6 +33,6 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
         env:
-          MINHA_OBRA_E2E_CONFIG: valid
+          CONSTRULINK_E2E_CONFIG: valid
       - run: docker compose --env-file .env.example config --quiet
       - run: docker compose --env-file .env.example build app

@@ -15,7 +15,7 @@ function isLocalHost(hostname: string): boolean {
 
 function getSupabaseConfig(): { url: URL; key: string } | null {
   const rawUrl =
-    process.env.MINHA_OBRA_SUPABASE_INTERNAL_URL?.trim() ||
+    process.env.CONSTRULINK_SUPABASE_INTERNAL_URL?.trim() ||
     process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!rawUrl || !key) return null;

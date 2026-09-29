@@ -4,11 +4,11 @@ import { Moon, Sun } from "lucide-react";
 import { useEffect, useSyncExternalStore } from "react";
 
 type Theme = "light" | "dark";
-const themeEvent = "minha-obra:theme-change";
+const themeEvent = "construlink:theme-change";
 
 function getSavedTheme(): Theme {
   try {
-    return window.localStorage.getItem("minha-obra-theme") === "dark" ? "dark" : "light";
+    return window.localStorage.getItem("construlink-theme") === "dark" ? "dark" : "light";
   } catch {
     return "light";
   }
@@ -26,7 +26,7 @@ function subscribeTheme(callback: () => void) {
 function applyTheme(theme: Theme) {
   document.documentElement.dataset.theme = theme;
   try {
-    window.localStorage.setItem("minha-obra-theme", theme);
+    window.localStorage.setItem("construlink-theme", theme);
   } catch {
     // The selected theme still works for this page when storage is unavailable.
   }

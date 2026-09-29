@@ -18,7 +18,7 @@ function ensureSpace(doc: PDFKit.PDFDocument, height: number) {
 
 export function createPdfReport(report: ReportDocument): Promise<Uint8Array> {
   return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: "A4", margin: 44, compress: true, info: { Title: `Relatório financeiro · ${report.work.name}`, Author: "Minha Obra" } });
+    const doc = new PDFDocument({ size: "A4", margin: 44, compress: true, info: { Title: `Relatório financeiro · ${report.work.name}`, Author: "Construlink" } });
     const output = new PassThrough();
     const chunks: Buffer[] = [];
     output.on("data", (chunk: Buffer) => chunks.push(chunk));

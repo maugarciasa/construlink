@@ -2,7 +2,7 @@ BEGIN;
 SELECT no_plan();
 
 INSERT INTO auth.users (id, email) VALUES
-  ('15000000-0000-4000-8000-000000000001', 'commitment-owner@minha-obra.test');
+  ('15000000-0000-4000-8000-000000000001', 'commitment-owner@construlink.test');
 INSERT INTO public.works (id, owner_id, name, timezone, created_by) VALUES
   ('25000000-0000-4000-8000-000000000001', '15000000-0000-4000-8000-000000000001', 'Commitment fixture', 'Pacific/Kiritimati', '15000000-0000-4000-8000-000000000001');
 INSERT INTO public.categories (id, work_id, name, created_by) VALUES
@@ -60,7 +60,7 @@ SELECT throws_ok($$SELECT public.execute_financial_command(
   '{"version":1,"type":"confirm_commitment","occurredOn":"2026-09-27","counterpartyId":"55000000-0000-4000-8000-000000000001","items":[{"scopeItemId":"45000000-0000-4000-8000-000000000001","quantity":"10","unitPrice":"1000.000000"}]}'::jsonb
 )$$, '23505', NULL, 'same idempotency key with a different payload is rejected');
 RESET ROLE;
-SET LOCAL ROLE minha_obra_finance_executor;
+SET LOCAL ROLE construlink_finance_executor;
 SELECT is((
   SELECT count(*) FROM public.operation_items
   WHERE work_id = '25000000-0000-4000-8000-000000000001'

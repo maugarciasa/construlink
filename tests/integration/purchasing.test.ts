@@ -17,7 +17,7 @@ import {
 } from "../../src/modules/purchasing/schemas";
 import { purchasingWorkspaceSchema } from "../../src/modules/purchasing/workspace";
 
-const PROJECT_ID = "minha-obra-local-20260928-a83d";
+const PROJECT_ID = "construlink-local-20260928-a83d";
 
 function workToday(): string {
   const values = Object.fromEntries(new Intl.DateTimeFormat("en-GB", {
@@ -39,7 +39,7 @@ function cleanPurchasingRows(workId: string) {
   const root = process.cwd();
   if (!readFileSync(resolve(root, "supabase/config.toml"), "utf8").includes(`project_id = "${PROJECT_ID}"`)
       || !/^[0-9a-f-]{36}$/i.test(workId)) {
-    throw new Error("Refusing purchasing cleanup outside the isolated Minha Obra local project.");
+    throw new Error("Refusing purchasing cleanup outside the isolated Construlink local project.");
   }
   const sql = `do $cleanup$
   begin

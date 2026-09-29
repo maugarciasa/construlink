@@ -1,8 +1,8 @@
 begin;
 
-grant select on public.documents to minha_obra_finance_executor;
+grant select on public.documents to construlink_finance_executor;
 create policy documents_executor_select_own on public.documents
-for select to minha_obra_finance_executor
+for select to construlink_finance_executor
 using (
   public.owns_work(work_id)
   and created_by = (select public.current_actor_id())
