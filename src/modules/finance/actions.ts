@@ -9,6 +9,10 @@ import { executeFinancialCommand } from "./commands";
 import { calculateLineCents, parseExpenseDecimal } from "./expense-math";
 import { logActionError } from "@/lib/log";
 import { financialAccountSchema, isoDateSchema, financialCommandSchema } from "./schemas";
+import { scanReceiptImage } from "../assistant/receipt-scanner";
+import { readAssistantConfig } from "../assistant/config";
+import { createOpenAiAssistantProvider } from "../assistant/provider";
+import type { ReceiptExtractionOutput } from "../assistant/schemas";
 
 export interface FinanceActionState {
   error?: string;
@@ -306,3 +310,90 @@ export async function createFinancialAccountAction(_state: FinanceActionState, f
     return { error: "Não foi possível cadastrar a conta. Revise os dados e tente novamente." };
   }
 }
+
+const MAX_SCAN_RECEIPT_BYTES = 15 * 1024 * 1024;
+const ALLOWED_SCAN_RECEIPT_MIME_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "application/pdf",
+];
+
+export async function scanReceiptAction(
+  formData: FormData
+): Promise<{ ok: true; data: ReceiptExtractionOutput } | { ok: false; error: string }> {
+  const supabase = await createSupabaseServerClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) {
+    return { ok: false, error: "Entre novamente para escanear comprovantes." };
+  }
+
+  const workId = value(formData, "workId");
+  if (!validUuid(workId)) {
+    return { ok: false, error: "Obra não encontrada ou acesso não autorizado." };
+  }
+
+  const { data: work, error: workError } = await supabase
+    .from("works")
+    .select("id")
+    .eq("id", workId)
+    .maybeSingle();
+
+  if (workError || !work) {
+    return { ok: false, error: "Obra não encontrada ou acesso não autorizado." };
+  }
+
+  const fileEntry = formData.get("file") ?? formData.get("receiptFile");
+  if (!(fileEntry instanceof File)) {
+    return { ok: false, error: "Escolha o arquivo do comprovante." };
+  }
+
+  if (fileEntry.size < 1 || fileEntry.size > MAX_SCAN_RECEIPT_BYTES) {
+    return { ok: false, error: "O arquivo deve ter entre 1 byte e 15 MiB." };
+  }
+
+  if (!ALLOWED_SCAN_RECEIPT_MIME_TYPES.includes(fileEntry.type)) {
+    return { ok: false, error: "Formato de arquivo não suportado. Envie PDF, JPEG, PNG ou WebP." };
+  }
+
+  const config = readAssistantConfig();
+  if (!config) {
+    return { ok: false, error: "Assistente de visão offline. Configure o provedor de IA e o orçamento." };
+  }
+
+  try {
+    const { data: scopeItemsData, error: scopeError } = await supabase
+      .from("scope_items")
+      .select("id, name, unit")
+      .eq("work_id", workId)
+      .is("archived_at", null);
+
+    if (scopeError) {
+      throw scopeError;
+    }
+
+    const scopeItems = (scopeItemsData ?? []).map((item) => ({
+      id: item.id,
+      name: item.name,
+      unit: item.unit ?? undefined,
+    }));
+
+    const arrayBuffer = await fileEntry.arrayBuffer();
+    const imageBase64 = Buffer.from(arrayBuffer).toString("base64");
+
+    const provider = createOpenAiAssistantProvider(config);
+    const data = await scanReceiptImage({
+      provider,
+      imageBase64,
+      mimeType: fileEntry.type,
+      scopeItems,
+    });
+
+    return { ok: true, data };
+  } catch (error) {
+    logActionError("scanReceiptAction", error);
+    const message = error instanceof Error ? error.message : "Falha ao escanear comprovante.";
+    return { ok: false, error: message };
+  }
+}
+
