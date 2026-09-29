@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# pre-push: blocks pushes to main and runs the cheap typecheck before any other push.
+#
+# There is no GitHub Actions gate: the full gate (lint, types, unit tests, build,
+# gitleaks) runs in scripts/merge-sem-actions.sh, on the exact PR commit, before
+# the merge. This hook only catches the trivial failure early.
+#
+# The typecheck reads the working tree, not the pushed commits. With several
+# sessions/worktrees on this machine, it only runs when the tree is clean and
+# every pushed ref is the current HEAD; otherwise it says it was skipped.
+#
+# Escape hatch: git push --no-verify (the merge script still runs the full gate).
+set -euo pipefail
+
+ZEROS=0000000000000000000000000000000000000000
+pushes_main=0
+shas=""
+while read -r _local_ref local_sha remote_ref _remote_sha; do
+  [ -n "${local_sha:-}" ] || continue
+  [ "$remote_ref" = "refs/heads/main" ] && pushes_main=1
+  [ "$local_sha" != "$ZEROS" ] && shas="$shas $local_sha"
+done
+
+if [ "$pushes_main" -eq 1 ]; then
+  cat >&2 <<'FIM'
+pre-push: BLOQUEADO - push direto para main não existe neste fluxo.
+
+  git switch -c <prefixo>/descricao      # feat/ fix/ chore/ docs/
+  git push -u origin <prefixo>/descricao
+  gh pr create --fill --base main
+  bash scripts/merge-sem-actions.sh <numero-da-pr>
+FIM
+  exit 1
+fi
+
+# Branch deletion only: nothing to check.
+[ -n "$shas" ] || exit 0
+
+head_sha=$(git rev-parse HEAD)
+if [ -n "$(git status --porcelain --untracked-files=normal)" ]; then
+  echo "pre-push: typecheck PULADO - árvore com alterações não commitadas." >&2
+  exit 0
+fi
+for sha in $shas; do
+  if [ "$sha" != "$head_sha" ]; then
+    echo "pre-push: typecheck PULADO - o SHA empurrado não é o HEAD atual." >&2
+    exit 0
+  fi
+done
+if [ ! -d node_modules ]; then
+  echo "pre-push: typecheck PULADO - node_modules ausente. Rode 'npm ci'." >&2
+  exit 0
+fi
+
+echo "pre-push: conferindo tipos (o gate completo é o merge-sem-actions.sh)..."
+if ! npm run --silent typecheck; then
+  echo "pre-push: BLOQUEADO - typecheck falhou. Veja os erros acima." >&2
+  exit 1
+fi
+echo "pre-push: tipos OK."
