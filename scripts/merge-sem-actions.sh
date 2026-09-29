@@ -71,6 +71,7 @@ arquivos=$(git diff --name-only "$inicio" "$topo")
 if grep -q '^supabase/' <<<"$arquivos" && [ "$banco" != true ]; then
   echo "ERRO: a PR #$pr toca supabase/ e este script não testa o banco." >&2
   echo "Com o Supabase local de pé e o código da PR, rode:" >&2
+  echo "  node scripts/generate-db-types.mjs && git diff --exit-code -- src/types/database.generated.ts" >&2
   echo "  npm run test:db && npm run test:integration && CONSTRULINK_E2E_CONFIG=valid npm run test:e2e" >&2
   echo "Depois: bash scripts/merge-sem-actions.sh $pr --banco-conferido" >&2
   exit 1
@@ -99,6 +100,15 @@ echo "== [5/6] Testes unitários..."
 npm run test:unit
 echo "== [6/6] Build de produção..."
 npm run build
+
+if grep -q -E '^(Dockerfile|\.dockerignore|compose\.yaml|next\.config\.ts|package\.json|package-lock\.json)$' <<<"$arquivos"; then
+  echo "== [7/7] Build da imagem Docker..."
+  if ! command -v docker >/dev/null 2>&1 || ! docker info >/dev/null 2>&1; then
+    echo "ERRO: O Docker precisa estar instalado e em execução para validar alterações de container/build." >&2
+    exit 1
+  fi
+  docker compose --env-file .env.example build app
+fi
 
 echo "== gitleaks em ${inicio:0:8}..${topo:0:8}"
 "$gitleaks_bin" git --redact --verbose --log-opts="$inicio..$topo" .
