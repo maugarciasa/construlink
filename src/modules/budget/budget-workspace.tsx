@@ -210,7 +210,8 @@ function BudgetReferencePicker({ workId, draft, line }: { workId: string; draft:
     : versions;
   const activeVersionId = selectableVersions.some((version) => version.id === versionId)
     ? versionId : selectableVersions[0]?.id ?? "";
-  const searchQuery = source?.code ?? submittedQuery;
+  const sourceCode = source?.code;
+  const searchQuery = sourceCode ?? submittedQuery;
   const items = loadedItems?.versionId === activeVersionId && loadedItems.query === searchQuery
     ? loadedItems.items : [];
 
@@ -227,8 +228,8 @@ function BudgetReferencePicker({ workId, draft, line }: { workId: string; draft:
   useEffect(() => {
     if (!activeVersionId) return;
     let active = true;
-    const lookup = source
-      ? findBudgetReferenceCodeAction(workId, activeVersionId, source.code).then((result) => ({ ok: result.ok, items: result.item ? [result.item] : [] }))
+    const lookup = sourceCode
+      ? findBudgetReferenceCodeAction(workId, activeVersionId, sourceCode).then((result) => ({ ok: result.ok, items: result.item ? [result.item] : [] }))
       : listCostReferenceItemsAction(workId, activeVersionId, 0, searchQuery);
     void lookup.then((result) => {
       if (!active) return;
@@ -236,7 +237,7 @@ function BudgetReferencePicker({ workId, draft, line }: { workId: string; draft:
       if (result.ok) setLoadedItems({ versionId: activeVersionId, query: searchQuery, items: result.items });
     });
     return () => { active = false; };
-  }, [workId, activeVersionId, searchQuery]);
+  }, [workId, activeVersionId, searchQuery, sourceCode]);
 
   const candidate = source ? items.find((item) => item.code.toUpperCase() === source.code.toUpperCase()) ?? null
     : items.find((item) => item.id === itemId) ?? null;

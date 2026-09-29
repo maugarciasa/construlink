@@ -185,3 +185,82 @@ begin
   return v_draft_id;
 end;
 $$;
+
+-- Expose each line's frozen source so the draft UI can show and compare it.
+create or replace function public.budget_snapshot(p_work_id uuid)
+returns jsonb
+language plpgsql
+stable
+security invoker
+set search_path = ''
+as $$
+declare
+  v_current public.budget_versions%rowtype;
+  v_initial public.budget_versions%rowtype;
+  v_current_total text;
+  v_initial_total text;
+  v_versions jsonb;
+  v_current_lines jsonb;
+begin
+  if auth.uid() is null or not public.owns_work(p_work_id) then
+    raise exception using errcode = '42501', message = 'work not found';
+  end if;
+  select * into v_current from public.budget_versions
+  where work_id = p_work_id and is_current;
+  select * into v_initial from public.budget_versions
+  where work_id = p_work_id and is_initial;
+  if v_current.id is not null then
+    select coalesce(sum(line_total_cents), 0)::text into v_current_total
+    from public.budget_lines where work_id = p_work_id and budget_version_id = v_current.id;
+  end if;
+  if v_initial.id is not null then
+    select coalesce(sum(line_total_cents), 0)::text into v_initial_total
+    from public.budget_lines where work_id = p_work_id and budget_version_id = v_initial.id;
+  end if;
+  select coalesce(jsonb_agg(
+    jsonb_build_object(
+      'id', budget.id::text, 'version_number', budget.version_number, 'version', budget.version,
+      'status', budget.status, 'reason', budget.reason, 'is_initial', budget.is_initial,
+      'is_current', budget.is_current, 'approved_at', budget.approved_at,
+      'total_cents', coalesce((select sum(line.line_total_cents)::text from public.budget_lines as line
+        where line.work_id = p_work_id and line.budget_version_id = budget.id), '0'),
+      'lines', coalesce((select jsonb_agg(jsonb_build_object(
+        'line_id', line.id::text, 'scope_item_id', line.scope_item_id::text,
+        'name', line.scope_name_snapshot, 'item_type', line.item_type_snapshot,
+        'cost_domain', line.cost_domain_snapshot, 'category_id', line.category_id_snapshot::text,
+        'category_name', line.category_name_snapshot, 'stage_id', line.stage_id_snapshot::text,
+        'stage_name', line.stage_name_snapshot, 'environment_id', line.environment_id_snapshot::text,
+        'environment_name', line.environment_name_snapshot, 'quantity', line.quantity::text,
+        'unit', line.unit, 'unit_price', line.unit_price::text,
+        'line_total_cents', line.line_total_cents::text, 'notes', line.notes,
+        'reference', line.reference_snapshot
+      ) order by line.created_at, line.id) from public.budget_lines as line
+        where line.work_id = p_work_id and line.budget_version_id = budget.id), '[]'::jsonb)
+    ) order by budget.version_number desc
+  ), '[]'::jsonb) into v_versions
+  from public.budget_versions as budget where budget.work_id = p_work_id;
+  select coalesce(jsonb_agg(jsonb_build_object(
+      'line_id', line.id::text, 'scope_item_id', line.scope_item_id::text,
+      'name', line.scope_name_snapshot, 'item_type', line.item_type_snapshot,
+      'cost_domain', line.cost_domain_snapshot, 'category_id', line.category_id_snapshot::text,
+      'category_name', line.category_name_snapshot, 'stage_id', line.stage_id_snapshot::text,
+      'stage_name', line.stage_name_snapshot, 'environment_id', line.environment_id_snapshot::text,
+      'environment_name', line.environment_name_snapshot, 'quantity', line.quantity::text,
+      'unit', line.unit, 'unit_price', line.unit_price::text,
+      'line_total_cents', line.line_total_cents::text, 'notes', line.notes,
+        'reference', line.reference_snapshot
+    ) order by line.created_at, line.id), '[]'::jsonb) into v_current_lines
+  from public.budget_lines as line
+  where line.work_id = p_work_id and line.budget_version_id = v_current.id;
+  return jsonb_build_object(
+    'has_budget', v_current.id is not null,
+    'current_total_cents', v_current_total,
+    'initial_total_cents', v_initial_total,
+    'current_version_id', v_current.id::text,
+    'current_version_number', v_current.version_number,
+    'initial_version_number', v_initial.version_number,
+    'versions', v_versions,
+    'lines', v_current_lines
+  );
+end;
+$$;

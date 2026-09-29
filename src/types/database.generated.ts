@@ -51,13 +51,13 @@ isOneToOne: false
                   ]
                 },"budget_lines": {
                   Row: {
-                    "budget_version_id": string,"category_id_snapshot": string,"category_name_snapshot": string,"cost_domain_snapshot": string,"created_at": string,"created_by": string,"environment_id_snapshot": string | null,"environment_name_snapshot": string | null,"id": string,"item_type_snapshot": string,"line_total_cents": number | null,"notes": string | null,"quantity": number,"scope_item_id": string,"scope_name_snapshot": string,"stage_id_snapshot": string | null,"stage_name_snapshot": string | null,"unit": string,"unit_price": number,"work_id": string
+                    "budget_version_id": string,"category_id_snapshot": string,"category_name_snapshot": string,"cost_domain_snapshot": string,"created_at": string,"created_by": string,"environment_id_snapshot": string | null,"environment_name_snapshot": string | null,"id": string,"item_type_snapshot": string,"line_total_cents": number | null,"notes": string | null,"quantity": number,"reference_item_id": string | null,"reference_snapshot": Json | null,"reference_version_id": string | null,"scope_item_id": string,"scope_name_snapshot": string,"stage_id_snapshot": string | null,"stage_name_snapshot": string | null,"unit": string,"unit_price": number,"work_id": string
                   }
                   Insert: {
-                    "budget_version_id": string,"category_id_snapshot": string,"category_name_snapshot": string,"cost_domain_snapshot": string,"created_at"?: string,"created_by"?: string,"environment_id_snapshot"?: string | null,"environment_name_snapshot"?: string | null,"id"?: string,"item_type_snapshot": string,"line_total_cents"?: never,"notes"?: string | null,"quantity": number,"scope_item_id": string,"scope_name_snapshot": string,"stage_id_snapshot"?: string | null,"stage_name_snapshot"?: string | null,"unit": string,"unit_price": number,"work_id": string
+                    "budget_version_id": string,"category_id_snapshot": string,"category_name_snapshot": string,"cost_domain_snapshot": string,"created_at"?: string,"created_by"?: string,"environment_id_snapshot"?: string | null,"environment_name_snapshot"?: string | null,"id"?: string,"item_type_snapshot": string,"line_total_cents"?: never,"notes"?: string | null,"quantity": number,"reference_item_id"?: string | null,"reference_snapshot"?: Json | null,"reference_version_id"?: string | null,"scope_item_id": string,"scope_name_snapshot": string,"stage_id_snapshot"?: string | null,"stage_name_snapshot"?: string | null,"unit": string,"unit_price": number,"work_id": string
                   }
                   Update: {
-                    "budget_version_id"?: string,"category_id_snapshot"?: string,"category_name_snapshot"?: string,"cost_domain_snapshot"?: string,"created_at"?: string,"created_by"?: string,"environment_id_snapshot"?: string | null,"environment_name_snapshot"?: string | null,"id"?: string,"item_type_snapshot"?: string,"line_total_cents"?: never,"notes"?: string | null,"quantity"?: number,"scope_item_id"?: string,"scope_name_snapshot"?: string,"stage_id_snapshot"?: string | null,"stage_name_snapshot"?: string | null,"unit"?: string,"unit_price"?: number,"work_id"?: string
+                    "budget_version_id"?: string,"category_id_snapshot"?: string,"category_name_snapshot"?: string,"cost_domain_snapshot"?: string,"created_at"?: string,"created_by"?: string,"environment_id_snapshot"?: string | null,"environment_name_snapshot"?: string | null,"id"?: string,"item_type_snapshot"?: string,"line_total_cents"?: never,"notes"?: string | null,"quantity"?: number,"reference_item_id"?: string | null,"reference_snapshot"?: Json | null,"reference_version_id"?: string | null,"scope_item_id"?: string,"scope_name_snapshot"?: string,"stage_id_snapshot"?: string | null,"stage_name_snapshot"?: string | null,"unit"?: string,"unit_price"?: number,"work_id"?: string
                   }
                   Relationships: [
                     {
@@ -78,6 +78,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "works"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "budget_reference_item_fk"
+      columns: ["work_id","reference_version_id","reference_item_id"]
+isOneToOne: false
+      referencedRelation: "cost_reference_items"
+      referencedColumns: ["work_id","version_id","id"]
     }
                   ]
                 },"budget_versions": {
@@ -1883,6 +1889,9 @@ isOneToOne: false
 "financial_summary":
 { Args: { "p_as_of"?: string,"p_work_id": string }; Returns: Json
                            },
+"find_budget_reference_code":
+{ Args: { "p_code": string,"p_version_id": string,"p_work_id": string }; Returns: Json
+                           },
 "finish_assistant_request":
 { Args: { "p_actual_cost_usd": number,"p_input_tokens": number,"p_model": string,"p_output_tokens": number,"p_request_id": string,"p_status": string,"p_user_id": string }; Returns: boolean
                            },
@@ -1953,6 +1962,9 @@ isOneToOne: false
                            },
 "save_professional_contract":
 { Args: { "p_contract_id": string,"p_counterparty_id": string,"p_email": string,"p_expected_version": number,"p_lines": Json,"p_payment_terms": string,"p_phone": string,"p_professional_name": string,"p_profile_notes": string,"p_reason": string,"p_specialty": string,"p_valid_from": string,"p_valid_until": string,"p_work_id": string }; Returns: Json
+                           },
+"set_budget_line_reference":
+{ Args: { "p_apply_price"?: boolean,"p_draft_id": string,"p_expected_version": number,"p_item_id": string,"p_line_id": string,"p_work_id": string }; Returns: number
                            },
 "set_document_library_notice_window":
 { Args: { "p_notice_window_days": number,"p_work_id": string }; Returns: number

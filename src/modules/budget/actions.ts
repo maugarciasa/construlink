@@ -123,8 +123,7 @@ export async function setBudgetLineReferenceAction(_state: BudgetActionState, fo
   }
   const { supabase, user, error: authError } = await activeOwner();
   if (authError || !user) return { error: "Sua sessão expirou. Entre novamente." };
-  const command = supabase as unknown as { rpc(name: string, args: Record<string, unknown>): Promise<{ error: { code?: string } | null }> };
-  const { error } = await command.rpc("set_budget_line_reference", {
+  const { error } = await supabase.rpc("set_budget_line_reference", {
     p_work_id: workId,
     p_draft_id: draftId,
     p_line_id: lineId,
@@ -150,8 +149,7 @@ export async function findBudgetReferenceCodeAction(workId: string, versionId: s
   }
   const { supabase, user, error: authError } = await activeOwner();
   if (authError || !user) return { ok: false, item: null };
-  const command = supabase as unknown as { rpc(name: string, args: Record<string, unknown>): Promise<{ data: unknown; error: unknown }> };
-  const { data, error } = await command.rpc("find_budget_reference_code", {
+  const { data, error } = await supabase.rpc("find_budget_reference_code", {
     p_work_id: workId, p_version_id: versionId, p_code: code,
   });
   if (error) return { ok: false, item: null };

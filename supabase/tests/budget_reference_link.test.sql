@@ -31,7 +31,7 @@ INSERT INTO public.cost_reference_items (id, work_id, version_id, code, descript
 
 SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claim.sub" = '18000000-0000-4000-8000-000000000001';
-SELECT set_config('test.ref_draft', public.create_budget_draft('28000000-0000-4000-8000-000000000001', 'Inicial'), true);
+SELECT set_config('test.ref_draft', public.create_budget_draft('28000000-0000-4000-8000-000000000001', 'Inicial')::text, true);
 SELECT set_config('test.ref_line', (public.save_budget_line(
   '28000000-0000-4000-8000-000000000001', current_setting('test.ref_draft')::uuid, 1,
   jsonb_build_object('scope_item_id', null, 'name', 'Revestimento', 'item_type', 'material',
@@ -53,6 +53,8 @@ SELECT is((SELECT reference_snapshot->>'worksheet' FROM public.budget_lines
   WHERE id = current_setting('test.ref_line')::uuid), 'Custos', 'worksheet is frozen with source identity');
 SELECT is((SELECT unit_price::text FROM public.budget_lines
   WHERE id = current_setting('test.ref_line')::uuid), '15.000000', 'editable budget price remains distinct');
+SELECT is((SELECT public.budget_snapshot('28000000-0000-4000-8000-000000000001')
+  #>> '{versions,0,lines,0,reference,unit_price_cents}'), '1234', 'budget snapshot exposes the frozen source');
 SELECT lives_ok($$SELECT public.publish_budget(
   '28000000-0000-4000-8000-000000000001', current_setting('test.ref_draft')::uuid, 3
 )$$, 'owner publishes the reviewed budget');
@@ -88,7 +90,7 @@ RESET ROLE;
 
 SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claim.sub" = '18000000-0000-4000-8000-000000000001';
-SELECT set_config('test.ref_revision', public.create_budget_draft('28000000-0000-4000-8000-000000000001', 'Revisão manual'), true);
+SELECT set_config('test.ref_revision', public.create_budget_draft('28000000-0000-4000-8000-000000000001', 'Revisão manual')::text, true);
 SELECT is((SELECT reference_snapshot->>'unit_price_cents' FROM public.budget_lines
   WHERE budget_version_id = current_setting('test.ref_revision')::uuid), '1234', 'new draft copies the historical source snapshot');
 SELECT throws_ok($$SELECT public.set_budget_line_reference(

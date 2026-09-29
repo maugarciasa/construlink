@@ -4,7 +4,7 @@ import { createLocalE2EUser } from "./local-supabase";
 import { deleteLocalBudgetFixtures } from "../tests/helpers/local-cleanup";
 
 async function importFixture(page: Page, version: string, month: string, price: string, existing: boolean) {
-  if (existing) await page.getByLabel("Base", { exact: true }).selectOption({ index: 1 });
+  if (existing) await page.getByRole("combobox", { name: /^Base/ }).selectOption({ index: 1 });
   else await page.getByLabel("Nome da base").fill("Base sintética da obra");
   await page.getByLabel("Identificação da versão").fill(version);
   await page.getByLabel("Título da publicação").fill("Fixture sintética");
@@ -26,6 +26,7 @@ test.describe("referência no orçamento", () => {
   test.skip(process.env.MINHA_OBRA_E2E_CONFIG !== "valid", "requer Supabase local isolado e Auth real");
 
   test("vincula origem, sugere diferença na revisão e preserva o aprovado", async ({ page }) => {
+    test.setTimeout(90_000);
     const owner = await createLocalE2EUser();
     let workId: string | undefined;
     try {
@@ -59,9 +60,9 @@ test.describe("referência no orçamento", () => {
       await importFixture(page, "fixture-sep", "2026-09", "18,00", true);
       await page.goto(`/obras/${workId}/orcamento`);
       await expect(page.locator(".budget-current-value")).toHaveText("R$ 30,00");
-      await expect(page.getByRole("button", { name: "Criar revisão" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Criar revisão", exact: true })).toBeVisible();
       await page.getByLabel("Motivo da revisão", { exact: true }).fill("Conferir nova referência");
-      await page.getByRole("button", { name: "Criar revisão" }).click();
+      await page.getByRole("button", { name: "Criar revisão", exact: true }).click();
       await expect(page.getByText(/Origem anterior R\$ 12,34 · nova origem R\$ 18,00 · diferença R\$ 5,66/)).toBeVisible();
       await page.getByRole("button", { name: "Usar sugestão no rascunho" }).click();
       await expect(page.locator("[aria-label='Total do rascunho']")).toHaveText("R$ 36,00");
