@@ -106,6 +106,15 @@ function fakeProvider(outputText: string): AssistantProvider {
         outputTokens: 80,
       };
     },
+    async generateMultimodal() {
+      return {
+        outputText,
+        provider: "openai",
+        model: "test-model-2026-09-01",
+        inputTokens: 500,
+        outputTokens: 80,
+      };
+    },
   };
 }
 
@@ -185,7 +194,7 @@ describe("AI draft assistant with local Supabase and an isolated fake provider",
 
     await expect(createAssistantDraft(scenario.userB.client, {
       workId: scenario.workA, description, consent: true,
-    }, { config, provider: { generate }, adminClient })).rejects.toMatchObject<Partial<AssistantWorkflowError>>({ code: "unauthorized" });
+    }, { config, provider: { generate, generateMultimodal: vi.fn() }, adminClient })).rejects.toMatchObject<Partial<AssistantWorkflowError>>({ code: "unauthorized" });
 
     expect(generate).not.toHaveBeenCalled();
     const visible = await usageTable(scenario.userB.client).from("assistant_requests").select("*")
