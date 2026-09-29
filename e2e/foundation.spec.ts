@@ -11,3 +11,18 @@ test("a página inicial abre com estado de configuração controlado", async ({ 
     await expect(configurationAlert).toContainText("Configuração do Supabase");
   }
 });
+
+test("cabeçalhos de segurança estão presentes em / e /entrar", async ({ request }) => {
+  for (const path of ["/", "/entrar"]) {
+    const response = await request.get(path);
+    expect(response.status()).toBe(200);
+    const headers = response.headers();
+    expect(headers["x-frame-options"]).toBe("DENY");
+    expect(headers["x-content-type-options"]).toBe("nosniff");
+    expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+    expect(headers["permissions-policy"]).toBe("camera=(), microphone=(), geolocation=()");
+    expect(headers["content-security-policy-report-only"]).toBeDefined();
+    expect(headers["content-security-policy-report-only"]).toContain("frame-ancestors 'none'");
+  }
+});
+
