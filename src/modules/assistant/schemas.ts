@@ -79,3 +79,95 @@ export const assistantDraftJsonSchema = {
     },
   },
 } as const;
+
+export const receiptItemExtractionSchema = z.object({
+  description: z.string().trim().min(1).max(200),
+  quantity: z.number().positive().max(100_000),
+  unit: z.string().trim().min(1).max(20).default("un"),
+  unitPriceCents: z.number().int().nonnegative(),
+  totalCents: z.number().int().positive(),
+  suggestedScopeItemId: z.string().uuid().optional(),
+});
+
+export const receiptExtractionOutputSchema = z.object({
+  counterpartyName: z.string().trim().min(1).max(150).nullable(),
+  counterpartyDocument: z.string().trim().max(20).nullable().optional(),
+  issueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
+  totalCents: z.number().int().positive(),
+  items: z.array(receiptItemExtractionSchema).min(1).max(50),
+  notes: z.string().max(500).default(""),
+});
+
+export type ReceiptExtractionOutput = z.infer<typeof receiptExtractionOutputSchema>;
+
+export const receiptExtractionJsonSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: [
+    "counterpartyName",
+    "counterpartyDocument",
+    "issueDate",
+    "totalCents",
+    "items",
+    "notes",
+  ],
+  properties: {
+    counterpartyName: {
+      type: ["string", "null"],
+      description: "Nome ou razão social do estabelecimento emissor, ou null",
+    },
+    counterpartyDocument: {
+      type: ["string", "null"],
+      description: "CNPJ ou CPF do estabelecimento emissor se visível, ou null",
+    },
+    issueDate: {
+      type: ["string", "null"],
+      description: "Data de emissão no formato YYYY-MM-DD, ou null",
+    },
+    totalCents: {
+      type: "integer",
+      description: "Valor total líquido da nota ou cupom fiscal em centavos inteiros",
+    },
+    items: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: [
+          "description",
+          "quantity",
+          "unit",
+          "unitPriceCents",
+          "totalCents",
+        ],
+        properties: {
+          description: {
+            type: "string",
+            description: "Descrição do produto ou material comprado",
+          },
+          quantity: {
+            type: "number",
+            description: "Quantidade do item",
+          },
+          unit: {
+            type: "string",
+            description: "Unidade de medida (un, kg, m, m2, m3, sc, etc.)",
+          },
+          unitPriceCents: {
+            type: "integer",
+            description: "Preço unitário em centavos inteiros",
+          },
+          totalCents: {
+            type: "integer",
+            description: "Valor total do item em centavos inteiros",
+          },
+        },
+      },
+    },
+    notes: {
+      type: "string",
+      description: "Número do cupom fiscal, série ou observações relevantes",
+    },
+  },
+} as const;
+
