@@ -1,0 +1,10 @@
+#!/bin/sh
+# Blocks direct commits on main. The flow is branch -> PR -> scripts/merge-sem-actions.sh.
+# Escape hatch: git commit --no-verify.
+BRANCH=$(git symbolic-ref --short HEAD 2>/dev/null)
+if [ "$BRANCH" = "main" ]; then
+  echo "ERRO: commit direto na branch 'main' é proibido."
+  echo "Crie uma branch antes de commitar (ex: git switch -c feat/minha-mudanca)."
+  exit 1
+fi
+exit 0

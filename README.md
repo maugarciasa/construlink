@@ -47,6 +47,17 @@ npm run build
 
 O E2E sem `CONSTRULINK_E2E_CONFIG=valid` roda apenas o smoke sem configuração e pula os cenários autenticados. A configuração `valid` é apenas para os testes locais controlados; ela não configura uma instalação ou produção.
 
+## Branch, PR e merge (sem GitHub Actions)
+
+O GitHub Actions não é portão: `.github/workflows/ci.yml` só roda por disparo manual. O fluxo é:
+
+1. `git switch -c <prefixo>/descricao` (`feat/`, `fix/`, `chore/`, `docs/`). Commit e push direto na `main` são bloqueados pelos hooks em `.githooks/`, ativados pelo `npm install`/`npm ci` via script `prepare`.
+2. `git push -u origin <prefixo>/descricao`; o `pre-push` roda o typecheck quando a árvore está limpa.
+3. `gh pr create --fill --base main`.
+4. `bash scripts/merge-sem-actions.sh <numero-da-pr>`: roda audit, lint, typecheck, testes unitários e build num worktree isolado no commit exato da PR, passa o gitleaks no intervalo da PR e faz squash merge preso a esse commit. PR que toca `supabase/` exige antes `npm run test:db`, `npm run test:integration` e o E2E autenticado com o Supabase local, e então `--banco-conferido`.
+
+`git commit --no-verify` e `git push --no-verify` existem como escape; o script de merge continua cobrando o portão.
+
 ## Estado de implementação
 
 A aplicação local cobre as fases 0–5 descritas no plano, incluindo controle financeiro diário, compras, profissionais, progresso, documentos privados, relatórios, PWA, importação manual de referências e assistente opcional. Testes unitários, SQL, integração e E2E passaram no ambiente local isolado. Ela não foi publicada; staging, release remoto e restore integral continuam sem comprovação.

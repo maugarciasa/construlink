@@ -1,8 +1,8 @@
 name: CI
 
+# Actions is not used as a gate (see scripts/merge-sem-actions.sh). Manual runs only.
 on:
-  push:
-  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
