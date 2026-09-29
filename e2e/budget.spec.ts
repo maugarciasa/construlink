@@ -13,6 +13,7 @@ async function createWork(page: import("@playwright/test").Page, name: string) {
   await page.getByLabel("Nome da obra").fill(name);
   await page.getByRole("button", { name: "Criar obra" }).click();
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/obras\/[0-9a-f-]{36}$/i);
   return new URL(page.url()).pathname.split("/").at(-1)!;
 }
 
@@ -25,7 +26,7 @@ test.describe("orçamento versionado", () => {
     try {
       await signIn(page, owner.email, owner.password);
       workId = await createWork(page, "Obra do orçamento");
-      await page.getByRole("link", { name: "Orçamento", exact: true }).click();
+      await page.getByRole("link", { name: "Ver orçamento", exact: true }).click();
       await expect(page.getByRole("heading", { name: "Orçamento", exact: true })).toBeVisible();
       await expect(page.getByText("Não definido", { exact: true })).toBeVisible();
       await page.getByRole("button", { name: "Iniciar orçamento inicial" }).click();

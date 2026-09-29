@@ -1,10 +1,9 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { fetchFinancialActivity } from "@/modules/finance/activity";
-import { fetchFinancialSummary } from "@/modules/dashboard/summary";
-import { fetchFinancialCostDimensions } from "@/modules/reports/cost-dimensions";
 import { parseReportFilters } from "@/modules/reports/filters";
-import { collectReportEvents, REPORT_EVENT_LIMIT } from "@/modules/reports/pagination";
+import { fetchFinancialReportSnapshot } from "@/modules/reports/snapshot";
+import { REPORT_EVENT_LIMIT } from "@/modules/reports/pagination";
 import { createPdfReport } from "@/modules/reports/pdf";
 import { createXlsxReport } from "@/modules/reports/xlsx";
 import { createCsvReport } from "@/modules/reports/csv";
@@ -26,6 +25,7 @@ export async function GET(request: Request, context: { params: Promise<{ workId:
   if (authError || !user) return errorResponse("Autenticação necessária.", 401);
 
   const { workId } = await context.params;
+  if (!z.uuid().safeParse(workId).success) return errorResponse("Obra não encontrada.", 404);
   const { searchParams } = new URL(request.url);
   const formats = searchParams.getAll("formato");
   const format = formats[0];
@@ -33,35 +33,15 @@ export async function GET(request: Request, context: { params: Promise<{ workId:
   const parsedFilters = parseReportFilters(searchParams);
   if (!parsedFilters.success) return errorResponse("Filtros de relatório inválidos.", 400);
 
-  const { data: work, error: workError } = await supabase.from("works").select("id,name").eq("id", workId).maybeSingle();
-  if (workError || !work) return errorResponse("Obra não encontrada.", 404);
-
   try {
-    const [summary, costDimensions, eventResult] = await Promise.all([
-      fetchFinancialSummary(supabase, work.id),
-      fetchFinancialCostDimensions(supabase, work.id, parsedFilters.data),
-      collectReportEvents((offset) => fetchFinancialActivity(supabase, work.id, {
-        ...parsedFilters.data,
-        limit: 100,
-        offset,
-      })),
-    ]);
-    const document = {
-      work,
-      generatedAt: new Date().toISOString(),
-      filters: parsedFilters.data,
-      summary,
-      costDimensions,
-      events: eventResult.events,
-      eventsTruncated: eventResult.truncated,
-    };
+    const document = await fetchFinancialReportSnapshot(supabase, workId, parsedFilters.data);
     const bytes = format === "pdf" ? await createPdfReport(document)
       : format === "xlsx" ? await createXlsxReport(document)
       : new TextEncoder().encode(createCsvReport(document));
     const contentType = format === "pdf" ? "application/pdf"
       : format === "xlsx" ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
       : "text/csv; charset=utf-8";
-    const filename = "relatorio-" + fileSlug(work.name) + "-" + work.id + "." + format;
+    const filename = "relatorio-" + fileSlug(document.work.name) + "-" + document.work.id + "." + format;
     const body = new Uint8Array(bytes.byteLength);
     body.set(bytes);
     return new Response(body.buffer, {
@@ -73,7 +53,10 @@ export async function GET(request: Request, context: { params: Promise<{ workId:
         "X-Relatorio-Limite-Eventos": String(REPORT_EVENT_LIMIT),
       },
     });
-  } catch {
+  } catch (error) {
+    const code = error && typeof error === "object" && "code" in error ? String(error.code) : "";
+    if (code === "42501") return errorResponse("Obra não encontrada.", 404);
+    if (code === "22023") return errorResponse("Filtros de relatório inválidos.", 400);
     return errorResponse("Não foi possível gerar o relatório agora.", 500);
   }
 }

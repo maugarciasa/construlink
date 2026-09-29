@@ -1,0 +1,20 @@
+.pwa-install {
+  position: fixed;
+  z-index: 50;
+  right: 1rem;
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  min-height: 2.75rem;
+  padding: 0.65rem 1rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: #145c4d;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  box-shadow: 0 0.25rem 1rem rgb(16 24 21 / 18%);
+}
+
+.pwa-install:focus-visible {
+  outline: 3px solid #006b57;
+  outline-offset: 3px;
+}

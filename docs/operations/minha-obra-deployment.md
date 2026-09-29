@@ -1,6 +1,6 @@
-# Minha Obra — runbook planejado de implantação e recuperação
+# Minha Obra — runbook de implantação e recuperação
 
-Estado em 28/09/2026: procedimento a implementar e testar. Nenhuma infraestrutura criada ou publicação realizada.
+Atualizado em 29/09/2026. As fases 0–5 têm implementação local; implantação remota, restore integral e credenciais continuam pendentes. O estado de release e as evidências recentes estão em [release.md](../validation/release.md) e [acceptance.md](../validation/acceptance.md).
 
 ## 1. Ambientes independentes
 
@@ -31,25 +31,24 @@ Esses são pré-requisitos de publicação. Credenciais devem ser fornecidas por
 
 ## 3. Configuração
 
-`.env.example` deve listar nomes e explicações, sem valores reais:
+O ambiente usa estas variáveis, sem incluir credenciais nos args de build:
 
 | Variável | Onde | Uso |
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | Build da imagem e configuração servidor | URL pública do projeto correto |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Build da imagem e cliente | Chave publicável, protegida por RLS |
-| `APP_URL` | Runtime servidor | Origem canônica e validação de redirects |
-| `APP_ENV` | Runtime servidor | development/staging/production |
+| `NEXT_PUBLIC_APP_URL` | Build e runtime servidor | Origem canônica e validação de redirects |
+| `MINHA_OBRA_SUPABASE_INTERNAL_URL` | Runtime servidor, opcional | URL alcançável pelo container para sondar PostgREST; vazia, usa a URL pública |
 | `APP_RELEASE_SHA` | Imagem/runtime | Conferir versão publicada |
 | `PORT` | Runtime servidor | 3000 no container |
 | `BACKUP_DATABASE_URL` | Somente job de backup | Acesso restrito ao dump |
-| `BACKUP_STORAGE_SECRET_KEY` | Somente job de backup | Copiar objetos privados |
 | `BACKUP_DESTINATION` | Somente job de backup | Destino externo independente |
 
 Auth/Storage de usuários usam a sessão, sem service_role no runtime comum. Chave administrativa usada excepcionalmente para bootstrap/backup fica no job específico, fora da imagem e frontend. O processo normal de login não precisa conhecer senha do banco.
 
 Variáveis `NEXT_PUBLIC_*` são embutidas no build: staging e produção podem exigir imagens distintas quando as URLs diferem. Portanto, gerar artefato de produção pelo mesmo pipeline/commit validado, com parâmetros públicos do destino; validar essa imagem contra o destino antes da liberação. Não afirmar que alterar env do container troca URL já embutida no JavaScript. Alternativa de configuração pública em runtime somente mediante decisão arquitetural documentada e testes.
 
-## 4. Instalação local a documentar no README
+## 4. Instalação local
 
 1. Clonar exclusivamente o repositório Minha Obra.
 2. Instalar runtime fixado e Docker funcional.
@@ -93,7 +92,7 @@ Comandos de aplicação remota só devem ser determinados depois de consultar aj
 ## 7. Health checks e observabilidade
 
 - `/api/health/live`: processo vivo, sem credenciais ou consulta a dados privados.
-- `/api/health/ready`: configuração válida e versão mínima de schema acessível; timeout curto, HTTP 503 quando indisponível.
+- `/api/health/ready`: configuração válida e endpoint OpenAPI do PostgREST acessível; não confirma versão nem compatibilidade do schema. Migration status deve ser validado separadamente antes da release; timeout curto, HTTP 503 quando indisponível.
 - Release SHA consultável sem expor tokens, hosts privados ou configuração completa.
 - Logs com requestId/eventId/operationType/duração/código de erro; sem comprovantes, senhas, signed URLs, payload financeiro integral ou documentos pessoais.
 - Alertas operacionais: readiness falhando, erro recorrente em comandos e backup atrasado. Alertas financeiros na UI são separados de monitoramento de infraestrutura.
@@ -157,8 +156,8 @@ Se a restauração falhar, impedir declaração de “backup validado”; corrig
 - [ ] Primeiro fluxo financeiro real validado ou explicitamente marcado NÃO TESTADO.
 - [ ] Limitações e backlog entregues.
 
-## 12. Evidências desta entrega de planejamento
+## 12. Estado local e evidências
 
-Verificado: pasta independente vazia, Git sem commits/remoto, versões das CLIs, acesso à página pública da referência e documentação técnica indicada na especificação. Produzidos: especificação, plano por tarefas e este runbook.
+O código, as migrations e os módulos das fases 0–5 foram exercitados no Supabase local isolado. A matriz [acceptance.md](../validation/acceptance.md) registra resultados atuais de unit, database, integration, Playwright, build e Docker; o backlog [backlog.md](../validation/backlog.md) separa validações externas ainda abertas. O container Next.js também foi iniciado em um projeto Compose isolado: liveness/readiness responderam 200 e o próprio Docker marcou o healthcheck `healthy`, mantendo a URL pública do cliente separada da URL interna usada pela sonda.
 
-Não executado: aplicação, migrations, Docker build, testes unitários/integração/E2E, publicação, provisionamento e restore. Não existe certificação de funcionamento ou segurança do MVP nesta entrega.
+Não foram provisionados staging, produção, domínio ou serviço EasyPanel. Nenhuma migration foi aplicada fora do banco local e nenhuma imagem foi publicada. Restore integrado de Auth/Storage, login após restore, ponto de corte e RPO/RTO continuam sem prova remota.

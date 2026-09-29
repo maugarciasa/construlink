@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getReversibleAllocations } from "../../src/modules/finance/event-detail";
+import { getCashReversalStatus, getReversibleAllocations } from "../../src/modules/finance/event-detail";
 
 describe("financial event detail", () => {
   it("keeps reversible balances exact above JavaScript's safe integer range", () => {
@@ -34,5 +34,34 @@ describe("financial event detail", () => {
       dueOn: "2026-10-01",
       maximumCents: "9007199254740992",
     }]);
+  });
+
+  it("recognizes multiple partial and complete reversals without floating point", () => {
+    const common = {
+      eventId: "75000000-0000-4000-8000-000000000001",
+      eventType: "record_expense",
+      payments: [{ id: "85000000-0000-4000-8000-000000000001", sourceKind: "cash" as const }],
+    };
+    const original = {
+      paymentId: "85000000-0000-4000-8000-000000000001",
+      financeEventId: common.eventId,
+      installmentId: "95000000-0000-4000-8000-000000000001",
+      amountCents: "5000",
+      installmentNumber: "1",
+      dueOn: "2026-10-01",
+    };
+    const reversal = (amountCents: string) => ({
+      ...original,
+      financeEventId: "75000000-0000-4000-8000-000000000002",
+      amountCents,
+    });
+
+    expect(getCashReversalStatus({ ...common, allocations: [original] })).toBeNull();
+    expect(getCashReversalStatus({ ...common, allocations: [original, reversal("-1000"), reversal("-1500")] }))
+      .toBe("partial");
+    expect(getReversibleAllocations({ ...common, allocations: [original, reversal("-1000"), reversal("-1500")] }))
+      .toMatchObject([{ maximumCents: "2500" }]);
+    expect(getCashReversalStatus({ ...common, allocations: [original, reversal("-5000")] })).toBe("full");
+    expect(getReversibleAllocations({ ...common, allocations: [original, reversal("-5000")] })).toEqual([]);
   });
 });

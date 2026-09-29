@@ -1,55 +1,41 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { AssistantEntry } from "@/modules/assistant/assistant-entry";
+import { DashboardOverview } from "@/modules/dashboard/dashboard-overview";
+import { fetchFinancialSummary } from "@/modules/dashboard/summary";
 
 export default async function WorkOverviewPage({ params }: { params: Promise<{ workId: string }> }) {
   const { workId } = await params;
   const supabase = await createSupabaseServerClient();
   const { data: work, error } = await supabase
     .from("works")
-    .select("id, name, status, characteristics, version, updated_at")
+    .select("id, name")
     .eq("id", workId)
     .maybeSingle();
   if (error || !work) notFound();
-  const characteristics = work.characteristics && typeof work.characteristics === "object" && !Array.isArray(work.characteristics)
-    ? work.characteristics
-    : {};
-  const lot = characteristics.lot && typeof characteristics.lot === "object" && !Array.isArray(characteristics.lot)
-    ? characteristics.lot
-    : {};
+
+  let summary;
+  try {
+    summary = await fetchFinancialSummary(supabase, work.id);
+  } catch {
+    return (
+      <section aria-labelledby="dashboard-unavailable-title" className="dashboard-panel dashboard-error-panel">
+        <p className="dashboard-eyebrow">Resumo financeiro temporariamente indisponível</p>
+        <h1 id="dashboard-unavailable-title">{work.name}</h1>
+        <p>Não foi possível carregar o snapshot financeiro. Os lançamentos não foram alterados.</p>
+        <div className="dashboard-actions">
+          <Link className="dashboard-secondary-action" href={`/obras/${work.id}/orcamento`}>Abrir orçamento</Link>
+          <Link className="dashboard-secondary-action" href={`/configuracoes?workId=${work.id}`}>Configurações da obra</Link>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <>
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="grid gap-2">
-          <p className="text-sm text-slate-600">Visão geral da obra</p>
-          <h1 className="text-3xl font-semibold">{work.name}</h1>
-          <p>{characteristics.buildingType ?? "Tipo de residência não definido"}</p>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          <Link className="rounded border px-4 py-2" href={`/obras/${work.id}/orcamento`}>Orçamento</Link>
-          <Link className="rounded border px-4 py-2" href={`/configuracoes?workId=${work.id}`}>Editar obra</Link>
-        </div>
-      </header>
-      <section aria-label="Configuração cadastrada" className="grid gap-4 rounded border p-5 sm:grid-cols-2">
-        <div>
-          <h2 className="font-semibold">Terreno</h2>
-          <p>{lot.widthM ?? "—"} × {lot.lengthM ?? "—"} m</p>
-        </div>
-        <div>
-          <h2 className="font-semibold">Orçamento</h2>
-          <p>Não definido</p>
-        </div>
-        <div>
-          <h2 className="font-semibold">Custos reconhecidos</h2>
-          <p>Nenhum lançamento</p>
-        </div>
-        <div>
-          <h2 className="font-semibold">Status</h2>
-          <p>{work.status === "active" ? "Ativa" : work.status}</p>
-        </div>
-      </section>
-      <p className="text-sm text-slate-600">Os indicadores financeiros aparecem após os primeiros registros.</p>
+      <DashboardOverview workId={work.id} workName={work.name} summary={summary} />
+      <AssistantEntry workId={work.id} />
     </>
   );
 }

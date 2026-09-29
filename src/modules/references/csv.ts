@@ -2,7 +2,7 @@ import { parseBRL } from "../../lib/money";
 
 export const MAX_REFERENCE_CSV_BYTES = 4 * 1024 * 1024;
 export const MAX_REFERENCE_ROWS = 10_000;
-const MAX_FIELD_LENGTH = 320;
+const MAX_FIELD_LENGTH = 500;
 
 export type ReferenceRowIssue = {
   row: number;
@@ -116,7 +116,7 @@ const HEADER_ALIASES = {
   price: new Set(["unitprice", "precounitario", "precounitarior", "precounitariocomdesoneracao", "precounitariosemdesoneracao", "custounitario", "custototal", "custototalr"]),
 } as const;
 
-export function matchReferenceCsvHeaders(headers: string[]): Map<ReferenceCsvField, number> | null {
+export function matchReferenceCsvHeaders(headers: string[], regionCode?: string): Map<ReferenceCsvField, number> | null {
   const headerMap = new Map<ReferenceCsvField, number>();
   let duplicate = false;
   headers.forEach((raw, index) => {
@@ -127,6 +127,14 @@ export function matchReferenceCsvHeaders(headers: string[]): Map<ReferenceCsvFie
       else headerMap.set(key, index);
     }
   });
+  const region = regionCode?.trim().toLocaleUpperCase("pt-BR");
+  if (!duplicate && headerMap.size === 3 && /^[A-Z]{2}$/.test(region ?? "")) {
+    const normalizedRegion = normalizeHeader(region ?? "");
+    const regionalPriceColumns = headers
+      .map((header, index) => normalizeHeader(header) === normalizedRegion ? index : -1)
+      .filter((index) => index >= 0);
+    if (regionalPriceColumns.length === 1) headerMap.set("price", regionalPriceColumns[0]!);
+  }
   return duplicate || headerMap.size !== 4 ? null : headerMap;
 }
 
@@ -139,10 +147,16 @@ function addIssue(errors: ReferenceRowIssue[], issue: ReferenceRowIssue) {
 }
 
 /** Parses a narrow CSV template from a user-selected file; performs no network access. */
-export function parseReferenceCsv(input: string): ReferenceCsvPreview {
+export function parseReferenceCsv(input: string, maxBytes = MAX_REFERENCE_CSV_BYTES): ReferenceCsvPreview {
   const byteLength = new TextEncoder().encode(input).byteLength;
-  if (byteLength > MAX_REFERENCE_CSV_BYTES) {
-    return { items: [], errors: [{ row: 1, code: "file_too_large", message: "O CSV excede o limite de 4 MiB." }] };
+  if (byteLength > maxBytes) {
+    return { items: [], errors: [{
+      row: 1,
+      code: "file_too_large",
+      message: maxBytes === MAX_REFERENCE_CSV_BYTES
+        ? "O CSV excede o limite de 4 MiB."
+        : "O conteúdo interpretado excede o limite permitido.",
+    }] };
   }
 
   const normalized = input.replace(/^\uFEFF/, "");

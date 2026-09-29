@@ -25,6 +25,12 @@ export interface LocalE2EUser {
   dispose(): Promise<void>;
 }
 
+export async function getWorkToday(client: SupabaseClient, workId: string): Promise<string> {
+  const { data, error } = await client.from("works").select("timezone").eq("id", workId).single();
+  if (error || !data) throw error ?? new Error("Could not read work timezone for E2E date assertion.");
+  return new Intl.DateTimeFormat("sv-SE", { timeZone: data.timezone }).format(new Date());
+}
+
 export async function createLocalE2EUser(): Promise<LocalE2EUser> {
   const { url, publishableKey, secretKey } = getCredentials();
   const admin = createClient(url, secretKey, {
@@ -54,6 +60,18 @@ export async function createLocalE2EUser(): Promise<LocalE2EUser> {
       const { data: works } = await admin.from("works").select("id").eq("owner_id", created.data.user.id);
       const workIds = works?.map(({ id }) => id) ?? [];
       if (workIds.length) {
+        for (const workId of workIds) {
+          const prefix = `${created.data.user.id}/${workId}`;
+          const { data: objects, error: listError } = await admin.storage
+            .from("cost-reference-files")
+            .list(prefix, { limit: 1000 });
+          if (listError) throw new Error("Could not list local reference fixture files.");
+          const paths = (objects ?? []).map(({ name }) => `${prefix}/${name}`);
+          if (paths.length) {
+            const { error: removeError } = await admin.storage.from("cost-reference-files").remove(paths);
+            if (removeError) throw new Error("Could not remove local reference fixture files.");
+          }
+        }
         deleteLocalWorkFixtures(workIds);
       }
       const deleted = await admin.auth.admin.deleteUser(created.data.user.id);

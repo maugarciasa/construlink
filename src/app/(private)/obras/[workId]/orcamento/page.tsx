@@ -45,19 +45,31 @@ export default async function BudgetPage({ params, searchParams }: PageProps) {
     .maybeSingle();
   if (workError || !work) notFound();
 
-  const [budgetResult, forecastResult, categoriesResult, stagesResult, environmentsResult, scopeResult] = await Promise.all([
+  const [budgetResult, forecastResult, categoriesResult, stagesResult, environmentsResult, scopeResult, referencesResult] = await Promise.all([
     supabase.rpc("budget_snapshot", { p_work_id: workId }),
     supabase.rpc("forecast_snapshot", { p_work_id: workId }),
     supabase.from("categories").select("id, name, domain").eq("work_id", workId).is("archived_at", null).order("sort_order"),
     supabase.from("stages").select("id, name").eq("work_id", workId).is("archived_at", null).order("sort_order"),
     supabase.from("environments").select("id, name").eq("work_id", workId).is("archived_at", null).order("sort_order"),
     supabase.from("scope_items").select("id, name, unit").eq("work_id", workId).is("archived_at", null).order("created_at"),
+    supabase.from("budget_lines").select("id,budget_version_id,reference_snapshot").eq("work_id", workId),
   ]);
-  if ([budgetResult.error, forecastResult.error, categoriesResult.error, stagesResult.error, environmentsResult.error, scopeResult.error].some(Boolean)) {
+  if ([budgetResult.error, forecastResult.error, categoriesResult.error, stagesResult.error, environmentsResult.error, scopeResult.error, referencesResult.error].some(Boolean)) {
     return <LoadFailure />;
   }
 
-  const budget = budgetSnapshotSchema.safeParse(budgetResult.data);
+  const references = new Map((referencesResult.data as unknown as Array<{ id: string; reference_snapshot: unknown }> ?? [])
+    .map((line) => [line.id, line.reference_snapshot]));
+  const rawBudget = budgetResult.data as { versions?: Array<{ lines?: Array<{ line_id: string }> }>; lines?: Array<{ line_id: string }> };
+  const withReferences = {
+    ...rawBudget,
+    versions: rawBudget.versions?.map((version) => ({
+      ...version,
+      lines: version.lines?.map((line) => ({ ...line, reference: references.get(line.line_id) ?? null })),
+    })),
+    lines: rawBudget.lines?.map((line) => ({ ...line, reference: references.get(line.line_id) ?? null })),
+  };
+  const budget = budgetSnapshotSchema.safeParse(withReferences);
   const forecast = forecastSnapshotSchema.safeParse(forecastResult.data);
   if (!budget.success || !forecast.success) return <LoadFailure />;
 

@@ -6,6 +6,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 const PROJECT_ID = "minha-obra-local-20260928-a83d";
 const API_PORT = "56321";
+let cachedLocalCredentials: LocalCredentials | undefined;
 
 interface LocalCredentials {
   url: string;
@@ -39,6 +40,7 @@ function getLocalCredentials(): LocalCredentials {
   if (projectId !== PROJECT_ID) {
     throw new Error(`Integration tests require ephemeral project ${PROJECT_ID}; got ${projectId ?? "no project_id"}`);
   }
+  if (cachedLocalCredentials) return cachedLocalCredentials;
 
   const cli = resolve(projectRoot, "node_modules/supabase/dist/supabase.js");
   const output = execFileSync(process.execPath, [cli, "status", "--workdir", projectRoot, "-o", "env"], {
@@ -65,7 +67,40 @@ function getLocalCredentials(): LocalCredentials {
     throw new Error("Local Supabase status did not provide publishable and local secret keys");
   }
 
-  return { url, publishableKey, secretKey };
+  cachedLocalCredentials = { url, publishableKey, secretKey };
+  return cachedLocalCredentials;
+}
+
+function deleteLocalDocumentMetadata(documentIds: string[]) {
+  if (documentIds.length === 0) return;
+  if (documentIds.some((id) => !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))) {
+    throw new Error("Refusing local document cleanup for an invalid document fixture ID.");
+  }
+  const root = process.cwd();
+  const config = readFileSync(resolve(root, "supabase/config.toml"), "utf8");
+  if (!config.includes(`project_id = "${PROJECT_ID}"`)) {
+    throw new Error("Refusing document cleanup outside the isolated local Minha Obra project.");
+  }
+  const ids = documentIds.map((id) => `'${id}'::uuid`).join(", ");
+  const cleanup = `do $document_cleanup$
+declare v_library_item_ids uuid[];
+begin
+  select coalesce(array_agg(distinct library_item_id), array[]::uuid[]) into v_library_item_ids
+  from public.document_library_versions where document_id in (${ids});
+  delete from public.document_links where document_id in (${ids});
+  delete from public.document_library_versions where document_id in (${ids});
+  delete from public.document_library_items where id = any(v_library_item_ids);
+  delete from app_private.document_upload_claims where document_id in (${ids});
+end;
+$document_cleanup$;`;
+  try {
+    execFileSync(process.execPath, [resolve(root, "node_modules/supabase/dist/supabase.js"), "db", "query", cleanup,
+      "--local", "--workdir", root, "--output-format", "json"], {
+      cwd: root, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "pipe"],
+    });
+  } catch {
+    throw new Error("Could not clean document fixtures from the isolated local database.");
+  }
 }
 
 async function createAuthenticatedUser(
@@ -157,6 +192,7 @@ export async function createScenario(): Promise<Scenario> {
           if (removedObjects.error) throw removedObjects.error;
         }
         if (documentIds.length > 0) {
+          deleteLocalDocumentMetadata(documentIds);
           const deletedDocuments = await admin.from("documents").delete().in("id", documentIds);
           if (deletedDocuments.error) throw deletedDocuments.error;
         }

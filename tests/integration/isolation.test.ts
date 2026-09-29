@@ -1,12 +1,15 @@
-import { createHash, randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Scenario } from "../helpers/scenario";
 import { createScenario } from "../helpers/scenario";
+import { getLocalDocumentVerifier } from "../helpers/local-document-verifier";
+import { reserveDocument, uploadAndConfirmDocument } from "../../src/modules/documents/workflows";
 
 describe("authenticated work isolation over the Supabase Data API", () => {
   let scenario: Scenario;
 
   beforeAll(async () => {
+    const verifier = await getLocalDocumentVerifier();
+    process.env.MINHA_OBRA_DOCUMENT_VERIFIER_SECRET = verifier.secret;
     scenario = await createScenario();
   });
 
@@ -59,39 +62,45 @@ describe("authenticated work isolation over the Supabase Data API", () => {
     expect(data.user).toBeNull();
   });
 
+  it("enforces the minimum password length through the authenticated Auth API", async () => {
+    const { error } = await scenario.userA.client.auth.updateUser({ password: "short-pass" });
+
+    expect(error).not.toBeNull();
+    expect(error?.message.toLowerCase()).toContain("password");
+
+    const minimumLength = await scenario.userA.client.auth.updateUser({ password: "Valid-Pass1!" });
+    expect(minimumLength.error).toBeNull();
+  });
+
   it("permits private upload only from a pending owned document and reads only ready owner files", async () => {
     const bytes = Buffer.from("%PDF-1.7\nMinha Obra private storage test\n%%EOF\n", "utf8");
-    const documentId = randomUUID();
-    const objectPath = `${scenario.userA.id}/${scenario.workA}/${documentId}/${randomUUID()}.pdf`;
-    scenario.registerDocument(documentId);
-
-    const reserved = await scenario.userA.client.from("documents").insert({
-      id: documentId,
-      work_id: scenario.workA,
-      storage_path: objectPath,
-      original_filename: "comprovante-teste.pdf",
-      mime_type: "application/pdf",
-      file_size_bytes: bytes.byteLength,
-      status: "pending",
-    }).select("id").single();
-    expect(reserved.error).toBeNull();
-
-    const uploaded = await scenario.userA.client.storage.from("work-documents").upload(objectPath, bytes, {
-      contentType: "application/pdf",
-      upsert: false,
+    const reserved = await reserveDocument(scenario.userA.client, {
+      workId: scenario.workA,
+      filename: "comprovante-teste.pdf",
+      mimeType: "application/pdf",
+      sizeBytes: bytes.byteLength,
     });
-    expect(uploaded.error).toBeNull();
-    scenario.registerStorageObject(objectPath);
-
+    const documentId = reserved.documentId;
+    const objectPath = reserved.storagePath;
+    scenario.registerDocument(documentId);
     const directReady = await scenario.userA.client.from("documents")
-      .update({ status: "ready", sha256: `\\x${createHash("sha256").update(bytes).digest("hex")}` })
+      .update({ status: "ready", sha256: "\\x" + "a".repeat(64) })
       .eq("id", documentId);
     expect(directReady.error?.code).toBe("42501");
 
     const hiddenWhilePending = await scenario.userA.client.storage.from("work-documents").download(objectPath);
     expect(hiddenWhilePending.error).not.toBeNull();
 
-    await scenario.confirmDocumentFixture(documentId, createHash("sha256").update(bytes).digest("hex"));
+    const uploaded = await uploadAndConfirmDocument(scenario.userA.client, {
+      workId: scenario.workA,
+      documentId,
+      filename: "comprovante-teste.pdf",
+      mimeType: "application/pdf",
+      sizeBytes: bytes.byteLength,
+      bytes,
+    });
+    expect(uploaded).toEqual({ ok: true, documentId });
+    scenario.registerStorageObject(objectPath);
     const ownerDownload = await scenario.userA.client.storage.from("work-documents").download(objectPath);
     expect(ownerDownload.error).toBeNull();
     expect(Buffer.from(await ownerDownload.data!.arrayBuffer())).toEqual(bytes);

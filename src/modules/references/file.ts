@@ -1,28 +1,31 @@
 import { inflateRawSync } from "node:zlib";
-import { Workbook, type Worksheet } from "exceljs";
+import { SaxesParser } from "saxes";
 import {
   MAX_REFERENCE_CSV_BYTES,
   MAX_REFERENCE_ROWS,
   matchReferenceCsvHeaders,
   parseReferenceCsv,
+  type ReferenceCsvField,
   type ReferenceCsvItem,
   type ReferenceRowIssue,
 } from "./csv";
 
 export const MAX_REFERENCE_XLSX_BYTES = 15 * 1024 * 1024;
 const MAX_ZIP_ENTRIES = 512;
-const MAX_ZIP_UNCOMPRESSED_BYTES = 60 * 1024 * 1024;
+const MAX_ZIP_UNCOMPRESSED_BYTES = 160 * 1024 * 1024;
 const MAX_ZIP_ENTRY_BYTES = 32 * 1024 * 1024;
 const MAX_WORKSHEET_COUNT = 100;
-const MAX_WORKSHEET_ROWS = MAX_REFERENCE_ROWS + 100;
+const MAX_WORKSHEET_ROWS = 70_000;
 const MAX_WORKSHEET_COLUMNS = 128;
-const MAX_WORKBOOK_CELLS = 500_000;
+const MAX_SELECTED_WORKSHEET_CELLS = 750_000;
+const XML_CHUNK_BYTES = 64 * 1024;
 
 export type ReferenceFilePreview = {
   items: ReferenceCsvItem[];
   errors: ReferenceRowIssue[];
   worksheetNames?: string[];
   selectedWorksheet?: string;
+  unpricedRowCount?: number;
 };
 
 type ZipEntry = {
@@ -31,6 +34,36 @@ type ZipEntry = {
   compressedSize: number;
   uncompressedSize: number;
   localHeaderOffset: number;
+};
+
+type WorkbookSheet = {
+  name: string;
+  id: number;
+  state: string;
+  rId: string;
+};
+
+type WorksheetSource = {
+  sheet: WorkbookSheet;
+  entry: ZipEntry;
+};
+
+type ParsedCell = {
+  value: unknown;
+  hasFormula: boolean;
+  formulaText: string;
+};
+
+type ParsedWorksheetRow = {
+  number: number;
+  hidden: boolean;
+  cells: Map<number, ParsedCell>;
+};
+
+type WorksheetHeader = {
+  row: number;
+  columns: Map<ReferenceCsvField, number>;
+  regionalPrice: boolean;
 };
 
 function issue(code: ReferenceRowIssue["code"], message: string): ReferenceFilePreview {
@@ -97,7 +130,7 @@ function zipDirectory(bytes: Uint8Array): { entries: ZipEntry[]; error?: string 
       names.add(name);
       uncompressedTotal += uncompressedSize;
       if (uncompressedTotal > MAX_ZIP_UNCOMPRESSED_BYTES) {
-        return { entries: [], error: "O conteúdo descompactado do XLSX excede 60 MiB." };
+        return { entries: [], error: "O conteúdo descompactado do XLSX excede 160 MiB." };
       }
       entries.push({ name, method, compressedSize, uncompressedSize, localHeaderOffset });
       cursor = end;
@@ -128,6 +161,22 @@ function entryBytes(bytes: Uint8Array, entry: ZipEntry): Uint8Array {
   return expanded;
 }
 
+function xmlAttributes(source: string): Map<string, string> {
+  const attributes = new Map<string, string>();
+  const pattern = /([A-Za-z_:][A-Za-z0-9_.:-]*)\s*=\s*(["'])(.*?)\2/g;
+  for (const match of source.matchAll(pattern)) {
+    attributes.set(match[1]!, decodeXmlAttribute(match[3]!));
+  }
+  return attributes;
+}
+
+function decodeXmlAttribute(value: string): string {
+  return value.replace(/&#x([0-9a-f]+);/gi, (_match, code: string) => String.fromCodePoint(parseInt(code, 16)))
+    .replace(/&#(\d+);/g, (_match, code: string) => String.fromCodePoint(parseInt(code, 10)))
+    .replaceAll("&quot;", '"').replaceAll("&apos;", "'").replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">").replaceAll("&amp;", "&");
+}
+
 function validatePackageRelationships(bytes: Uint8Array, entries: ZipEntry[]): string | null {
   if (entries.some(({ name }) => /^xl\/externalLinks\//i.test(name) || /vbaProject[.]bin$/i.test(name))) {
     return "O arquivo contém referência externa ou macro e foi rejeitado.";
@@ -135,8 +184,16 @@ function validatePackageRelationships(bytes: Uint8Array, entries: ZipEntry[]): s
   try {
     for (const entry of entries.filter(({ name }) => name.endsWith(".rels"))) {
       const xml = new TextDecoder("utf-8", { fatal: true }).decode(entryBytes(bytes, entry));
-      if (/TargetMode\s*=\s*["']External["']/i.test(xml) || /<externalReference\b/i.test(xml)) {
-        return "O arquivo contém links ou referências externas.";
+      if (/<externalReference\b/i.test(xml)) return "O arquivo contém referências externas.";
+      const relationships = xml.match(/<Relationship\b[^>]*\/?\s*>/gi) ?? [];
+      for (const relationship of relationships) {
+        const attributes = xmlAttributes(relationship);
+        if (attributes.get("TargetMode")?.toLowerCase() !== "external") continue;
+        const type = attributes.get("Type") ?? "";
+        const target = attributes.get("Target") ?? "";
+        const publishedCaixaTechnicalSheet = type.endsWith("/hyperlink")
+          && /^https:\/\/www\.caixa\.gov\.br\/Downloads\/sinapi-[^\s"'<>]+$/i.test(target);
+        if (!publishedCaixaTechnicalSheet) return "O arquivo contém links ou referências externas não permitidos.";
       }
     }
   } catch {
@@ -145,9 +202,236 @@ function validatePackageRelationships(bytes: Uint8Array, entries: ZipEntry[]): s
   return null;
 }
 
-function csvCell(value: string): string {
-  if (/[;"\r\n]/.test(value)) return '"' + value.replaceAll('"', '""') + '"';
-  return value;
+function workbookSheetMetadata(bytes: Uint8Array, entries: ZipEntry[]): WorkbookSheet[] | null {
+  const workbookEntry = entries.find(({ name }) => name === "xl/workbook.xml");
+  if (!workbookEntry) return null;
+  const xml = new TextDecoder("utf-8", { fatal: true }).decode(entryBytes(bytes, workbookEntry));
+  const sheets: WorkbookSheet[] = [];
+  for (const [, attributesText] of xml.matchAll(/<sheet\b([^>]*)\/?\s*>/gi)) {
+    const attributes = xmlAttributes(attributesText ?? "");
+    const name = attributes.get("name");
+    const id = Number(attributes.get("sheetId"));
+    const rId = attributes.get("r:id");
+    if (!name || !Number.isSafeInteger(id) || id < 1 || !rId) return null;
+    sheets.push({ name, id, state: attributes.get("state") ?? "visible", rId });
+  }
+  return sheets.length > 0 ? sheets : null;
+}
+
+function worksheetSources(bytes: Uint8Array, entries: ZipEntry[], sheets: WorkbookSheet[]): WorksheetSource[] | null {
+  const relationships = entries.find(({ name }) => name === "xl/_rels/workbook.xml.rels");
+  if (!relationships) return null;
+  const xml = new TextDecoder("utf-8", { fatal: true }).decode(entryBytes(bytes, relationships));
+  const targets = new Map<string, string>();
+  for (const [, relationshipText] of xml.matchAll(/<Relationship\b([^>]*)\/?\s*>/gi)) {
+    const attributes = xmlAttributes(relationshipText ?? "");
+    const id = attributes.get("Id");
+    const target = attributes.get("Target");
+    if (id && target) targets.set(id, target);
+  }
+
+  const sources: WorksheetSource[] = [];
+  for (const sheet of sheets) {
+    const target = targets.get(sheet.rId);
+    if (!target || target.includes("\\") || target.split("/").includes("..")) return null;
+    const entryName = target.startsWith("/")
+      ? target.slice(1)
+      : target.startsWith("xl/") ? target : `xl/${target}`;
+    if (!/^xl\/worksheets\/sheet\d+[.]xml$/i.test(entryName)) return null;
+    const entry = entries.find(({ name }) => name === entryName);
+    if (!entry) return null;
+    sources.push({ sheet, entry });
+  }
+  return sources;
+}
+
+function feedXml(bytes: Uint8Array, parser: SaxesParser, shouldStop: () => boolean = () => false): boolean {
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  let parseError: Error | null = null;
+  let stopped = false;
+  parser.on("error", (error) => { parseError ??= error; });
+  parser.on("doctype", () => { parseError ??= new Error("DOCTYPE não permitido em XLSX."); });
+
+  for (let offset = 0; offset < bytes.byteLength; offset += XML_CHUNK_BYTES) {
+    parser.write(decoder.decode(bytes.subarray(offset, offset + XML_CHUNK_BYTES), { stream: true }));
+    if (parseError) throw parseError;
+    if (shouldStop()) {
+      stopped = true;
+      break;
+    }
+  }
+  if (!stopped) {
+    parser.write(decoder.decode());
+    parser.close();
+    if (parseError) throw parseError;
+  }
+  return stopped;
+}
+
+function sharedStringTable(bytes: Uint8Array, entries: ZipEntry[]): string[] {
+  const entry = entries.find(({ name }) => name === "xl/sharedStrings.xml");
+  if (!entry) return [];
+  const values: string[] = [];
+  const parser = new SaxesParser({ xmlns: false });
+  let insideString = false;
+  let insidePhonetic = false;
+  let captureText = false;
+  let current = "";
+  parser.on("opentag", (tag) => {
+    if (tag.name === "si") {
+      insideString = true;
+      current = "";
+    } else if (tag.name === "rPh") {
+      insidePhonetic = true;
+    } else if (tag.name === "t" && insideString && !insidePhonetic) {
+      captureText = true;
+    }
+  });
+  parser.on("text", (text) => { if (captureText) current += text; });
+  parser.on("cdata", (text) => { if (captureText) current += text; });
+  parser.on("closetag", (tag) => {
+    if (tag.name === "t") captureText = false;
+    else if (tag.name === "rPh") insidePhonetic = false;
+    else if (tag.name === "si") {
+      values.push(current);
+      insideString = false;
+    }
+  });
+  feedXml(entryBytes(bytes, entry), parser);
+  return values;
+}
+
+function columnNumber(cellReference: string): number | null {
+  const letters = /^[A-Z]+/i.exec(cellReference)?.[0];
+  if (!letters) return null;
+  let column = 0;
+  for (const letter of letters.toUpperCase()) column = column * 26 + letter.charCodeAt(0) - 64;
+  return Number.isSafeInteger(column) && column > 0 ? column : null;
+}
+
+function resolveCellValue(type: string, text: string, strings: string[]): unknown {
+  if (type === "s") {
+    const index = Number(text);
+    if (!Number.isSafeInteger(index) || index < 0 || index >= strings.length) throw new Error("Índice de texto compartilhado inválido.");
+    return strings[index];
+  }
+  if (type === "inlineStr" || type === "str") return text;
+  if (type === "e") return { error: text };
+  if (type === "b") return text === "1";
+  if (text === "") return "";
+  const numeric = Number(text);
+  return Number.isFinite(numeric) ? numeric : { invalidValue: true };
+}
+
+function parseWorksheetXml(
+  bytes: Uint8Array,
+  entry: ZipEntry,
+  strings: string[],
+  onRow: (row: ParsedWorksheetRow) => boolean | void,
+): { rowCount: number; cellCount: number; stopped: boolean } {
+  const parser = new SaxesParser({ xmlns: false });
+  let currentRow: ParsedWorksheetRow | null = null;
+  let currentCell: { column: number; type: string; text: string; formulaText: string; formula: boolean; capture: "value" | "formula" | null } | null = null;
+  let lastRowNumber = 0;
+  let rowCount = 0;
+  let cellCount = 0;
+  let stopRequested = false;
+
+  parser.on("opentag", (tag) => {
+    const attributes = tag.attributes;
+    if (tag.name === "row") {
+      const rowNumber = Number(attributes.r ?? lastRowNumber + 1);
+      if (!Number.isSafeInteger(rowNumber) || rowNumber < 1) throw new Error("Número de linha XLSX inválido.");
+      lastRowNumber = rowNumber;
+      currentRow = {
+        number: rowNumber,
+        hidden: attributes.hidden === "1" || attributes.hidden?.toLowerCase() === "true",
+        cells: new Map(),
+      };
+    } else if (tag.name === "c" && currentRow) {
+      const column = columnNumber(attributes.r ?? "");
+      if (!column) throw new Error("Referência de célula XLSX inválida.");
+      currentCell = { column, type: attributes.t ?? "n", text: "", formulaText: "", formula: false, capture: null };
+    } else if (tag.name === "f" && currentCell) {
+      currentCell.formula = true;
+      currentCell.capture = "formula";
+    } else if (tag.name === "v" && currentCell) {
+      currentCell.capture = "value";
+    } else if (tag.name === "t" && currentCell?.type === "inlineStr") {
+      currentCell.capture = "value";
+    }
+  });
+  parser.on("text", (text) => {
+    if (currentCell?.capture === "value") currentCell.text += text;
+    else if (currentCell?.capture === "formula") currentCell.formulaText += text;
+  });
+  parser.on("cdata", (text) => {
+    if (currentCell?.capture === "value") currentCell.text += text;
+    else if (currentCell?.capture === "formula") currentCell.formulaText += text;
+  });
+  parser.on("closetag", (tag) => {
+    if (tag.name === "v" || tag.name === "t" || tag.name === "f") {
+      if (currentCell) currentCell.capture = null;
+    } else if (tag.name === "c" && currentRow && currentCell) {
+      const resolvedValue = resolveCellValue(currentCell.type, currentCell.text, strings);
+      const formulaCode = currentCell.formula ? caixaCompositionCodeFromFormula(currentCell.formulaText) : null;
+      currentRow.cells.set(currentCell.column, {
+        value: formulaCode !== null && (resolvedValue === 0 || String(resolvedValue) === formulaCode)
+          ? formulaCode
+          : resolvedValue,
+        hasFormula: currentCell.formula,
+        formulaText: currentCell.formulaText,
+      });
+      cellCount += 1;
+      currentCell = null;
+    } else if (tag.name === "row" && currentRow) {
+      rowCount += 1;
+      if (onRow(currentRow) === false) stopRequested = true;
+      currentRow = null;
+    }
+  });
+
+  const stopped = feedXml(entryBytes(bytes, entry), parser, () => stopRequested);
+  return { rowCount, cellCount, stopped };
+}
+
+function rowHeaderValues(row: ParsedWorksheetRow): string[] {
+  const width = Math.min(MAX_WORKSHEET_COLUMNS, Math.max(0, ...row.cells.keys()));
+  return Array.from({ length: width }, (_, index) => {
+    const value = row.cells.get(index + 1)?.value;
+    return typeof value === "string" ? value : "";
+  });
+}
+
+function findHeader(row: ParsedWorksheetRow, regionCode?: string, previousRow?: ParsedWorksheetRow): WorksheetHeader | null {
+  const values = rowHeaderValues(row);
+  const standardColumns = matchReferenceCsvHeaders(values);
+  let columns = standardColumns ?? matchReferenceCsvHeaders(values, regionCode);
+  let groupedRegionalPrice = false;
+  if (!columns && regionCode && previousRow) {
+    const region = regionCode.trim().toLocaleUpperCase("pt-BR");
+    const priorValues = rowHeaderValues(previousRow);
+    const groupedValues = values.map((value, index) => {
+      const normalizedValue = value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLocaleUpperCase("pt-BR");
+      const priorRegion = priorValues[index]?.trim().toLocaleUpperCase("pt-BR");
+      if (normalizedValue === "CUSTO (R$)" && priorRegion === region) {
+        groupedRegionalPrice = true;
+        return region;
+      }
+      return value;
+    });
+    if (groupedRegionalPrice) columns = matchReferenceCsvHeaders(groupedValues, region);
+  }
+  return columns ? {
+    row: row.number,
+    columns,
+    regionalPrice: standardColumns === null && regionCode !== undefined,
+  } : null;
+}
+
+function rowFieldText(row: ParsedWorksheetRow, column: number): string {
+  const value = row.cells.get(column + 1)?.value;
+  return value === null || value === undefined ? "" : typeof value === "string" || typeof value === "number" ? String(value) : "";
 }
 
 function excelPriceText(value: unknown): string {
@@ -160,30 +444,64 @@ function excelPriceText(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
 
-function plainCellText(value: unknown): string | null {
-  if (value === null || value === undefined) return "";
-  if (typeof value === "string" || typeof value === "number") return String(value);
-  if (value instanceof Date) return null;
-  return null;
+function csvCell(value: string): string {
+  if (/[;"\r\n]/.test(value)) return '"' + value.replaceAll('"', '""') + '"';
+  return value;
 }
 
-function findHeader(worksheet: Worksheet): { row: number; columns: Map<string, number> } | null {
-  const rowsToScan = Math.min(worksheet.rowCount, 40);
-  for (let rowNumber = 1; rowNumber <= rowsToScan; rowNumber += 1) {
-    const row = worksheet.getRow(rowNumber);
-    if (row.hidden) continue;
-    const width = Math.min(row.cellCount, MAX_WORKSHEET_COLUMNS);
-    const values = Array.from({ length: width }, (_, index) => {
-      const value = row.getCell(index + 1).value;
-      return typeof value === "string" ? value : "";
-    });
-    const columns = matchReferenceCsvHeaders(values);
-    if (columns) return { row: rowNumber, columns: new Map([...columns].map(([field, column]) => [field, column + 1])) };
+function isUnpricedOfficialValue(value: unknown): boolean {
+  if (value === null || value === undefined || value === 0) return true;
+  if (typeof value !== "string") return false;
+  return ["", "0", "0,0", "0,00", "0.0", "0.00", "-", "—"].includes(value.trim());
+}
+
+function caixaCompositionCodeFromFormula(formula: string): string | null {
+  const match = /^HYPERLINK\("#"&CELL\("address",OFFSET\(Analítico!\$B\$1,MATCH\((\d{1,80}),Analítico!\$B:\$B,0\)-1,3\)\),(\d{1,80})\)$/u.exec(formula);
+  return match !== null && match[1] === match[2] ? match[1]! : null;
+}
+
+function isCaixaCompositionCodeFormula(cell: ParsedCell): boolean {
+  const code = caixaCompositionCodeFromFormula(cell.formulaText);
+  return code !== null && String(cell.value) === code;
+}
+
+function unsafeRowCode(row: ParsedWorksheetRow, columns: Map<ReferenceCsvField, number>): "formula_cell" | "unsafe_workbook" | null {
+  const relevantColumns = new Map(Array.from(columns, ([field, column]) => [column + 1, field]));
+  for (const [column, cell] of row.cells) {
+    const field = relevantColumns.get(column);
+    if (!field) continue;
+    if (cell.hasFormula && !(field === "code" && isCaixaCompositionCodeFormula(cell))) return "formula_cell";
+    if (cell.value && typeof cell.value === "object") return "unsafe_workbook";
   }
   return null;
 }
 
-async function parseXlsx(bytes: Uint8Array, selectedWorksheet?: string): Promise<ReferenceFilePreview> {
+function safeErrorMessage(code: "formula_cell" | "unsafe_workbook"): string {
+  return code === "formula_cell"
+    ? "Fórmula não reconhecida em campo importado; informe valores sem fórmula."
+    : "A planilha contém tipos de célula não suportados.";
+}
+
+function candidateHeader(
+  bytes: Uint8Array,
+  source: WorksheetSource,
+  strings: string[],
+  regionCode?: string,
+): WorksheetHeader | null {
+  if (source.sheet.state === "hidden" || source.sheet.state === "veryHidden") return null;
+  let header: WorksheetHeader | null = null;
+  let previousRow: ParsedWorksheetRow | undefined;
+  parseWorksheetXml(bytes, source.entry, strings, (row) => {
+    if (header) return false;
+    if (row.number > 40) return false;
+    if (!row.hidden) header = findHeader(row, regionCode, previousRow);
+    previousRow = row;
+    return header === null;
+  });
+  return header;
+}
+
+async function parseXlsx(bytes: Uint8Array, selectedWorksheet?: string, regionCode?: string): Promise<ReferenceFilePreview> {
   if (bytes.byteLength > MAX_REFERENCE_XLSX_BYTES) {
     return issue("file_too_large", "O XLSX excede o limite de 15 MiB.");
   }
@@ -196,79 +514,80 @@ async function parseXlsx(bytes: Uint8Array, selectedWorksheet?: string): Promise
   if (relationshipError) return issue("external_link", relationshipError);
 
   try {
-    const workbook = new Workbook();
-    const workbookData = Buffer.from(bytes) as unknown as Parameters<typeof workbook.xlsx.load>[0];
-    await workbook.xlsx.load(workbookData);
-    if (workbook.worksheets.length > MAX_WORKSHEET_COUNT) {
-      return issue("unsafe_workbook", "O XLSX tem mais de 100 planilhas.");
+    const sheets = workbookSheetMetadata(bytes, directory.entries);
+    if (!sheets || sheets.length > MAX_WORKSHEET_COUNT) return issue("unsafe_workbook", "As planilhas do XLSX não puderam ser verificadas.");
+    const sources = worksheetSources(bytes, directory.entries, sheets);
+    if (!sources) return issue("unsafe_workbook", "As relações internas das planilhas não puderam ser verificadas.");
+    const strings = sharedStringTable(bytes, directory.entries);
+    const candidates: Array<{ name: string; source: WorksheetSource; header: WorksheetHeader }> = [];
+    for (const source of sources) {
+      const header = candidateHeader(bytes, source, strings, regionCode);
+      if (header) candidates.push({ name: source.sheet.name, source, header });
     }
 
-    let cellCount = 0;
-    for (const sheet of workbook.worksheets) {
-      if (sheet.rowCount > MAX_WORKSHEET_ROWS || sheet.columnCount > MAX_WORKSHEET_COLUMNS) {
-        return issue("unsafe_workbook", "Uma planilha excede os limites de linhas ou colunas.");
-      }
-      let unsafeCode: "formula_cell" | "external_link" | "unsafe_workbook" | null = null;
-      sheet.eachRow({ includeEmpty: false }, (row) => {
-        row.eachCell({ includeEmpty: false }, (cell) => {
-          cellCount += 1;
-          const value = cell.value;
-          if (value && typeof value === "object" && !(value instanceof Date)) {
-            const record = value as unknown as Record<string, unknown>;
-            if ("formula" in record || "sharedFormula" in record || "result" in record) unsafeCode = "formula_cell";
-            else if ("hyperlink" in record) unsafeCode = "external_link";
-            else unsafeCode = "unsafe_workbook";
-          }
-        });
-      });
-      if (unsafeCode) {
-        const code = unsafeCode;
-        const message = code === "formula_cell" ? "Fórmulas não são aceitas; informe valores já calculados."
-          : code === "external_link" ? "Células com links não são aceitas."
-            : "A planilha contém tipos de célula não suportados.";
-        return issue(code, message);
-      }
-      if (cellCount > MAX_WORKBOOK_CELLS) return issue("unsafe_workbook", "O XLSX tem mais de 500.000 células preenchidas.");
-    }
-
-    const candidates = workbook.worksheets
-      .filter((sheet) => sheet.state === "visible" && findHeader(sheet) !== null)
-      .map((sheet) => sheet.name);
     if (selectedWorksheet === undefined && candidates.length > 1) {
       return {
         items: [],
         errors: [{ row: 1, code: "ambiguous_worksheet", message: "Selecione a planilha que contém os preços desejados." }],
-        worksheetNames: candidates,
+        worksheetNames: candidates.map(({ name }) => name),
       };
     }
-    const selectedName = selectedWorksheet ?? candidates[0];
-    if (!selectedName || !candidates.includes(selectedName)) {
+    const selected = selectedWorksheet === undefined
+      ? candidates[0]
+      : candidates.find(({ name }) => name === selectedWorksheet);
+    if (!selected) {
       return {
         items: [],
         errors: [{ row: 1, code: "missing_worksheet", message: "Não encontrei uma planilha visível com os quatro cabeçalhos exigidos." }],
-        worksheetNames: candidates,
+        worksheetNames: candidates.map(({ name }) => name),
       };
     }
 
-    const sheet = workbook.getWorksheet(selectedName);
-    if (!sheet) return issue("missing_worksheet", "A planilha selecionada não existe.");
-    const header = findHeader(sheet);
-    if (!header) return issue("missing_worksheet", "A planilha selecionada não contém cabeçalho reconhecido.");
-    const rows: string[] = [];
-    for (let rowNumber = header.row; rowNumber <= sheet.rowCount; rowNumber += 1) {
-      const row = sheet.getRow(rowNumber);
-      if (rowNumber > header.row && row.hidden) continue;
-      const cells = Array.from({ length: Math.min(row.cellCount, MAX_WORKSHEET_COLUMNS) }, (_, index) => {
-        const value = row.getCell(index + 1).value;
-        if (rowNumber === header.row) return typeof value === "string" ? value : "";
-        const field = [...header.columns].find(([, column]) => column === index + 1)?.[0];
-        if (field === "price") return excelPriceText(value);
-        return plainCellText(value) ?? "";
-      });
-      rows.push(cells.map(csvCell).join(";"));
-    }
-    const parsed = parseReferenceCsv(rows.join("\n"));
-    return { ...parsed, selectedWorksheet: selectedName, worksheetNames: candidates };
+    const lines = ["código;descrição;unidade;preço unitário"];
+    let unpricedRowCount = 0;
+    let selectedCellCount = 0;
+    let fatal: ReferenceFilePreview | null = null;
+    parseWorksheetXml(bytes, selected.source.entry, strings, (row) => {
+      if (row.number > MAX_WORKSHEET_ROWS || Math.max(0, ...row.cells.keys()) > MAX_WORKSHEET_COLUMNS) {
+        fatal = issue("unsafe_workbook", "A planilha selecionada excede os limites de 70.000 linhas ou 128 colunas.");
+        return false;
+      }
+      selectedCellCount += row.cells.size;
+      if (selectedCellCount > MAX_SELECTED_WORKSHEET_CELLS) {
+        fatal = issue("unsafe_workbook", "A planilha selecionada excede 750.000 células preenchidas.");
+        return false;
+      }
+      const unsafeCode = unsafeRowCode(row, selected.header.columns);
+      if (unsafeCode) {
+        fatal = issue(unsafeCode, safeErrorMessage(unsafeCode));
+        return false;
+      }
+      if (row.number <= selected.header.row || row.hidden) return;
+
+      const code = rowFieldText(row, selected.header.columns.get("code")!);
+      const description = rowFieldText(row, selected.header.columns.get("description")!);
+      const unit = rowFieldText(row, selected.header.columns.get("unit")!);
+      const priceValue = row.cells.get(selected.header.columns.get("price")! + 1)?.value;
+      if (selected.header.regionalPrice && isUnpricedOfficialValue(priceValue)) {
+        if (code.trim() && description.trim() && unit.trim()) unpricedRowCount += 1;
+        return;
+      }
+      const outputLine = [code, description, unit, excelPriceText(priceValue)].map(csvCell).join(";");
+      lines.push(outputLine);
+      if (lines.length > MAX_REFERENCE_ROWS + 1) {
+        fatal = issue("too_many_rows", "O arquivo aceita até 10.000 itens com preço válido.");
+        return false;
+      }
+    });
+    if (fatal) return fatal;
+
+    const parsed = parseReferenceCsv(lines.join("\n"), MAX_REFERENCE_XLSX_BYTES);
+    return {
+      ...parsed,
+      selectedWorksheet: selected.name,
+      worksheetNames: candidates.map(({ name }) => name),
+      unpricedRowCount: selected.header.regionalPrice ? unpricedRowCount : 0,
+    };
   } catch {
     return issue("invalid_xlsx", "O XLSX está corrompido ou usa um formato não suportado.");
   }
@@ -279,6 +598,7 @@ export async function parseReferenceFile(
   filename: string,
   bytes: Uint8Array,
   selectedWorksheet?: string,
+  regionCode?: string,
 ): Promise<ReferenceFilePreview> {
   if (/\.csv$/i.test(filename)) {
     if (bytes.byteLength > MAX_REFERENCE_CSV_BYTES) {
@@ -291,6 +611,6 @@ export async function parseReferenceFile(
       return issue("invalid_csv", "O arquivo não está codificado em UTF-8 válido.");
     }
   }
-  if (/\.xlsx$/i.test(filename)) return parseXlsx(bytes, selectedWorksheet);
+  if (/\.xlsx$/i.test(filename)) return parseXlsx(bytes, selectedWorksheet, regionCode);
   return issue("unsupported_file", "Envie um arquivo CSV ou XLSX.");
 }

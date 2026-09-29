@@ -5,7 +5,26 @@ export type Database = {
 
   "public": {
           Tables: {
-            "audit_log": {
+            "assistant_requests": {
+                  Row: {
+                    "actual_cost_usd": number | null,"completed_at": string | null,"created_at": string,"id": string,"input_characters": number,"input_tokens": number | null,"model": string,"output_tokens": number | null,"provider": string,"reservation_expires_at": string,"reserved_cost_usd": number,"status": string,"user_id": string,"work_id": string
+                  }
+                  Insert: {
+                    "actual_cost_usd"?: number | null,"completed_at"?: string | null,"created_at"?: string,"id": string,"input_characters": number,"input_tokens"?: number | null,"model": string,"output_tokens"?: number | null,"provider": string,"reservation_expires_at": string,"reserved_cost_usd": number,"status": string,"user_id": string,"work_id": string
+                  }
+                  Update: {
+                    "actual_cost_usd"?: number | null,"completed_at"?: string | null,"created_at"?: string,"id"?: string,"input_characters"?: number,"input_tokens"?: number | null,"model"?: string,"output_tokens"?: number | null,"provider"?: string,"reservation_expires_at"?: string,"reserved_cost_usd"?: number,"status"?: string,"user_id"?: string,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "assistant_requests_work_id_fkey"
+      columns: ["work_id"]
+isOneToOne: false
+      referencedRelation: "works"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"audit_log": {
                   Row: {
                     "actor_id": string,"after_values": NonNullable<Json>,"before_values": NonNullable<Json>,"command_type": string,"created_at": string,"finance_event_id": string,"id": string,"reason": string,"source": string,"work_id": string
                   }
@@ -204,6 +223,138 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"construction_journal_entries": {
+                  Row: {
+                    "body": string,"created_at": string,"created_by": string,"entry_type": string,"field_conditions": string | null,"id": string,"occurred_on": string,"priority": string,"stage_id": string | null,"title": string,"weather": string | null,"work_id": string
+                  }
+                  Insert: {
+                    "body": string,"created_at"?: string,"created_by"?: string,"entry_type": string,"field_conditions"?: string | null,"id"?: string,"occurred_on": string,"priority"?: string,"stage_id"?: string | null,"title": string,"weather"?: string | null,"work_id": string
+                  }
+                  Update: {
+                    "body"?: string,"created_at"?: string,"created_by"?: string,"entry_type"?: string,"field_conditions"?: string | null,"id"?: string,"occurred_on"?: string,"priority"?: string,"stage_id"?: string | null,"title"?: string,"weather"?: string | null,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "construction_journal_entries_work_id_fkey"
+      columns: ["work_id"]
+isOneToOne: false
+      referencedRelation: "works"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "construction_journal_stage_work_fk"
+      columns: ["work_id","stage_id"]
+isOneToOne: false
+      referencedRelation: "stages"
+      referencedColumns: ["work_id","id"]
+    }
+                  ]
+                },"construction_occurrence_resolutions": {
+                  Row: {
+                    "created_at": string,"created_by": string,"entry_id": string,"id": string,"note": string,"resolved_on": string,"work_id": string
+                  }
+                  Insert: {
+                    "created_at"?: string,"created_by": string,"entry_id": string,"id"?: string,"note": string,"resolved_on": string,"work_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string,"entry_id"?: string,"id"?: string,"note"?: string,"resolved_on"?: string,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "construction_occurrence_resolution_work_fk"
+      columns: ["work_id","entry_id"]
+isOneToOne: true
+      referencedRelation: "construction_journal_entries"
+      referencedColumns: ["work_id","id"]
+    }
+                  ]
+                },"construction_photo_details": {
+                  Row: {
+                    "captured_at": string | null,"created_at": string,"created_by": string,"description": string | null,"document_id": string,"id": string,"journal_entry_id": string | null,"stage_id": string | null,"work_id": string
+                  }
+                  Insert: {
+                    "captured_at"?: string | null,"created_at"?: string,"created_by": string,"description"?: string | null,"document_id": string,"id"?: string,"journal_entry_id"?: string | null,"stage_id"?: string | null,"work_id": string
+                  }
+                  Update: {
+                    "captured_at"?: string | null,"created_at"?: string,"created_by"?: string,"description"?: string | null,"document_id"?: string,"id"?: string,"journal_entry_id"?: string | null,"stage_id"?: string | null,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "construction_photo_document_work_fk"
+      columns: ["work_id","document_id"]
+isOneToOne: true
+      referencedRelation: "documents"
+      referencedColumns: ["work_id","id"]
+    },{
+      foreignKeyName: "construction_photo_journal_work_fk"
+      columns: ["work_id","journal_entry_id"]
+isOneToOne: false
+      referencedRelation: "construction_journal_entries"
+      referencedColumns: ["work_id","id"]
+    },{
+      foreignKeyName: "construction_photo_stage_work_fk"
+      columns: ["work_id","stage_id"]
+isOneToOne: false
+      referencedRelation: "stages"
+      referencedColumns: ["work_id","id"]
+    }
+                  ]
+                },"cost_reference_datasets": {
+                  Row: {
+                    "created_at": string,"created_by": string,"id": string,"kind": string,"name": string,"work_id": string
+                  }
+                  Insert: {
+                    "created_at"?: string,"created_by": string,"id"?: string,"kind": string,"name": string,"work_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string,"id"?: string,"kind"?: string,"name"?: string,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "cost_reference_datasets_work_id_fkey"
+      columns: ["work_id"]
+isOneToOne: false
+      referencedRelation: "works"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"cost_reference_items": {
+                  Row: {
+                    "code": string,"created_at": string,"created_by": string,"description": string,"id": string,"unit": string,"unit_price_cents": number,"version_id": string,"work_id": string
+                  }
+                  Insert: {
+                    "code": string,"created_at"?: string,"created_by": string,"description": string,"id"?: string,"unit": string,"unit_price_cents": number,"version_id": string,"work_id": string
+                  }
+                  Update: {
+                    "code"?: string,"created_at"?: string,"created_by"?: string,"description"?: string,"id"?: string,"unit"?: string,"unit_price_cents"?: number,"version_id"?: string,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "cost_reference_items_version_fk"
+      columns: ["work_id","version_id"]
+isOneToOne: false
+      referencedRelation: "cost_reference_versions"
+      referencedColumns: ["work_id","id"]
+    }
+                  ]
+                },"cost_reference_versions": {
+                  Row: {
+                    "competence": string,"dataset_id": string,"desonerated": boolean,"id": string,"imported_at": string,"imported_by": string,"item_count": number,"kind": string,"license_evidence": string,"region_code": string,"source_filename": string,"source_origin": string,"source_publisher": string,"source_sha256": string,"source_size_bytes": number,"source_storage_path": string,"source_title": string,"source_url": string | null,"source_worksheet_name": string,"version_label": string,"work_id": string
+                  }
+                  Insert: {
+                    "competence": string,"dataset_id": string,"desonerated": boolean,"id"?: string,"imported_at"?: string,"imported_by": string,"item_count": number,"kind": string,"license_evidence": string,"region_code": string,"source_filename": string,"source_origin"?: string,"source_publisher": string,"source_sha256": string,"source_size_bytes": number,"source_storage_path": string,"source_title": string,"source_url"?: string | null,"source_worksheet_name"?: string,"version_label": string,"work_id": string
+                  }
+                  Update: {
+                    "competence"?: string,"dataset_id"?: string,"desonerated"?: boolean,"id"?: string,"imported_at"?: string,"imported_by"?: string,"item_count"?: number,"kind"?: string,"license_evidence"?: string,"region_code"?: string,"source_filename"?: string,"source_origin"?: string,"source_publisher"?: string,"source_sha256"?: string,"source_size_bytes"?: number,"source_storage_path"?: string,"source_title"?: string,"source_url"?: string | null,"source_worksheet_name"?: string,"version_label"?: string,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "cost_reference_versions_dataset_fk"
+      columns: ["work_id","dataset_id","kind"]
+isOneToOne: false
+      referencedRelation: "cost_reference_datasets"
+      referencedColumns: ["work_id","id","kind"]
+    }
+                  ]
                 },"counterparties": {
                   Row: {
                     "archived_at": string | null,"created_at": string,"created_by": string,"id": string,"name": string,"notes": string | null,"tax_identifier": string | null,"updated_at": string,"version": number,"work_id": string
@@ -221,6 +372,87 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "works"
       referencedColumns: ["id"]
+    }
+                  ]
+                },"document_library_items": {
+                  Row: {
+                    "category": string,"counterparty_id": string | null,"created_at": string,"created_by": string,"description": string | null,"effective_on": string | null,"environment_id": string | null,"expires_on": string | null,"id": string,"stage_id": string | null,"tags": (string)[],"title": string,"updated_at": string,"warranty_expires_on": string | null,"warranty_provider": string | null,"warranty_reference": string | null,"warranty_starts_on": string | null,"work_id": string
+                  }
+                  Insert: {
+                    "category": string,"counterparty_id"?: string | null,"created_at"?: string,"created_by": string,"description"?: string | null,"effective_on"?: string | null,"environment_id"?: string | null,"expires_on"?: string | null,"id"?: string,"stage_id"?: string | null,"tags"?: (string)[],"title": string,"updated_at"?: string,"warranty_expires_on"?: string | null,"warranty_provider"?: string | null,"warranty_reference"?: string | null,"warranty_starts_on"?: string | null,"work_id": string
+                  }
+                  Update: {
+                    "category"?: string,"counterparty_id"?: string | null,"created_at"?: string,"created_by"?: string,"description"?: string | null,"effective_on"?: string | null,"environment_id"?: string | null,"expires_on"?: string | null,"id"?: string,"stage_id"?: string | null,"tags"?: (string)[],"title"?: string,"updated_at"?: string,"warranty_expires_on"?: string | null,"warranty_provider"?: string | null,"warranty_reference"?: string | null,"warranty_starts_on"?: string | null,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "document_library_items_counterparty_work_fk"
+      columns: ["work_id","counterparty_id"]
+isOneToOne: false
+      referencedRelation: "counterparties"
+      referencedColumns: ["work_id","id"]
+    },{
+      foreignKeyName: "document_library_items_environment_work_fk"
+      columns: ["work_id","environment_id"]
+isOneToOne: false
+      referencedRelation: "environments"
+      referencedColumns: ["work_id","id"]
+    },{
+      foreignKeyName: "document_library_items_stage_work_fk"
+      columns: ["work_id","stage_id"]
+isOneToOne: false
+      referencedRelation: "stages"
+      referencedColumns: ["work_id","id"]
+    },{
+      foreignKeyName: "document_library_items_work_id_fkey"
+      columns: ["work_id"]
+isOneToOne: false
+      referencedRelation: "works"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"document_library_settings": {
+                  Row: {
+                    "created_at": string,"created_by": string,"updated_at": string,"warranty_notice_window_days": number,"work_id": string
+                  }
+                  Insert: {
+                    "created_at"?: string,"created_by": string,"updated_at"?: string,"warranty_notice_window_days"?: number,"work_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string,"updated_at"?: string,"warranty_notice_window_days"?: number,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "document_library_settings_work_id_fkey"
+      columns: ["work_id"]
+isOneToOne: true
+      referencedRelation: "works"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"document_library_versions": {
+                  Row: {
+                    "created_at": string,"created_by": string,"document_id": string,"id": string,"library_item_id": string,"version_note": string | null,"version_number": number,"work_id": string
+                  }
+                  Insert: {
+                    "created_at"?: string,"created_by": string,"document_id": string,"id"?: string,"library_item_id": string,"version_note"?: string | null,"version_number": number,"work_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string,"document_id"?: string,"id"?: string,"library_item_id"?: string,"version_note"?: string | null,"version_number"?: number,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "document_library_versions_document_work_fk"
+      columns: ["work_id","document_id"]
+isOneToOne: true
+      referencedRelation: "documents"
+      referencedColumns: ["work_id","id"]
+    },{
+      foreignKeyName: "document_library_versions_item_work_fk"
+      columns: ["work_id","library_item_id"]
+isOneToOne: false
+      referencedRelation: "document_library_items"
+      referencedColumns: ["work_id","id"]
     }
                   ]
                 },"document_links": {
@@ -733,6 +965,328 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"professional_advances": {
+                  Row: {
+                    "amount_cents": number,"contract_id": string,"created_at": string,"created_by": string,"credit_effect_id": string,"finance_event_id": string,"id": string,"occurred_on": string,"payment_id": string,"reason": string,"work_id": string
+                  }
+                  Insert: {
+                    "amount_cents": number,"contract_id": string,"created_at"?: string,"created_by"?: string,"credit_effect_id": string,"finance_event_id": string,"id"?: string,"occurred_on": string,"payment_id": string,"reason": string,"work_id": string
+                  }
+                  Update: {
+                    "amount_cents"?: number,"contract_id"?: string,"created_at"?: string,"created_by"?: string,"credit_effect_id"?: string,"finance_event_id"?: string,"id"?: string,"occurred_on"?: string,"payment_id"?: string,"reason"?: string,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "professional_advances_work_id_contract_id_fkey"
+      columns: ["work_id","contract_id"]
+isOneToOne: false
+      referencedRelation: "professional_contracts"
+      referencedColumns: ["work_id","id"]
+    },{
+      foreignKeyName: "professional_advances_work_id_credit_effect_id_fkey"
+      columns: ["work_id","credit_effect_id"]
+isOneToOne: false
+      referencedRelation: "supplier_credit_effects"
+      referencedColumns: ["work_id","id"]
+    },{
+      foreignKeyName: "professional_advances_work_id_finance_event_id_fkey"
+      columns: ["work_id","finance_event_id"]
+isOneToOne: true
+      referencedRelation: "finance_events"
+      referencedColumns: ["work_id","id"]
+    },{
+      foreignKeyName: "professional_advances_work_id_fkey"
+      columns: ["work_id"]
+isOneToOne: false
+      referencedRelation: "works"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "professional_advances_work_id_payment_id_fkey"
+      columns: ["work_id","payment_id"]
+isOneToOne: false
+      referencedRelation: "payments"
+      referencedColumns: ["work_id","id"]
+    }
+                  ]
+                },"professional_contract_credits": {
+                  Row: {
+                    "contract_id": string,"created_at": string,"created_by": string,"credit_effect_id": string,"source_event_id": string,"source_type": string,"work_id": string
+                  }
+                  Insert: {
+                    "contract_id": string,"created_at"?: string,"created_by"?: string,"credit_effect_id": string,"source_event_id": string,"source_type": string,"work_id": string
+                  }
+                  Update: {
+                    "contract_id"?: string,"created_at"?: string,"created_by"?: string,"credit_effect_id"?: string,"source_event_id"?: string,"source_type"?: string,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "professional_contract_credits_work_id_contract_id_fkey"
+      columns: ["work_id","contract_id"]
+isOneToOne: false
+      referencedRelation: "professional_contracts"
+      referencedColumns: ["work_id","id"]
+    },{
+      foreignKeyName: "professional_contract_credits_work_id_credit_effect_id_fkey"
+      columns: ["work_id","credit_effect_id"]
+isOneToOne: true
+      referencedRelation: "supplier_credit_effects"
+      referencedColumns: ["work_id","id"]
+    },{
+      foreignKeyName: "professional_contract_credits_work_id_fkey"
+      columns: ["work_id"]
+isOneToOne: false
+      referencedRelation: "works"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "professional_contract_credits_work_id_source_event_id_fkey"
+      columns: ["work_id","source_event_id"]
+isOneToOne: false
+      referencedRelation: "finance_events"
+      referencedColumns: ["work_id","id"]
+    }
+                  ]
+                },"professional_contract_lines": {
+                  Row: {
+                    "contract_id": string,"contract_version_id": string,"contracted_quantity": number,"created_at": string,"id": string,"line_key": string,"line_total_cents": number | null,"notes": string | null,"pricing_mode": string,"scope_item_id": string,"scope_name": string,"unit": string,"unit_price": number,"work_id": string
+                  }
+                  Insert: {
+                    "contract_id": string,"contract_version_id": string,"contracted_quantity": number,"created_at"?: string,"id"?: string,"line_key": string,"line_total_cents"?: never,"notes"?: string | null,"pricing_mode": string,"scope_item_id": string,"scope_name": string,"unit": string,"unit_price": number,"work_id": string
+                  }
+                  Update: {
+                    "contract_id"?: string,"contract_version_id"?: string,"contracted_quantity"?: number,"created_at"?: string,"id"?: string,"line_key"?: string,"line_total_cents"?: never,"notes"?: string | null,"pricing_mode"?: string,"scope_item_id"?: string,"scope_name"?: string,"unit"?: string,"unit_price"?: number,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "professional_contract_lines_work_id_contract_id_fkey"
+      columns: ["work_id","contract_id"]
+isOneToOne: false
+      referencedRelation: "professional_contracts"
+      referencedColumns: ["work_id","id"]
+    },{
+      foreignKeyName: "professional_contract_lines_work_id_contract_version_id_fkey"
+      columns: ["work_id","contract_version_id"]
+isOneToOne: false
+      referencedRelation: "professional_contract_versions"
+      referencedColumns: ["work_id","id"]
+    },{
+      foreignKeyName: "professional_contract_lines_work_id_fkey"
+      columns: ["work_id"]
+isOneToOne: false
+      referencedRelation: "works"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "professional_contract_lines_work_id_scope_item_id_fkey"
+      columns: ["work_id","scope_item_id"]
+isOneToOne: false
+      referencedRelation: "scope_items"
+      referencedColumns: ["work_id","id"]
+    }
+                  ]
+                },"professional_contract_versions": {
+                  Row: {
+                    "contract_id": string,"created_at": string,"created_by": string,"id": string,"payment_terms": string,"payment_trigger": string,"reason": string,"valid_from": string,"valid_until": string | null,"version_number": number,"work_id": string
+                  }
+                  Insert: {
+                    "contract_id": string,"created_at"?: string,"created_by"?: string,"id"?: string,"payment_terms": string,"payment_trigger"?: string,"reason": string,"valid_from": string,"valid_until"?: string | null,"version_number": number,"work_id": string
+                  }
+                  Update: {
+                    "contract_id"?: string,"created_at"?: string,"created_by"?: string,"id"?: string,"payment_terms"?: string,"payment_trigger"?: string,"reason"?: string,"valid_from"?: string,"valid_until"?: string | null,"version_number"?: number,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "professional_contract_versions_work_id_contract_id_fkey"
+      columns: ["work_id","contract_id"]
+isOneToOne: false
+      referencedRelation: "professional_contracts"
+      referencedColumns: ["work_id","id"]
+    },{
+      foreignKeyName: "professional_contract_versions_work_id_fkey"
+      columns: ["work_id"]
+isOneToOne: false
+      referencedRelation: "works"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"professional_contracts": {
+                  Row: {
+                    "counterparty_id": string,"created_at": string,"created_by": string,"current_version_number": number,"id": string,"status": string,"updated_at": string,"version": number,"work_id": string
+                  }
+                  Insert: {
+                    "counterparty_id": string,"created_at"?: string,"created_by"?: string,"current_version_number"?: number,"id"?: string,"status"?: string,"updated_at"?: string,"version"?: number,"work_id": string
+                  }
+                  Update: {
+                    "counterparty_id"?: string,"created_at"?: string,"created_by"?: string,"current_version_number"?: number,"id"?: string,"status"?: string,"updated_at"?: string,"version"?: number,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "professional_contracts_work_id_counterparty_id_fkey"
+      columns: ["work_id","counterparty_id"]
+isOneToOne: false
+      referencedRelation: "counterparties"
+      referencedColumns: ["work_id","id"]
+    },{
+      foreignKeyName: "professional_contracts_work_id_fkey"
+      columns: ["work_id"]
+isOneToOne: false
+      referencedRelation: "works"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"professional_measurement_lines": {
+                  Row: {
+                    "contract_line_id": string,"created_at": string,"id": string,"measurement_id": string,"quantity": number,"work_id": string
+                  }
+                  Insert: {
+                    "contract_line_id": string,"created_at"?: string,"id"?: string,"measurement_id": string,"quantity": number,"work_id": string
+                  }
+                  Update: {
+                    "contract_line_id"?: string,"created_at"?: string,"id"?: string,"measurement_id"?: string,"quantity"?: number,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "professional_measurement_lines_work_id_contract_line_id_fkey"
+      columns: ["work_id","contract_line_id"]
+isOneToOne: false
+      referencedRelation: "professional_contract_lines"
+      referencedColumns: ["work_id","id"]
+    },{
+      foreignKeyName: "professional_measurement_lines_work_id_fkey"
+      columns: ["work_id"]
+isOneToOne: false
+      referencedRelation: "works"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "professional_measurement_lines_work_id_measurement_id_fkey"
+      columns: ["work_id","measurement_id"]
+isOneToOne: false
+      referencedRelation: "professional_measurements"
+      referencedColumns: ["work_id","id"]
+    }
+                  ]
+                },"professional_measurement_revisions": {
+                  Row: {
+                    "actor_id": string,"created_at": string,"id": string,"measurement_id": string,"revision": number,"snapshot": NonNullable<Json>,"work_id": string
+                  }
+                  Insert: {
+                    "actor_id": string,"created_at"?: string,"id"?: string,"measurement_id": string,"revision": number,"snapshot": NonNullable<Json>,"work_id": string
+                  }
+                  Update: {
+                    "actor_id"?: string,"created_at"?: string,"id"?: string,"measurement_id"?: string,"revision"?: number,"snapshot"?: NonNullable<Json>,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "professional_measurement_revisions_work_id_fkey"
+      columns: ["work_id"]
+isOneToOne: false
+      referencedRelation: "works"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "professional_measurement_revisions_work_id_measurement_id_fkey"
+      columns: ["work_id","measurement_id"]
+isOneToOne: false
+      referencedRelation: "professional_measurements"
+      referencedColumns: ["work_id","id"]
+    }
+                  ]
+                },"professional_measurements": {
+                  Row: {
+                    "amount_cents": number | null,"approval_event_id": string | null,"approval_key": string | null,"approved_at": string | null,"approved_by": string | null,"cancellation_event_id": string | null,"cancellation_key": string | null,"cancellation_reason": string | null,"cancelled_at": string | null,"cancelled_by": string | null,"contract_id": string,"contract_version_id": string,"created_at": string,"created_by": string,"due_on": string | null,"id": string,"measured_on": string,"obligation_id": string | null,"operation_id": string | null,"revision": number,"status": string,"updated_at": string,"work_id": string
+                  }
+                  Insert: {
+                    "amount_cents"?: number | null,"approval_event_id"?: string | null,"approval_key"?: string | null,"approved_at"?: string | null,"approved_by"?: string | null,"cancellation_event_id"?: string | null,"cancellation_key"?: string | null,"cancellation_reason"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"contract_id": string,"contract_version_id": string,"created_at"?: string,"created_by"?: string,"due_on"?: string | null,"id"?: string,"measured_on": string,"obligation_id"?: string | null,"operation_id"?: string | null,"revision"?: number,"status"?: string,"updated_at"?: string,"work_id": string
+                  }
+                  Update: {
+                    "amount_cents"?: number | null,"approval_event_id"?: string | null,"approval_key"?: string | null,"approved_at"?: string | null,"approved_by"?: string | null,"cancellation_event_id"?: string | null,"cancellation_key"?: string | null,"cancellation_reason"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"contract_id"?: string,"contract_version_id"?: string,"created_at"?: string,"created_by"?: string,"due_on"?: string | null,"id"?: string,"measured_on"?: string,"obligation_id"?: string | null,"operation_id"?: string | null,"revision"?: number,"status"?: string,"updated_at"?: string,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "professional_measurements_work_id_approval_event_id_fkey"
+      columns: ["work_id","approval_event_id"]
+isOneToOne: false
+      referencedRelation: "finance_events"
+      referencedColumns: ["work_id","id"]
+    },{
+      foreignKeyName: "professional_measurements_work_id_cancellation_event_id_fkey"
+      columns: ["work_id","cancellation_event_id"]
+isOneToOne: false
+      referencedRelation: "finance_events"
+      referencedColumns: ["work_id","id"]
+    },{
+      foreignKeyName: "professional_measurements_work_id_contract_id_fkey"
+      columns: ["work_id","contract_id"]
+isOneToOne: false
+      referencedRelation: "professional_contracts"
+      referencedColumns: ["work_id","id"]
+    },{
+      foreignKeyName: "professional_measurements_work_id_contract_version_id_fkey"
+      columns: ["work_id","contract_version_id"]
+isOneToOne: false
+      referencedRelation: "professional_contract_versions"
+      referencedColumns: ["work_id","id"]
+    },{
+      foreignKeyName: "professional_measurements_work_id_fkey"
+      columns: ["work_id"]
+isOneToOne: false
+      referencedRelation: "works"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "professional_measurements_work_id_obligation_id_fkey"
+      columns: ["work_id","obligation_id"]
+isOneToOne: false
+      referencedRelation: "obligations"
+      referencedColumns: ["work_id","id"]
+    },{
+      foreignKeyName: "professional_measurements_work_id_operation_id_fkey"
+      columns: ["work_id","operation_id"]
+isOneToOne: false
+      referencedRelation: "operations"
+      referencedColumns: ["work_id","id"]
+    }
+                  ]
+                },"professional_profiles": {
+                  Row: {
+                    "counterparty_id": string,"created_at": string,"created_by": string,"email": string | null,"id": string,"notes": string | null,"phone": string | null,"specialty": string,"updated_at": string,"version": number,"work_id": string
+                  }
+                  Insert: {
+                    "counterparty_id": string,"created_at"?: string,"created_by"?: string,"email"?: string | null,"id"?: string,"notes"?: string | null,"phone"?: string | null,"specialty": string,"updated_at"?: string,"version"?: number,"work_id": string
+                  }
+                  Update: {
+                    "counterparty_id"?: string,"created_at"?: string,"created_by"?: string,"email"?: string | null,"id"?: string,"notes"?: string | null,"phone"?: string | null,"specialty"?: string,"updated_at"?: string,"version"?: number,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "professional_profiles_work_id_counterparty_id_fkey"
+      columns: ["work_id","counterparty_id"]
+isOneToOne: true
+      referencedRelation: "counterparties"
+      referencedColumns: ["work_id","id"]
+    },{
+      foreignKeyName: "professional_profiles_work_id_fkey"
+      columns: ["work_id"]
+isOneToOne: false
+      referencedRelation: "works"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"purchasing_command_requests": {
+                  Row: {
+                    "action": string,"actor_id": string,"created_at": string,"id": string,"idempotency_key": string,"payload_hash": string,"result": NonNullable<Json>,"work_id": string
+                  }
+                  Insert: {
+                    "action": string,"actor_id": string,"created_at"?: string,"id"?: string,"idempotency_key": string,"payload_hash": string,"result": NonNullable<Json>,"work_id": string
+                  }
+                  Update: {
+                    "action"?: string,"actor_id"?: string,"created_at"?: string,"id"?: string,"idempotency_key"?: string,"payload_hash"?: string,"result"?: NonNullable<Json>,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "purchasing_command_requests_work_id_fkey"
+      columns: ["work_id"]
+isOneToOne: false
+      referencedRelation: "works"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"recognition_effects": {
                   Row: {
                     "amount_delta_cents": number,"created_at": string,"finance_event_id": string,"id": string,"occurred_on": string,"operation_item_id": string,"quantity_delta": number,"work_id": string
@@ -801,6 +1355,44 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"stage_progress_heads": {
+                  Row: {
+                    "created_at": string,"created_by": string,"note": string | null,"percentage": number,"progress_on": string | null,"revision": number,"stage_id": string,"updated_at": string,"updated_by": string,"work_id": string
+                  }
+                  Insert: {
+                    "created_at"?: string,"created_by": string,"note"?: string | null,"percentage"?: number,"progress_on"?: string | null,"revision"?: number,"stage_id": string,"updated_at"?: string,"updated_by": string,"work_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string,"note"?: string | null,"percentage"?: number,"progress_on"?: string | null,"revision"?: number,"stage_id"?: string,"updated_at"?: string,"updated_by"?: string,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "stage_progress_heads_stage_work_fk"
+      columns: ["work_id","stage_id"]
+isOneToOne: true
+      referencedRelation: "stages"
+      referencedColumns: ["work_id","id"]
+    }
+                  ]
+                },"stage_progress_revisions": {
+                  Row: {
+                    "created_at": string,"created_by": string,"id": string,"note": string | null,"percentage": number,"progress_on": string,"revision": number,"stage_id": string,"work_id": string
+                  }
+                  Insert: {
+                    "created_at"?: string,"created_by": string,"id"?: string,"note"?: string | null,"percentage": number,"progress_on": string,"revision": number,"stage_id": string,"work_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string,"id"?: string,"note"?: string | null,"percentage"?: number,"progress_on"?: string,"revision"?: number,"stage_id"?: string,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "stage_progress_revisions_head_fk"
+      columns: ["work_id","stage_id"]
+isOneToOne: false
+      referencedRelation: "stage_progress_heads"
+      referencedColumns: ["work_id","stage_id"]
+    }
+                  ]
                 },"stages": {
                   Row: {
                     "actual_end_on": string | null,"actual_start_on": string | null,"archived_at": string | null,"created_at": string,"created_by": string,"id": string,"name": string,"planned_end_on": string | null,"planned_start_on": string | null,"sort_order": number,"status": string,"updated_at": string,"version": number,"work_id": string
@@ -814,6 +1406,80 @@ isOneToOne: false
                   Relationships: [
                     {
       foreignKeyName: "stages_work_id_fkey"
+      columns: ["work_id"]
+isOneToOne: false
+      referencedRelation: "works"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"supplier_credit_claim_decisions": {
+                  Row: {
+                    "amount_cents": number,"claim_id": string,"created_at": string,"decision": string,"finance_event_id": string,"id": string,"reason": string,"work_id": string
+                  }
+                  Insert: {
+                    "amount_cents": number,"claim_id": string,"created_at"?: string,"decision": string,"finance_event_id": string,"id"?: string,"reason": string,"work_id": string
+                  }
+                  Update: {
+                    "amount_cents"?: number,"claim_id"?: string,"created_at"?: string,"decision"?: string,"finance_event_id"?: string,"id"?: string,"reason"?: string,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "supplier_credit_claim_decision_claim_work_fk"
+      columns: ["work_id","claim_id"]
+isOneToOne: false
+      referencedRelation: "supplier_credit_claims"
+      referencedColumns: ["work_id","id"]
+    },{
+      foreignKeyName: "supplier_credit_claim_decision_event_work_fk"
+      columns: ["work_id","finance_event_id"]
+isOneToOne: false
+      referencedRelation: "finance_events"
+      referencedColumns: ["work_id","id"]
+    },{
+      foreignKeyName: "supplier_credit_claim_decisions_work_id_fkey"
+      columns: ["work_id"]
+isOneToOne: false
+      referencedRelation: "works"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"supplier_credit_claims": {
+                  Row: {
+                    "amount_cents": number,"counterparty_id": string,"created_at": string,"finance_event_id": string,"id": string,"operation_id": string,"payment_id": string,"reason": string,"work_id": string
+                  }
+                  Insert: {
+                    "amount_cents": number,"counterparty_id": string,"created_at"?: string,"finance_event_id": string,"id"?: string,"operation_id": string,"payment_id": string,"reason": string,"work_id": string
+                  }
+                  Update: {
+                    "amount_cents"?: number,"counterparty_id"?: string,"created_at"?: string,"finance_event_id"?: string,"id"?: string,"operation_id"?: string,"payment_id"?: string,"reason"?: string,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "supplier_credit_claim_counterparty_work_fk"
+      columns: ["work_id","counterparty_id"]
+isOneToOne: false
+      referencedRelation: "counterparties"
+      referencedColumns: ["work_id","id"]
+    },{
+      foreignKeyName: "supplier_credit_claim_event_work_fk"
+      columns: ["work_id","finance_event_id"]
+isOneToOne: false
+      referencedRelation: "finance_events"
+      referencedColumns: ["work_id","id"]
+    },{
+      foreignKeyName: "supplier_credit_claim_operation_work_fk"
+      columns: ["work_id","operation_id"]
+isOneToOne: false
+      referencedRelation: "operations"
+      referencedColumns: ["work_id","id"]
+    },{
+      foreignKeyName: "supplier_credit_claim_payment_work_fk"
+      columns: ["work_id","payment_id"]
+isOneToOne: false
+      referencedRelation: "payments"
+      referencedColumns: ["work_id","id"]
+    },{
+      foreignKeyName: "supplier_credit_claims_work_id_fkey"
       columns: ["work_id"]
 isOneToOne: false
       referencedRelation: "works"
@@ -863,6 +1529,235 @@ isOneToOne: false
       referencedColumns: ["work_id","id"]
     }
                   ]
+                },"supplier_deliveries": {
+                  Row: {
+                    "created_at": string,"created_by": string,"finance_event_id": string,"id": string,"notes": string,"occurred_on": string,"order_id": string,"recognized_total_cents": number,"work_id": string
+                  }
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string,"finance_event_id": string,"id"?: string,"notes"?: string,"occurred_on": string,"order_id": string,"recognized_total_cents": number,"work_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string,"finance_event_id"?: string,"id"?: string,"notes"?: string,"occurred_on"?: string,"order_id"?: string,"recognized_total_cents"?: number,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "supplier_deliveries_event_work_fk"
+      columns: ["work_id","finance_event_id"]
+isOneToOne: true
+      referencedRelation: "finance_events"
+      referencedColumns: ["work_id","id"]
+    },{
+      foreignKeyName: "supplier_deliveries_order_work_fk"
+      columns: ["work_id","order_id"]
+isOneToOne: false
+      referencedRelation: "supplier_orders"
+      referencedColumns: ["work_id","id"]
+    },{
+      foreignKeyName: "supplier_deliveries_work_id_fkey"
+      columns: ["work_id"]
+isOneToOne: false
+      referencedRelation: "works"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"supplier_delivery_items": {
+                  Row: {
+                    "created_at": string,"delivery_id": string,"id": string,"order_item_id": string,"quantity": number,"recognized_cents": number,"work_id": string
+                  }
+                  Insert: {
+                    "created_at"?: string,"delivery_id": string,"id"?: string,"order_item_id": string,"quantity": number,"recognized_cents": number,"work_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"delivery_id"?: string,"id"?: string,"order_item_id"?: string,"quantity"?: number,"recognized_cents"?: number,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "supplier_delivery_items_delivery_work_fk"
+      columns: ["work_id","delivery_id"]
+isOneToOne: false
+      referencedRelation: "supplier_deliveries"
+      referencedColumns: ["work_id","id"]
+    },{
+      foreignKeyName: "supplier_delivery_items_order_item_work_fk"
+      columns: ["work_id","order_item_id"]
+isOneToOne: false
+      referencedRelation: "supplier_order_items"
+      referencedColumns: ["work_id","id"]
+    },{
+      foreignKeyName: "supplier_delivery_items_work_id_fkey"
+      columns: ["work_id"]
+isOneToOne: false
+      referencedRelation: "works"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"supplier_order_items": {
+                  Row: {
+                    "created_at": string,"discount_cents": number,"effective_unit_price": number,"freight_cents": number,"gross_cents": number,"id": string,"net_cents": number,"operation_item_id": string,"order_id": string,"quantity": number,"quote_item_id": string,"quoted_unit_price": number,"work_id": string
+                  }
+                  Insert: {
+                    "created_at"?: string,"discount_cents": number,"effective_unit_price": number,"freight_cents": number,"gross_cents": number,"id"?: string,"net_cents": number,"operation_item_id": string,"order_id": string,"quantity": number,"quote_item_id": string,"quoted_unit_price": number,"work_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"discount_cents"?: number,"effective_unit_price"?: number,"freight_cents"?: number,"gross_cents"?: number,"id"?: string,"net_cents"?: number,"operation_item_id"?: string,"order_id"?: string,"quantity"?: number,"quote_item_id"?: string,"quoted_unit_price"?: number,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "supplier_order_items_operation_item_work_fk"
+      columns: ["work_id","operation_item_id"]
+isOneToOne: true
+      referencedRelation: "operation_items"
+      referencedColumns: ["work_id","id"]
+    },{
+      foreignKeyName: "supplier_order_items_order_work_fk"
+      columns: ["work_id","order_id"]
+isOneToOne: false
+      referencedRelation: "supplier_orders"
+      referencedColumns: ["work_id","id"]
+    },{
+      foreignKeyName: "supplier_order_items_quote_item_work_fk"
+      columns: ["work_id","quote_item_id"]
+isOneToOne: false
+      referencedRelation: "supplier_quote_items"
+      referencedColumns: ["work_id","id"]
+    },{
+      foreignKeyName: "supplier_order_items_work_id_fkey"
+      columns: ["work_id"]
+isOneToOne: false
+      referencedRelation: "works"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"supplier_orders": {
+                  Row: {
+                    "confirmed_total_cents": number,"created_at": string,"created_by": string,"finance_event_id": string,"id": string,"operation_id": string,"quote_id": string,"work_id": string
+                  }
+                  Insert: {
+                    "confirmed_total_cents": number,"created_at"?: string,"created_by"?: string,"finance_event_id": string,"id"?: string,"operation_id": string,"quote_id": string,"work_id": string
+                  }
+                  Update: {
+                    "confirmed_total_cents"?: number,"created_at"?: string,"created_by"?: string,"finance_event_id"?: string,"id"?: string,"operation_id"?: string,"quote_id"?: string,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "supplier_orders_event_work_fk"
+      columns: ["work_id","finance_event_id"]
+isOneToOne: false
+      referencedRelation: "finance_events"
+      referencedColumns: ["work_id","id"]
+    },{
+      foreignKeyName: "supplier_orders_operation_work_fk"
+      columns: ["work_id","operation_id"]
+isOneToOne: true
+      referencedRelation: "operations"
+      referencedColumns: ["work_id","id"]
+    },{
+      foreignKeyName: "supplier_orders_quote_work_fk"
+      columns: ["work_id","quote_id"]
+isOneToOne: true
+      referencedRelation: "supplier_quotes"
+      referencedColumns: ["work_id","id"]
+    },{
+      foreignKeyName: "supplier_orders_work_id_fkey"
+      columns: ["work_id"]
+isOneToOne: false
+      referencedRelation: "works"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"supplier_quote_decisions": {
+                  Row: {
+                    "decided_at": string,"decided_by": string,"decision": string,"finance_event_id": string | null,"id": string,"quote_id": string,"reason": string,"work_id": string
+                  }
+                  Insert: {
+                    "decided_at"?: string,"decided_by"?: string,"decision": string,"finance_event_id"?: string | null,"id"?: string,"quote_id": string,"reason": string,"work_id": string
+                  }
+                  Update: {
+                    "decided_at"?: string,"decided_by"?: string,"decision"?: string,"finance_event_id"?: string | null,"id"?: string,"quote_id"?: string,"reason"?: string,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "supplier_quote_decisions_event_work_fk"
+      columns: ["work_id","finance_event_id"]
+isOneToOne: false
+      referencedRelation: "finance_events"
+      referencedColumns: ["work_id","id"]
+    },{
+      foreignKeyName: "supplier_quote_decisions_quote_work_fk"
+      columns: ["work_id","quote_id"]
+isOneToOne: true
+      referencedRelation: "supplier_quotes"
+      referencedColumns: ["work_id","id"]
+    },{
+      foreignKeyName: "supplier_quote_decisions_work_id_fkey"
+      columns: ["work_id"]
+isOneToOne: false
+      referencedRelation: "works"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"supplier_quote_items": {
+                  Row: {
+                    "cost_domain_snapshot": string,"created_at": string,"id": string,"item_type_snapshot": string,"line_total_cents": number | null,"quantity": number,"quote_id": string,"scope_item_id": string,"scope_name_snapshot": string,"unit_price": number,"unit_snapshot": string,"work_id": string
+                  }
+                  Insert: {
+                    "cost_domain_snapshot": string,"created_at"?: string,"id"?: string,"item_type_snapshot": string,"line_total_cents"?: never,"quantity": number,"quote_id": string,"scope_item_id": string,"scope_name_snapshot": string,"unit_price": number,"unit_snapshot": string,"work_id": string
+                  }
+                  Update: {
+                    "cost_domain_snapshot"?: string,"created_at"?: string,"id"?: string,"item_type_snapshot"?: string,"line_total_cents"?: never,"quantity"?: number,"quote_id"?: string,"scope_item_id"?: string,"scope_name_snapshot"?: string,"unit_price"?: number,"unit_snapshot"?: string,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "supplier_quote_items_quote_work_fk"
+      columns: ["work_id","quote_id"]
+isOneToOne: false
+      referencedRelation: "supplier_quotes"
+      referencedColumns: ["work_id","id"]
+    },{
+      foreignKeyName: "supplier_quote_items_scope_work_fk"
+      columns: ["work_id","scope_item_id"]
+isOneToOne: false
+      referencedRelation: "scope_items"
+      referencedColumns: ["work_id","id"]
+    },{
+      foreignKeyName: "supplier_quote_items_work_id_fkey"
+      columns: ["work_id"]
+isOneToOne: false
+      referencedRelation: "works"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"supplier_quotes": {
+                  Row: {
+                    "counterparty_id": string,"created_at": string,"created_by": string,"discount_cents": number,"expected_delivery_on": string | null,"expires_on": string | null,"freight_cents": number,"id": string,"payment_terms": string,"quote_group_id": string,"quoted_on": string,"revision_number": number,"supersedes_quote_id": string | null,"title": string,"work_id": string
+                  }
+                  Insert: {
+                    "counterparty_id": string,"created_at"?: string,"created_by"?: string,"discount_cents"?: number,"expected_delivery_on"?: string | null,"expires_on"?: string | null,"freight_cents"?: number,"id"?: string,"payment_terms"?: string,"quote_group_id": string,"quoted_on": string,"revision_number": number,"supersedes_quote_id"?: string | null,"title": string,"work_id": string
+                  }
+                  Update: {
+                    "counterparty_id"?: string,"created_at"?: string,"created_by"?: string,"discount_cents"?: number,"expected_delivery_on"?: string | null,"expires_on"?: string | null,"freight_cents"?: number,"id"?: string,"payment_terms"?: string,"quote_group_id"?: string,"quoted_on"?: string,"revision_number"?: number,"supersedes_quote_id"?: string | null,"title"?: string,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "supplier_quotes_counterparty_work_fk"
+      columns: ["work_id","counterparty_id"]
+isOneToOne: false
+      referencedRelation: "counterparties"
+      referencedColumns: ["work_id","id"]
+    },{
+      foreignKeyName: "supplier_quotes_parent_work_fk"
+      columns: ["work_id","supersedes_quote_id"]
+isOneToOne: true
+      referencedRelation: "supplier_quotes"
+      referencedColumns: ["work_id","id"]
+    },{
+      foreignKeyName: "supplier_quotes_work_id_fkey"
+      columns: ["work_id"]
+isOneToOne: false
+      referencedRelation: "works"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"works": {
                   Row: {
                     "characteristics": NonNullable<Json>,"created_at": string,"created_by": string,"id": string,"name": string,"owner_id": string,"status": string,"timezone": string,"updated_at": string,"version": number
@@ -882,14 +1777,69 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "budget_snapshot":
+            "append_document_library_version":
+{ Args: { "p_document_id": string,"p_library_item_id": string,"p_version_note": string,"p_work_id": string }; Returns: number
+                           },
+"apply_professional_credit":
+{ Args: { "p_amount_cents": string,"p_contract_id": string,"p_credit_effect_id": string,"p_idempotency_key": string,"p_installment_id": string,"p_occurred_on": string,"p_work_id": string }; Returns: Json
+                           },
+"approve_professional_measurement":
+{ Args: { "p_due_on": string,"p_expected_revision": number,"p_idempotency_key": string,"p_measurement_id": string,"p_work_id": string }; Returns: Json
+                           },
+"assistant_configuration_available":
+{ Args: { "p_env_monthly_budget_usd": number,"p_work_id": string }; Returns: boolean
+                           },
+"budget_snapshot":
 { Args: { "p_work_id": string }; Returns: Json
+                           },
+"cancel_professional_measurement":
+{ Args: { "p_cancelled_on": string,"p_expected_revision": number,"p_idempotency_key": string,"p_measurement_id": string,"p_reason": string,"p_work_id": string }; Returns: Json
+                           },
+"cancel_supplier_order_balance":
+{ Args: { "p_key": string,"p_occurred_on": string,"p_order_id": string,"p_reason": string,"p_work_id": string }; Returns: Json
+                           },
+"claim_private_document_upload":
+{ Args: { "p_document_id": string,"p_sha256_hex": string,"p_work_id": string }; Returns: string
+                           },
+"confirm_private_document":
+{ Args: { "p_document_id": string,"p_file_size_bytes": number,"p_mime_type": string,"p_sha256_hex": string,"p_work_id": string }; Returns: string
+                           },
+"confirm_supplier_quote":
+{ Args: { "p_key": string,"p_occurred_on": string,"p_quote_id": string,"p_work_id": string }; Returns: Json
+                           },
+"construction_journal_timeline":
+{ Args: { "p_work_id": string }; Returns: {
+              "body": string,"created_at": string,"created_by": string,"entry_id": string,"entry_type": string,"field_conditions": string,"occurred_on": string,"priority": string,"resolution_note": string,"resolved_on": string,"stage_id": string,"title": string,"weather": string
+            }[]
+                           },
+"construction_photo_timeline":
+{ Args: { "p_work_id": string }; Returns: {
+              "captured_at": string,"created_at": string,"description": string,"document_id": string,"journal_entry_id": string,"photo_id": string,"stage_id": string
+            }[]
+                           },
+"cost_reference_source_record":
+{ Args: { "p_version_id": string,"p_work_id": string }; Returns: string
                            },
 "create_budget_draft":
 { Args: { "p_reason": string,"p_work_id": string }; Returns: string
                            },
+"create_construction_journal_entry":
+{ Args: { "p_body": string,"p_entry_type": string,"p_field_conditions": string,"p_occurred_on": string,"p_priority": string,"p_stage_id": string,"p_title": string,"p_weather": string,"p_work_id": string }; Returns: Json
+                           },
+"create_document_library_item":
+{ Args: { "p_category": string,"p_description": string,"p_document_id": string,"p_title": string,"p_version_note": string,"p_warranty_expires_on": string,"p_warranty_provider": string,"p_warranty_reference": string,"p_warranty_starts_on": string,"p_work_id": string }; Returns: string
+                           },
+"create_document_library_item_with_metadata":
+{ Args: { "p_category": string,"p_counterparty_id": string,"p_description": string,"p_document_id": string,"p_effective_on": string,"p_environment_id": string,"p_expires_on": string,"p_stage_id": string,"p_tags": (string)[],"p_title": string,"p_version_note": string,"p_warranty_provider": string,"p_warranty_reference": string,"p_work_id": string }; Returns: string
+                           },
 "create_forecast_draft":
 { Args: { "p_as_of": string,"p_coverage_complete": boolean,"p_reason": string,"p_work_id": string }; Returns: string
+                           },
+"create_professional_measurement":
+{ Args: { "p_contract_id": string,"p_lines": Json,"p_measured_on": string,"p_work_id": string }; Returns: Json
+                           },
+"create_supplier_quote":
+{ Args: { "p_key": string,"p_payload": Json,"p_work_id": string }; Returns: Json
                            },
 "current_actor_id":
 { Args: Record<PropertyKey, never>; Returns: string
@@ -897,14 +1847,67 @@ isOneToOne: false
 "delete_budget_line":
 { Args: { "p_draft_id": string,"p_expected_version": number,"p_line_id": string,"p_work_id": string }; Returns: number
                            },
+"document_library_settings_snapshot":
+{ Args: { "p_work_id": string }; Returns: Json
+                           },
+"document_library_snapshot":
+{ Args: { "p_work_id": string }; Returns: Json
+                           },
+"document_workflow_record":
+{ Args: { "p_document_id": string,"p_required_status": string,"p_work_id": string }; Returns: Json
+                           },
 "execute_financial_command":
 { Args: { "p_command": Json,"p_key": string,"p_work_id": string }; Returns: Json
+                           },
+"execute_financial_command_legacy":
+{ Args: { "p_command": Json,"p_key": string,"p_work_id": string }; Returns: Json
+                           },
+"financial_accounts_summary":
+{ Args: { "p_work_id": string }; Returns: Json
+                           },
+"financial_activity":
+{ Args: { "p_category_id"?: string,"p_counterparty_id"?: string,"p_environment_id"?: string,"p_from"?: string,"p_limit"?: number,"p_offset"?: number,"p_stage_id"?: string,"p_to"?: string,"p_work_id": string }; Returns: Json
+                           },
+"financial_cost_dimensions":
+{ Args: { "p_category_id"?: string,"p_counterparty_id"?: string,"p_environment_id"?: string,"p_from"?: string,"p_stage_id"?: string,"p_to"?: string,"p_work_id": string }; Returns: Json
+                           },
+"financial_event_detail":
+{ Args: { "p_event_id": string,"p_work_id": string }; Returns: Json
+                           },
+"financial_payables":
+{ Args: { "p_category_id"?: string,"p_counterparty_id"?: string,"p_environment_id"?: string,"p_from"?: string,"p_limit"?: number,"p_offset"?: number,"p_stage_id"?: string,"p_status"?: string,"p_to"?: string,"p_work_id": string }; Returns: Json
+                           },
+"financial_report_snapshot":
+{ Args: { "p_category_id"?: string,"p_counterparty_id"?: string,"p_environment_id"?: string,"p_from"?: string,"p_stage_id"?: string,"p_to"?: string,"p_work_id": string }; Returns: Json
+                           },
+"financial_summary":
+{ Args: { "p_as_of"?: string,"p_work_id": string }; Returns: Json
+                           },
+"finish_assistant_request":
+{ Args: { "p_actual_cost_usd": number,"p_input_tokens": number,"p_model": string,"p_output_tokens": number,"p_request_id": string,"p_status": string,"p_user_id": string }; Returns: boolean
                            },
 "forecast_snapshot":
 { Args: { "p_work_id": string }; Returns: Json
                            },
+"get_supplier_purchasing_workspace":
+{ Args: { "p_work_id": string }; Returns: Json
+                           },
+"import_cost_reference_version":
+{ Args: { "p_dataset_id": string,"p_payload": Json,"p_work_id": string }; Returns: Json
+                           },
+"link_private_document":
+{ Args: { "p_document_id": string,"p_finance_event_id": string,"p_operation_id": string,"p_payment_id": string,"p_work_id": string }; Returns: string
+                           },
+"list_cost_reference_items":
+{ Args: { "p_offset"?: number,"p_query"?: string,"p_version_id": string,"p_work_id": string }; Returns: {
+              "code": string,"description": string,"id": string,"unit": string,"unit_price_cents": string
+            }[]
+                           },
 "owns_work":
 { Args: { "p_work_id": string }; Returns: boolean
+                           },
+"professional_overview":
+{ Args: { "p_work_id": string }; Returns: Json
                            },
 "publish_budget":
 { Args: { "p_draft_id": string,"p_expected_version": number,"p_work_id": string }; Returns: string
@@ -918,11 +1921,71 @@ isOneToOne: false
 "publish_forecast_version":
 { Args: { "p_version_id": string,"p_work_id": string }; Returns: string
                            },
+"record_professional_advance":
+{ Args: { "p_account_id": string,"p_amount_cents": string,"p_contract_id": string,"p_idempotency_key": string,"p_occurred_on": string,"p_reason": string,"p_work_id": string }; Returns: Json
+                           },
+"record_stage_progress":
+{ Args: { "p_expected_revision": number,"p_note": string,"p_percentage": number,"p_progress_on": string,"p_stage_id": string,"p_work_id": string }; Returns: Json
+                           },
+"record_supplier_delivery":
+{ Args: { "p_key": string,"p_order_id": string,"p_payload": Json,"p_work_id": string }; Returns: Json
+                           },
+"register_construction_photo":
+{ Args: { "p_captured_at": string,"p_description": string,"p_document_id": string,"p_journal_entry_id": string,"p_stage_id": string,"p_work_id": string }; Returns: string
+                           },
+"reject_supplier_quote":
+{ Args: { "p_key": string,"p_quote_id": string,"p_reason": string,"p_work_id": string }; Returns: Json
+                           },
+"reserve_assistant_request":
+{ Args: { "p_expires_at": string,"p_input_characters": number,"p_model": string,"p_monthly_budget_usd": number,"p_provider": string,"p_request_id": string,"p_reserved_cost_usd": number,"p_user_id": string,"p_work_id": string }; Returns: string
+                           },
+"reserve_private_document":
+{ Args: { "p_file_size_bytes": number,"p_mime_type": string,"p_original_filename": string,"p_work_id": string }; Returns: Json
+                           },
+"resolve_construction_occurrence":
+{ Args: { "p_entry_id": string,"p_note": string,"p_work_id": string }; Returns: Json
+                           },
 "save_budget_line":
 { Args: { "p_draft_id": string,"p_expected_version": number,"p_line": Json,"p_work_id": string }; Returns: Json
                            },
 "save_forecast_line":
 { Args: { "p_draft_id": string,"p_expected_version": number,"p_note": string,"p_remaining_cost_cents": string,"p_scope_item_id": string,"p_work_id": string }; Returns: Json
+                           },
+"save_professional_contract":
+{ Args: { "p_contract_id": string,"p_counterparty_id": string,"p_email": string,"p_expected_version": number,"p_lines": Json,"p_payment_terms": string,"p_phone": string,"p_professional_name": string,"p_profile_notes": string,"p_reason": string,"p_specialty": string,"p_valid_from": string,"p_valid_until": string,"p_work_id": string }; Returns: Json
+                           },
+"set_document_library_notice_window":
+{ Args: { "p_notice_window_days": number,"p_work_id": string }; Returns: number
+                           },
+"stage_progress_history":
+{ Args: { "p_stage_id": string,"p_work_id": string }; Returns: {
+              "created_at": string,"created_by": string,"note": string,"percentage": number,"progress_on": string,"revision": number
+            }[]
+                           },
+"stage_progress_overview":
+{ Args: { "p_work_id": string }; Returns: {
+              "actual_end_on": string,"actual_start_on": string,"derived_status": string,"percentage": number,"planned_end_on": string,"planned_start_on": string,"progress_note": string,"progress_on": string,"progress_revision": number,"stage_id": string,"stage_name": string,"stage_version": number,"work_id": string
+            }[]
+                           },
+"stage_progress_timeline":
+{ Args: { "p_work_id": string }; Returns: {
+              "created_at": string,"note": string,"percentage": number,"progress_on": string,"revision": number,"stage_id": string
+            }[]
+                           },
+"update_document_library_item":
+{ Args: { "p_category": string,"p_description": string,"p_library_item_id": string,"p_title": string,"p_warranty_expires_on": string,"p_warranty_provider": string,"p_warranty_reference": string,"p_warranty_starts_on": string,"p_work_id": string }; Returns: string
+                           },
+"update_document_library_item_with_metadata":
+{ Args: { "p_category": string,"p_counterparty_id": string,"p_description": string,"p_effective_on": string,"p_environment_id": string,"p_expires_on": string,"p_library_item_id": string,"p_stage_id": string,"p_tags": (string)[],"p_title": string,"p_warranty_provider": string,"p_warranty_reference": string,"p_work_id": string }; Returns: string
+                           },
+"update_professional_measurement":
+{ Args: { "p_expected_revision": number,"p_lines": Json,"p_measured_on": string,"p_measurement_id": string,"p_work_id": string }; Returns: Json
+                           },
+"update_stage_schedule":
+{ Args: { "p_actual_end_on": string,"p_actual_start_on": string,"p_expected_version": number,"p_planned_end_on": string,"p_planned_start_on": string,"p_stage_id": string,"p_work_id": string }; Returns: Json
+                           },
+"work_export_payload":
+{ Args: { "p_work_id": string }; Returns: Json
                            }
           }
           Enums: {

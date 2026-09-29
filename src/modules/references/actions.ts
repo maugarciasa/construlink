@@ -45,6 +45,7 @@ const versionsResult = z.array(z.object({
   desonerated: z.boolean(),
   source_filename: z.string(),
   source_sha256: z.string(),
+  source_worksheet_name: z.string(),
   item_count: z.number().int(),
   imported_at: z.string(),
 }));
@@ -69,8 +70,16 @@ type ReadBuilder = {
 };
 type ReadClient = {
   from(table: string): { select(columns: string): ReadBuilder };
-  rpc(name: "cost_reference_source_record", args: { p_work_id: string; p_version_id: string }): {
-    setHeader(name: string, value: string): Promise<{ data: unknown; error: RpcError }>;
+  rpc: {
+    (name: "cost_reference_source_record", args: { p_work_id: string; p_version_id: string }): {
+      setHeader(name: string, value: string): Promise<{ data: unknown; error: RpcError }>;
+    };
+    (name: "list_cost_reference_items", args: {
+      p_work_id: string;
+      p_version_id: string;
+      p_query: string | null;
+      p_offset: number;
+    }): PromiseLike<{ data: unknown; error: { message?: string } | null }>;
   };
 };
 
@@ -124,13 +133,17 @@ async function uploadedFile(formData: FormData): Promise<File | null> {
 
 async function parseUploadedFile(file: File, formData: FormData) {
   const bytes = new Uint8Array(await file.arrayBuffer());
-  return { bytes, parsed: await parseReferenceFile(file.name, bytes, selectedWorksheet(formData)) };
+  return {
+    bytes,
+    parsed: await parseReferenceFile(file.name, bytes, selectedWorksheet(formData), formText(formData, "regionCode")),
+  };
 }
 
 export type ReferencePreviewActionResult = {
   ok: boolean;
   sha256Hex?: string;
   itemCount: number;
+  unpricedRowCount: number;
   sample: Array<{ code: string; description: string; unit: string; unitPriceCents: string }>;
   errors: ReferenceRowIssue[];
   worksheetNames: string[];
@@ -141,7 +154,7 @@ export async function previewCostReferenceAction(formData: FormData): Promise<Re
   const { user } = await requireUser();
   if (!user) {
     return {
-      ok: false, itemCount: 0, sample: [],
+      ok: false, itemCount: 0, unpricedRowCount: 0, sample: [],
       errors: [{ row: 1, code: "unsafe_workbook", message: "Sua sessão expirou. Entre novamente." }],
       worksheetNames: [],
     };
@@ -149,7 +162,7 @@ export async function previewCostReferenceAction(formData: FormData): Promise<Re
   const file = await uploadedFile(formData);
   if (!file) {
     return {
-      ok: false, itemCount: 0, sample: [],
+      ok: false, itemCount: 0, unpricedRowCount: 0, sample: [],
       errors: [{ row: 1, code: "file_too_large", message: "Escolha um arquivo CSV ou XLSX dentro do limite de tamanho." }],
       worksheetNames: [],
     };
@@ -161,6 +174,7 @@ export async function previewCostReferenceAction(formData: FormData): Promise<Re
       ok: parsed.errors.length === 0,
       sha256Hex,
       itemCount: parsed.items.length,
+      unpricedRowCount: parsed.unpricedRowCount ?? 0,
       sample: parsed.items.slice(0, 30),
       errors: parsed.errors,
       worksheetNames: parsed.worksheetNames ?? [],
@@ -168,7 +182,7 @@ export async function previewCostReferenceAction(formData: FormData): Promise<Re
     };
   } catch {
     return {
-      ok: false, itemCount: 0, sample: [],
+      ok: false, itemCount: 0, unpricedRowCount: 0, sample: [],
       errors: [{ row: 1, code: "invalid_csv", message: "Não foi possível ler esse arquivo." }],
       worksheetNames: [],
     };
@@ -176,7 +190,7 @@ export async function previewCostReferenceAction(formData: FormData): Promise<Re
 }
 
 function importErrorMessage(code: string | undefined): string {
-  if (code === "23505") return "Esta versão ou este arquivo já foi importado nesta base.";
+  if (code === "23505") return "Já existe uma versão com esse rótulo, competência, UF, desoneração e planilha nesta base.";
   if (code === "42501") return "A obra não está acessível ou a configuração segura de importação está ausente.";
   if (code === "23503") return "O arquivo privado não foi registrado. Tente importar novamente.";
   return "Não foi possível importar a referência. Revise a versão e os dados da fonte.";
@@ -247,6 +261,7 @@ export async function importCostReferenceAction(formData: FormData): Promise<{
       desonerated: metadata.data.desonerated,
       filename: metadata.data.filename,
       sha256Hex,
+      worksheetName: parsed.selectedWorksheet ?? null,
       sourceStoragePath: path,
       sourceSizeBytes: String(bytes.byteLength),
       items: items.data,
@@ -278,7 +293,12 @@ export type ReferenceItem = Omit<z.infer<typeof referenceItemsResult>[number], "
   unitPriceCents: string;
 };
 
-export async function listCostReferenceItemsAction(workIdInput: string, versionIdInput: string, offset = 0): Promise<{
+export async function listCostReferenceItemsAction(
+  workIdInput: string,
+  versionIdInput: string,
+  offset = 0,
+  queryInput = "",
+): Promise<{
   ok: boolean;
   items: ReferenceItem[];
   hasMore: boolean;
@@ -286,16 +306,18 @@ export async function listCostReferenceItemsAction(workIdInput: string, versionI
   const { client, user } = await requireUser();
   const workId = uuidSchema.safeParse(workIdInput);
   const versionId = uuidSchema.safeParse(versionIdInput);
-  if (!user || !workId.success || !versionId.success || !Number.isInteger(offset) || offset < 0 || offset > 10_000) {
+  const query = queryInput.trim();
+  if (!user || !workId.success || !versionId.success || !Number.isInteger(offset) || offset < 0 || offset > 10_000 || query.length > 120) {
     return { ok: false, items: [], hasMore: false };
   }
   try {
     const reader = client as unknown as ReadClient;
-    const result = await reader.from("cost_reference_items")
-      .select("id,code,description,unit,unit_price_cents::text")
-      .eq("work_id", workId.data).eq("version_id", versionId.data)
-      .order("code", { ascending: true }).order("id", { ascending: true })
-      .range(offset, offset + 100);
+    const result = await reader.rpc("list_cost_reference_items", {
+      p_work_id: workId.data,
+      p_version_id: versionId.data,
+      p_query: query || null,
+      p_offset: offset,
+    });
     if (result.error) return { ok: false, items: [], hasMore: false };
     const rows = referenceItemsResult.parse(result.data);
     return {
@@ -325,7 +347,7 @@ export async function listCostReferenceDataAction(workIdInput: string): Promise<
       reader.from("cost_reference_datasets").select("id,kind,name")
         .eq("work_id", workId.data).order("created_at", { ascending: true }),
       reader.from("cost_reference_versions").select(
-        "id,dataset_id,kind,version_label,source_title,source_publisher,license_evidence,competence,region_code,desonerated,source_filename,source_sha256,item_count,imported_at",
+        "id,dataset_id,kind,version_label,source_title,source_publisher,license_evidence,competence,region_code,desonerated,source_filename,source_sha256,source_worksheet_name,item_count,imported_at",
       ).eq("work_id", workId.data).order("imported_at", { ascending: false }),
     ]);
     if (datasetQuery.error || versionQuery.error) return { ok: false, datasets: [], versions: [] };

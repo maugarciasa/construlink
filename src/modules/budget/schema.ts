@@ -49,7 +49,35 @@ export const budgetLineSnapshotSchema = z.object({
   unit_price: unitPriceSchema,
   line_total_cents: z.string().regex(/^(?:0|[1-9]\d*)$/),
   notes: z.string().nullable(),
+  reference: z.object({
+    item_id: uuidSchema,
+    dataset_id: uuidSchema,
+    version_id: uuidSchema,
+    worksheet: z.string(),
+    code: z.string(),
+    description: z.string(),
+    unit: z.string(),
+    unit_price_cents: z.string().regex(/^[1-9]\d*$/),
+  }).nullable().optional(),
 });
+
+export function compareReferenceCandidate(
+  line: { reference: { code: string; unit: string; unit_price_cents: string } | null },
+  candidate: { code: string; unit: string; unitPriceCents: string } | null,
+) {
+  const source = line.reference;
+  if (!source) return { status: "no-source" as const };
+  if (!candidate || candidate.code.toUpperCase() !== source.code.toUpperCase()) {
+    return { status: "missing-code" as const };
+  }
+  if (candidate.unit !== source.unit) return { status: "incompatible-unit" as const };
+  return {
+    status: "available" as const,
+    oldPriceCents: source.unit_price_cents,
+    newPriceCents: candidate.unitPriceCents,
+    deltaCents: (BigInt(candidate.unitPriceCents) - BigInt(source.unit_price_cents)).toString(),
+  };
+}
 
 export const budgetVersionSchema = z.object({
   id: uuidSchema,

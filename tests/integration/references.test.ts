@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { Workbook } from "exceljs";
 import { getLocalDocumentVerifier, type LocalDocumentVerifier } from "../helpers/local-document-verifier";
 import type { Scenario } from "../helpers/scenario";
 import { createScenario } from "../helpers/scenario";
@@ -22,6 +23,12 @@ type ImportRpc = {
     p_work_id: string;
     p_version_id: string;
   }): { setHeader(name: string, value: string): Promise<RpcResult> };
+  rpc(name: "list_cost_reference_items", args: {
+    p_work_id: string;
+    p_version_id: string;
+    p_query: string | null;
+    p_offset: number;
+  }): PromiseLike<RpcResult>;
 };
 type QueryResult = { data: unknown; error: { code?: string; message?: string } | null; count?: number | null };
 type QueryBuilder = PromiseLike<QueryResult> & {
@@ -95,6 +102,7 @@ async function uploadAndImport(input: {
   competence: string;
   regionCode: string;
   desonerated: boolean;
+  worksheetName?: string | null;
   items: Array<{ code: string; description: string; unit: string; unitPriceCents: string }>;
   trackedPaths: string[];
 }) {
@@ -121,6 +129,7 @@ async function uploadAndImport(input: {
     desonerated: input.desonerated,
     filename: input.filename,
     sha256Hex: createHash("sha256").update(input.bytes).digest("hex"),
+    worksheetName: input.worksheetName ?? null,
     sourceStoragePath: path,
     sourceSizeBytes: String(input.bytes.byteLength),
     items: input.items,
@@ -188,6 +197,17 @@ describe("versioned private cost-reference imports", () => {
     const firstVersion = first.data as { datasetId: string; versionId: string; itemCount: number };
     expect(firstVersion.itemCount).toBe(1);
     expect(JSON.stringify(first.data)).not.toContain(verifier.secret);
+
+    const codeSearch = await imports(scenario.userA.client).rpc("list_cost_reference_items", {
+      p_work_id: scenario.workA, p_version_id: firstVersion.versionId, p_query: "test-001", p_offset: 0,
+    });
+    expect(codeSearch.error).toBeNull();
+    expect(codeSearch.data).toEqual([expect.objectContaining({ code: "TEST-001", unit_price_cents: "1234" })]);
+    const descriptionSearch = await imports(scenario.userA.client).rpc("list_cost_reference_items", {
+      p_work_id: scenario.workA, p_version_id: firstVersion.versionId, p_query: "fixture local", p_offset: 0,
+    });
+    expect(descriptionSearch.error).toBeNull();
+    expect(descriptionSearch.data).toHaveLength(1);
 
     const directForged = await imports(scenario.userA.client).rpc("import_cost_reference_version", {
       p_work_id: scenario.workA,
@@ -278,11 +298,89 @@ describe("versioned private cost-reference imports", () => {
       itemCount: secondVersion.itemCount,
       reused: true,
     });
+    const duplicateFromDefaultChoice = await imports(scenario.userA.client).rpc("import_cost_reference_version", {
+      p_work_id: scenario.workA,
+      p_dataset_id: null,
+      p_payload: second.payload,
+    }).setHeader("x-document-verifier", verifier.secret);
+    expect(duplicateFromDefaultChoice.error).toBeNull();
+    expect(duplicateFromDefaultChoice.data).toMatchObject({
+      datasetId: secondVersion.datasetId,
+      versionId: secondVersion.versionId,
+      reused: true,
+    });
     const storedDuplicates = await tables(scenario.userA.client).from("cost_reference_versions")
       .select("id").eq("work_id", scenario.workA).eq("dataset_id", secondVersion.datasetId);
     expect(storedDuplicates.error).toBeNull();
     expect((storedDuplicates.data as Array<{ id: string }>).map((row) => row.id).sort())
       .toEqual([firstVersion.versionId, secondVersion.versionId].sort());
+    const reusedDataset = await tables(scenario.userA.client).from("cost_reference_datasets")
+      .select("id").eq("work_id", scenario.workA).eq("name", "SINAPI local fixture");
+    expect(reusedDataset.error).toBeNull();
+    expect(reusedDataset.data).toHaveLength(1);
+
+    const workbook = new Workbook();
+    for (const [name, price] of [["Planilha A", 2200], ["Planilha B", 3300]] as const) {
+      const sheet = workbook.addWorksheet(name);
+      sheet.addRow(["Código", "Descrição", "Unidade", "Preço unitário"]);
+      sheet.addRow(["XLSX-001", "Fixture sintética", "M2", price / 100]);
+    }
+    const workbookBytes = Buffer.from(await workbook.xlsx.writeBuffer());
+    const sheetA = await uploadAndImport({
+      client: scenario.userA.client, workId: scenario.workA, userId: scenario.userA.id,
+      secret: verifier.secret, bytes: workbookBytes, filename: "fixture-sheets.xlsx",
+      kind: "sinapi", datasetName: "SINAPI local fixture", datasetId: firstVersion.datasetId,
+      versionLabel: "sheet-a", sourceTitle: "Fixture local sem dados oficiais",
+      sourcePublisher: "Teste local", licenseEvidence: "Fixture sintética sem dados de terceiros; somente teste local",
+      competence: "2026-10", regionCode: "SP", desonerated: false, worksheetName: "Planilha A",
+      items: [{ code: "XLSX-001", description: "Fixture sintética", unit: "M2", unitPriceCents: "2200" }],
+      trackedPaths: sourcePaths,
+    });
+    expect(sheetA.error).toBeNull();
+    const sheetB = await uploadAndImport({
+      client: scenario.userA.client, workId: scenario.workA, userId: scenario.userA.id,
+      secret: verifier.secret, bytes: workbookBytes, filename: "fixture-sheets.xlsx",
+      kind: "sinapi", datasetName: "SINAPI local fixture", datasetId: firstVersion.datasetId,
+      versionLabel: "sheet-b", sourceTitle: "Fixture local sem dados oficiais",
+      sourcePublisher: "Teste local", licenseEvidence: "Fixture sintética sem dados de terceiros; somente teste local",
+      competence: "2026-10", regionCode: "SP", desonerated: false, worksheetName: "Planilha B",
+      items: [{ code: "XLSX-001", description: "Fixture sintética", unit: "M2", unitPriceCents: "3300" }],
+      trackedPaths: sourcePaths,
+    });
+    expect(sheetB.error).toBeNull();
+    expect((sheetB.data as { versionId: string }).versionId).not.toBe((sheetA.data as { versionId: string }).versionId);
+
+    const duplicateSheetA = await uploadAndImport({
+      client: scenario.userA.client, workId: scenario.workA, userId: scenario.userA.id,
+      secret: verifier.secret, bytes: workbookBytes, filename: "fixture-sheets.xlsx",
+      kind: "sinapi", datasetName: "SINAPI local fixture", datasetId: firstVersion.datasetId,
+      versionLabel: "sheet-a-retry", sourceTitle: "Fixture local sem dados oficiais",
+      sourcePublisher: "Teste local", licenseEvidence: "Fixture sintética sem dados de terceiros; somente teste local",
+      competence: "2026-10", regionCode: "SP", desonerated: false, worksheetName: "Planilha A",
+      items: [{ code: "XLSX-001", description: "Fixture sintética", unit: "M2", unitPriceCents: "2200" }],
+      trackedPaths: sourcePaths,
+    });
+    expect(duplicateSheetA.error).toBeNull();
+    expect(duplicateSheetA.data).toMatchObject({
+      versionId: (sheetA.data as { versionId: string }).versionId,
+      reused: true,
+    });
+
+    const sheetAId = (sheetA.data as { versionId: string }).versionId;
+    const sheetBId = (sheetB.data as { versionId: string }).versionId;
+    const sheetMetadata = await tables(scenario.userA.client).from("cost_reference_versions")
+      .select("id,source_worksheet_name").eq("work_id", scenario.workA);
+    expect(sheetMetadata.error).toBeNull();
+    expect(sheetMetadata.data).toEqual(expect.arrayContaining([
+      { id: sheetAId, source_worksheet_name: "Planilha A" },
+      { id: sheetBId, source_worksheet_name: "Planilha B" },
+    ]));
+    const sheetAItem = await tables(scenario.userA.client).from("cost_reference_items")
+      .select("unit_price_cents::text").eq("work_id", scenario.workA).eq("version_id", sheetAId).single();
+    const sheetBItem = await tables(scenario.userA.client).from("cost_reference_items")
+      .select("unit_price_cents::text").eq("work_id", scenario.workA).eq("version_id", sheetBId).single();
+    expect(sheetAItem.data).toEqual({ unit_price_cents: "2200" });
+    expect(sheetBItem.data).toEqual({ unit_price_cents: "3300" });
 
     const firstItemAfterUpdate = await tables(scenario.userA.client).from("cost_reference_items")
       .select("unit_price_cents").eq("work_id", scenario.workA).eq("version_id", firstVersion.versionId).single();
@@ -344,6 +442,11 @@ describe("versioned private cost-reference imports", () => {
       .select("id").eq("work_id", scenario.workA);
     expect(foreignRows.error).toBeNull();
     expect(foreignRows.data).toEqual([]);
+    const foreignItemSearch = await imports(scenario.userB.client).rpc("list_cost_reference_items", {
+      p_work_id: scenario.workA, p_version_id: firstVersion.versionId, p_query: "TEST-001", p_offset: 0,
+    });
+    expect(foreignItemSearch.error).toBeNull();
+    expect(foreignItemSearch.data).toEqual([]);
     const foreignImport = await imports(scenario.userB.client).rpc("import_cost_reference_version", {
       p_work_id: scenario.workA,
       p_dataset_id: firstVersion.datasetId,

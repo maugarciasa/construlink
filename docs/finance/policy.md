@@ -17,6 +17,7 @@ O parcelamento distribui os centavos restantes nas primeiras parcelas e preserva
 - Custo reconhecido representa material recebido e aceito, serviço executado e aceito ou outra despesa cujo fato gerador foi confirmado. Material recebido é custo gerencial mesmo antes da instalação.
 - Caixa registra dinheiro realmente movimentado na data informada. Pagar antes do recebimento é antecipação e não custo. Aplicar crédito de fornecedor liquida obrigação sem nova saída de caixa.
 - Transferências entre contas da mesma obra têm duas pernas iguais e opostas e não geram custo ou fonte nova. Principal de financiamento não é custo nem receita operacional; juros e tarifas são custos de financiamento.
+- Quando o banco paga o fornecedor diretamente, o lançamento exige um empréstimo da mesma obra e registra o desembolso efetivo como principal financiado. Esse pagamento liquida a obrigação sem saída do caixa do proprietário; o custo do item recebido continua reconhecido uma única vez.
 
 ## Descontos, devoluções, reembolsos e estornos
 
@@ -33,6 +34,8 @@ Cancelamento só remove saldo não executado. Se houve recebimento, é necessár
 Orçamento ausente significa “não definido”, não zero. Custo realizado agrega reconhecimentos e ajustes líquidos pela data de competência. Total pago agrega liquidações efetivas líquidas de reversões; saída de caixa da obra é apresentada separadamente quando o financiador paga diretamente. Total a pagar soma apenas saldos positivos das parcelas. Compromissos não são somados novamente ao custo.
 
 Saldo financeiro é saldo inicial declarado mais entradas menos saídas; transferências internas se anulam no consolidado. Crédito com fornecedores fica fora do caixa. Projeções identificam parcelas vencidas e compromissos sem vencimento e não duplicam antecipações. Custo estimado final só é confiável quando o restante do escopo tem estimativa revisada; do contrário é “estimativa parcial”. Execução financeira é custo realizado dividido por orçamento vigente positivo e não representa progresso físico.
+
+Relatórios por etapa e ambiente somam `recognition_effects.amount_delta_cents` uma vez por item da operação e incluem reversões com sinal negativo. Usam as etapas e os ambientes atualmente vinculados ao item do orçamento; alterar essa classificação reclassifica o histórico exibido. Itens sem associação explícita aparecem em “Sem etapa” ou “Sem ambiente”. Pagamentos, parcelas, totais de entrega e medições não entram nesses recortes, pois liquidam ou espelham custos já reconhecidos. Filtros de período e dimensões limitam os recortes e eventos; indicadores consolidados continuam no snapshot da obra.
 
 ## Invariantes de registro
 

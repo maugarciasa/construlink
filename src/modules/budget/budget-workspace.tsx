@@ -1,19 +1,23 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useState } from "react";
+import Link from "next/link";
 import { Button, EmptyState, FieldLabel, Input } from "@/components/ui";
+import { listCostReferenceDataAction, listCostReferenceItemsAction, type ReferenceItem, type ReferenceVersion } from "@/modules/references/actions";
 import { formatCents, formatDecimalInput, formatUnitPrice } from "./format";
 import {
   createBudgetDraftAction,
   createForecastDraftAction,
   deleteBudgetLineAction,
+  findBudgetReferenceCodeAction,
   publishBudgetAction,
   publishForecastAction,
   saveBudgetLineAction,
   saveForecastLineAction,
+  setBudgetLineReferenceAction,
   type BudgetActionState,
 } from "./actions";
-import type { BudgetLineSnapshot, BudgetSnapshot, BudgetVersion, ForecastSnapshot, ForecastVersion } from "./schema";
+import { compareReferenceCandidate, type BudgetLineSnapshot, type BudgetSnapshot, type BudgetVersion, type ForecastSnapshot, type ForecastVersion } from "./schema";
 
 type Classification = { id: string; name: string; domain?: string };
 type ScopeItem = { id: string; name: string; unit: string };
@@ -189,6 +193,125 @@ function BudgetLineForm({
   );
 }
 
+function BudgetReferencePicker({ workId, draft, line }: { workId: string; draft: BudgetVersion; line: BudgetLineSnapshot }) {
+  const [state, action, pending] = useActionState<BudgetActionState, FormData>(setBudgetLineReferenceAction, {});
+  const [versions, setVersions] = useState<ReferenceVersion[]>([]);
+  const [versionId, setVersionId] = useState("");
+  const [query, setQuery] = useState("");
+  const [submittedQuery, setSubmittedQuery] = useState("");
+  const [loadedItems, setLoadedItems] = useState<{ versionId: string; query: string; items: ReferenceItem[] } | null>(null);
+  const [itemId, setItemId] = useState("");
+  const [loadError, setLoadError] = useState(false);
+  const source = line.reference;
+  const originalVersion = versions.find((version) => version.id === source?.version_id);
+  const selectableVersions = source
+    ? versions.filter((version) => version.dataset_id === source.dataset_id
+      && originalVersion && version.imported_at > originalVersion.imported_at)
+    : versions;
+  const activeVersionId = selectableVersions.some((version) => version.id === versionId)
+    ? versionId : selectableVersions[0]?.id ?? "";
+  const searchQuery = source?.code ?? submittedQuery;
+  const items = loadedItems?.versionId === activeVersionId && loadedItems.query === searchQuery
+    ? loadedItems.items : [];
+
+  useEffect(() => {
+    let active = true;
+    void listCostReferenceDataAction(workId).then((result) => {
+      if (!active) return;
+      setLoadError(!result.ok);
+      if (result.ok) setVersions(result.versions);
+    });
+    return () => { active = false; };
+  }, [workId]);
+
+  useEffect(() => {
+    if (!activeVersionId) return;
+    let active = true;
+    const lookup = source
+      ? findBudgetReferenceCodeAction(workId, activeVersionId, source.code).then((result) => ({ ok: result.ok, items: result.item ? [result.item] : [] }))
+      : listCostReferenceItemsAction(workId, activeVersionId, 0, searchQuery);
+    void lookup.then((result) => {
+      if (!active) return;
+      setLoadError(!result.ok);
+      if (result.ok) setLoadedItems({ versionId: activeVersionId, query: searchQuery, items: result.items });
+    });
+    return () => { active = false; };
+  }, [workId, activeVersionId, searchQuery]);
+
+  const candidate = source ? items.find((item) => item.code.toUpperCase() === source.code.toUpperCase()) ?? null
+    : items.find((item) => item.id === itemId) ?? null;
+  const comparison = source ? compareReferenceCandidate({ reference: source }, candidate) : null;
+  const eligible = source ? comparison?.status === "available" : candidate?.unit === line.unit;
+  const lookupReady = loadedItems?.versionId === activeVersionId && loadedItems.query === searchQuery;
+
+  return (
+    <div className="grid gap-3 border-t border-border pt-4">
+      <div>
+        <p className="font-semibold">Referência de custo</p>
+        {source ? (
+          <p className="text-sm text-slate-600">
+            {source.code} · {source.description} · {source.unit} · origem {formatCents(source.unit_price_cents)}
+            {source.worksheet ? ` · aba ${source.worksheet}` : ""}. Preço do orçamento: {formatUnitPrice(line.unit_price)}.
+          </p>
+        ) : <p className="text-sm text-slate-600">Escolha um item importado. O preço do orçamento continua editável.</p>}
+      </div>
+      {loadError ? <p role="alert">Não foi possível consultar as referências desta obra.</p> : null}
+      {selectableVersions.length === 0 ? (
+        <p className="text-sm text-slate-600">
+          {source ? "Não há versão mais recente desta base. Importe outra versão para comparar." : "Ainda não há referências importadas nesta obra."}
+        </p>
+      ) : (
+        <>
+          <label className="grid gap-1.5 text-sm" htmlFor={`reference-version-${line.line_id}`}>
+            Versão importada
+            <select id={`reference-version-${line.line_id}`} value={activeVersionId} onChange={(event) => { setVersionId(event.target.value); setItemId(""); }}>
+              {selectableVersions.map((version) => <option key={version.id} value={version.id}>{version.version_label} · {version.source_title}</option>)}
+            </select>
+          </label>
+          {!source ? (
+            <div className="flex flex-wrap items-end gap-2">
+              <label className="grid gap-1.5 text-sm" htmlFor={`reference-search-${line.line_id}`}>
+                Buscar por código ou descrição
+                <Input id={`reference-search-${line.line_id}`} value={query} onChange={(event) => setQuery(event.target.value)} />
+              </label>
+              <Button type="button" variant="secondary" onClick={() => setSubmittedQuery(query)}>Buscar</Button>
+            </div>
+          ) : null}
+          {source ? (
+            <p className="text-sm" role="status">
+              {!lookupReady ? "Consultando código nesta versão…"
+                : comparison?.status === "available" ? `Origem anterior ${formatCents(comparison.oldPriceCents)} · nova origem ${formatCents(comparison.newPriceCents)} · diferença ${formatCents(comparison.deltaCents)}. A sugestão só altera este rascunho após sua confirmação.`
+                : comparison?.status === "incompatible-unit" ? `Código encontrado com unidade incompatível (${candidate?.unit}). Nenhuma conversão foi presumida.`
+                  : "Código ausente nesta versão. Nenhuma sugestão de preço foi criada."}
+            </p>
+          ) : (
+            <label className="grid gap-1.5 text-sm" htmlFor={`reference-item-${line.line_id}`}>
+              Item da referência
+              <select id={`reference-item-${line.line_id}`} value={itemId} onChange={(event) => setItemId(event.target.value)}>
+                <option value="">Selecione um item</option>
+                {items.map((item) => <option key={item.id} value={item.id}>{item.code} · {item.description} · {item.unit} · {formatCents(item.unitPriceCents)}</option>)}
+              </select>
+            </label>
+          )}
+          {!source && candidate && !eligible ? <p role="alert">A unidade da referência difere da unidade do item. Escolha um item compatível.</p> : null}
+          <form action={action} className="flex flex-wrap items-center gap-3">
+            <input name="workId" type="hidden" value={workId} />
+            <input name="draftId" type="hidden" value={draft.id} />
+            <input name="lineId" type="hidden" value={line.line_id} />
+            <input name="expectedVersion" type="hidden" value={draft.version} />
+            <input name="itemId" type="hidden" value={candidate?.id ?? ""} />
+            <input name="applyPrice" type="hidden" value={source ? "true" : "false"} />
+            <Button disabled={pending || !eligible} type="submit" variant="secondary">
+              {pending ? "Salvando…" : source ? "Usar sugestão no rascunho" : "Vincular referência"}
+            </Button>
+            <ActionFeedback state={state} />
+          </form>
+        </>
+      )}
+    </div>
+  );
+}
+
 function DraftPublisher({ workId, draft }: { workId: string; draft: BudgetVersion }) {
   const [state, action, pending] = useActionState<BudgetActionState, FormData>(publishBudgetAction, {});
   return (
@@ -241,6 +364,7 @@ function BudgetDraft({
               stages={stages}
               workId={workId}
             />
+            <BudgetReferencePicker workId={workId} draft={draft} line={line} />
             <DeleteBudgetLine workId={workId} draft={draft} line={line} />
           </div>
         ))}
@@ -322,12 +446,15 @@ export function BudgetWorkspace({
 }) {
   return (
     <div className="budget-page">
-      <header className="grid gap-2">
-        <p className="budget-eyebrow">Planejamento · valores revisáveis</p>
-        <h1 className="budget-page-title">Orçamento</h1>
-        <p className="max-w-2xl text-slate-600">
-          Registre quantidades e preços previstos por item. Publicações ficam versionadas; compromissos e custos reais são acompanhados no financeiro.
-        </p>
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="grid gap-2">
+          <p className="budget-eyebrow">Planejamento · valores revisáveis</p>
+          <h1 className="budget-page-title">Orçamento</h1>
+          <p className="max-w-2xl text-slate-600">
+            Registre quantidades e preços previstos por item. Publicações ficam versionadas; compromissos e custos reais são acompanhados no financeiro.
+          </p>
+        </div>
+        <Link className="ui-button ui-button-secondary shrink-0" href={`/obras/${workId}/referencias`}>Referências de custos</Link>
       </header>
 
       <section aria-label="Orçamento vigente" className="budget-current">

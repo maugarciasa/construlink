@@ -592,4 +592,4 @@ Revisado em 28/09/2026 contra o pedido. Ajustes incorporados:
 - Pagamento por financiador direto não fabrica movimentação nas contas do proprietário.
 - Idempotência, concorrência, totais acima do limite REST e datas civis são gates, não melhorias opcionais.
 
-**Estado:** plano ampliado para fases 0–5. Nenhuma tarefa T01–T25 é declarada concluída pelo documento. Manter implementação serial conforme SDD; há muitos arquivos compartilhados e interfaces financeiras centrais. Paralelizar somente leitura técnica isolada enquanto implementador não escreve.
+**Estado em 29/09/2026:** as fases 0–5 foram implementadas e exercitadas localmente; a evidência por fluxo e as limitações estão em `docs/validation/acceptance.md`. T25 tem restore local parcial, mas continua aberto para login Auth conectado à base restaurada, ponto de corte/RPO/RTO, staging e release. O backlog verificável está em `docs/validation/backlog.md`. As caixas deste plano são o checklist original de execução e não substituem a matriz atual de aceitação.

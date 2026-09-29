@@ -247,92 +247,190 @@ UUID em chaves; `work_id` obrigatório em entidades da obra; `unique(work_id,id)
 
 Não manter campos de saldo manualmente editáveis. Estados derivados são calculados em views/consultas; snapshots de revisão são imutáveis. IDs estáveis dos itens de orçamento sobrevivem às versões para comparação histórica.
 
-### 7.2 Entidades da fase 0/1
+### 7.2 Entidades e nomes no banco
 
-| Entidade | Campos e responsabilidade |
+As tabelas citadas nesta seção usam os nomes reais das migrations `supabase/migrations/*.sql`. A nomenclatura de domínio do restante desta especificação é apenas um alias quando indicada abaixo; migrations aplicadas são a fonte de verdade do esquema.
+
+| Domínio | Tabelas reais e responsabilidade |
 |---|---|
-| `works` | owner_id, nome, status, timezone, características conhecidas editáveis; owner imutável no MVP |
-| `stages`, `categories`, `environments` | work_id, nome, ordem, archived_at; etapas com status e datas básicas, sem medir avanço nesta fase |
-| `scope_items` | item estável do escopo, tipo material/mão de obra/serviço, categoria, etapa, ambiente e dimensão patrimonial |
-| `budget_versions`, `budget_lines` | versão rascunho/aprovada, motivo, approved_at, is_initial e is_current; índices únicos parciais garantem uma inicial e uma vigente por obra; linhas referenciam scope_item, quantidade, unidade e preço |
-| `counterparties` | credor/beneficiário mínimo: nome e identificação opcional; cadastro completo de fornecedor/profissional só na fase 2 |
-| `financial_accounts`, `funding_sources` | contas por obra; origem próprio/doação/empréstimo/outra, sem tratar aporte como receita operacional |
-| `operations`, `operation_items` | compromisso simples ou futuro pedido/contrato; itens ligados ao escopo; estado rascunho/confirmado/encerrado e revisões auditadas |
-| `finance_events` | tipo, obra, autor, data do fato, data do registro, motivo, evento de origem, chave idempotente e versão do contrato |
-| `commitment_effects` | deltas de quantidade/valor confirmado por item e evento; base de compromisso vigente |
-| `recognition_effects` | quantidade/valor aceito ou devolvido por item e evento; base única do custo |
-| `obligations`, `installments` | origem, credor, tipo comercial/principal/encargo, número, vencimento e valor inicial |
-| `installment_adjustments` | deltas de valor e alteração auditada de vencimento por evento |
-| `payments`, `payment_allocations` | valor, credor, origem caixa/crédito bancário direto; alocações assinadas às parcelas por evento, sem gerar custo |
-| `supplier_credit_effects` | crédito originado de pagamento livre ou valor desassociado; deltas de concessão, aplicação, restituição e perda, com origem obrigatória |
-| `cash_entries` | conta, valor assinado, evento, tipo e referência de pagamento/fonte; duas pernas para transferência |
-| `loans`, `loan_effects` | credor financeiro, principal contratado informativo; deltas de liberação e amortização efetivas |
-| `forecast_versions`, `forecast_lines` | data, autor, escopo coberto, restante não contratado U por scope_item e validade frente aos compromissos |
-| `documents`, `document_links` | obra, caminho Storage único, hash, tamanho, MIME, estado pending/ready/rejected; FKs explícitas para evento/operação/pagamento, exatamente um alvo por vínculo |
-| `audit_log` | autor, comando, origem, timestamp, motivo, valores anteriores/novos sanitizados; sem segredos ou conteúdo dos anexos |
-| `command_requests` | unique(work_id, actor_id, idempotency_key), payload_hash, resultado e evento produzido |
-| `export_snapshots` | usuário/obra, instante de corte, filtros, payload canônico privado ou caminho de artefato, expires_at |
-| `suppliers`, `supplier_contacts` | contraparte da obra, canais de contato e atributos de fornecedor; preserva contraparte financeira estável |
-| `quotes`, `quote_items`, `quote_revisions` | propostas recebidas de fornecedores, validade, preços, frete, descontos, condições e estado; uma comparação não cria obrigação |
-| `purchase_orders`, `purchase_items`, `deliveries`, `delivery_items` | pedido confirmado, itens e entregas parciais; aprovação gera compromisso por referência idempotente e recebimento chama reconhecimento |
-| `professional_contracts`, `contract_lines` | prestador, escopo, valores e método de cobrança por diária, preço unitário ou valor fixo |
-| `work_measurements`, `measurement_lines` | quantidade executada e aceite por período e linha de contrato; aprovação reconhece custo uma única vez |
-| `work_updates`, `stage_progress`, `incidents`, `photos` | diário, progresso físico manual/versionado, ocorrências e fotografia privada com data e etapa |
-| `document_revisions`, `document_tags` | arquivo documental versionado, tipo, etapa, ambiente, validade/garantia e referências sem exclusão em cascata |
-| `report_runs` | snapshot privado, filtros, versão de template, job status e artefato temporário PDF/CSV/XLSX |
-| `reference_datasets`, `reference_rates`, `reference_imports` | origem, região, competência, unidade, código oficial, licença/termo, hash da fonte e revisão humana de importação |
-| `assistant_requests`, `assistant_outputs` | provedor/modelo/versão, dados enviados minimizados, resultado proposto, revisão, tokens/custo reportados e expiração; sem mutação financeira automática |
+| Obra e orçamento | `works`, `stages`, `categories`, `environments`, `scope_items`, `budget_versions`, `budget_lines`, `forecast_versions`, `forecast_lines`. Etapas guardam datas/status; progresso físico é persistido separadamente. |
+| Livros financeiros | `counterparties`, `financial_accounts`, `funding_sources`, `operations`, `operation_items`, `finance_events`, `commitment_effects`, `recognition_effects`, `obligations`, `installments`, `installment_adjustments`, `payments`, `payment_allocations`, `supplier_credit_effects`, `cash_entries`, `loans`, `loan_effects`, `supplier_credit_claims`, `supplier_credit_claim_decisions`. Compromisso, reconhecimento, obrigação, liquidação, crédito e caixa são efeitos separados. |
+| Auditoria e idempotência | `command_requests`, `audit_log`, `purchasing_command_requests`. Uma requisição de comando aponta para o evento produzido; eventos e decisões permanecem auditáveis. |
+| Compras (aliases de domínio: fornecedores, cotações, pedidos, entregas) | `supplier_quotes`, `supplier_quote_items`, `supplier_quote_decisions`, `supplier_orders`, `supplier_order_items`, `supplier_deliveries`, `supplier_delivery_items`. O fornecedor é uma `counterparty`; não há tabela SQL separada `suppliers`. Pedido aprovado referencia cotação, evento financeiro e `operations`; entrega referencia pedido e evento. |
+| Profissionais | `professional_profiles`, `professional_contracts`, `professional_contract_versions`, `professional_contract_lines`, `professional_measurements`, `professional_measurement_lines`, `professional_measurement_revisions`, `professional_advances`, `professional_contract_credits`. Prestador financeiro é uma `counterparty`; linhas e medições referenciam versões/escopo e eventos do livro. |
+| Evolução física | `stage_progress_heads`, `stage_progress_revisions`, `construction_journal_entries`, `construction_occurrence_resolutions`, `construction_photo_details`. Foto guarda metadados e referencia um `documents`; bytes ficam no Storage privado. |
+| Arquivos | `documents`, `document_links`, `document_library_items`, `document_library_versions`, `document_library_settings`, `app_private.document_upload_claims`, `app_private.document_verifier_config`. `documents` é a referência de metadados/objeto privado; a biblioteca reúne versões imutáveis e metadados de busca/garantia. As duas tabelas `app_private` apoiam a confirmação segura de uploads. |
+| Referências | `cost_reference_datasets`, `cost_reference_versions`, `cost_reference_items`. Estes são os nomes reais para o conceito anterior `reference_datasets`/`reference_rates`/`reference_imports`; cada versão guarda proveniência declarada e hash. |
+| Exportações e relatórios | `export_snapshots` persiste snapshots privados de exportação. Relatórios financeiros usam a RPC `financial_report_snapshot`; não existe tabela `report_runs` nem artefato persistente de job no esquema atual. |
+| Assistente | `assistant_requests` guarda apenas metadados de uso. `app_private.assistant_monthly_budgets` guarda o teto provisionado. Não há `assistant_outputs`: prompts e rascunhos são transitórios e não persistidos. |
 
 Os efeitos representam livros gerenciais distintos, não parcelas a somar em um único total. `finance_events` agrupa efeitos relacionados atomicamente. Crédito livre é derivado dos deltas de `supplier_credit_effects`; aplicar crédito gera liquidação na parcela mas não cria outro `payment` nem `cash_entry`.
 
-### 7.3 Diagrama lógico
+### 7.3 Diagramas ER das relações persistidas
+
+Os diagramas abaixo resumem as relações estruturais de chave estrangeira presentes nas migrations e usam nomes SQL exatos. FKs repetidas de autoria (`created_by`/`actor_id`) não são desenhadas em cada tabela. Cardinalidades opcionais correspondem a FKs anuláveis; relações de domínio sem FK declarada e read models/RPCs não são tratados como tabelas.
+
+#### Obra, orçamento e livros financeiros
 
 ```mermaid
 erDiagram
-  USERS ||--o{ WORKS : possui
-  WORKS ||--o{ STAGES : organiza
-  WORKS ||--o{ CATEGORIES : classifica
-  WORKS ||--o{ ENVIRONMENTS : localiza
-  WORKS ||--o{ SCOPE_ITEMS : delimita
-  SCOPE_ITEMS }o--o| STAGES : etapa
-  SCOPE_ITEMS }o--|| CATEGORIES : categoria
-  SCOPE_ITEMS }o--o| ENVIRONMENTS : ambiente
-  WORKS ||--o{ BUDGET_VERSIONS : versiona
-  BUDGET_VERSIONS ||--|{ BUDGET_LINES : contem
-  SCOPE_ITEMS ||--o{ BUDGET_LINES : referencia
-  WORKS ||--o{ OPERATIONS : assume
-  COUNTERPARTIES ||--o{ OPERATIONS : fornece
-  OPERATIONS ||--|{ OPERATION_ITEMS : contem
-  SCOPE_ITEMS ||--o{ OPERATION_ITEMS : vincula
-  OPERATION_ITEMS ||--o{ COMMITMENT_EFFECTS : compromete
-  OPERATION_ITEMS ||--o{ RECOGNITION_EFFECTS : reconhece
-  OPERATIONS ||--o{ OBLIGATIONS : origina
-  OBLIGATIONS ||--|{ INSTALLMENTS : parcela
-  INSTALLMENTS ||--o{ INSTALLMENT_ADJUSTMENTS : ajusta
-  INSTALLMENTS ||--o{ PAYMENT_ALLOCATIONS : liquida
-  PAYMENTS ||--o{ PAYMENT_ALLOCATIONS : aloca
-  PAYMENTS ||--o{ SUPPLIER_CREDIT_EFFECTS : origina
-  FINANCIAL_ACCOUNTS ||--o{ CASH_ENTRIES : movimenta
-  FINANCE_EVENTS ||--o{ CASH_ENTRIES : agrupa
-  FINANCE_EVENTS ||--o{ RECOGNITION_EFFECTS : agrupa
-  FINANCE_EVENTS ||--o{ COMMITMENT_EFFECTS : agrupa
-  FINANCE_EVENTS ||--o{ PAYMENT_ALLOCATIONS : agrupa
-  FINANCE_EVENTS ||--o{ SUPPLIER_CREDIT_EFFECTS : agrupa
-  WORKS ||--o{ LOANS : financia
-  LOANS ||--o{ LOAN_EFFECTS : movimenta
-  FUNDING_SOURCES ||--o{ CASH_ENTRIES : aporta
-  FORECAST_VERSIONS ||--o{ FORECAST_LINES : estima
-  SCOPE_ITEMS ||--o{ FORECAST_LINES : vincula
-  DOCUMENTS ||--o{ DOCUMENT_LINKS : anexa
-  FINANCE_EVENTS ||--o{ DOCUMENT_LINKS : comprova
-  FINANCE_EVENTS ||--o{ AUDIT_LOG : audita
-  COMMAND_REQUESTS ||--o| FINANCE_EVENTS : produz
-  WORKS ||--o{ EXPORT_SNAPSHOTS : exporta
+  AUTH_USERS ||--o{ WORKS : owner_id
+  WORKS ||--o{ STAGES : work_id
+  WORKS ||--o{ CATEGORIES : work_id
+  WORKS ||--o{ ENVIRONMENTS : work_id
+  WORKS ||--o{ SCOPE_ITEMS : work_id
+  STAGES o|--o{ SCOPE_ITEMS : stage_id
+  CATEGORIES ||--o{ SCOPE_ITEMS : category_id
+  ENVIRONMENTS o|--o{ SCOPE_ITEMS : environment_id
+  WORKS ||--o{ BUDGET_VERSIONS : work_id
+  BUDGET_VERSIONS ||--o{ BUDGET_LINES : budget_version_id
+  SCOPE_ITEMS ||--o{ BUDGET_LINES : scope_item_id
+  WORKS ||--o{ FORECAST_VERSIONS : work_id
+  FORECAST_VERSIONS ||--o{ FORECAST_LINES : forecast_version_id
+  SCOPE_ITEMS ||--o{ FORECAST_LINES : scope_item_id
+  WORKS ||--o{ COUNTERPARTIES : work_id
+  WORKS ||--o{ FINANCIAL_ACCOUNTS : work_id
+  WORKS ||--o{ FUNDING_SOURCES : work_id
+  COUNTERPARTIES o|--o{ FUNDING_SOURCES : counterparty_id
+  WORKS ||--o{ OPERATIONS : work_id
+  COUNTERPARTIES o|--o{ OPERATIONS : counterparty_id
+  OPERATIONS ||--o{ OPERATION_ITEMS : operation_id
+  SCOPE_ITEMS o|--o{ OPERATION_ITEMS : scope_item_id
+  WORKS ||--o{ FINANCE_EVENTS : work_id
+  FINANCE_EVENTS o|--o{ FINANCE_EVENTS : origin_event_id
+  FINANCE_EVENTS ||--o{ COMMITMENT_EFFECTS : finance_event_id
+  OPERATION_ITEMS ||--o{ COMMITMENT_EFFECTS : operation_item_id
+  FINANCE_EVENTS ||--o{ RECOGNITION_EFFECTS : finance_event_id
+  OPERATION_ITEMS ||--o{ RECOGNITION_EFFECTS : operation_item_id
+  WORKS ||--o{ LOANS : work_id
+  COUNTERPARTIES o|--o{ LOANS : counterparty_id
+  FUNDING_SOURCES o|--o{ LOANS : funding_source_id
+  OPERATIONS o|--o{ OBLIGATIONS : operation_id
+  LOANS o|--o{ OBLIGATIONS : loan_id
+  COUNTERPARTIES o|--o{ OBLIGATIONS : counterparty_id
+  OBLIGATIONS ||--o{ INSTALLMENTS : obligation_id
+  INSTALLMENTS ||--o{ INSTALLMENT_ADJUSTMENTS : installment_id
+  FINANCE_EVENTS ||--o{ INSTALLMENT_ADJUSTMENTS : finance_event_id
+  FINANCE_EVENTS ||--o{ PAYMENTS : finance_event_id
+  COUNTERPARTIES o|--o{ PAYMENTS : counterparty_id
+  FINANCIAL_ACCOUNTS o|--o{ PAYMENTS : financial_account_id
+  FINANCE_EVENTS ||--o{ SUPPLIER_CREDIT_EFFECTS : finance_event_id
+  COUNTERPARTIES ||--o{ SUPPLIER_CREDIT_EFFECTS : counterparty_id
+  PAYMENTS o|--o{ SUPPLIER_CREDIT_EFFECTS : payment_id
+  SUPPLIER_CREDIT_EFFECTS o|--o{ SUPPLIER_CREDIT_EFFECTS : source_effect_id
+  FINANCE_EVENTS ||--o{ PAYMENT_ALLOCATIONS : finance_event_id
+  INSTALLMENTS ||--o{ PAYMENT_ALLOCATIONS : installment_id
+  PAYMENTS o|--o{ PAYMENT_ALLOCATIONS : payment_id
+  SUPPLIER_CREDIT_EFFECTS o|--o{ PAYMENT_ALLOCATIONS : credit_effect_id
+  FINANCE_EVENTS ||--o{ CASH_ENTRIES : finance_event_id
+  FINANCIAL_ACCOUNTS ||--o{ CASH_ENTRIES : financial_account_id
+  PAYMENTS o|--o{ CASH_ENTRIES : payment_id
+  FUNDING_SOURCES o|--o{ CASH_ENTRIES : funding_source_id
+  LOANS o|--o{ CASH_ENTRIES : loan_id
+  FINANCE_EVENTS ||--o{ LOAN_EFFECTS : finance_event_id
+  LOANS ||--o{ LOAN_EFFECTS : loan_id
+  FINANCE_EVENTS ||--o{ SUPPLIER_CREDIT_CLAIMS : finance_event_id
+  OPERATIONS ||--o{ SUPPLIER_CREDIT_CLAIMS : operation_id
+  COUNTERPARTIES ||--o{ SUPPLIER_CREDIT_CLAIMS : counterparty_id
+  PAYMENTS o|--o{ SUPPLIER_CREDIT_CLAIMS : payment_id
+  SUPPLIER_CREDIT_CLAIMS ||--o{ SUPPLIER_CREDIT_CLAIM_DECISIONS : claim_id
+  FINANCE_EVENTS ||--o{ SUPPLIER_CREDIT_CLAIM_DECISIONS : finance_event_id
+  WORKS ||--o{ COMMAND_REQUESTS : work_id
+  FINANCE_EVENTS ||--o{ COMMAND_REQUESTS : finance_event_id
+  FINANCE_EVENTS ||--o{ AUDIT_LOG : finance_event_id
+  WORKS ||--o{ PURCHASING_COMMAND_REQUESTS : work_id
+  AUTH_USERS ||--o{ PURCHASING_COMMAND_REQUESTS : actor_id
 ```
 
-Diagrama resumido: toda tabela da obra carrega `work_id`, inclusive quando a linha não aparece. Alocação originada de crédito tem payment_id original rastreável e credit_source_id; exatamente uma modalidade de origem é permitida. Principal de empréstimo pode originar obrigação sem operation_id, mas deve ter loan_id; constraints impedem origens ambíguas.
+`AUTH_USERS` representa `auth.users` do Supabase. Os diagramas omitem as FKs de `work_id` repetidas nos filhos quando outra aresta já indica a relação composta com o mesmo agregado; migrations também impõem igualdade de obra nessas referências. Principal de empréstimo pode originar obrigação sem `operation_id`; a constraint exige origem compatível.
 
-Extensão do diagrama: `quotes` pertence a obra e fornecedor; itens de orçamento e cotação podem mapear a `scope_items`. `purchase_orders` nasce de cotação aceita ou entrada manual, com FK única para cotação aprovada e versão imutável. Cada `deliveries` tem evento financeiro de reconhecimento associado. Contrato profissional possui muitas medições; apenas medição aceita cria reconhecimento. Progresso físico é separado dos `recognition_effects`. Documento possui revisões ordenadas e objeto imutável. Relatórios e importações sempre preservam o dataset de origem. Resultado de IA é uma sugestão auditável, sem chave estrangeira que escreva diretamente nas tabelas do livro.
+#### Compras e profissionais
+
+```mermaid
+erDiagram
+  WORKS ||--o{ SUPPLIER_QUOTES : work_id
+  COUNTERPARTIES ||--o{ SUPPLIER_QUOTES : counterparty_id
+  SUPPLIER_QUOTES o|--o{ SUPPLIER_QUOTES : supersedes_quote_id
+  SUPPLIER_QUOTES ||--o{ SUPPLIER_QUOTE_ITEMS : quote_id
+  SCOPE_ITEMS ||--o{ SUPPLIER_QUOTE_ITEMS : scope_item_id
+  SUPPLIER_QUOTES ||--o| SUPPLIER_QUOTE_DECISIONS : quote_id
+  FINANCE_EVENTS o|--o{ SUPPLIER_QUOTE_DECISIONS : finance_event_id
+  SUPPLIER_QUOTES ||--o| SUPPLIER_ORDERS : quote_id
+  FINANCE_EVENTS ||--o{ SUPPLIER_ORDERS : finance_event_id
+  OPERATIONS ||--o| SUPPLIER_ORDERS : operation_id
+  SUPPLIER_ORDERS ||--o{ SUPPLIER_ORDER_ITEMS : order_id
+  SUPPLIER_QUOTE_ITEMS ||--o{ SUPPLIER_ORDER_ITEMS : quote_item_id
+  OPERATION_ITEMS ||--o| SUPPLIER_ORDER_ITEMS : operation_item_id
+  SUPPLIER_ORDERS ||--o{ SUPPLIER_DELIVERIES : order_id
+  FINANCE_EVENTS ||--o| SUPPLIER_DELIVERIES : finance_event_id
+  SUPPLIER_DELIVERIES ||--o{ SUPPLIER_DELIVERY_ITEMS : delivery_id
+  SUPPLIER_ORDER_ITEMS ||--o{ SUPPLIER_DELIVERY_ITEMS : order_item_id
+  WORKS ||--o{ PROFESSIONAL_PROFILES : work_id
+  COUNTERPARTIES ||--o| PROFESSIONAL_PROFILES : counterparty_id
+  WORKS ||--o{ PROFESSIONAL_CONTRACTS : work_id
+  COUNTERPARTIES ||--o{ PROFESSIONAL_CONTRACTS : counterparty_id
+  PROFESSIONAL_CONTRACTS ||--o{ PROFESSIONAL_CONTRACT_VERSIONS : contract_id
+  PROFESSIONAL_CONTRACTS ||--o{ PROFESSIONAL_CONTRACT_LINES : contract_id
+  PROFESSIONAL_CONTRACT_VERSIONS ||--o{ PROFESSIONAL_CONTRACT_LINES : contract_version_id
+  SCOPE_ITEMS ||--o{ PROFESSIONAL_CONTRACT_LINES : scope_item_id
+  PROFESSIONAL_CONTRACTS ||--o{ PROFESSIONAL_MEASUREMENTS : contract_id
+  PROFESSIONAL_CONTRACT_VERSIONS ||--o{ PROFESSIONAL_MEASUREMENTS : contract_version_id
+  OPERATIONS o|--o{ PROFESSIONAL_MEASUREMENTS : operation_id
+  OBLIGATIONS o|--o{ PROFESSIONAL_MEASUREMENTS : obligation_id
+  FINANCE_EVENTS o|--o{ PROFESSIONAL_MEASUREMENTS : approval_or_cancellation_event
+  PROFESSIONAL_MEASUREMENTS ||--o{ PROFESSIONAL_MEASUREMENT_LINES : measurement_id
+  PROFESSIONAL_CONTRACT_LINES ||--o{ PROFESSIONAL_MEASUREMENT_LINES : contract_line_id
+  PROFESSIONAL_MEASUREMENTS ||--o{ PROFESSIONAL_MEASUREMENT_REVISIONS : measurement_id
+  PROFESSIONAL_CONTRACTS ||--o{ PROFESSIONAL_ADVANCES : contract_id
+  FINANCE_EVENTS ||--o| PROFESSIONAL_ADVANCES : finance_event_id
+  PAYMENTS ||--o{ PROFESSIONAL_ADVANCES : payment_id
+  SUPPLIER_CREDIT_EFFECTS ||--o{ PROFESSIONAL_ADVANCES : credit_effect_id
+  PROFESSIONAL_CONTRACTS ||--o{ PROFESSIONAL_CONTRACT_CREDITS : contract_id
+  SUPPLIER_CREDIT_EFFECTS ||--o| PROFESSIONAL_CONTRACT_CREDITS : credit_effect_id
+  FINANCE_EVENTS ||--o{ PROFESSIONAL_CONTRACT_CREDITS : source_event_id
+```
+
+#### Evolução física, arquivos, referências e exportações
+
+```mermaid
+erDiagram
+  WORKS ||--o{ STAGE_PROGRESS_HEADS : work_id
+  STAGES ||--o| STAGE_PROGRESS_HEADS : stage_id
+  STAGE_PROGRESS_HEADS ||--o{ STAGE_PROGRESS_REVISIONS : work_id_and_stage_id
+  WORKS ||--o{ CONSTRUCTION_JOURNAL_ENTRIES : work_id
+  STAGES o|--o{ CONSTRUCTION_JOURNAL_ENTRIES : stage_id
+  CONSTRUCTION_JOURNAL_ENTRIES ||--o| CONSTRUCTION_OCCURRENCE_RESOLUTIONS : entry_id
+  WORKS ||--o{ DOCUMENTS : work_id
+  DOCUMENTS ||--o{ DOCUMENT_LINKS : document_id
+  FINANCE_EVENTS o|--o{ DOCUMENT_LINKS : finance_event_id
+  OPERATIONS o|--o{ DOCUMENT_LINKS : operation_id
+  PAYMENTS o|--o{ DOCUMENT_LINKS : payment_id
+  DOCUMENTS ||--o| CONSTRUCTION_PHOTO_DETAILS : document_id
+  STAGES o|--o{ CONSTRUCTION_PHOTO_DETAILS : stage_id
+  CONSTRUCTION_JOURNAL_ENTRIES o|--o{ CONSTRUCTION_PHOTO_DETAILS : journal_entry_id
+  WORKS ||--o{ DOCUMENT_LIBRARY_ITEMS : work_id
+  STAGES o|--o{ DOCUMENT_LIBRARY_ITEMS : stage_id
+  ENVIRONMENTS o|--o{ DOCUMENT_LIBRARY_ITEMS : environment_id
+  COUNTERPARTIES o|--o{ DOCUMENT_LIBRARY_ITEMS : counterparty_id
+  DOCUMENT_LIBRARY_ITEMS ||--o{ DOCUMENT_LIBRARY_VERSIONS : library_item_id
+  DOCUMENTS ||--o| DOCUMENT_LIBRARY_VERSIONS : document_id
+  WORKS ||--o| DOCUMENT_LIBRARY_SETTINGS : work_id
+  WORKS ||--o{ COST_REFERENCE_DATASETS : work_id
+  COST_REFERENCE_DATASETS ||--o{ COST_REFERENCE_VERSIONS : dataset_id_and_kind
+  COST_REFERENCE_VERSIONS ||--o{ COST_REFERENCE_ITEMS : version_id
+  WORKS ||--o{ EXPORT_SNAPSHOTS : work_id
+  AUTH_USERS ||--o{ EXPORT_SNAPSHOTS : actor_id
+  WORKS ||--o{ ASSISTANT_REQUESTS : work_id
+  AUTH_USERS ||--o{ ASSISTANT_REQUESTS : user_id
+  AUTH_USERS ||--o| ASSISTANT_MONTHLY_BUDGETS : user_id
+  DOCUMENTS ||--o| DOCUMENT_UPLOAD_CLAIMS : document_and_work_id
+  AUTH_USERS ||--o{ DOCUMENT_UPLOAD_CLAIMS : actor_id
+  DOCUMENT_VERIFIER_CONFIG {
+    boolean singleton PK
+  }
+```
+
+`financial_report_snapshot` é uma RPC `SECURITY INVOKER` com escopo da obra sobre os livros de origem; não existe entidade persistida `report_runs`. `assistant_requests` registra apenas metadados de uso; o texto gerado é transitório e não há tabela de saída. `DOCUMENT_VERIFIER_CONFIG` é configuração singleton sem FK. O armazenamento em `storage.objects` e as tabelas da aplicação aparecem separados: os bytes privados não são uma relação PostgreSQL com `documents`.
 
 ### 7.4 Comandos e concorrência
 
@@ -387,8 +485,10 @@ Sem estimativa de custo da construção, de prazo de obra ou de metragem não in
 - Documentos completos: projetos, plantas, notas, contratos, comprovantes, fotografias e garantias versionados, com expiração lembrete sem alerta externo obrigatório.
 - Relatórios: resumo da obra, orçado x realizado, despesas por período/etapa/ambiente/categoria, contas, fornecedores e profissionais. PDF/XLSX gerado a partir de snapshot, filtros e valores idênticos à aplicação; CSV na fase 1.
 - PWA: instalação, manifest, ícones próprios e cache de shell não autenticado; nenhuma cache local ou sincronização offline de informação financeira/privada.
-- SINAPI/CUB: importar datasets de fonte oficial verificada e permitida. Toda taxa é identificada por fonte, código, unidade, estado/região, competência e hash do arquivo. Pesquisa CAIXA em 28/09/2026 encontrou arquivos ZIP mensais XLSX/PDF desde 2025, mas sua Nota 12/2025 informa preços/custos zerados desde a competência outubro/2025. Composição e preço são dados distintos; preço 0/ausente jamais gera orçamento ou estimativa enganosa. Sindicatos estaduais publicam CUB mensal em PDFs; pesquisa não encontrou API pública nem licença explícita de reutilização. O direito de armazenar/redistribuir datasets não ficou comprovado. Enquanto não houver licença/autorização comprovada, não automatizar scraping nem incorporar tabelas de terceiros ao produto; qualquer importador fica restrito ao espaço privado do usuário, sem redistribuição, e exige revisão de permissão. Fontes: [portal SINAPI Caixa](https://www.caixa.gov.br/poder-publico/modernizacao-gestao/sinapi/Paginas/default.aspx), [Nota SINAPI 12/2025](https://www.caixa.gov.br/Downloads/sinapi-historico-de-encargos-e-notas/Notas_SINAPI.pdf), [arquivo CUB SindusCon-SP](https://sindusconsp.com.br/servicos/cub/) e [CUB SindusCon-Rio](https://www.sinduscon-rio.com.br/wp/servicos/custo-unitario-basico/).
+- SINAPI/CUB: importar arquivos de origem verificada e uso permitido. Cada item mantém fonte declarada, código, unidade, região, competência e hash do arquivo. A Nota SINAPI 12/2025 relatou preços/custos zerados para a competência outubro/2025; isso é um achado histórico daquela publicação, não uma regra para competências posteriores. A leitura manual local do arquivo oficial CAIXA de agosto/2026 para SP encontrou preços positivos. Essa amostra comprova apenas aquela competência/UF; cada importação precisa validar valores contra seu arquivo-fonte e não presume disponibilidade geral. Composição e preço são dados distintos; preço zero ou ausente nunca entra em orçamento nem em estimativa. Sindicatos estaduais divulgam CUB e a autorização para guardar/redistribuir os dados não está comprovada. Não automatizar scraping nem incorporar tabelas de terceiros sem permissão explícita; enquanto isso, importações são privadas, originadas de arquivo fornecido pelo usuário, e exigem proveniência e revisão. Fontes: [portal SINAPI Caixa](https://www.caixa.gov.br/poder-publico/modernizacao-gestao/sinapi/Paginas/default.aspx), [Nota SINAPI 12/2025](https://www.caixa.gov.br/Downloads/sinapi-historico-de-encargos-e-notas/Notas_SINAPI.pdf), [arquivo CUB SindusCon-SP](https://sindusconsp.com.br/servicos/cub/) e [CUB SindusCon-Rio](https://www.sinduscon-rio.com.br/wp/servicos/custo-unitario-basico/).
 - Assistente IA: pesquisa oficial em 28/09/2026 recomenda OpenAI Responses API com Structured Outputs e JSON Schema strict; não existe provedor preferido, chave ou orçamento neste workspace. Implementar server-side, mas manter desativado até o titular configurar segredo, teto de gasto e consentir com fornecedor/envio de dados. Usar store:false e explicar que isso não desativa retenção separada de logs de abuso; dados não são usados para treino por padrão segundo documentação da API. A resposta é rascunho editável de orçamento/etapa/categoria, sem conexão ao comando financeiro; validação Zod/semântica e ação humana antes de salvar. [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs), [Data controls](https://developers.openai.com/api/docs/guides/your-data), [Spend limits](https://developers.openai.com/api/docs/guides/spend-limits).
 - Alertas e projeção: regras determinísticas disponíveis mesmo sem IA. Resultado probabilístico exibe fonte, momento de cálculo, intervalo e premissas; nenhuma cifra prevista é apresentada como custo certo.
 
 Antes do deploy real, identificar repositório remoto próprio, projeto Supabase independente, serviço EasyPanel, domínio, SMTP, armazenamento de backup e orçamento de infraestrutura. Esses dados bloqueiam publicação, não o desenvolvimento local. Não criar recurso pago por suposição. Nenhum serviço existente do Nallon será reutilizado ou alterado.
+
+Pendências residuais, separadas por prioridade e dependência, ficam em [backlog de validação e implantação](../../validation/backlog.md).

@@ -3,6 +3,7 @@
 import { FormEvent, useActionState, useState } from "react";
 import Link from "next/link";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { clearPwaShellCache } from "@/modules/pwa/runtime";
 import { requestPasswordRecoveryAction } from "./actions";
 
 export function LoginForm() {
@@ -116,6 +117,7 @@ export function LogoutButton() {
       setError("Não foi possível encerrar a sessão. Tente novamente.");
       return;
     }
+    await clearPwaShellCache();
     // Full navigation clears cached private RSC data at an authentication boundary.
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.assign("/entrar");

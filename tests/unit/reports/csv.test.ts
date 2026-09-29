@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { createCsvReport } from "../../../src/modules/reports/csv";
+import { REPORT_DIMENSION_FILTER_NOTICE } from "../../../src/modules/reports/types";
 import type { ReportDocument } from "../../../src/modules/reports/types";
 
 const huge = "9223372036854775807";
 const report = {
+  templateVersion: "1",
   work: { id: "45000000-0000-4000-8000-000000000001", name: "=Obra; família" },
   generatedAt: "2026-09-28T12:00:00.000Z",
   filters: { from: "2026-09-01", to: "2026-09-28", stageId: "45000000-0000-4000-8000-000000000004" },
+  dimensionFiltersApplied: { events: true, recognizedCostsAndCommitments: true, eventCommitmentAndRecognition: true, eventPaidAndCash: false, payables: false, supplierPaidAndCash: false },
   summary: {
     asOf: "2026-09-28", budgetInitial: null, budgetCurrent: null,
     recognized: { construction: huge, land: "0", documentation: "0", financing: "0", other: "0", total: huge },
@@ -29,6 +32,9 @@ const report = {
     commitmentCents: huge, recognizedCents: huge, paidCents: "0", cashCents: "0",
   }],
   eventsTruncated: true,
+  payables: { rows: [], count: 0, remainingCents: "0", openCents: "0", settledCents: "0", truncated: false },
+  suppliers: { rows: [], count: 0, recognizedCents: "0", commitmentCents: "0", payableCents: "0", paidCents: "0", cashCents: "0", truncated: false },
+  professionals: { rows: [], count: 0, recognizedCents: "0", commitmentCents: "0", payableCents: "0", paidCents: "0", cashCents: "0", truncated: false },
 } satisfies ReportDocument;
 
 function parseCsv(csv: string): string[][] {
@@ -69,6 +75,8 @@ describe("analytical CSV report", () => {
     expect(csv).toContain('relatorio;obra_nome;;"\'=Obra; família"');
     expect(csv).toContain("relatorio;filtro_de;2026-09-01");
     expect(csv).toContain("relatorio;filtro_etapa;45000000-0000-4000-8000-000000000004");
+    expect(csv).toContain("aviso_filtros_dimensionais");
+    expect(csv).toContain(REPORT_DIMENSION_FILTER_NOTICE);
     expect(csv).toContain("indicador;Custo realizado da construção;");
     expect(csv).toContain("finalidade;Construção;");
     expect(csv).toContain("mensal;2026-09;");
@@ -86,6 +94,6 @@ describe("analytical CSV report", () => {
     const rows = parseCsv(csv);
     expect(rows.every((row) => row.length === rows[0].length)).toBe(true);
     expect(rows.find((row) => row[0] === "indicador" && row[1] === "Custo realizado da construção")?.[4]).toBe(huge);
-    expect(rows.find((row) => row[0] === "evento")?.[13]).toBe('\'  =HYPERLINK("evil")\ntexto;extra');
+    expect(rows.find((row) => row[0] === "evento")?.[19]).toBe('\'  =HYPERLINK("evil")\ntexto;extra');
   });
 });

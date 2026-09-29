@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { parseBRL } from "@/lib/money";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isoDateSchema } from "@/modules/finance/schemas";
+import type { ReferenceItem } from "@/modules/references/actions";
 import { parseDecimalInput } from "./format";
 import { budgetLineInputSchema, budgetLineResultSchema, budgetSnapshotSchema } from "./schema";
 
@@ -106,6 +107,59 @@ export async function saveBudgetLineAction(_state: BudgetActionState, formData: 
   if (error || !result.success) return { error: commandError(error?.code) };
   revalidatePath(route(input.workId));
   return { success: "Item salvo no rascunho." };
+}
+
+export async function setBudgetLineReferenceAction(_state: BudgetActionState, formData: FormData): Promise<BudgetActionState> {
+  const workId = value(formData, "workId");
+  const draftId = value(formData, "draftId");
+  const lineId = value(formData, "lineId");
+  const itemId = value(formData, "itemId");
+  const expectedVersion = Number(value(formData, "expectedVersion"));
+  const applyPrice = value(formData, "applyPrice") === "true";
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  if (![workId, draftId, lineId, itemId].every((id) => uuid.test(id))
+      || !Number.isSafeInteger(expectedVersion) || expectedVersion < 1) {
+    return { error: "Selecione uma referência válida para este rascunho." };
+  }
+  const { supabase, user, error: authError } = await activeOwner();
+  if (authError || !user) return { error: "Sua sessão expirou. Entre novamente." };
+  const command = supabase as unknown as { rpc(name: string, args: Record<string, unknown>): Promise<{ error: { code?: string } | null }> };
+  const { error } = await command.rpc("set_budget_line_reference", {
+    p_work_id: workId,
+    p_draft_id: draftId,
+    p_line_id: lineId,
+    p_expected_version: expectedVersion,
+    p_item_id: itemId,
+    p_apply_price: applyPrice,
+  });
+  if (error?.code === "23503" || error?.code === "23514") {
+    return { error: "A referência não corresponde à obra, ao código ou à unidade do item." };
+  }
+  if (error) return { error: commandError(error.code) };
+  revalidatePath(route(workId));
+  return { success: applyPrice ? "Sugestão aplicada ao rascunho. Revise antes de publicar." : "Referência vinculada ao item do rascunho." };
+}
+
+export async function findBudgetReferenceCodeAction(workId: string, versionId: string, code: string): Promise<{
+  ok: boolean;
+  item: ReferenceItem | null;
+}> {
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  if (!uuid.test(workId) || !uuid.test(versionId) || !/^[A-Za-z0-9][A-Za-z0-9._/-]{0,79}$/.test(code)) {
+    return { ok: false, item: null };
+  }
+  const { supabase, user, error: authError } = await activeOwner();
+  if (authError || !user) return { ok: false, item: null };
+  const command = supabase as unknown as { rpc(name: string, args: Record<string, unknown>): Promise<{ data: unknown; error: unknown }> };
+  const { data, error } = await command.rpc("find_budget_reference_code", {
+    p_work_id: workId, p_version_id: versionId, p_code: code,
+  });
+  if (error) return { ok: false, item: null };
+  if (data === null) return { ok: true, item: null };
+  if (typeof data !== "object" || !data || !("id" in data) || !("unitPriceCents" in data)) {
+    return { ok: false, item: null };
+  }
+  return { ok: true, item: data as ReferenceItem };
 }
 
 export async function deleteBudgetLineAction(_state: BudgetActionState, formData: FormData): Promise<BudgetActionState> {

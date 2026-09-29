@@ -68,6 +68,30 @@ type PaymentReference = Pick<FinancialEventDetail["payments"][number], "id" | "s
 type AllocationReference = Pick<FinancialEventDetail["allocations"][number],
   "paymentId" | "financeEventId" | "installmentId" | "amountCents" | "installmentNumber" | "dueOn">;
 
+export function getCashReversalStatus(input: {
+  eventId: string;
+  eventType: string;
+  payments: PaymentReference[];
+  allocations: AllocationReference[];
+}): "partial" | "full" | null {
+  if (!["pay", "record_expense"].includes(input.eventType)) return null;
+  const cashPaymentIds = new Set(input.payments
+    .filter((payment) => payment.sourceKind === "cash")
+    .map((payment) => payment.id));
+  let original = BigInt(0);
+  let net = BigInt(0);
+
+  for (const allocation of input.allocations) {
+    if (!cashPaymentIds.has(allocation.paymentId)) continue;
+    const amount = BigInt(allocation.amountCents);
+    net += amount;
+    if (allocation.financeEventId === input.eventId && amount > BigInt(0)) original += amount;
+  }
+
+  if (original === BigInt(0) || net >= original) return null;
+  return net > BigInt(0) ? "partial" : "full";
+}
+
 export function getReversibleAllocations(input: {
   eventId: string;
   eventType: string;

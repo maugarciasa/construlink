@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { randomUUID } from "node:crypto";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatCents, formatCivilDate } from "@/modules/dashboard/format";
-import { fetchFinancialEventDetail, getReversibleAllocations } from "@/modules/finance/event-detail";
+import { fetchFinancialEventDetail, getCashReversalStatus, getReversibleAllocations } from "@/modules/finance/event-detail";
 import { ReversalForm } from "@/modules/finance/components/reversal-form";
 import "@/modules/finance/finance.css";
 
@@ -53,6 +53,7 @@ export default async function FinancialEventPage({ params }: PageProps) {
     return <section className="finance-page" role="alert"><h1>Detalhe indisponível</h1><p>Não foi possível consultar os itens vinculados ao evento.</p></section>;
   }
   const itemNames = new Map((operationItems?.data ?? []).map((row) => [row.id, row.description]));
+  const reversalStatus = getCashReversalStatus({ eventId, eventType: event.type, payments: paymentRows, allocations: detail.allocations });
   const allocations = getReversibleAllocations({ eventId, eventType: event.type, payments: paymentRows, allocations: detail.allocations });
   const today = civilToday(work.timezone);
 
@@ -110,7 +111,8 @@ export default async function FinancialEventPage({ params }: PageProps) {
             idempotencyKey={randomUUID()}
           />)}
         </article>) : <p className="finance-help">Este evento não criou pagamento.</p>}
-        {event.type === "pay" || event.type === "record_expense" ? <p className="finance-help">A saída de caixa foi parcialmente compensada; custo reconhecido não foi removido.</p> : null}
+        {reversalStatus === "partial" ? <p className="finance-help">Parte da saída de caixa foi estornada; o custo reconhecido permanece.</p> : null}
+        {reversalStatus === "full" ? <p className="finance-help">A saída de caixa foi totalmente estornada; o custo reconhecido permanece.</p> : null}
       </section>
 
       <section aria-labelledby="adjustments-title" className="finance-card">

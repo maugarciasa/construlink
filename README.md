@@ -1,32 +1,54 @@
 # Minha Obra
 
-Aplicação independente para acompanhar a construção de uma residência. Este repositório contém a base Next.js; o domínio financeiro, o banco e as telas do MVP entram nas tarefas seguintes do [plano](docs/superpowers/plans/2026-09-28-minha-obra-implementation.md).
+Aplicação web privada para organizar orçamento e construção residencial. Este repositório é independente; não reutiliza banco, credenciais ou infraestrutura de outros projetos.
 
-## Requisitos e versões fixadas
+## Stack e versões
 
-- Node.js 24.x para CI e futura imagem Docker (Node instalado durante a criação: 26.7.0). O runtime de produção deve usar a mesma linha 24.x.
-- Next.js 16.3.6, React 19.3.0, Tailwind CSS 4.3.3, TypeScript 5.x, Vitest 5.0.2, Playwright 1.63.0 e Supabase CLI 2.118.0. As versões exatas resolvidas estão no `package-lock.json`.
-- Docker é necessário para executar o Supabase local e os testes de banco/integração. A aplicação de produção terá sua imagem definida na tarefa de deploy.
+- Node.js 24.x para desenvolvimento, CI e container.
+- Next.js 16.3.6, React 19.3.0, Tailwind CSS 4.3.3 e TypeScript strict.
+- Supabase CLI 2.118.0; PostgreSQL/Auth/Storage locais usam o projeto `minha-obra-local-20260928-a83d` e portas próprias.
+- Vitest 5.0.2 e Playwright 1.63.0. Versões resolvidas estão no `package-lock.json`.
+- Docker é necessário para o Supabase local e testes de banco/integração.
 
-As versões foram conferidas na [documentação do Next.js](https://nextjs.org/docs/app/getting-started/installation), na [instalação do Tailwind CSS](https://tailwindcss.com/docs/installation/framework-guides/nextjs) e no registro npm em 28/09/2026. O Next.js 16 exige Node >=20.9; Node 24 foi escolhido como runtime comum ao CI e à futura imagem.
+## Executar localmente
 
-## Iniciar
+No PowerShell, na raiz do repositório:
 
-```sh
+```powershell
 npm ci
-cp .env.example .env.local
+npx supabase start --workdir .
+npx supabase status --workdir .
+Copy-Item .env.example .env.local
+```
+
+Confirme que o status aponta para o projeto local e copie a URL da API e a chave publicável local para `.env.local`. A aplicação usa `http://127.0.0.1:56321`; o Studio local fica em `http://127.0.0.1:56323` e o capturador de e-mail em `http://127.0.0.1:56324`. Signup público fica desativado; para uso local, crie um usuário de teste pelo Studio.
+
+Depois, em outro terminal:
+
+```powershell
 npm run dev
 ```
 
-Atualize `.env.local` com URL e chave publicável do projeto Supabase próprio. `NEXT_PUBLIC_*` é incorporado ao JavaScript público; nunca coloque senha, service role ou secret key nessas variáveis. Segredos futuros ficam em módulos importados apenas pelo servidor. A página inicial mostra um aviso controlado quando a configuração pública está ausente ou inválida.
+Abra `http://localhost:3000`. `NEXT_PUBLIC_*` é público e entra no bundle. Nunca use senha de banco, secret key ou service role nessas variáveis. O app não precisa de uma chave administrativa para operações autenticadas.
 
-## Verificar
+`npm run db:reset:local` recria o banco local e remove os dados nele. Antes de executar, confira `supabase/config.toml`, o `project_id` local e os destinos exibidos por `supabase status`. Não aponte estes comandos para um projeto remoto.
 
-```sh
+## Verificação
+
+```powershell
 npm run lint
 npm run typecheck
 npm run test:unit
+npm run test:db
+npm run test:integration
+$env:MINHA_OBRA_E2E_CONFIG = 'valid'; npm run test:e2e
 npm run build
 ```
 
-O pipeline CI também executa `npm run test:e2e`. Após a adição de `supabase/config.toml` na tarefa de banco, executará `supabase start`, `npm run test:db` e `npm run test:integration`; essas suítes ficam separadas dos testes unitários puros. O teste E2E inicial verifica a página sem configuração; não requer credenciais reais.
+O E2E sem `MINHA_OBRA_E2E_CONFIG=valid` roda apenas o smoke sem configuração e pula os cenários autenticados. A configuração `valid` é apenas para os testes locais controlados; ela não configura uma instalação ou produção.
+
+## Estado de implementação
+
+A aplicação local cobre as fases 0–5 descritas no plano, incluindo controle financeiro diário, compras, profissionais, progresso, documentos privados, relatórios, PWA, importação manual de referências e assistente opcional. Testes unitários, SQL, integração e E2E passaram no ambiente local isolado. Ela não foi publicada; staging, release remoto e restore integral continuam sem comprovação.
+
+O plano, decisões, invariantes, critérios e limitações estão em [plano de implementação](docs/superpowers/plans/2026-09-28-minha-obra-implementation.md), [especificação](docs/superpowers/specs/2026-09-28-minha-obra-design.md) e [política financeira](docs/finance/policy.md). Consulte também [registro de validação e implantação](docs/validation/release.md), [matriz de aceitação](docs/validation/acceptance.md), [backlog residual priorizado](docs/validation/backlog.md), [runbook de implantação](docs/operations/minha-obra-deployment.md), [backup e restauração](docs/operations/backup.md), [importação SINAPI/CUB](docs/references/imports.md) e [política da assistente](docs/assistant/policy.md).

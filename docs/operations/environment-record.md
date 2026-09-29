@@ -1,0 +1,72 @@
+# Registro do ambiente de validação e desempenho
+
+Data: 29/09/2026. Este registro separa medições locais comprovadas do que ainda falta validar em staging.
+
+## Ambiente local
+
+| Componente | Valor observado |
+| --- | --- |
+| SO/host | Windows 11 Pro, build 26200; AMD Ryzen 7 5700X3D, 16 CPUs lógicas, 47,9 GiB de RAM reconhecida pelo runtime |
+| Runtime declarado pelo projeto | Node `>=24 <25` (`package.json`) |
+| Runtime do PATH atual | Node v26.7.0; fora da faixa declarada. As verificações locais finais de unit, lint e typecheck foram executadas diretamente pelo Node 24.19.0 listado abaixo |
+| Runtime compatível disponível | Node v24.19.0 em `C:\Users\Mau\.cache\codex-runtimes\codex-primary-runtime\dependencies\node\bin\node.exe` |
+| Supabase CLI / Docker | Shim Scoop `supabase` 2.117.0; `npx --no-install supabase` 2.118.0; Docker CLI e Engine 29.8.0 |
+| Banco local | Supabase isolado `minha-obra-local-20260928-a83d`; PostgreSQL 17.6, container `supabase_db_minha-obra-local-20260928-a83d` |
+| Limites do container do banco | Docker reports CPU quota `0` e memory limit `0` (sem limite explícito no container) |
+| Endpoint usado | Supabase API loopback em `127.0.0.1:56321`; PostgreSQL loopback em `127.0.0.1:56322` |
+| Ambiente remoto | Nenhum projeto remoto, staging, domínio ou destino EasyPanel configurado |
+
+O benchmark usa somente o projeto local isolado `minha-obra-local-20260928-a83d`, container `supabase_db_minha-obra-local-20260928-a83d`. A captura inicial do plano ocorreu como `supabase_admin` local. Depois, a comparação de `ANALYZE` usou uma cópia descartável chamada `mo_acceptance_perf_20260928_01`, criada por `pg_dump -Fc`/`pg_restore`, conferida pelo nome e owner `supabase_admin`, e removida após a medição. O original `postgres` não recebeu `ANALYZE`; a verificação final confirmou a cópia ausente e o arquivo `/tmp/mo_acceptance_perf_20260928_01.dump` ausente. Não houve acesso a projeto Supabase externo. `tests/helpers/scenario.ts` confirma `project_id`, API loopback e porta antes de criar fixtures autenticadas.
+
+## Benchmark de 10.000 eventos
+
+O teste `tests/integration/performance-summary.test.ts` monta uma obra e usuário fictícios. Uma operação válida cria o item e o compromisso inicial. Em seguida, SQL local exclusivo do fixture insere 9.999 eventos sintéticos de reconhecimento e seus efeitos assinados de um centavo. O estado esperado é conferido antes da cronometragem: 10.000 eventos, 9.999 efeitos reconhecidos, R$ 99,99 reconhecidos e R$ 0,01 ainda comprometido. A consulta usa a sessão autenticada do proprietário.
+
+Para cada leitura, o teste faz 5 chamadas de aquecimento e cronometra 20 chamadas sequenciais com `performance.now()`. Calcula p95 pelo elemento de posto `ceil(0,95 × n)`. Não há cache de aplicação. A medida cobre a chamada autenticada ao read model pelo cliente Supabase, incluindo ida e volta HTTP local, execução SQL, JSON e validação da resposta; não mede carregamento completo ou pintura do navegador.
+
+| Leitura | Meta | Resultado mais recente Node 24.19.0 | Estado |
+| --- | --- | --- | --- |
+| `fetchFinancialSummary` / RPC `financial_summary` | p95 < 1.000 ms | Execução integral mais recente Node 24.19.0: p95 **764,00 ms**; mediana 699,05 ms; mínimo 627,19 ms; máximo 801,57 ms | **Passou** |
+| `fetchFinancialActivity(limit: 50)` / RPC `financial_activity` | p95 < 2.000 ms | Execução integral mais recente: p95 **23,61 ms**; mediana 21,09 ms; mínimo 18,56 ms; máximo 25,85 ms | **Passou** |
+
+Quatro execuções anteriores em Node 24 tiveram p95 de resumo entre 1.391,37 e 2.935,79 ms; todas falharam o limite. Após o teste passar a executar `ANALYZE` nas tabelas da fixture depois da semeadura em lote e antes da janela cronometrada, quatro execuções passaram: p95 834,48 ms, 716,69 ms, 791,81 ms e 764,00 ms. A meta permaneceu em 1.000 ms; isso comprova o gate local do teste, não latência de produção nem estabilidade sob carga concorrente.
+
+## Diagnóstico histórico e decomposição anterior (29/09/2026)
+
+Antes das duas execuções focalizadas aprovadas acima, após a suíte E2E terminar 23/23 e a liberação do banco ser confirmada, uma leitura somente de dados confirmou o banco `postgres|supabase_admin` no container local isolado, ausência da cópia `mo_acceptance_perf_20260928_01` e de seu archive, zero eventos/categoria/escopo/fornecedor da fixture de performance e zero chamada `financial_summary` ativa. A rodada histórica foi executada uma vez, sem a comparação A/B opcional, no Node 24.19.0 compatível com `package.json`.
+
+Naquela chamada medida pelo helper, o resumo teve p95 de 1.273,18 ms em 20 amostras, mediana 652,81 ms, mínimo 578,39 ms e máximo 1.283,31 ms. Com 20 observações, as duas posições mais lentas excederam 1,2 s; isso descreve a cauda daquela rodada, não sua causa. A lista inicial teve p95 21,99 ms. O teste falhou apenas no gate do resumo; o limite não foi alterado.
+
+O perfil separado, executado depois da medição-base, registrou RPC bruto p95 670,05 ms e mediana 619,19 ms; Zod parse-only p95 0,1024 ms e mediana 0,0591 ms. Uma chamada HTTP observada retornou 200 com 2.951 bytes, sem `Server-Timing`, `x-kong-proxy-latency: 0` e `x-kong-upstream-latency: 614` (headers em 616,45 ms, RPC cliente em 617,16 ms). Essa única amostra localiza pouco trabalho no gateway e validação do cliente, mas não é um p95 nem representa necessariamente as duas requisições lentas da fase-base. Não há ganho app-side mensurável em reduzir o parse ou payload; a latência do RPC/upstream tem cauda variável, sem causa de subcomponente comprovada. Nenhum SQL, policy, migration ou RLS foi alterado.
+
+Um snapshot histórico de `pg_stat_statements` continha 97 chamadas do wrapper PostgREST de `financial_summary`, com média de 1.042,89 ms e máximo de 1.871,07 ms. O snapshot mistura execuções da suíte local, não foi resetado e não fornece p95 isolado; é evidência auxiliar de custo SQL/upstream, não um gate. A rodada da suíte completa indicada pelo coordenador usou Node 26.7.0 (fora do engine `>=24 <25`) e mediu resumo p95 1.772,96 ms/lista 232,86 ms; fica registrada como diagnóstico de carga de suíte e runtime não suportado.
+
+Após o benchmark, outra verificação somente de leitura encontrou zero evento e dimensões da fixture, zero clone, archive ausente e zero RPC ativa. Havia 55 usuários genéricos `test-*@example.test` antes e depois da rodada; foram preservados por serem estado preexistente sem associação demonstrada ao teste de performance. A comparação de policy permanece inconclusiva: a fase candidate produziu `NaN`/`null` e os snippets do plano não continham predicados suficientes para validar a hipótese. Por isso não se propôs alteração de policy.
+
+O teste imprime e verifica os resultados esperados antes de cronometrar: 10.000 eventos no total, 9.999 efeitos reconhecidos, R$ 99,99 reconhecidos e R$ 0,01 ainda comprometido. A leitura é autenticada e as fixtures são removidas pelo cleanup do teste. O comando de benchmark terminou com falha no gate do resumo, como esperado; os tempos reportados vieram das 20 amostras antes da captura diagnóstica do plano.
+
+O resultado de Node 26.7.0 (resumo p95 1.434,03 ms; lista p95 14,87 ms) foi mantido apenas como diagnóstico fora do runtime declarado. Ele não substitui o gate executado em Node 24: as falhas iniciais e as três aprovações posteriores estão registradas separadamente acima. `EXPLAIN ANALYZE` direto da função PL/pgSQL costuma mostrar apenas um `Function Scan`; a [documentação Supabase para analisar consultas aninhadas em funções](https://supabase.com/docs/guides/troubleshooting/running-explain-analyze-on-functions) orienta habilitar `auto_explain.log_nested_statements` e inspecionar o log.
+
+## Evidência do plano, comparação de estatísticas e limites
+
+`auto_explain` observou estimativas baixas em relação ao realizado: por exemplo, uma etapa estimou cerca de 370 linhas e processou 9.999; uma leitura estimou 3.333 eventos e processou 10.000. Há nested loops e novas leituras/bitmap heap scans em `recognition_effects`, além de scan de `finance_events` e ordenação top-N para eventos recentes. O plano justifica investigar estatísticas e estratégia de agregação, mas não prova sozinho qual delas é a causa do p95.
+
+Na cópia descartável, a consulta direta ao RPC pelo `psql` foi medida em uma sessão autenticada, com claim do dono, 5 aquecimentos e 20 amostras por fase. Antes de `ANALYZE`: mediana 440,224 ms, p95 540,33 ms. Depois de analisar `recognition_effects`, `finance_events`, `operation_items` e `operations`: mediana 477,449 ms, p95 577,003 ms. `pg_stats` tinha 0 linhas para essas quatro tabelas antes e 46 depois. O resultado não mostra melhora mensurável com estatísticas atualizadas. Essas chamadas SQL não incluem HTTP/PostgREST/parse do cliente e não substituem o p95 da API; os números não são diretamente comparáveis como gate.
+
+Um resultado API histórico teve p95 de 2.108,35 ms, enquanto a sessão SQL direta na cópia teve p95 abaixo de 600 ms. A comparação confirma diferença entre caminhos, mas não identifica sua causa. `fetchFinancialSummary` mede o RPC Supabase e a validação Zod; o corpo tem listas limitadas (até 10 categorias, 12 meses, 10 vencimentos e 8 eventos). O perfil opcional `MINHA_OBRA_CAPTURE_RPC_PROFILE=true` separa p95 do RPC bruto, parse Zod, tempo de fetch até headers, duração total do RPC, bytes do corpo e headers de timing. Esses dados pertencem às medições históricas, não à execução focal mais recente.
+
+O teste atual executa `ANALYZE` após o seed em lote e antes da cronometragem. Nas medições históricas, estatísticas ausentes foram uma hipótese plausível para as estimativas baixas do plano original, mas a comparação direta pós-`ANALYZE` não demonstrou ganho de tempo. Uma hipótese alternativa é o custo por linha da policy financeira: ela chama `public.owns_work(work_id)` diretamente, e o plano capturado mostra essa chamada como filtro em scans de milhares de linhas. Nenhuma policy foi alterada e não há A/B que comprove essa hipótese.
+
+A comparação foi isolada em DB/arquivo temporários e o DB original permaneceu sem atualização de estatísticas. `ANALYZE` coleta estatísticas e as grava no catálogo `pg_statistic`, conforme a [documentação PostgreSQL 17](https://www.postgresql.org/docs/17/sql-analyze.html). A captura anterior com profiling e `auto_explain` levou cerca de 87,8 s e inclui overhead de análise/instrumentação; esse tempo não é p95 do usuário e foi excluído das medições da tabela.
+
+## Índices observados
+
+O schema atual inclui `finance_events_work_occurred_idx (work_id, occurred_on DESC, id)`, `finance_events_actor_idx (work_id, actor_id, recorded_at DESC, id)`, `recognition_effects_work_occurred_idx (work_id, occurred_on, id)`, `recognition_effects_item_idx (work_id, operation_item_id, occurred_on, id)` e `recognition_effects_event_idx (work_id, finance_event_id, id)`. A existência desses índices, isoladamente, não prova que o planner os escolheu nem identifica o trecho dominante do resumo. Nenhum índice ou cache foi adicionado com base apenas no p95 externo do cliente.
+
+## Limites de interpretação
+
+- A execução focal mais recente foi feita com Node 24.19.0, dentro do engine declarado, e passou o gate local; as falhas históricas permanecem registradas acima.
+- API local sobre loopback não representa latência de rede, recursos ou configuração de produção.
+- Os eventos são dados fictícios; o teste avalia agregação e isolamento do proprietário, não volume real de tráfego.
+- A meta mede uma leitura do resumo e a primeira página de 50 eventos. O teste não mede interação concorrente, tempo de carregamento completo da rota nem RPO/RTO.
+- Nenhum projeto remoto ou conta de produção foi acessado.

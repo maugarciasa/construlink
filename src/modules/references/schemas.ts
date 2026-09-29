@@ -40,7 +40,7 @@ export const referenceImportMetadataSchema = z.object({
 
 export const referenceImportItemSchema = z.object({
   code: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._/-]{0,79}$/),
-  description: safeText(1, 320).refine((value) => !/^[\s\u0000-\u001f]*[=+@-]/.test(value), "Descrição com prefixo executável rejeitada."),
+  description: safeText(1, 500).refine((value) => !/^[\s\u0000-\u001f]*[=+@-]/.test(value), "Descrição com prefixo executável rejeitada."),
   unit: z.string().regex(/^[\p{L}\p{N}²³./%_-]{1,24}$/u),
   unitPriceCents: z.string().regex(/^[1-9]\d{0,18}$/).refine(
     (value) => BigInt(value) <= MAX_INT64,

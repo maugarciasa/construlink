@@ -1,13 +1,23 @@
 import { defineConfig, devices } from "@playwright/test";
+import { createHash, randomBytes } from "node:crypto";
 import { execFileSync } from "node:child_process";
+import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
+const require = createRequire(import.meta.url);
+const { loadEnvConfig } = require("@next/env") as typeof import("@next/env");
+
 const validConfiguration = process.env.MINHA_OBRA_E2E_CONFIG === "valid";
-const appUrl = "http://localhost:3000";
+const e2ePort = Number(process.env.MINHA_OBRA_E2E_PORT ?? "3000");
+if (!Number.isInteger(e2ePort) || e2ePort < 1 || e2ePort > 65535) {
+  throw new Error("MINHA_OBRA_E2E_PORT must be a valid TCP port.");
+}
+const appUrl = `http://localhost:${e2ePort}`;
 
 function localSupabaseEnvironment(): Record<string, string> {
   const root = process.cwd();
+  loadEnvConfig(root);
   const config = readFileSync(resolve(root, "supabase/config.toml"), "utf8");
   if (!config.includes('project_id = "minha-obra-local-20260928-a83d"')) {
     throw new Error("Authenticated E2E requires the isolated Minha Obra local Supabase project.");
@@ -44,6 +54,32 @@ function localSupabaseEnvironment(): Record<string, string> {
     throw new Error("Authenticated E2E requires the isolated loopback Supabase API on port 56321.");
   }
 
+  const configuredDocumentVerifier = process.env.MINHA_OBRA_DOCUMENT_VERIFIER_SECRET;
+  if (configuredDocumentVerifier && !/^[0-9a-f]{64}$/i.test(configuredDocumentVerifier)) {
+    throw new Error("The local document verifier secret must contain 64 hexadecimal characters.");
+  }
+  const documentVerifierSecret = configuredDocumentVerifier ?? randomBytes(32).toString("hex");
+  const documentVerifierHash = createHash("sha256").update(documentVerifierSecret, "utf8").digest("hex");
+  try {
+    execFileSync(
+      process.execPath,
+      [
+        cli,
+        "db",
+        "query",
+        "--local",
+        "--workdir",
+        root,
+        "--output-format",
+        "json",
+        `do $e2e$ begin insert into app_private.document_verifier_config (singleton, secret_hash) values (true, decode('${documentVerifierHash}', 'hex')) on conflict (singleton) do update set secret_hash = excluded.secret_hash where app_private.document_verifier_config.secret_hash = excluded.secret_hash or not exists (select 1 from public.documents); if not exists (select 1 from app_private.document_verifier_config where singleton and secret_hash = decode('${documentVerifierHash}', 'hex')) then raise exception 'E2E document verifier does not match the configured local secret'; end if; end $e2e$;`,
+      ],
+      { cwd: root, encoding: "utf8", windowsHide: true, stdio: ["ignore", "ignore", "pipe"] },
+    );
+  } catch {
+    throw new Error("E2E document verifier was not changed because existing documents use another secret. Configure the matching server secret locally.");
+  }
+
   return {
     NEXT_PUBLIC_SUPABASE_URL: url,
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: publishableKey,
@@ -52,6 +88,15 @@ function localSupabaseEnvironment(): Record<string, string> {
     MINHA_OBRA_E2E_PUBLISHABLE_KEY: publishableKey,
     MINHA_OBRA_E2E_SECRET_KEY: secretKey,
     MINHA_OBRA_E2E_MAIL_URL: "http://127.0.0.1:56324",
+    MINHA_OBRA_DOCUMENT_VERIFIER_SECRET: documentVerifierSecret,
+    SUPABASE_SECRET_KEY: "",
+    OPENAI_API_KEY: "",
+    MINHA_OBRA_AI_MODEL: "",
+    MINHA_OBRA_AI_MONTHLY_BUDGET_USD: "",
+    MINHA_OBRA_AI_INPUT_USD_PER_MILLION_TOKENS: "",
+    MINHA_OBRA_AI_OUTPUT_USD_PER_MILLION_TOKENS: "",
+    MINHA_OBRA_AI_MAX_INPUT_TOKENS: "",
+    MINHA_OBRA_AI_MAX_OUTPUT_TOKENS: "",
   };
 }
 
@@ -65,6 +110,15 @@ const authenticatedEnvironment = validConfiguration
       MINHA_OBRA_E2E_PUBLISHABLE_KEY: "",
       MINHA_OBRA_E2E_SECRET_KEY: "",
       MINHA_OBRA_E2E_MAIL_URL: "",
+      MINHA_OBRA_DOCUMENT_VERIFIER_SECRET: "",
+      SUPABASE_SECRET_KEY: "",
+      OPENAI_API_KEY: "",
+      MINHA_OBRA_AI_MODEL: "",
+      MINHA_OBRA_AI_MONTHLY_BUDGET_USD: "",
+      MINHA_OBRA_AI_INPUT_USD_PER_MILLION_TOKENS: "",
+      MINHA_OBRA_AI_OUTPUT_USD_PER_MILLION_TOKENS: "",
+      MINHA_OBRA_AI_MAX_INPUT_TOKENS: "",
+      MINHA_OBRA_AI_MAX_OUTPUT_TOKENS: "",
     };
 
 Object.assign(process.env, authenticatedEnvironment);
@@ -77,7 +131,7 @@ export default defineConfig({
     ...devices["Desktop Chrome"],
   },
   webServer: {
-    command: "npm run dev -- --hostname 127.0.0.1",
+    command: `npm run dev -- --hostname 127.0.0.1 --port ${e2ePort}`,
     url: appUrl,
     env: authenticatedEnvironment,
     reuseExistingServer: false,

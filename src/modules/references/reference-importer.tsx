@@ -49,6 +49,7 @@ export function ReferenceImporter({ workId }: { workId: string }) {
   const [busy, setBusy] = useState(false);
   const [busyAction, setBusyAction] = useState<"preview" | "import" | null>(null);
   const [worksheetName, setWorksheetName] = useState("");
+  const [worksheetNames, setWorksheetNames] = useState<string[]>([]);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [historyError, setHistoryError] = useState("");
@@ -57,6 +58,9 @@ export function ReferenceImporter({ workId }: { workId: string }) {
   const [itemsHasMore, setItemsHasMore] = useState(false);
   const [itemsBusy, setItemsBusy] = useState(false);
   const [itemsError, setItemsError] = useState("");
+  const [itemSearch, setItemSearch] = useState("");
+  const [itemsQuery, setItemsQuery] = useState("");
+  const itemRequestRef = useRef(0);
 
   async function refreshHistory() {
     const data = await listCostReferenceDataAction(workId);
@@ -99,10 +103,12 @@ export function ReferenceImporter({ workId }: { workId: string }) {
     try {
       const result = await previewCostReferenceAction(new FormData(formRef.current));
       setPreview(result);
+      setWorksheetNames(result.worksheetNames);
       if (result.selectedWorksheet) setWorksheetName(result.selectedWorksheet);
       if (result.ok) setNotice("Arquivo validado. Confira os dados e confirme a importação.");
     } catch {
       setPreview(null);
+      setWorksheetNames([]);
       setError("Não foi possível pré-visualizar o arquivo.");
     } finally {
       setBusy(false);
@@ -130,6 +136,7 @@ export function ReferenceImporter({ workId }: { workId: string }) {
         ? " itens já constavam desta versão. O orçamento não foi alterado."
         : " itens importados. O orçamento não foi alterado."));
       setPreview(null);
+      setWorksheetNames([]);
       formRef.current.reset();
       setDatasetId("");
       setDatasetName("");
@@ -165,15 +172,19 @@ export function ReferenceImporter({ workId }: { workId: string }) {
     window.location.assign(url);
   }
 
-  async function showStoredItems(versionId: string, offset = 0) {
+  async function showStoredItems(versionId: string, offset = 0, query = itemsQuery) {
+    const requestId = ++itemRequestRef.current;
     setItemsBusy(true);
     setItemsError("");
     if (offset === 0) {
       setSelectedVersionId(versionId);
+      setItemsQuery(query.trim());
       setStoredItems([]);
+      setItemsHasMore(false);
     }
     try {
-      const result = await listCostReferenceItemsAction(workId, versionId, offset);
+      const result = await listCostReferenceItemsAction(workId, versionId, offset, query);
+      if (requestId !== itemRequestRef.current) return;
       if (!result.ok) {
         setItemsError("Não foi possível consultar os itens desta versão.");
         return;
@@ -181,9 +192,9 @@ export function ReferenceImporter({ workId }: { workId: string }) {
       setStoredItems((current) => offset === 0 ? result.items : [...current, ...result.items]);
       setItemsHasMore(result.hasMore);
     } catch {
-      setItemsError("Não foi possível consultar os itens desta versão.");
+      if (requestId === itemRequestRef.current) setItemsError("Não foi possível consultar os itens desta versão.");
     } finally {
-      setItemsBusy(false);
+      if (requestId === itemRequestRef.current) setItemsBusy(false);
     }
   }
 
@@ -293,13 +304,27 @@ export function ReferenceImporter({ workId }: { workId: string }) {
             </label>
             <label className="grid gap-1" htmlFor="reference-region">
               <span>UF</span>
-              <select className="ui-input" id="reference-region" name="regionCode" defaultValue="SP" required>
+              <select
+                className="ui-input"
+                id="reference-region"
+                name="regionCode"
+                defaultValue="SP"
+                required
+                onChange={() => setPreview(null)}
+              >
                 {states.map(([code, name]) => <option key={code} value={code}>{code} · {name}</option>)}
               </select>
             </label>
             <label className="grid gap-1" htmlFor="reference-desonerated">
               <span>Com desoneração</span>
-              <select className="ui-input" id="reference-desonerated" name="desonerated" defaultValue="false" required>
+              <select
+                className="ui-input"
+                id="reference-desonerated"
+                name="desonerated"
+                defaultValue="false"
+                required
+                onChange={() => setPreview(null)}
+              >
                 <option value="false">Não</option>
                 <option value="true">Sim</option>
               </select>
@@ -317,16 +342,17 @@ export function ReferenceImporter({ workId }: { workId: string }) {
               required
               onChange={() => {
                 setPreview(null);
+                setWorksheetNames([]);
                 setWorksheetName("");
               }}
             />
             <span className="text-sm text-muted-foreground">
-              CSV UTF-8 até 4 MiB ou XLSX até 15 MiB. Colunas: código, descrição, unidade e preço unitário.
-              Preços em CSV usam formato brasileiro, como 1.234,56.
+              CSV UTF-8 até 4 MiB ou XLSX até 15 MiB. A CAIXA publica SINAPI em planilhas com preços por UF; selecione a UF e a aba correspondente.
+              XLSX que não usa esse formato precisa ter código, descrição, unidade e preço unitário. CSV usa formato brasileiro, como 1.234,56.
             </span>
           </label>
 
-          {preview?.worksheetNames.length ? (
+          {worksheetNames.length ? (
             <label className="grid gap-1" htmlFor="reference-worksheet">
               <span>Planilha do XLSX</span>
               <select
@@ -334,11 +360,14 @@ export function ReferenceImporter({ workId }: { workId: string }) {
                 id="reference-worksheet"
                 name="worksheetName"
                 value={worksheetName}
-                onChange={(event) => setWorksheetName(event.target.value)}
+                onChange={(event) => {
+                  setWorksheetName(event.target.value);
+                  setPreview(null);
+                }}
                 required
               >
                 <option value="">Selecione uma planilha</option>
-                {preview.worksheetNames.map((name) => <option key={name} value={name}>{name}</option>)}
+                {worksheetNames.map((name) => <option key={name} value={name}>{name}</option>)}
               </select>
             </label>
           ) : (
@@ -365,6 +394,11 @@ export function ReferenceImporter({ workId }: { workId: string }) {
           {preview?.ok ? (
             <div className="grid gap-3 rounded border p-4" aria-live="polite">
               <p className="font-medium">{preview.itemCount.toLocaleString("pt-BR")} itens validados</p>
+              {preview.unpricedRowCount > 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  {preview.unpricedRowCount.toLocaleString("pt-BR")} linhas sem preço positivo foram excluídas. Elas não entram como custo ou estimativa.
+                </p>
+              ) : null}
               <p className="break-all text-xs text-muted-foreground">SHA-256: {preview.sha256Hex}</p>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[38rem] text-left text-sm">
@@ -427,9 +461,10 @@ export function ReferenceImporter({ workId }: { workId: string }) {
                       <td className="px-3 py-3 tabular-nums">{version.item_count.toLocaleString("pt-BR")}</td>
                       <td className="px-3 py-3">
                         <span>{version.source_filename}</span>
+                        {version.source_worksheet_name ? <span className="block text-xs text-muted-foreground">Planilha: {version.source_worksheet_name}</span> : null}
                         <span className="block font-mono text-xs text-muted-foreground">{digestHex(version.source_sha256).slice(0, 16)}…</span>
                         <button className="mt-1 text-xs underline" type="button" onClick={() => void downloadSource(version.id)}>Baixar arquivo</button>
-                        <button className="mt-1 block text-xs underline" type="button" onClick={() => void showStoredItems(version.id)}>Consultar itens</button>
+                        <button className="mt-1 block text-xs underline" type="button" onClick={() => { setItemSearch(""); void showStoredItems(version.id, 0, ""); }}>Consultar itens</button>
                       </td>
                       <td className="px-3 py-3">
                         {version.source_publisher}
@@ -448,6 +483,11 @@ export function ReferenceImporter({ workId }: { workId: string }) {
         <section className="grid gap-3" aria-label="Itens da versão importada">
           <h2 className="text-xl font-semibold">Itens da versão importada</h2>
           <p className="text-sm text-muted-foreground">Valores armazenados na versão selecionada; a consulta não altera o orçamento.</p>
+          <form className="flex flex-wrap gap-2" onSubmit={(event) => { event.preventDefault(); void showStoredItems(selectedVersionId, 0, itemSearch); }}>
+            <label className="sr-only" htmlFor="reference-item-search">Buscar itens por código ou descrição</label>
+            <input className="ui-input min-w-64 flex-1" id="reference-item-search" maxLength={120} value={itemSearch} onChange={(event) => setItemSearch(event.target.value)} placeholder="Código ou descrição" />
+            <button className="rounded border px-4 py-2 disabled:opacity-60" type="submit" disabled={itemsBusy}>Buscar</button>
+          </form>
           {itemsError ? <p role="alert">{itemsError}</p> : null}
           <div className="overflow-x-auto rounded border">
             <table className="w-full min-w-[38rem] text-left text-sm">
@@ -463,7 +503,8 @@ export function ReferenceImporter({ workId }: { workId: string }) {
               ))}</tbody>
             </table>
           </div>
-          {itemsHasMore ? <button className="w-fit rounded border px-4 py-2 disabled:opacity-60" type="button" disabled={itemsBusy} onClick={() => void showStoredItems(selectedVersionId, storedItems.length)}>Carregar mais itens</button> : null}
+          {storedItems.length === 0 && !itemsBusy && !itemsError ? <p className="text-sm text-muted-foreground">Nenhum item encontrado para esta busca.</p> : null}
+          {itemsHasMore ? <button className="w-fit rounded border px-4 py-2 disabled:opacity-60" type="button" disabled={itemsBusy} onClick={() => void showStoredItems(selectedVersionId, storedItems.length, itemsQuery)}>Carregar mais itens</button> : null}
         </section>
       ) : null}
     </div>
