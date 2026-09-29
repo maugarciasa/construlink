@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { parseBRL } from "../../lib/money";
 import { createSupabaseServerClient } from "../../lib/supabase/server";
+import { logActionError } from "../../lib/log";
 import {
   applyProfessionalCredit,
   approveProfessionalMeasurement,
@@ -29,7 +30,7 @@ function parsedLines(formData: FormData) {
   return JSON.parse(value(formData, "lines")) as unknown;
 }
 
-function errorMessage(error: unknown) {
+function errorMessage(action: string, error: unknown) {
   const code = error && typeof error === "object" && "code" in error ? String(error.code) : "";
   if (code === "42501") return "Obra não encontrada ou acesso não autorizado.";
   if (code === "40001") return "Os dados mudaram. Atualize a página e revise antes de continuar.";
@@ -39,6 +40,7 @@ function errorMessage(error: unknown) {
     : "A operação não cabe no saldo do contrato ou financeiro.";
   if (error instanceof SyntaxError) return "Revise as linhas informadas e tente novamente.";
   if (error instanceof RangeError || error instanceof TypeError) return "Confira os valores, datas e campos obrigatórios.";
+  logActionError(action, error);
   return "Não foi possível salvar. Revise os dados e tente novamente.";
 }
 
@@ -49,6 +51,7 @@ async function signedIn() {
 }
 
 async function submit(
+  action: string,
   workId: string,
   operation: (client: Awaited<ReturnType<typeof createSupabaseServerClient>>) => Promise<unknown>,
   success: string,
@@ -63,13 +66,13 @@ async function submit(
     revalidatePath(`/obras/${workId}/financeiro`);
     return { success, ...(rotateKey ? { nextIdempotencyKey: randomUUID() } : {}) };
   } catch (error) {
-    return { error: errorMessage(error) };
+    return { error: errorMessage(action, error) };
   }
 }
 
 export async function saveProfessionalContractAction(_state: ProfessionalActionState, formData: FormData) {
   const expectedVersionText = value(formData, "expectedVersion");
-  return submit(value(formData, "workId"), (client) => saveProfessionalContract(client, {
+  return submit("saveProfessionalContractAction", value(formData, "workId"), (client) => saveProfessionalContract(client, {
     workId: value(formData, "workId"),
     counterpartyId: value(formData, "counterpartyId") || undefined,
     professionalName: value(formData, "professionalName"),
@@ -88,7 +91,7 @@ export async function saveProfessionalContractAction(_state: ProfessionalActionS
 }
 
 export async function createProfessionalMeasurementAction(_state: ProfessionalActionState, formData: FormData) {
-  return submit(value(formData, "workId"), (client) => createProfessionalMeasurement(client, {
+  return submit("createProfessionalMeasurementAction", value(formData, "workId"), (client) => createProfessionalMeasurement(client, {
     workId: value(formData, "workId"),
     contractId: value(formData, "contractId"),
     measuredOn: value(formData, "measuredOn"),
@@ -97,7 +100,7 @@ export async function createProfessionalMeasurementAction(_state: ProfessionalAc
 }
 
 export async function updateProfessionalMeasurementAction(_state: ProfessionalActionState, formData: FormData) {
-  return submit(value(formData, "workId"), (client) => updateProfessionalMeasurement(client, {
+  return submit("updateProfessionalMeasurementAction", value(formData, "workId"), (client) => updateProfessionalMeasurement(client, {
     workId: value(formData, "workId"),
     contractId: value(formData, "contractId"),
     measurementId: value(formData, "measurementId"),
@@ -108,7 +111,7 @@ export async function updateProfessionalMeasurementAction(_state: ProfessionalAc
 }
 
 export async function approveProfessionalMeasurementAction(_state: ProfessionalActionState, formData: FormData) {
-  return submit(value(formData, "workId"), (client) => approveProfessionalMeasurement(client, {
+  return submit("approveProfessionalMeasurementAction", value(formData, "workId"), (client) => approveProfessionalMeasurement(client, {
     workId: value(formData, "workId"),
     measurementId: value(formData, "measurementId"),
     expectedRevision: Number(value(formData, "expectedRevision")),
@@ -118,7 +121,7 @@ export async function approveProfessionalMeasurementAction(_state: ProfessionalA
 }
 
 export async function cancelProfessionalMeasurementAction(_state: ProfessionalActionState, formData: FormData) {
-  return submit(value(formData, "workId"), (client) => cancelProfessionalMeasurement(client, {
+  return submit("cancelProfessionalMeasurementAction", value(formData, "workId"), (client) => cancelProfessionalMeasurement(client, {
     workId: value(formData, "workId"),
     measurementId: value(formData, "measurementId"),
     expectedRevision: Number(value(formData, "expectedRevision")),
@@ -133,9 +136,9 @@ export async function recordProfessionalAdvanceAction(_state: ProfessionalAction
   try {
     amountCents = parseBRL(value(formData, "amount")).toString();
   } catch (error) {
-    return { error: errorMessage(error) };
+    return { error: errorMessage("recordProfessionalAdvanceAction", error) };
   }
-  return submit(value(formData, "workId"), (client) => recordProfessionalAdvance(client, {
+  return submit("recordProfessionalAdvanceAction", value(formData, "workId"), (client) => recordProfessionalAdvance(client, {
     workId: value(formData, "workId"),
     contractId: value(formData, "contractId"),
     accountId: value(formData, "accountId"),
@@ -151,9 +154,9 @@ export async function applyProfessionalCreditAction(_state: ProfessionalActionSt
   try {
     amountCents = parseBRL(value(formData, "amount")).toString();
   } catch (error) {
-    return { error: errorMessage(error) };
+    return { error: errorMessage("applyProfessionalCreditAction", error) };
   }
-  return submit(value(formData, "workId"), (client) => applyProfessionalCredit(client, {
+  return submit("applyProfessionalCreditAction", value(formData, "workId"), (client) => applyProfessionalCredit(client, {
     workId: value(formData, "workId"),
     contractId: value(formData, "contractId"),
     creditEffectId: value(formData, "creditEffectId"),

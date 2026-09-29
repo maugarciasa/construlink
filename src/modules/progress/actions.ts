@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { logActionError } from "@/lib/log";
 import { MAX_DOCUMENT_BYTES } from "@/modules/documents/content";
 import {
   constructionJournalSchema,
@@ -29,10 +30,11 @@ function values(formData: FormData) {
   return Object.fromEntries([...formData.entries()].filter(([, value]) => typeof value === "string"));
 }
 
-function messageFor(error: unknown): string {
+function messageFor(action: string, error: unknown): string {
   if (error && typeof error === "object" && "code" in error && error.code === "40001") {
     return "Os dados mudaram em outra tela. Atualize a página e tente novamente.";
   }
+  logActionError(action, error);
   return "Não foi possível salvar. Confira os dados e tente novamente.";
 }
 
@@ -50,7 +52,7 @@ export async function recordStageProgressAction(_state: ProgressActionState, for
     revalidateWork(parsed.data.workId);
     return { success: "Progresso registrado no histórico." };
   } catch (error) {
-    return { error: messageFor(error) };
+    return { error: messageFor("recordStageProgressAction", error) };
   }
 }
 
@@ -63,7 +65,7 @@ export async function updateStageScheduleAction(_state: ProgressActionState, for
     revalidateWork(parsed.data.workId);
     return { success: "Cronograma atualizado." };
   } catch (error) {
-    return { error: messageFor(error) };
+    return { error: messageFor("updateStageScheduleAction", error) };
   }
 }
 
@@ -79,7 +81,7 @@ export async function createConstructionJournalEntryAction(
     revalidateWork(parsed.data.workId);
     return { success: parsed.data.entryType === "occurrence" ? "Ocorrência registrada." : "Registro adicionado ao diário." };
   } catch (error) {
-    return { error: messageFor(error) };
+    return { error: messageFor("createConstructionJournalEntryAction", error) };
   }
 }
 
@@ -95,7 +97,7 @@ export async function resolveConstructionOccurrenceAction(
     revalidateWork(parsed.data.workId);
     return { success: "Ocorrência marcada como resolvida." };
   } catch (error) {
-    return { error: messageFor(error) };
+    return { error: messageFor("resolveConstructionOccurrenceAction", error) };
   }
 }
 
@@ -108,7 +110,7 @@ export async function registerConstructionPhotoAction(_state: ProgressActionStat
     revalidateWork(parsed.data.workId);
     return { success: "Foto vinculada à evolução da obra." };
   } catch (error) {
-    return { error: messageFor(error) };
+    return { error: messageFor("registerConstructionPhotoAction", error) };
   }
 }
 
