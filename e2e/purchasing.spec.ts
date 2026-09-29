@@ -88,6 +88,18 @@ test.describe("cotações e compras", () => {
       if (scope.error) throw scope.error;
 
       await page.goto("/obras/" + workId + "/compras");
+      // A rejected quote must not leave the new supplier behind; the retry below must reuse one record.
+      await page.locator('select[name="counterpartyId"]').selectOption("__new");
+      await page.getByLabel("Nome do fornecedor").fill("Loja de materiais");
+      await page.getByLabel("Identificação da cotação").fill("   ");
+      await page.getByLabel("Item do orçamento").selectOption(scope.data.id);
+      await page.getByLabel("Quantidade").fill("2");
+      await page.getByLabel("Preço unitário (R$)").fill("10");
+      await page.getByRole("button", { name: "Salvar cotação" }).click();
+      await expect(page.getByText("Revise fornecedor, datas, itens e desconto antes de salvar.")).toBeVisible();
+      const orphan = await owner.client.from("counterparties").select("id").eq("work_id", workId).eq("name", "Loja de materiais");
+      expect(orphan.data).toEqual([]);
+
       await page.locator('select[name="counterpartyId"]').selectOption("__new");
       await page.getByLabel("Nome do fornecedor").fill("Loja de materiais");
       await page.getByLabel("Identificação da cotação").fill("Proposta com frete");

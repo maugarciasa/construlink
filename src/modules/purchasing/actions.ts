@@ -101,15 +101,11 @@ export async function createSupplierQuoteAction(_state: PurchasingActionState, f
   const supabase = await activeSession();
   if (!supabase) return { error: "Sua sessão expirou. Entre novamente." };
   try {
-    let counterpartyId = selectedSupplier;
-    if (selectedSupplier === "__new") {
-      if (supplierName.length < 1 || supplierName.length > 160) return { error: "Informe o nome do fornecedor." };
-      const created = await supabase.from("counterparties").insert({ work_id: workId, name: supplierName }).select("id").single();
-      if (created.error) return { error: messageFor(created.error.code) };
-      counterpartyId = created.data.id;
-    }
+    const newSupplier = selectedSupplier === "__new";
+    if (newSupplier && (supplierName.length < 1 || supplierName.length > 160)) return { error: "Informe o nome do fornecedor." };
+    // Validate the whole quote before any write; a new supplier gets a placeholder id until it exists.
     const input = quoteInputSchema.parse({
-      counterpartyId,
+      counterpartyId: newSupplier ? randomUUID() : selectedSupplier,
       ...(value(formData, "revisionOfQuoteId") ? { revisionOfQuoteId: value(formData, "revisionOfQuoteId") } : {}),
       title: value(formData, "title"),
       quotedOn: value(formData, "quotedOn"),
@@ -120,6 +116,18 @@ export async function createSupplierQuoteAction(_state: PurchasingActionState, f
       discountCents,
       items,
     });
+    if (newSupplier) {
+      // Reuse a supplier with the same name, so a retry after a failed save does not duplicate it.
+      const existing = await supabase.from("counterparties")
+        .select("id").eq("work_id", workId).eq("name", supplierName).is("archived_at", null).limit(1).maybeSingle();
+      if (existing.error) return { error: messageFor(existing.error.code) };
+      if (existing.data) input.counterpartyId = existing.data.id;
+      else {
+        const created = await supabase.from("counterparties").insert({ work_id: workId, name: supplierName }).select("id").single();
+        if (created.error) return { error: messageFor(created.error.code) };
+        input.counterpartyId = created.data.id;
+      }
+    }
     const result = await rpc(supabase, "create_supplier_quote", {
       p_work_id: workId,
       p_key: idempotencyKey,

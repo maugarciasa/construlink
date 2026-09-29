@@ -49,6 +49,7 @@ test.describe("referência no orçamento", () => {
       await page.getByLabel("Quantidade").fill("2");
       await page.getByLabel("Preço unitário").fill("15,00");
       await page.getByRole("button", { name: "Adicionar ao orçamento" }).click();
+      await page.locator("summary", { hasText: "Referência de custo" }).click();
       await page.getByLabel("Item da referência").selectOption({ index: 1 });
       await page.getByRole("button", { name: "Vincular referência" }).click();
       await expect(page.getByText(/origem R\$ 12,34/)).toBeVisible();
@@ -63,6 +64,13 @@ test.describe("referência no orçamento", () => {
       await expect(page.getByRole("button", { name: "Criar revisão", exact: true })).toBeVisible();
       await page.getByLabel("Motivo da revisão", { exact: true }).fill("Conferir nova referência");
       await page.getByRole("button", { name: "Criar revisão", exact: true }).click();
+      await expect(page.locator("summary", { hasText: "Referência de custo" })).toBeVisible();
+      // Opening the draft must not fire server actions per line; lookups wait for the picker to open.
+      const actionsOnLoad: string[] = [];
+      page.on("request", (request) => { if (request.headers()["next-action"]) actionsOnLoad.push(request.url()); });
+      await page.reload({ waitUntil: "networkidle" });
+      expect(actionsOnLoad).toEqual([]);
+      await page.locator("summary", { hasText: "Referência de custo" }).click();
       await expect(page.getByText(/Origem anterior R\$ 12,34 · nova origem R\$ 18,00 · diferença R\$ 5,66/)).toBeVisible();
       await page.getByRole("button", { name: "Usar sugestão no rascunho" }).click();
       await expect(page.locator("[aria-label='Total do rascunho']")).toHaveText("R$ 36,00");

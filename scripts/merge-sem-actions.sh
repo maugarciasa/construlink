@@ -48,12 +48,8 @@ case "$(node -v 2>/dev/null)" in
   *) echo "AVISO: node $(node -v 2>/dev/null) fora do engine do projeto (>=24 <25)." >&2 ;;
 esac
 
-# node_modules comes from the checkout that calls the script.
 origem=$(git rev-parse --show-toplevel)
-script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 wt="${TMPDIR:-/tmp}/construlink-merge-pr-$pr-$$"
-windows=false
-case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) windows=true ;; esac
 
 read -r estado topo base rascunho mergeable < <(gh pr view "$pr" \
   --json state,headRefOid,baseRefName,isDraft,mergeable \
@@ -70,7 +66,7 @@ fi
 
 git fetch -q origin main "pull/$pr/head"
 inicio=$(git merge-base origin/main "$topo")
-arquivos=$(git diff --name-only --diff-filter=d "$inicio" "$topo")
+arquivos=$(git diff --name-only "$inicio" "$topo")
 
 if grep -q '^supabase/' <<<"$arquivos" && [ "$banco" != true ]; then
   echo "ERRO: a PR #$pr toca supabase/ e este script não testa o banco." >&2
@@ -82,8 +78,6 @@ fi
 
 limpar() {
   cd "$origem"
-  # Remove the node_modules junction first so rm never follows it.
-  [ -e "$wt/node_modules" ] && rm -f "$wt/node_modules" 2>/dev/null || true
   rm -rf "$wt" 2>/dev/null || true
   git worktree prune 2>/dev/null || true
 }
@@ -92,16 +86,9 @@ trap limpar EXIT INT TERM
 cd "$wt"
 
 echo "== Portão local em ${topo:0:8} (PR #$pr)"
-if grep -qE '^(package\.json|package-lock\.json)$' <<<"$arquivos"; then
-  echo "== [1/6] Dependências alteradas na PR: npm ci..."
-  npm ci --no-audit --no-fund
-elif [ "$windows" = true ]; then
-  echo "== [1/6] Reutilizando node_modules (junction)..."
-  MSYS_NO_PATHCONV=1 cmd.exe /c mklink /J "$(cygpath -w "$wt/node_modules")" "$(cygpath -w "$origem/node_modules")" >/dev/null
-else
-  echo "== [1/6] Reutilizando node_modules (symlink)..."
-  ln -s "$origem/node_modules" "$wt/node_modules"
-fi
+# Always a fresh install: Turbopack rejects a node_modules link that points outside the worktree.
+echo "== [1/6] npm ci..."
+npm ci --prefer-offline --no-audit --no-fund
 echo "== [2/6] npm audit..."
 npm audit --audit-level=moderate
 echo "== [3/6] Lint..."

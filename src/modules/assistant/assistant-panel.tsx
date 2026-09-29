@@ -27,8 +27,8 @@ export function AssistantPanel({ workId }: { workId: string }) {
     setError("");
     setNotice("");
     const formData = new FormData(event.currentTarget);
-    startTransition(() => {
-      void requestAssistantDraftAction(formData).then((result) => {
+    startTransition(async () => {
+      await requestAssistantDraftAction(formData).then((result) => {
         if (!result.ok) {
           setError(result.error);
           return;

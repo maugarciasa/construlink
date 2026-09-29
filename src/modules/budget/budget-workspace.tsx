@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useState } from "react";
 import Link from "next/link";
 import { Button, EmptyState, FieldLabel, Input } from "@/components/ui";
-import { listCostReferenceDataAction, listCostReferenceItemsAction, type ReferenceItem, type ReferenceVersion } from "@/modules/references/actions";
+import { listCostReferenceItemsAction, type ReferenceItem, type ReferenceVersion } from "@/modules/references/actions";
 import { formatCents, formatDecimalInput, formatUnitPrice } from "./format";
 import {
   createBudgetDraftAction,
@@ -193,9 +193,16 @@ function BudgetLineForm({
   );
 }
 
-function BudgetReferencePicker({ workId, draft, line }: { workId: string; draft: BudgetVersion; line: BudgetLineSnapshot }) {
+function BudgetReferencePicker({ workId, draft, line, versions, versionsLoadError }: {
+  workId: string;
+  draft: BudgetVersion;
+  line: BudgetLineSnapshot;
+  versions: ReferenceVersion[];
+  versionsLoadError: boolean;
+}) {
   const [state, action, pending] = useActionState<BudgetActionState, FormData>(setBudgetLineReferenceAction, {});
-  const [versions, setVersions] = useState<ReferenceVersion[]>([]);
+  // Items are looked up only after the owner opens this line's picker, never once per line on mount.
+  const [open, setOpen] = useState(false);
   const [versionId, setVersionId] = useState("");
   const [query, setQuery] = useState("");
   const [submittedQuery, setSubmittedQuery] = useState("");
@@ -216,17 +223,7 @@ function BudgetReferencePicker({ workId, draft, line }: { workId: string; draft:
     ? loadedItems.items : [];
 
   useEffect(() => {
-    let active = true;
-    void listCostReferenceDataAction(workId).then((result) => {
-      if (!active) return;
-      setLoadError(!result.ok);
-      if (result.ok) setVersions(result.versions);
-    });
-    return () => { active = false; };
-  }, [workId]);
-
-  useEffect(() => {
-    if (!activeVersionId) return;
+    if (!open || !activeVersionId) return;
     let active = true;
     const lookup = sourceCode
       ? findBudgetReferenceCodeAction(workId, activeVersionId, sourceCode).then((result) => ({ ok: result.ok, items: result.item ? [result.item] : [] }))
@@ -235,9 +232,9 @@ function BudgetReferencePicker({ workId, draft, line }: { workId: string; draft:
       if (!active) return;
       setLoadError(!result.ok);
       if (result.ok) setLoadedItems({ versionId: activeVersionId, query: searchQuery, items: result.items });
-    });
+    }).catch(() => { if (active) setLoadError(true); });
     return () => { active = false; };
-  }, [workId, activeVersionId, searchQuery, sourceCode]);
+  }, [open, workId, activeVersionId, searchQuery, sourceCode]);
 
   const candidate = source ? items.find((item) => item.code.toUpperCase() === source.code.toUpperCase()) ?? null
     : items.find((item) => item.id === itemId) ?? null;
@@ -246,17 +243,17 @@ function BudgetReferencePicker({ workId, draft, line }: { workId: string; draft:
   const lookupReady = loadedItems?.versionId === activeVersionId && loadedItems.query === searchQuery;
 
   return (
-    <div className="grid gap-3 border-t border-border pt-4">
-      <div>
-        <p className="font-semibold">Referência de custo</p>
+    <details className="grid gap-3 border-t border-border pt-4" onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary className="cursor-pointer">
+        <span className="font-semibold">Referência de custo</span>
         {source ? (
-          <p className="text-sm text-slate-600">
+          <span className="block text-sm text-slate-600">
             {source.code} · {source.description} · {source.unit} · origem {formatCents(source.unit_price_cents)}
             {source.worksheet ? ` · aba ${source.worksheet}` : ""}. Preço do orçamento: {formatUnitPrice(line.unit_price)}.
-          </p>
-        ) : <p className="text-sm text-slate-600">Escolha um item importado. O preço do orçamento continua editável.</p>}
-      </div>
-      {loadError ? <p role="alert">Não foi possível consultar as referências desta obra.</p> : null}
+          </span>
+        ) : <span className="block text-sm text-slate-600">Escolha um item importado. O preço do orçamento continua editável.</span>}
+      </summary>
+      {versionsLoadError || loadError ? <p role="alert">Não foi possível consultar as referências desta obra.</p> : null}
       {selectableVersions.length === 0 ? (
         <p className="text-sm text-slate-600">
           {source ? "Não há versão mais recente desta base. Importe outra versão para comparar." : "Ainda não há referências importadas nesta obra."}
@@ -309,7 +306,7 @@ function BudgetReferencePicker({ workId, draft, line }: { workId: string; draft:
           </form>
         </>
       )}
-    </div>
+    </details>
   );
 }
 
@@ -335,12 +332,16 @@ function BudgetDraft({
   categories,
   stages,
   environments,
+  referenceVersions,
+  referenceLoadError,
 }: {
   workId: string;
   draft: BudgetVersion;
   categories: Classification[];
   stages: Classification[];
   environments: Classification[];
+  referenceVersions: ReferenceVersion[];
+  referenceLoadError: boolean;
 }) {
   return (
     <section aria-labelledby="budget-draft-title" className="budget-section">
@@ -365,7 +366,13 @@ function BudgetDraft({
               stages={stages}
               workId={workId}
             />
-            <BudgetReferencePicker workId={workId} draft={draft} line={line} />
+            <BudgetReferencePicker
+              draft={draft}
+              line={line}
+              versions={referenceVersions}
+              versionsLoadError={referenceLoadError}
+              workId={workId}
+            />
             <DeleteBudgetLine workId={workId} draft={draft} line={line} />
           </div>
         ))}
@@ -433,6 +440,8 @@ export function BudgetWorkspace({
   forecastDraft,
   scopeItems,
   today,
+  referenceVersions,
+  referenceLoadError,
 }: {
   workId: string;
   budget: BudgetSnapshot;
@@ -444,6 +453,8 @@ export function BudgetWorkspace({
   forecastDraft?: ForecastVersion;
   scopeItems: ScopeItem[];
   today: string;
+  referenceVersions: ReferenceVersion[];
+  referenceLoadError: boolean;
 }) {
   return (
     <div className="budget-page">
@@ -474,7 +485,15 @@ export function BudgetWorkspace({
       </section>
 
       {draft ? (
-        <BudgetDraft categories={categories} draft={draft} environments={environments} stages={stages} workId={workId} />
+        <BudgetDraft
+          categories={categories}
+          draft={draft}
+          environments={environments}
+          referenceLoadError={referenceLoadError}
+          referenceVersions={referenceVersions}
+          stages={stages}
+          workId={workId}
+        />
       ) : null}
       <BudgetHistory versions={budget.versions} />
 
