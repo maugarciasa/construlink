@@ -3,6 +3,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { logActionError } from "@/lib/log";
 import {
   MAX_REFERENCE_CSV_BYTES,
   type ReferenceRowIssue,
@@ -189,10 +190,11 @@ export async function previewCostReferenceAction(formData: FormData): Promise<Re
   }
 }
 
-function importErrorMessage(code: string | undefined): string {
+function importErrorMessage(code: string | undefined, error?: unknown): string {
   if (code === "23505") return "Já existe uma versão com esse rótulo, competência, UF, desoneração e planilha nesta base.";
   if (code === "42501") return "A obra não está acessível ou a configuração segura de importação está ausente.";
   if (code === "23503") return "O arquivo privado não foi registrado. Tente importar novamente.";
+  logActionError("importCostReferenceAction", error ?? { code });
   return "Não foi possível importar a referência. Revise a versão e os dados da fonte.";
 }
 
@@ -275,14 +277,15 @@ export async function importCostReferenceAction(formData: FormData): Promise<{
     if (result.error) {
       await removeOrphanSource(client, path);
       orphanPath = null;
-      return { ok: false, error: importErrorMessage(result.error.code) };
+      return { ok: false, error: importErrorMessage(result.error.code, result.error) };
     }
     const version = versionResult.parse(result.data);
     if (version.reused) await removeOrphanSource(client, path);
     orphanPath = null;
     return { ok: true, version };
-  } catch {
+  } catch (error) {
     if (orphanPath) await removeOrphanSource(client, orphanPath);
+    logActionError("importCostReferenceAction", error);
     return { ok: false, error: "Não foi possível validar ou registrar a versão de referência." };
   }
 }

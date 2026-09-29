@@ -6,9 +6,9 @@ Estado local atualizado em 29/09/2026. A matriz completa está em [aceitação](
 
 - Projeto Supabase local isolado: `construlink-local-20260928-a83d`, API em loopback na porta `56321`.
 - Aplicação Next.js, PostgreSQL, Auth e Storage foram exercitados somente em ambiente local controlado com contas e dados de teste.
-- Migration local mais recente aplicada e confirmada no histórico local: `20260929130000_budget_reference_link.sql` (vínculo de item de orçamento a referência importada, com snapshot imutável e sugestão de preço só em rascunho); a validação de fuso `20260929110000_validate_work_timezone.sql` também está aplicada.
+- Migration local mais recente aplicada e confirmada no histórico local: `20260929150000_revoke_authenticated_residual_privileges.sql` (revogação de privilégios residuais truncate, trigger, references e maintain da role `authenticated` no schema public); a vinculação `20260929130000_budget_reference_link.sql` e validação `20260929110000_validate_work_timezone.sql` também estão aplicadas.
 - `docker compose config --quiet` e o build da imagem passaram com valores públicos locais. Um smoke do container Node 24.21.0 confirmou liveness e readiness HTTP 200 e estado Docker `healthy`, usando `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:56321` para o cliente e `CONSTRULINK_SUPABASE_INTERNAL_URL=http://host.docker.internal:56321` somente para a sonda interna. O container e a rede do smoke foram removidos; a imagem não foi publicada.
-- Auth local foi reiniciado preservando os volumes; integração confirmou que o endpoint rejeita senha de 10 caracteres e aceita exatamente 12. Nenhum projeto remoto foi configurado ou alterado.
+- Auth local foi reiniciado preservando os volumes; integração confirmou que o endpoint rejeita senha de 10 caracteres e aceita exatamente 12. Reautenticação segura e limite de inatividade de 168h estão configurados em `supabase/config.toml`. Nenhum projeto remoto foi configurado ou alterado.
 
 ## Verificações executadas
 
@@ -18,18 +18,19 @@ Estado local atualizado em 29/09/2026. A matriz completa está em [aceitação](
 | TypeScript via Node 24.19.0 (`node_modules/typescript/bin/tsc --noEmit`) | passou |
 | `npm audit --audit-level=moderate` | 0 vulnerabilidades reportadas |
 | Auth API local, atualização de senha autenticada | senha de 10 caracteres rejeitada; exatamente 12 aceita |
-| Vitest via Node 24.19.0 (`node_modules/vitest/vitest.mjs run tests/unit`) | 35 arquivos, 166 testes passaram |
-| `npm run test:db` | 25 arquivos, 576 testes passaram |
+| Vitest via Node 24.19.0 (`node_modules/vitest/vitest.mjs run tests/unit`) | 39 arquivos, 177 testes passaram |
+| `npm run test:db` (pgTAP) | 26 arquivos, 824 testes passaram |
 | `npm run test:integration` | 20/20 arquivos, 59/59 testes passaram, incluindo gate de desempenho e financiamento direto |
 | Amostra XLSX oficial CAIXA (verificação manual local) | arquivo de agosto de 2026, seis planilhas, UF SP; passou; arquivo original fora do repositório |
-| Playwright autenticado local (`CONSTRULINK_E2E_CONFIG=valid npm run test:e2e`) | 24/24 passaram | Suíte completa contra o Supabase local isolado, incluindo filtros e exportações de relatórios.
+| Playwright autenticado local (`CONSTRULINK_E2E_CONFIG=valid npm run test:e2e`) | 25/25 passaram | Suíte completa contra o Supabase local isolado, incluindo cabeçalhos de segurança, filtros e exportações de relatórios.
 | `npm run build` | passou; rotas App Router geradas |
 | `docker compose config --quiet` | passou |
 | `docker compose build app` | passou com Node 24.21.0, base OCI fixada por digest |
 | Container Compose isolado, `GET /api/health/live` e `GET /api/health/ready` | 200/200; estado Docker `healthy`; removido após o smoke |
 | `git diff --check` | passou; Git avisou apenas conversão de LF para CRLF em alguns arquivos Windows |
 
-O Node resolvido pelo `PATH` desta sessão é 26.7.0, fora do engine do projeto. As verificações unit, lint e typecheck foram executadas diretamente pelo Node 24.19.0 compatível. A CI fixa Node 24.21.0 e constrói a imagem Docker nessa versão; o host local ainda não tem esse runtime instalado.
+O Node resolvido pelo `PATH` desta sessão é 26.7.0, fora do engine do projeto. As verificações unit, lint e typecheck foram executadas diretamente pelo Node 24.19.0 compatível. O CI no GitHub Actions está desativado (`# DISABLED`); o script `scripts/merge-sem-actions.sh` atua como gate oficial executando as validações e o build Docker no worktree isolado antes do merge.
+
 
 Os E2E incluem fluxo parcelado com pagamento parcial sem duplicação de custo, uploads privados, acesso entre usuários, orçamento, compras, medições, progresso, exportação privada, PWA, filtros dos relatórios e downloads PDF/XLSX. A cobertura final dos relatórios recebeu revisão independente sem findings.
 
@@ -54,4 +55,5 @@ Integração SINAPI/CUB não tem download automático. O parser leu as seis plan
 
 Referências SINAPI/CUB foram testadas com dados sintéticos e uma amostra oficial CAIXA; direito de uso e séries de outras competências/UFs não foram comprovados. A IA usa adapter de teste e permanece desligada sem credencial/teto de custo aprovados.
 
-As suítes locais finais passaram: 166 testes unitários, 576 de banco, 59 de integração e 24 E2E; lint, TypeScript, build, npm audit, build Docker e smoke do container também passaram. Para declarar release operacional, faltam: comprovar restauração integral e RPO/RTO; provisionar staging Supabase/EasyPanel; validar login, Auth, Storage e E2E nesse destino; publicar a imagem por digest; e registrar SHA, digest e URL. O gate de desempenho local passou, mas não substitui validação de staging. Não há evidência para declarar 100% de conclusão operacional ou uso em produção.
+As suítes locais finais passaram: 177 testes unitários, 824 de banco, 59 de integração e 25 E2E; lint, TypeScript, build, npm audit, build Docker e smoke do container também passaram. Para declarar release operacional, faltam: comprovar restauração integral e RPO/RTO; provisionar staging Supabase/EasyPanel; validar login, Auth, Storage e E2E nesse destino; publicar a imagem por digest; e registrar SHA, digest e URL. O gate de desempenho local passou, mas não substitui validação de staging. Não há evidência para declarar 100% de conclusão operacional ou uso em produção.
+

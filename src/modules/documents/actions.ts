@@ -1,6 +1,7 @@
 "use server";
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { logActionError } from "@/lib/log";
 import { DOCUMENT_MIME_TYPES, MAX_DOCUMENT_BYTES } from "./constants";
 import { getDocumentUrl, reserveDocument, uploadAndConfirmDocument } from "./workflows";
 
@@ -23,7 +24,8 @@ export async function reserveDocumentAction(formData: FormData) {
   try {
     const reservation = await reserveDocument(supabase, { workId, filename, mimeType, sizeBytes });
     return { ok: true as const, reservation: { documentId: reservation.documentId } };
-  } catch {
+  } catch (error) {
+    logActionError("reserveDocumentAction", error);
     return { ok: false as const, error: "Não foi possível reservar o comprovante para esta obra." };
   }
 }
@@ -50,7 +52,8 @@ export async function uploadDocumentAction(formData: FormData) {
     return result.ok
       ? { ok: true as const, documentId: result.documentId }
       : { ok: false as const, error: result.error ?? "Não foi possível confirmar o comprovante." };
-  } catch {
+  } catch (error) {
+    logActionError("uploadDocumentAction", error);
     return { ok: false as const, error: "Não foi possível confirmar o comprovante." };
   }
 }
@@ -59,8 +62,10 @@ export async function getDocumentUrlAction(workId: string, documentId: string) {
   const supabase = await createSupabaseServerClient();
   try {
     return { ok: true as const, url: await getDocumentUrl(supabase, workId, documentId) };
-  } catch {
+  } catch (error) {
+    logActionError("getDocumentUrlAction", error);
     return { ok: false as const, error: "Comprovante não encontrado ou acesso não autorizado." };
   }
 }
+
 

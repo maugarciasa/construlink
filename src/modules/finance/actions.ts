@@ -7,6 +7,7 @@ import { randomUUID } from "node:crypto";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { executeFinancialCommand } from "./commands";
 import { calculateLineCents, parseExpenseDecimal } from "./expense-math";
+import { logActionError } from "@/lib/log";
 import { financialAccountSchema, isoDateSchema, financialCommandSchema } from "./schemas";
 
 export interface FinanceActionState {
@@ -28,12 +29,13 @@ function financePath(workId: string) {
   return `/obras/${workId}/financeiro`;
 }
 
-function actionError(error: unknown): string {
+function actionError(action: string, error: unknown): string {
   const code = error && typeof error === "object" && "code" in error ? String(error.code) : "";
   if (code === "42501") return "Obra não encontrada ou acesso não autorizado.";
   if (code === "40001") return "O saldo mudou enquanto você registrava. Atualize a página e confira novamente.";
   if (code === "23503") return "Um item relacionado não está mais disponível nesta obra. Atualize a página.";
   if (code === "23514") return "A operação não cabe no saldo disponível ou nos valores informados. Confira e tente novamente.";
+  logActionError(action, error);
   return "Não foi possível salvar. Revise os dados e tente novamente.";
 }
 
@@ -144,7 +146,7 @@ export async function recordExpenseAction(_state: FinanceActionState, formData: 
     if (error instanceof RangeError || error instanceof TypeError) {
       return { error: "O valor ou parcelamento excede o limite financeiro suportado." };
     }
-    return { error: actionError(error) };
+    return { error: actionError("recordExpenseAction", error) };
   }
 }
 
@@ -183,7 +185,7 @@ export async function payInstallmentAction(_state: FinanceActionState, formData:
   } catch (error) {
     return { error: error instanceof RangeError || error instanceof TypeError
       ? "O valor do pagamento excede o limite suportado."
-      : actionError(error) };
+      : actionError("payInstallmentAction", error) };
   }
 }
 
@@ -224,7 +226,7 @@ export async function reversePaymentAllocationAction(_state: FinanceActionState,
     revalidatePath(`${financePath(workId)}/eventos/${sourceEventId}`);
     return { success: "Estorno registrado. O custo reconhecido permanece.", nextIdempotencyKey: randomUUID() };
   } catch (error) {
-    return { error: actionError(error) };
+    return { error: actionError("reversePaymentAllocationAction", error) };
   }
 }
 
@@ -262,33 +264,45 @@ export async function fundAccountAction(_state: FinanceActionState, formData: Fo
     revalidatePath(`${financePath(workId)}/contas`);
     return { success: "Aporte registrado como entrada de caixa, sem ser tratado como receita da obra.", nextIdempotencyKey: randomUUID() };
   } catch (error) {
-    return { error: actionError(error) };
+    return { error: actionError("fundAccountAction", error) };
   }
 }
 
 export async function createFinancialAccountAction(_state: FinanceActionState, formData: FormData): Promise<FinanceActionState> {
   const workId = value(formData, "workId");
+  if (!validUuid(workId)) {
+    return { error: "Informe um nome e tipo de conta válidos." };
+  }
+  const parsed = financialAccountSchema.safeParse({
+    name: value(formData, "name"),
+    accountType: value(formData, "accountType"),
+    institution: value(formData, "institution") || undefined,
+    identifierSuffix: value(formData, "identifierSuffix") || undefined,
+  });
+  if (!parsed.success) {
+    return { error: "Informe um nome e tipo de conta válidos." };
+  }
   const session = await activeSession();
   if (!session) return { error: "Sua sessão expirou. Entre novamente." };
   try {
-    if (!validUuid(workId)) throw new Error("INVALID_WORK");
-    const account = financialAccountSchema.parse({
-      name: value(formData, "name"),
-      accountType: value(formData, "accountType"),
-      institution: value(formData, "institution") || undefined,
-      identifierSuffix: value(formData, "identifierSuffix") || undefined,
-    });
     const { error } = await session.supabase.from("financial_accounts").insert({
       work_id: workId,
-      name: account.name,
-      account_type: account.accountType,
-      institution: account.institution ?? null,
-      identifier_suffix: account.identifierSuffix ?? null,
+      name: parsed.data.name,
+      account_type: parsed.data.accountType,
+      institution: parsed.data.institution ?? null,
+      identifier_suffix: parsed.data.identifierSuffix ?? null,
     });
-    if (error) throw error;
+    if (error) {
+      if (error.code === "23505") {
+        return { error: "Não foi possível cadastrar a conta. O nome pode já estar em uso." };
+      }
+      logActionError("createFinancialAccountAction", error);
+      return { error: "Não foi possível cadastrar a conta. Revise os dados e tente novamente." };
+    }
     revalidatePath(`${financePath(workId)}/contas`);
     return { success: "Conta financeira cadastrada." };
-  } catch {
-    return { error: "Não foi possível cadastrar a conta. O nome pode já estar em uso." };
+  } catch (error) {
+    logActionError("createFinancialAccountAction", error);
+    return { error: "Não foi possível cadastrar a conta. Revise os dados e tente novamente." };
   }
 }
