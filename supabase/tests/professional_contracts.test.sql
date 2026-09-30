@@ -1,5 +1,6 @@
 BEGIN;
 SELECT no_plan();
+SET TIME ZONE 'America/Sao_Paulo';
 
 INSERT INTO auth.users (id, email) VALUES
   ('17000000-0000-4000-8000-000000000001', 'professional-owner-a@construlink.test'),
@@ -10,7 +11,9 @@ INSERT INTO public.works (id, owner_id, name, timezone, created_by) VALUES
 INSERT INTO public.categories (id, work_id, name, created_by) VALUES
   ('37000000-0000-4000-8000-000000000001', '27000000-0000-4000-8000-000000000001', 'Mão de obra', '17000000-0000-4000-8000-000000000001');
 INSERT INTO public.scope_items (id, work_id, name, item_type, cost_domain, category_id, unit, created_by) VALUES
-  ('47000000-0000-4000-8000-000000000001', '27000000-0000-4000-8000-000000000001', 'Assentamento de revestimento', 'labor', 'construction', '37000000-0000-4000-8000-000000000001', 'm2', '17000000-0000-4000-8000-000000000001');
+  ('47000000-0000-4000-8000-000000000001', '27000000-0000-4000-8000-000000000001', 'Assentamento de revestimento', 'labor', 'construction', '37000000-0000-4000-8000-000000000001', 'm2', '17000000-0000-4000-8000-000000000001'),
+  ('47000000-0000-4000-8000-000000000002', '27000000-0000-4000-8000-000000000001', 'Rejuntamento', 'labor', 'construction', '37000000-0000-4000-8000-000000000001', 'm2', '17000000-0000-4000-8000-000000000001'),
+  ('47000000-0000-4000-8000-000000000003', '27000000-0000-4000-8000-000000000001', 'Item customizado', 'labor', 'other', '37000000-0000-4000-8000-000000000001', 'un', '17000000-0000-4000-8000-000000000001');
 INSERT INTO public.financial_accounts (id, work_id, name, account_type, created_by) VALUES
   ('67000000-0000-4000-8000-000000000001', '27000000-0000-4000-8000-000000000001', 'Conta da obra', 'checking', '17000000-0000-4000-8000-000000000001');
 
@@ -160,11 +163,230 @@ SELECT throws_ok($$SELECT public.cancel_professional_measurement(
   1, current_date, 'Outro motivo', 'a7000000-0000-4000-8000-000000000007'
 )$$, '23505', NULL, 'cancellation idempotency key cannot be reused with a different reason');
 
+SELECT throws_ok($$SELECT public.cancel_professional_measurement(
+  '27000000-0000-4000-8000-000000000001', (current_setting('test.professional_draft')::jsonb->>'measurementId')::uuid,
+  2, current_date, 'Cancelando medição com crédito aplicado', 'a7000000-0000-4000-8000-000000000008'
+)$$, '23514', NULL, 'measurement with applied credit cannot be cancelled before reversal');
+
+SELECT set_config('test.reverse_credit', public.execute_financial_command(
+  '27000000-0000-4000-8000-000000000001', 'a7000000-0000-4000-8000-000000000009',
+  jsonb_build_object('version', 1, 'type', 'reverse', 'occurredOn', current_date::text,
+    'sourceEventId', current_setting('test.professional_credit')::jsonb->>'eventId',
+    'amountCents', '2000', 'reason', 'Estorno do adiantamento aplicado',
+    'allocations', jsonb_build_array(jsonb_build_object('installmentId', current_setting('test.professional_installment'), 'amountCents', '2000')))
+)::text, true);
+SELECT is(current_setting('test.reverse_credit')::jsonb->>'type', 'reverse', 'apply_credit reversal succeeded');
+
+SELECT set_config('test.cancel_after_reverse', public.cancel_professional_measurement(
+  '27000000-0000-4000-8000-000000000001', (current_setting('test.professional_draft')::jsonb->>'measurementId')::uuid,
+  2, current_date, 'Cancelando medição após estorno do adiantamento', 'a7000000-0000-4000-8000-00000000000a'
+)::text, true);
+SELECT is(current_setting('test.cancel_after_reverse')::jsonb->>'status', 'cancelled', 'measurement is successfully cancelled after credit reversal');
+
+SELECT set_config('test.overconsumption_contract', public.save_professional_contract(
+  '27000000-0000-4000-8000-000000000001', NULL, 'Pintura', 'Pintor', NULL, NULL, NULL,
+  NULL, NULL, current_date, NULL, 'Medições aprovadas com vencimento informado', 'Contrato pintura',
+  '[{"scopeItemId":"47000000-0000-4000-8000-000000000001","pricingMode":"unit","quantity":"5","unitPrice":"50.000000"}]'::jsonb
+)::text, true);
+
+SELECT set_config('test.draft_a', public.create_professional_measurement(
+  '27000000-0000-4000-8000-000000000001', (current_setting('test.overconsumption_contract')::jsonb->>'contractId')::uuid,
+  current_date, jsonb_build_array(jsonb_build_object('contractLineId', (SELECT id::text FROM public.professional_contract_lines
+    WHERE contract_id=(current_setting('test.overconsumption_contract')::jsonb->>'contractId')::uuid), 'quantity','3'))
+)::text, true);
+
+SELECT set_config('test.draft_b', public.create_professional_measurement(
+  '27000000-0000-4000-8000-000000000001', (current_setting('test.overconsumption_contract')::jsonb->>'contractId')::uuid,
+  current_date, jsonb_build_array(jsonb_build_object('contractLineId', (SELECT id::text FROM public.professional_contract_lines
+    WHERE contract_id=(current_setting('test.overconsumption_contract')::jsonb->>'contractId')::uuid), 'quantity','3'))
+)::text, true);
+
+SELECT public.approve_professional_measurement(
+  '27000000-0000-4000-8000-000000000001', (current_setting('test.draft_a')::jsonb->>'measurementId')::uuid,
+  1, current_date + 7, 'a7000000-0000-4000-8000-00000000000b'
+);
+
+SELECT throws_ok($$SELECT public.approve_professional_measurement(
+  '27000000-0000-4000-8000-000000000001', (current_setting('test.draft_b')::jsonb->>'measurementId')::uuid,
+  1, current_date + 7, 'a7000000-0000-4000-8000-00000000000c'
+)$$, '23514', NULL, 'approving concurrent drafts cannot exceed contracted scope');
+
 SELECT is(public.professional_overview('27000000-0000-4000-8000-000000000001')->'contracts'->0->>'currentVersionNumber', '2', 'overview includes the latest contract version');
 SELECT is((SELECT count(*)::integer FROM public.professional_measurement_revisions
   WHERE measurement_id=(current_setting('test.professional_draft')::jsonb->>'measurementId')::uuid), 2, 'approved measurement keeps its draft history');
 SELECT ok(not has_table_privilege('authenticated','public.professional_measurements','INSERT'), 'authenticated users cannot write professional rows directly');
 SELECT ok(not has_function_privilege('anon','public.approve_professional_measurement(uuid,uuid,integer,date,uuid)','EXECUTE'), 'anonymous users cannot approve professional measurements');
+
+-- Regression 1: Daily rate fractional rejection (Bug 3)
+SELECT set_config('test.daily_contract', public.save_professional_contract(
+  '27000000-0000-4000-8000-000000000001', NULL, 'Servente Diarista', 'Ajudante', NULL, NULL, NULL,
+  NULL, NULL, current_date, NULL, 'Diárias', 'Contrato diarista',
+  '[{"scopeItemId":"47000000-0000-4000-8000-000000000001","pricingMode":"daily","quantity":"10","unitPrice":"150.000000"}]'::jsonb
+)::text, true);
+
+SELECT throws_ok($$SELECT public.create_professional_measurement(
+  '27000000-0000-4000-8000-000000000001', (current_setting('test.daily_contract')::jsonb->>'contractId')::uuid,
+  current_date, jsonb_build_array(jsonb_build_object('contractLineId', (SELECT id::text FROM public.professional_contract_lines
+    WHERE contract_id=(current_setting('test.daily_contract')::jsonb->>'contractId')::uuid), 'quantity','1.5'))
+)$$, '22023', NULL, 'fractional daily measurement is rejected');
+
+SELECT lives_ok($$SELECT public.create_professional_measurement(
+  '27000000-0000-4000-8000-000000000001', (current_setting('test.daily_contract')::jsonb->>'contractId')::uuid,
+  current_date, jsonb_build_array(jsonb_build_object('contractLineId', (SELECT id::text FROM public.professional_contract_lines
+    WHERE contract_id=(current_setting('test.daily_contract')::jsonb->>'contractId')::uuid), 'quantity','2'))
+)$$, 'whole daily measurement succeeds');
+
+-- Regression 2: Multi-version amendment line deletion protection (v1 -> v2 -> v3) (Bug 1)
+SELECT set_config('test.mv_contract', public.save_professional_contract(
+  '27000000-0000-4000-8000-000000000001', NULL, 'Equipe Revestimento e Rejunte', 'Acabamentos', NULL, NULL, NULL,
+  NULL, NULL, current_date, NULL, 'Por produção', 'Contrato inicial v1',
+  '[{"scopeItemId":"47000000-0000-4000-8000-000000000001","pricingMode":"unit","quantity":"10","unitPrice":"100.000000"},
+    {"scopeItemId":"47000000-0000-4000-8000-000000000002","pricingMode":"unit","quantity":"20","unitPrice":"50.000000"}]'::jsonb
+)::text, true);
+
+SELECT set_config('test.mv_draft', public.create_professional_measurement(
+  '27000000-0000-4000-8000-000000000001', (current_setting('test.mv_contract')::jsonb->>'contractId')::uuid,
+  current_date, jsonb_build_array(jsonb_build_object('contractLineId', (SELECT id::text FROM public.professional_contract_lines
+    WHERE contract_id=(current_setting('test.mv_contract')::jsonb->>'contractId')::uuid
+      AND scope_item_id='47000000-0000-4000-8000-000000000001'), 'quantity','5'))
+)::text, true);
+
+SELECT public.approve_professional_measurement(
+  '27000000-0000-4000-8000-000000000001', (current_setting('test.mv_draft')::jsonb->>'measurementId')::uuid,
+  1, current_date + 7, 'a7000000-0000-4000-8000-000000000020'
+);
+
+SELECT set_config('test.mv_v2', public.save_professional_contract(
+  '27000000-0000-4000-8000-000000000001', (current_setting('test.mv_contract')::jsonb->>'counterpartyId')::uuid,
+  'Equipe Revestimento e Rejunte', 'Acabamentos', NULL, NULL, NULL,
+  (current_setting('test.mv_contract')::jsonb->>'contractId')::uuid,
+  1, current_date, NULL, 'Por produção', 'Aditivo v2',
+  '[{"scopeItemId":"47000000-0000-4000-8000-000000000001","pricingMode":"unit","quantity":"10","unitPrice":"100.000000"},
+    {"scopeItemId":"47000000-0000-4000-8000-000000000002","pricingMode":"unit","quantity":"20","unitPrice":"60.000000"}]'::jsonb
+)::text, true);
+SELECT is(current_setting('test.mv_v2')::jsonb->>'versionNumber', '2', 'amendment v2 succeeds');
+
+SELECT throws_ok($$SELECT public.save_professional_contract(
+  '27000000-0000-4000-8000-000000000001', (current_setting('test.mv_contract')::jsonb->>'counterpartyId')::uuid,
+  'Equipe Revestimento e Rejunte', 'Acabamentos', NULL, NULL, NULL,
+  (current_setting('test.mv_contract')::jsonb->>'contractId')::uuid,
+  2, current_date, NULL, 'Por produção', 'Aditivo v3 tentando remover item 1 medido na v1',
+  '[{"scopeItemId":"47000000-0000-4000-8000-000000000002","pricingMode":"unit","quantity":"20","unitPrice":"60.000000"}]'::jsonb
+)$$, '23514', NULL, 'amendment v3 cannot remove scope line measured in v1');
+
+-- Regression 3: Multi-line measurement cancellation with cash payment (Bug 2)
+SELECT set_config('test.ml_contract', public.save_professional_contract(
+  '27000000-0000-4000-8000-000000000001', NULL, 'Empreiteiro Geral', 'Alvenaria', NULL, NULL, NULL,
+  NULL, NULL, current_date, NULL, 'Por etapa', 'Contrato multi-linha',
+  '[{"scopeItemId":"47000000-0000-4000-8000-000000000001","pricingMode":"unit","quantity":"10","unitPrice":"100.000000"},
+    {"scopeItemId":"47000000-0000-4000-8000-000000000002","pricingMode":"unit","quantity":"10","unitPrice":"100.000000"}]'::jsonb
+)::text, true);
+
+SELECT set_config('test.ml_draft', public.create_professional_measurement(
+  '27000000-0000-4000-8000-000000000001', (current_setting('test.ml_contract')::jsonb->>'contractId')::uuid,
+  current_date, jsonb_build_array(
+    jsonb_build_object('contractLineId', (SELECT id::text FROM public.professional_contract_lines
+      WHERE contract_id=(current_setting('test.ml_contract')::jsonb->>'contractId')::uuid
+        AND scope_item_id='47000000-0000-4000-8000-000000000001'), 'quantity','1'),
+    jsonb_build_object('contractLineId', (SELECT id::text FROM public.professional_contract_lines
+      WHERE contract_id=(current_setting('test.ml_contract')::jsonb->>'contractId')::uuid
+        AND scope_item_id='47000000-0000-4000-8000-000000000002'), 'quantity','1')
+  )
+)::text, true);
+
+SELECT set_config('test.ml_approval', public.approve_professional_measurement(
+  '27000000-0000-4000-8000-000000000001', (current_setting('test.ml_draft')::jsonb->>'measurementId')::uuid,
+  1, current_date + 7, 'a7000000-0000-4000-8000-000000000021'
+)::text, true);
+SELECT is(current_setting('test.ml_approval')::jsonb->>'amountCents', '20000', 'multi-line measurement amount is 200.00');
+
+SELECT set_config('test.ml_installment', (SELECT id::text FROM public.installments
+  WHERE obligation_id=(current_setting('test.ml_approval')::jsonb->>'obligationId')::uuid), true);
+
+SELECT public.execute_financial_command(
+  '27000000-0000-4000-8000-000000000001', 'a7000000-0000-4000-8000-000000000022',
+  jsonb_build_object('version',1,'type','pay','occurredOn',current_date::text,'sourceKind','cash',
+    'accountId','67000000-0000-4000-8000-000000000001',
+    'counterpartyId',(current_setting('test.ml_contract')::jsonb->>'counterpartyId'),
+    'amount','10000',
+    'allocations',jsonb_build_array(jsonb_build_object('installmentId',current_setting('test.ml_installment'),'amount','10000')))
+);
+
+SELECT set_config('test.ml_cancel', public.cancel_professional_measurement(
+  '27000000-0000-4000-8000-000000000001', (current_setting('test.ml_draft')::jsonb->>'measurementId')::uuid,
+  1, current_date, 'Cancelando medição multi-linha paga parcialmente', 'a7000000-0000-4000-8000-000000000023'
+)::text, true);
+SELECT is(current_setting('test.ml_cancel')::jsonb->>'status', 'cancelled', 'multi-line measurement cancelled successfully');
+SELECT is(current_setting('test.ml_cancel')::jsonb->>'creditCents', '10000', 'partial payment converted to credit without duplicate claiming');
+
+-- Regression 4: Overview projections (Bug 6 & Bug 7)
+SELECT ok(
+  ((public.professional_overview('27000000-0000-4000-8000-000000000001')->'measurements'->0) ? 'cancellationEventId'),
+  'professional_overview projects cancellationEventId on measurements'
+);
+SELECT ok(
+  ((public.professional_overview('27000000-0000-4000-8000-000000000001')->'advances'->0) ? 'reversedCents'),
+  'professional_overview projects reversedCents on advances'
+);
+SELECT ok(
+  ((public.professional_overview('27000000-0000-4000-8000-000000000001')->'advances'->0) ? 'netAmountCents'),
+  'professional_overview projects netAmountCents on advances'
+);
+
+-- Regression 5: Mixed cost domain rejection (Bug 3)
+SELECT throws_ok($$SELECT public.save_professional_contract(
+  '27000000-0000-4000-8000-000000000001', NULL, 'Contrato Misto', 'Geral', NULL, NULL, NULL,
+  NULL, NULL, current_date, NULL, 'Termos', 'Tentativa de misturar domínios de custo',
+  '[{"scopeItemId":"47000000-0000-4000-8000-000000000001","pricingMode":"unit","quantity":"1","unitPrice":"50.000000"},{"scopeItemId":"47000000-0000-4000-8000-000000000003","pricingMode":"unit","quantity":"1","unitPrice":"50.000000"}]'::jsonb
+)$$, '23514', 'contract cannot mix items with different cost domains', 'contract cannot mix items with different cost domains');
+
+-- Regression 6: Measurement due date temporal coherence (Bug 4)
+SELECT set_config('test.future_draft', public.create_professional_measurement(
+  '27000000-0000-4000-8000-000000000001', (current_setting('test.ml_contract')::jsonb->>'contractId')::uuid,
+  current_date + 5,
+  jsonb_build_array(jsonb_build_object('contractLineId', (SELECT id::text FROM public.professional_contract_lines
+    WHERE contract_id=(current_setting('test.ml_contract')::jsonb->>'contractId')::uuid
+      AND scope_item_id='47000000-0000-4000-8000-000000000001'), 'quantity','1'))
+)::text, true);
+
+SELECT throws_ok(
+  format('SELECT public.approve_professional_measurement(%L, %L::uuid, 1, %L::date, %L::uuid)',
+    '27000000-0000-4000-8000-000000000001',
+    (current_setting('test.future_draft')::jsonb->>'measurementId'),
+    current_date,
+    'a7000000-0000-4000-8000-000000000030'
+  ),
+  '22023',
+  'payment due date cannot precede measurement date',
+  'approve_professional_measurement rejects due date earlier than measurement date'
+);
+
+-- Regression 7: financial_event_detail returns allocations and creditEffects for apply_credit (Bug 1)
+SELECT is(
+  (SELECT count(*)::integer FROM jsonb_array_elements(
+    (public.financial_event_detail(
+      '27000000-0000-4000-8000-000000000001',
+      (current_setting('test.professional_credit')::jsonb->>'eventId')::uuid
+    ))->'allocations'
+  )),
+  2,
+  'financial_event_detail projects original and reversal allocations for apply_credit event'
+);
+SELECT ok(
+  ((public.financial_event_detail(
+    '27000000-0000-4000-8000-000000000001',
+    (current_setting('test.professional_credit')::jsonb->>'eventId')::uuid
+  ))->'allocations'->0->>'creditEffectId') IS NOT NULL,
+  'financial_event_detail allocation includes creditEffectId'
+);
+SELECT is(
+  ((public.financial_event_detail(
+    '27000000-0000-4000-8000-000000000001',
+    (current_setting('test.professional_credit')::jsonb->>'eventId')::uuid
+  ))->'allocations'->0->>'paymentId'),
+  NULL,
+  'financial_event_detail allocation has null paymentId for credit applications'
+);
 
 RESET ROLE;
 SET LOCAL ROLE authenticated;

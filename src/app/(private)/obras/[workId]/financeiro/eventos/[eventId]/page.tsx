@@ -95,7 +95,22 @@ export default async function FinancialEventPage({ params }: PageProps) {
       </section>
 
       <section aria-labelledby="payments-title" className="finance-card">
-        <h2 id="payments-title">Pagamentos e estornos</h2>
+        <h2 id="payments-title">{event.type === "apply_credit" ? "Créditos aplicados e estornos" : "Pagamentos e estornos"}</h2>
+        {event.type === "apply_credit" && allocations.length ? allocations.map((allocation) => <article className="finance-detail-payment" key={`${allocation.creditEffectId ?? "credit"}-${allocation.installmentId}`}>
+          <h3>Crédito aplicado · {formatCents(allocation.maximumCents)}</h3>
+          <p>Parcela {allocation.installmentNumber} · Vencimento {formatCivilDate(allocation.dueOn)}</p>
+          <ReversalForm
+            key={`${allocation.creditEffectId ?? "credit"}-${allocation.installmentId}`}
+            workId={workId}
+            sourceEventId={eventId}
+            creditEffectId={allocation.creditEffectId}
+            installmentId={allocation.installmentId}
+            maximumCents={allocation.maximumCents}
+            dueOn={formatCivilDate(allocation.dueOn)}
+            today={today}
+            idempotencyKey={randomUUID()}
+          />
+        </article>) : null}
         {paymentRows.length ? paymentRows.map((payment) => <article className="finance-detail-payment" key={payment.id}>
           <h3>{payment.sourceKind === "cash" ? "Saída de caixa" : "Pagamento direto"} · {formatCents(payment.amountCents)}</h3>
           <p>Pago em {formatCivilDate(payment.paidOn)}{payment.reference ? ` · Referência ${payment.reference}` : ""}</p>
@@ -110,7 +125,7 @@ export default async function FinancialEventPage({ params }: PageProps) {
             today={today}
             idempotencyKey={randomUUID()}
           />)}
-        </article>) : <p className="finance-help">Este evento não criou pagamento.</p>}
+        </article>) : (event.type !== "apply_credit" ? <p className="finance-help">Este evento não criou pagamento.</p> : (!allocations.length ? <p className="finance-help">Este crédito já foi totalmente estornado ou não possui saldo reversível.</p> : null))}
         {reversalStatus === "partial" ? <p className="finance-help">Parte da saída de caixa foi estornada; o custo reconhecido permanece.</p> : null}
         {reversalStatus === "full" ? <p className="finance-help">A saída de caixa foi totalmente estornada; o custo reconhecido permanece.</p> : null}
       </section>

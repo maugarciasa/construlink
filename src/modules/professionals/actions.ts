@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { parseBRL } from "../../lib/money";
 import { createSupabaseServerClient } from "../../lib/supabase/server";
 import { logActionError } from "../../lib/log";
+import { ZodError } from "zod";
 import {
   applyProfessionalCredit,
   approveProfessionalMeasurement,
@@ -31,13 +32,21 @@ function parsedLines(formData: FormData) {
 }
 
 function errorMessage(action: string, error: unknown) {
+  if (error instanceof ZodError) {
+    const firstIssue = error.issues[0];
+    return firstIssue ? firstIssue.message : "Revise os dados informados.";
+  }
   const code = error && typeof error === "object" && "code" in error ? String(error.code) : "";
   if (code === "42501") return "Obra não encontrada ou acesso não autorizado.";
   if (code === "40001") return "Os dados mudaram. Atualize a página e revise antes de continuar.";
   if (code === "23503") return "Um profissional, item ou parcela não pertence a esta obra.";
-  if (code === "23514") return error && typeof error === "object" && "message" in error
-    ? String(error.message)
-    : "A operação não cabe no saldo do contrato ou financeiro.";
+  if (code === "23514" || code === "22023") {
+    return error && typeof error === "object" && "message" in error
+      ? String(error.message)
+      : "Revise os parâmetros e valores informados.";
+  }
+  if (code === "23505") return "Operação duplicada ou já processada. Atualize a página e confira os lançamentos.";
+  if (code === "22003") return "Valor numérico fora dos limites permitidos. Revise os valores informados.";
   if (error instanceof SyntaxError) return "Revise as linhas informadas e tente novamente.";
   if (error instanceof RangeError || error instanceof TypeError) return "Confira os valores, datas e campos obrigatórios.";
   logActionError(action, error);

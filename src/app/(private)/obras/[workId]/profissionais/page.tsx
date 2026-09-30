@@ -31,8 +31,9 @@ function totalCents(values: Array<string | null | undefined>) {
 
 function remainingScopeCents(contract: Awaited<ReturnType<typeof fetchProfessionalOverview>>["contracts"][number]) {
   return contract.lines.reduce((sum, line) => {
-    if (BigInt(line.remainingQuantity.split(".")[0] ?? "0") === BigInt(0)
-        && !/[1-9]/.test(line.remainingQuantity.split(".")[1] ?? "")) return sum;
+    if (line.remainingQuantity.startsWith("-")
+        || (BigInt(line.remainingQuantity.split(".")[0] ?? "0") <= BigInt(0)
+            && !/[1-9]/.test(line.remainingQuantity.split(".")[1] ?? ""))) return sum;
     return sum + BigInt(measurementCents(line.remainingQuantity, line.unitPrice));
   }, BigInt(0)).toString();
 }
@@ -48,7 +49,7 @@ export default async function ProfessionalsPage({ params }: PageProps) {
   if (workError || !work) notFound();
   const [overviewResult, scopeResult, counterpartiesResult, accountsResult] = await Promise.all([
     fetchProfessionalOverview(supabase, workId).then((data) => ({ data, error: null })).catch((error: unknown) => ({ data: null, error })),
-    supabase.from("scope_items").select("id,name,unit").eq("work_id", workId).eq("cost_domain", "construction").is("archived_at", null).order("name"),
+    supabase.from("scope_items").select("id,name,unit").eq("work_id", workId).is("archived_at", null).order("name"),
     supabase.from("counterparties").select("id,name").eq("work_id", workId).is("archived_at", null).order("name"),
     fetchFinancialAccounts(supabase, workId).then((data) => ({ data, error: null })).catch((error: unknown) => ({ data: [], error })),
   ]);
@@ -86,11 +87,12 @@ export default async function ProfessionalsPage({ params }: PageProps) {
         const measurements = overview.measurements.filter((item) => item.contractId === contract.id);
         const advances = overview.advances.filter((item) => item.contractId === contract.id);
         const credits = overview.credits.filter((item) => item.contractId === contract.id);
-        const payables = overview.payables.filter((item) => item.contractId === contract.id);
+        const approvedMeasurementIds = new Set(measurements.filter((item) => item.status === "approved").map((item) => item.id));
+        const payables = overview.payables.filter((item) => item.contractId === contract.id && approvedMeasurementIds.has(item.measurementId));
         const acceptedCents = totalCents(measurements.filter((item) => item.status === "approved").map((item) => item.amountCents));
         const paidInstallments = totalCents(payables.map((item) => item.settledCents));
         const openCents = totalCents(payables.map((item) => item.remainingCents).filter((amount) => BigInt(amount) > BigInt(0)));
-        const advanceCents = totalCents(advances.map((item) => item.amountCents));
+        const advanceCents = totalCents(advances.map((item) => item.netAmountCents ?? item.amountCents));
         const availableCredit = totalCents(credits.map((item) => item.availableCents));
         const remainingCents = remainingScopeCents(contract);
         const currentLines = contract.lines;
@@ -133,10 +135,10 @@ export default async function ProfessionalsPage({ params }: PageProps) {
           </details> : null}
           <details className="professional-details" open={measurements.some((item) => item.status === "draft")}>
             <summary>Medições, diárias e pagamentos</summary>
-            {currentLines.length ? <div className="professional-subpanel"><h4>Nova medição</h4><MeasurementEditor workId={workId} contractId={contract.id} today={today} lines={currentLines} /></div> : null}
+            {currentLines.length ? <div className="professional-subpanel"><h4>Nova medição</h4><MeasurementEditor workId={workId} contractId={contract.id} today={today} lines={currentLines} validFrom={contract.validFrom ?? undefined} validUntil={contract.validUntil ?? undefined} /></div> : null}
             {advances.length || accounts.length ? <div className="professional-subpanel"><h4>Adiantamento</h4><p className="professional-help">Sai da conta informada e vira crédito do mesmo profissional. Não é custo reconhecido.</p>
               <ProfessionalAdvanceForm workId={workId} contractId={contract.id} today={today} accounts={accounts} idempotencyKey={randomUUID()} /></div> : null}
-            <ProfessionalCreditForm workId={workId} contractId={contract.id} today={today} credits={overview.credits} payables={overview.payables} idempotencyKey={randomUUID()} />
+            <ProfessionalCreditForm workId={workId} contractId={contract.id} today={today} credits={credits} payables={payables} idempotencyKey={randomUUID()} />
             {measurements.length ? <div className="professional-measurement-list"><h4>Histórico de medições</h4>
               {measurements.map((measurement) => <article className="professional-measurement" key={measurement.id}>
                 <header><div><span className={`professional-status professional-status-${measurement.status}`}>{measurement.status === "draft" ? "Rascunho" : measurement.status === "approved" ? "Aprovada" : "Cancelada"}</span>
@@ -144,7 +146,7 @@ export default async function ProfessionalsPage({ params }: PageProps) {
                   <strong>{measurement.amountCents ? formatCents(measurement.amountCents) : "Ainda sem custo"}</strong></header>
                 {measurement.status === "draft" ? <>
                   <details className="professional-details"><summary>Editar rascunho · revisão {measurement.revision}</summary>
-                    <MeasurementEditor workId={workId} contractId={contract.id} today={today} lines={currentLines} draft={{
+                    <MeasurementEditor workId={workId} contractId={contract.id} today={today} lines={currentLines} validFrom={contract.validFrom ?? undefined} validUntil={contract.validUntil ?? undefined} draft={{
                       id: measurement.id, revision: measurement.revision, measuredOn: measurement.measuredOn,
                       lines: (measurement.lines ?? []).map((line) => ({ contractLineId: line.contractLineId, quantity: line.quantity })),
                     }} />
@@ -155,7 +157,7 @@ export default async function ProfessionalsPage({ params }: PageProps) {
                   <p className="professional-help">Aprovada em {measurement.approvedAt ? formatCivilDate(measurement.approvedAt.slice(0,10)) : "data indisponível"} · vencimento {measurement.dueOn ? formatCivilDate(measurement.dueOn) : "não informado"}. Pagamentos parciais podem ser lançados na página financeira.</p>
                   <MeasurementCancellationForm workId={workId} measurement={measurement} today={today} idempotencyKey={randomUUID()} />
                 </> : null}
-                {measurement.status === "cancelled" ? <p className="professional-help">Cancelada: {measurement.cancellationReason}. Ajuste financeiro ligado ao evento {measurement.approvalEventId?.slice(0,8)}.</p> : null}
+                {measurement.status === "cancelled" ? <p className="professional-help">Cancelada: {measurement.cancellationReason}. Ajuste financeiro ligado ao evento {measurement.cancellationEventId ? measurement.cancellationEventId.slice(0,8) : measurement.approvalEventId?.slice(0,8)}.</p> : null}
                 {measurement.revisionHistory?.length ? <details className="professional-revisions"><summary>Revisões do rascunho ({measurement.revisionHistory.length})</summary>
                   <ol>{measurement.revisionHistory.map((revision) => <li key={revision.revision}>Revisão {revision.revision} · {formatCivilDate(revision.createdAt.slice(0,10))} · autor {revision.actorId.slice(0,8)}</li>)}</ol>
                 </details> : null}

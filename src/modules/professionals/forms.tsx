@@ -23,6 +23,7 @@ type EditableLine = {
   quantity: string;
   unitPrice: string;
   notes?: string;
+  producedQuantity?: string;
 };
 
 function Feedback({ state }: { state: ProfessionalActionState }) {
@@ -56,9 +57,16 @@ export function ContractEditor({
     quantity: line.quantity,
     unitPrice: line.unitPrice,
     notes: line.notes ?? "",
+    producedQuantity: line.producedQuantity,
   })) ?? [{ scopeItemId: "", pricingMode: "unit", quantity: "1", unitPrice: "", notes: "" }]);
   const changeLine = (index: number, field: keyof EditableLine, value: string) => {
-    setLines((current) => current.map((line, i) => i === index ? { ...line, [field]: value } : line));
+    setLines((current) => current.map((line, i) => {
+      if (i !== index) return line;
+      if (field === "pricingMode" && value === "fixed") {
+        return { ...line, pricingMode: "fixed", quantity: "1" };
+      }
+      return { ...line, [field]: value };
+    }));
   };
   const [counterpartyId, setCounterpartyId] = useState(contract?.counterpartyId ?? "");
   const [name, setName] = useState(contract?.professionalName ?? "");
@@ -94,22 +102,30 @@ export function ContractEditor({
           <strong>Escopo contratado</strong>
           <p className="professional-help">Valor por item usa reais por unidade, diária ou contrato fixo. Quantidade e preço permanecem versionados.</p>
           <div className="professional-line-editor">
-            {lines.map((line, index) => <div className="professional-line-row" key={`${line.lineKey ?? "new"}-${index}`}>
-              {line.lineKey ? <input type="hidden" value={line.lineKey} /> : null}
-              <label><span>Item do orçamento</span><select className="ui-input" value={line.scopeItemId} required onChange={(event) => changeLine(index, "scopeItemId", event.target.value)}>
-                <option value="">Selecione</option>{scopeItems.map((scope) => <option key={scope.id} value={scope.id}>{scope.name} · {scope.unit}</option>)}
-              </select></label>
-              <label><span>Modelo</span><select className="ui-input" value={line.pricingMode} onChange={(event) => changeLine(index, "pricingMode", event.target.value)}>
-                <option value="unit">Por unidade</option><option value="daily">Por diária</option><option value="fixed">Valor fixo</option>
-              </select></label>
-              <label><span>{line.pricingMode === "daily" ? "Diárias" : line.pricingMode === "fixed" ? "Unidades fixas" : "Quantidade"}</span>
-                <input className="ui-input" type="number" min="0.000001" step={line.pricingMode === "daily" || line.pricingMode === "fixed" ? "1" : "0.000001"}
-                  value={line.pricingMode === "fixed" ? "1" : line.quantity} disabled={line.pricingMode === "fixed"} required
-                  onChange={(event) => changeLine(index, "quantity", event.target.value)} /></label>
-              <label><span>Preço unitário (R$)</span><input className="ui-input" type="number" min="0.000001" step="0.000001" value={line.unitPrice} required onChange={(event) => changeLine(index, "unitPrice", event.target.value)} /></label>
-              <label className="professional-line-notes"><span>Observação</span><input className="ui-input" maxLength={1000} value={line.notes ?? ""} onChange={(event) => changeLine(index, "notes", event.target.value)} /></label>
-              <button className="ui-button ui-button-quiet" type="button" disabled={lines.length === 1} onClick={() => setLines((current) => current.filter((_, i) => i !== index))}>Remover item</button>
-            </div>)}
+            {lines.map((line, index) => {
+              const hasProduction = Boolean(line.producedQuantity && Number(line.producedQuantity) > 0);
+              const minQuantity = hasProduction
+                ? line.producedQuantity
+                : (line.pricingMode === "daily" || line.pricingMode === "fixed" ? "1" : "0.000001");
+              return (
+                <div className="professional-line-row" key={`${line.lineKey ?? "new"}-${index}`}>
+                  {line.lineKey ? <input type="hidden" value={line.lineKey} /> : null}
+                  <label><span>Item do orçamento</span><select className="ui-input" value={line.scopeItemId} required disabled={hasProduction} onChange={(event) => changeLine(index, "scopeItemId", event.target.value)}>
+                    <option value="">Selecione</option>{scopeItems.map((scope) => <option key={scope.id} value={scope.id}>{scope.name} · {scope.unit}</option>)}
+                  </select></label>
+                  <label><span>Modelo</span><select className="ui-input" value={line.pricingMode} disabled={hasProduction} onChange={(event) => changeLine(index, "pricingMode", event.target.value)}>
+                    <option value="unit">Por unidade</option><option value="daily">Por diária</option><option value="fixed">Valor fixo</option>
+                  </select></label>
+                  <label><span>{line.pricingMode === "daily" ? "Diárias" : line.pricingMode === "fixed" ? "Unidades fixas" : "Quantidade"}</span>
+                    <input className="ui-input" type="number" min={minQuantity} step={line.pricingMode === "daily" || line.pricingMode === "fixed" ? "1" : "0.000001"}
+                      value={line.pricingMode === "fixed" ? "1" : line.quantity} disabled={line.pricingMode === "fixed"} required
+                      onChange={(event) => changeLine(index, "quantity", event.target.value)} /></label>
+                  <label><span>Preço unitário (R$)</span><input className="ui-input" type="number" min="0.000001" step="0.000001" value={line.unitPrice} required onChange={(event) => changeLine(index, "unitPrice", event.target.value)} /></label>
+                  <label className="professional-line-notes"><span>Observação</span><input className="ui-input" maxLength={1000} value={line.notes ?? ""} onChange={(event) => changeLine(index, "notes", event.target.value)} /></label>
+                  <button className="ui-button ui-button-quiet" type="button" disabled={lines.length === 1 || hasProduction} title={hasProduction ? "Item possui medições já produzidas e não pode ser removido" : undefined} onClick={() => setLines((current) => current.filter((_, i) => i !== index))}>Remover item</button>
+                </div>
+              );
+            })}
           </div>
           <button className="ui-button ui-button-secondary" type="button" onClick={() => setLines((current) => [...current, { scopeItemId: "", pricingMode: "unit", quantity: "1", unitPrice: "", notes: "" }])}>Adicionar item</button>
         </div>
@@ -127,13 +143,15 @@ type MeasurementDraft = {
 };
 
 export function MeasurementEditor({
-  workId, contractId, today, lines: contractLines, draft,
+  workId, contractId, today, lines: contractLines, draft, validFrom, validUntil,
 }: {
   workId: string;
   contractId: string;
   today: string;
   lines: ProfessionalOverview["contracts"][number]["lines"];
   draft?: MeasurementDraft;
+  validFrom?: string;
+  validUntil?: string;
 }) {
   const actionHandler = draft ? updateProfessionalMeasurementAction : createProfessionalMeasurementAction;
   const [state, action, pending] = useActionState<ProfessionalActionState, FormData>(actionHandler, {});
@@ -148,7 +166,7 @@ export function MeasurementEditor({
         <input name="workId" type="hidden" value={workId} /><input name="contractId" type="hidden" value={contractId} />
         <input name="lines" type="hidden" value={JSON.stringify(measuredLines)} />
         {draft ? <><input name="measurementId" type="hidden" value={draft.id} /><input name="expectedRevision" type="hidden" value={draft.revision} /></> : null}
-        <label className="professional-field"><span>Data da medição/diária</span><input className="ui-input" name="measuredOn" type="date" required defaultValue={draft?.measuredOn ?? today} /></label>
+        <label className="professional-field"><span>Data da medição/diária</span><input className="ui-input" name="measuredOn" type="date" required min={validFrom} max={validUntil} defaultValue={draft?.measuredOn ?? today} /></label>
         <div className="professional-measure-lines">
           {contractLines.map((line) => <label className="professional-measure-row" key={line.id}>
             <span><strong>{line.scopeName}</strong><small>{line.pricingMode === "daily" ? "Diária" : line.pricingMode === "fixed" ? "Valor fixo" : "Por unidade"} · saldo {line.remainingQuantity} {line.unit}</small></span>
@@ -169,12 +187,13 @@ export function MeasurementApprovalForm({ workId, measurement, today, idempotenc
   idempotencyKey: string;
 }) {
   const [state, action, pending] = useActionState<ProfessionalActionState, FormData>(approveProfessionalMeasurementAction, {});
+  const defaultDueOn = today < measurement.measuredOn ? measurement.measuredOn : today;
   return <FormShell state={state}>
     <form action={action} className="professional-inline-form">
       <input name="workId" type="hidden" value={workId} /><input name="measurementId" type="hidden" value={measurement.id} />
       <input name="expectedRevision" type="hidden" value={measurement.revision} />
       <input name="idempotencyKey" type="hidden" value={state.nextIdempotencyKey ?? idempotencyKey} />
-      <label className="professional-field"><span>Vencimento informado</span><input className="ui-input" name="dueOn" type="date" required defaultValue={today} /></label>
+      <label className="professional-field"><span>Vencimento informado</span><input className="ui-input" name="dueOn" type="date" required min={measurement.measuredOn} defaultValue={defaultDueOn} /></label>
       <p className="professional-help">A aprovação reconhece o custo e cria a obrigação uma vez. O vencimento deve refletir o acordo real.</p>
       <button className="ui-button ui-button-primary" disabled={pending} type="submit">{pending ? "Aprovando…" : "Aprovar medição"}</button>
     </form>
@@ -188,6 +207,7 @@ export function MeasurementCancellationForm({ workId, measurement, today, idempo
   idempotencyKey: string;
 }) {
   const [state, action, pending] = useActionState<ProfessionalActionState, FormData>(cancelProfessionalMeasurementAction, {});
+  const defaultCancelledOn = today < measurement.measuredOn ? measurement.measuredOn : today;
   return <FormShell state={state}>
     <details className="professional-cancellation">
       <summary>Cancelar medição com ajuste financeiro</summary>
@@ -195,7 +215,7 @@ export function MeasurementCancellationForm({ workId, measurement, today, idempo
         <input name="workId" type="hidden" value={workId} /><input name="measurementId" type="hidden" value={measurement.id} />
         <input name="expectedRevision" type="hidden" value={measurement.revision} />
         <input name="idempotencyKey" type="hidden" value={state.nextIdempotencyKey ?? idempotencyKey} />
-        <label className="professional-field"><span>Data do ajuste</span><input className="ui-input" name="cancelledOn" type="date" required defaultValue={today} /></label>
+        <label className="professional-field"><span>Data do ajuste</span><input className="ui-input" name="cancelledOn" type="date" required min={measurement.measuredOn} defaultValue={defaultCancelledOn} /></label>
         <label className="professional-field"><span>Motivo</span><input className="ui-input" name="reason" required maxLength={1000} /></label>
         <button className="ui-button ui-button-secondary" disabled={pending} type="submit">{pending ? "Registrando…" : "Registrar cancelamento"}</button>
       </form>
@@ -240,8 +260,8 @@ export function ProfessionalCreditForm({ workId, contractId, today, credits, pay
     <form action={action} className="professional-inline-form">
       <input name="workId" type="hidden" value={workId} /><input name="contractId" type="hidden" value={contractId} />
       <input name="idempotencyKey" type="hidden" value={state.nextIdempotencyKey ?? idempotencyKey} />
-      <label className="professional-field"><span>Crédito livre</span><select className="ui-input" name="creditEffectId" required defaultValue="">{available.map((credit) => <option key={credit.creditEffectId} value={credit.creditEffectId}>{credit.sourceType === "advance" ? "Adiantamento" : "Devolução"} · {formatCents(credit.availableCents)}</option>)}</select></label>
-      <label className="professional-field"><span>Parcela</span><select className="ui-input" name="installmentId" required defaultValue="">{open.map((payable) => <option key={payable.installmentId} value={payable.installmentId}>{payable.dueOn} · saldo {formatCents(payable.remainingCents)}</option>)}</select></label>
+      <label className="professional-field"><span>Crédito livre</span><select className="ui-input" name="creditEffectId" required defaultValue=""><option value="">Selecione o crédito</option>{available.map((credit) => <option key={credit.creditEffectId} value={credit.creditEffectId}>{credit.sourceType === "advance" ? "Adiantamento" : "Devolução"} · {formatCents(credit.availableCents)}</option>)}</select></label>
+      <label className="professional-field"><span>Parcela</span><select className="ui-input" name="installmentId" required defaultValue=""><option value="">Selecione a parcela</option>{open.map((payable) => <option key={payable.installmentId} value={payable.installmentId}>{payable.dueOn} · saldo {formatCents(payable.remainingCents)}</option>)}</select></label>
       <label className="professional-field"><span>Valor a aplicar</span><input className="ui-input" name="amount" required inputMode="decimal" placeholder="0,00" /></label>
       <label className="professional-field"><span>Data</span><input className="ui-input" name="occurredOn" type="date" required defaultValue={today} /></label>
       <button className="ui-button ui-button-secondary" disabled={pending} type="submit">{pending ? "Aplicando…" : "Aplicar crédito"}</button>

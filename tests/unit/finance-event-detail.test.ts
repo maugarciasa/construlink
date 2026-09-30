@@ -29,6 +29,7 @@ describe("financial event detail", () => {
 
     expect(result).toEqual([{
       paymentId: "85000000-0000-4000-8000-000000000001",
+      creditEffectId: null,
       installmentId: "95000000-0000-4000-8000-000000000001",
       installmentNumber: "1",
       dueOn: "2026-10-01",
@@ -63,5 +64,45 @@ describe("financial event detail", () => {
       .toMatchObject([{ maximumCents: "2500" }]);
     expect(getCashReversalStatus({ ...common, allocations: [original, reversal("-5000")] })).toBe("full");
     expect(getReversibleAllocations({ ...common, allocations: [original, reversal("-5000")] })).toEqual([]);
+  });
+
+  it("calculates reversible allocations for apply_credit events with null paymentId", () => {
+    const eventId = "75000000-0000-4000-8000-000000000010";
+    const creditEffectId = "65000000-0000-4000-8000-000000000010";
+    const installmentId = "95000000-0000-4000-8000-000000000010";
+    const original = {
+      paymentId: null,
+      creditEffectId,
+      financeEventId: eventId,
+      installmentId,
+      amountCents: "4000",
+      installmentNumber: "1",
+      dueOn: "2026-10-15",
+    };
+    const reversal = {
+      paymentId: null,
+      creditEffectId,
+      financeEventId: "75000000-0000-4000-8000-000000000011",
+      installmentId,
+      amountCents: "-1500",
+      installmentNumber: "1",
+      dueOn: "2026-10-15",
+    };
+
+    const reversible = getReversibleAllocations({
+      eventId,
+      eventType: "apply_credit",
+      payments: [],
+      allocations: [original, reversal],
+    });
+
+    expect(reversible).toEqual([{
+      paymentId: null,
+      creditEffectId,
+      installmentId,
+      installmentNumber: "1",
+      dueOn: "2026-10-15",
+      maximumCents: "2500",
+    }]);
   });
 });

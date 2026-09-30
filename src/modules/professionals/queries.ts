@@ -34,7 +34,7 @@ const overviewSchema = z.object({
   measurements: z.array(z.object({
     id: uuid, contractId: uuid, professionalName: z.string(), status: z.enum(["draft", "approved", "cancelled"]),
     revision: z.number().int().positive(), measuredOn: z.string(), dueOn: z.string().nullable(),
-    amountCents: cents.nullable(), approvalEventId: nullable(uuid), operationId: nullable(uuid), obligationId: nullable(uuid),
+    amountCents: cents.nullable(), approvalEventId: nullable(uuid), cancellationEventId: nullable(uuid), operationId: nullable(uuid), obligationId: nullable(uuid),
     approvedBy: nullable(uuid), approvedAt: z.string().nullable(), cancelledBy: nullable(uuid), cancelledAt: z.string().nullable(),
     cancellationReason: z.string().nullable(),
     revisionHistory: z.array(z.object({ revision: z.number().int(), actorId: uuid, snapshot: z.record(z.string(), z.unknown()), createdAt: z.string() }).strict()).nullable(),
@@ -44,6 +44,7 @@ const overviewSchema = z.object({
   advances: z.array(z.object({
     id: uuid, contractId: uuid, professionalName: z.string(), occurredOn: z.string(), amountCents: cents,
     reason: z.string(), financeEventId: uuid, creditEffectId: uuid, availableCents: cents,
+    reversedCents: cents.optional(), netAmountCents: cents.optional(),
   }).strict()).max(500),
   credits: z.array(z.object({
     contractId: uuid, creditEffectId: uuid, sourceType: z.enum(["advance", "measurement_return"]),

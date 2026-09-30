@@ -45,7 +45,7 @@ export function allocateAdjustmentCents(weights: number[], totalCents: number): 
   return rows.map(({ allocated }) => Number(allocated));
 }
 
-export function allocateAdjustmentBigInt(weights: bigint[], cents: bigint): bigint[] {
+export function allocateAdjustmentBigInt(weights: bigint[], cents: bigint, tieBreakerKeys?: string[]): bigint[] {
   if (cents < BigInt(0) || weights.length === 0 || weights.some((weight) => weight < BigInt(0))) {
     throw new RangeError("Invalid cents allocation");
   }
@@ -57,7 +57,12 @@ export function allocateAdjustmentBigInt(weights: bigint[], cents: bigint): bigi
   });
   let remaining = cents - rows.reduce((sum, row) => sum + row.allocated, BigInt(0));
   for (const row of [...rows].sort((left, right) => {
-    if (left.remainder === right.remainder) return left.index - right.index;
+    if (left.remainder === right.remainder) {
+      if (tieBreakerKeys && tieBreakerKeys[left.index] && tieBreakerKeys[right.index]) {
+        return tieBreakerKeys[left.index].localeCompare(tieBreakerKeys[right.index]);
+      }
+      return left.index - right.index;
+    }
     return left.remainder > right.remainder ? -1 : 1;
   })) {
     if (remaining === BigInt(0)) break;
@@ -127,9 +132,10 @@ export function priceQuoteForCommitment(
   if (grossTotal + freight > maximum || discount > grossTotal + freight || grossTotal + freight - discount <= BigInt(0)) {
     throw new RangeError("Invalid quote amounts");
   }
-  const freightShares = freight === BigInt(0) ? gross.map(() => BigInt(0)) : allocateAdjustmentBigInt(gross, freight);
+  const tieBreakers = lines.map((line) => (line as { scopeItemId?: string }).scopeItemId ?? "");
+  const freightShares = freight === BigInt(0) ? gross.map(() => BigInt(0)) : allocateAdjustmentBigInt(gross, freight, tieBreakers);
   const afterFreight = gross.map((amount, index) => amount + freightShares[index]);
-  const discountShares = discount === BigInt(0) ? gross.map(() => BigInt(0)) : allocateAdjustmentBigInt(afterFreight, discount);
+  const discountShares = discount === BigInt(0) ? gross.map(() => BigInt(0)) : allocateAdjustmentBigInt(afterFreight, discount, tieBreakers);
   return lines.map((line, index) => {
     const net = afterFreight[index] - discountShares[index];
     if (net <= BigInt(0) || net > maximum) throw new RangeError("Quote line must retain a positive exact cent amount");

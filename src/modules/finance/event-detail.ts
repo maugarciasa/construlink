@@ -35,13 +35,21 @@ const responseSchema = z.object({
     createdAt: z.string(),
   }).strict()),
   allocations: z.array(z.object({
-    paymentId: uuid,
+    paymentId: uuid.nullable(),
+    creditEffectId: uuid.nullable().optional(),
     financeEventId: uuid,
     installmentId: uuid,
     amountCents: cents,
     installmentNumber: z.string(),
     dueOn: date,
   }).strict()),
+  creditEffects: z.array(z.object({
+    id: uuid,
+    sourceEffectId: uuid.nullable(),
+    effectType: z.string(),
+    deltaCents: cents,
+    reason: z.string(),
+  }).strict()).optional(),
 }).strict();
 
 export type FinancialEventDetail = z.infer<typeof responseSchema>;
@@ -66,7 +74,7 @@ export async function fetchFinancialEventDetail(
 
 type PaymentReference = Pick<FinancialEventDetail["payments"][number], "id" | "sourceKind">;
 type AllocationReference = Pick<FinancialEventDetail["allocations"][number],
-  "paymentId" | "financeEventId" | "installmentId" | "amountCents" | "installmentNumber" | "dueOn">;
+  "paymentId" | "creditEffectId" | "financeEventId" | "installmentId" | "amountCents" | "installmentNumber" | "dueOn">;
 
 export function getCashReversalStatus(input: {
   eventId: string;
@@ -82,7 +90,7 @@ export function getCashReversalStatus(input: {
   let net = BigInt(0);
 
   for (const allocation of input.allocations) {
-    if (!cashPaymentIds.has(allocation.paymentId)) continue;
+    if (!allocation.paymentId || !cashPaymentIds.has(allocation.paymentId)) continue;
     const amount = BigInt(allocation.amountCents);
     net += amount;
     if (allocation.financeEventId === input.eventId && amount > BigInt(0)) original += amount;
@@ -92,13 +100,46 @@ export function getCashReversalStatus(input: {
   return net > BigInt(0) ? "partial" : "full";
 }
 
+export type ReversibleAllocation = {
+  paymentId: string | null;
+  creditEffectId: string | null;
+  installmentId: string;
+  installmentNumber: string;
+  dueOn: string;
+  maximumCents: string;
+};
+
 export function getReversibleAllocations(input: {
   eventId: string;
   eventType: string;
   payments: PaymentReference[];
   allocations: AllocationReference[];
-}) {
-  if (!["pay", "record_expense"].includes(input.eventType)) return [];
+}): ReversibleAllocation[] {
+  if (!["pay", "record_expense", "apply_credit"].includes(input.eventType)) return [];
+
+  if (input.eventType === "apply_credit") {
+    const groups = new Map<string, { original: bigint; net: bigint; allocation: AllocationReference }>();
+    for (const allocation of input.allocations) {
+      if (allocation.paymentId !== null) continue;
+      const key = `${allocation.creditEffectId ?? "credit"}:${allocation.installmentId}`;
+      const group = groups.get(key) ?? { original: BigInt(0), net: BigInt(0), allocation };
+      const amount = BigInt(allocation.amountCents);
+      group.net += amount;
+      if (allocation.financeEventId === input.eventId && amount > BigInt(0)) group.original += amount;
+      groups.set(key, group);
+    }
+    return [...groups.values()].flatMap(({ allocation, original, net }) => {
+      const maximum = net > original ? original : net;
+      return maximum > BigInt(0) ? [{
+        paymentId: null,
+        creditEffectId: allocation.creditEffectId ?? null,
+        installmentId: allocation.installmentId,
+        installmentNumber: allocation.installmentNumber,
+        dueOn: allocation.dueOn,
+        maximumCents: maximum.toString(),
+      }] : [];
+    });
+  }
 
   const cashPaymentIds = new Set(input.payments
     .filter((payment) => payment.sourceKind === "cash")
@@ -106,7 +147,7 @@ export function getReversibleAllocations(input: {
   const groups = new Map<string, { original: bigint; net: bigint; allocation: AllocationReference }>();
 
   for (const allocation of input.allocations) {
-    if (!cashPaymentIds.has(allocation.paymentId)) continue;
+    if (!allocation.paymentId || !cashPaymentIds.has(allocation.paymentId)) continue;
     const key = `${allocation.paymentId}:${allocation.installmentId}`;
     const group = groups.get(key) ?? { original: BigInt(0), net: BigInt(0), allocation };
     const amount = BigInt(allocation.amountCents);
@@ -119,6 +160,7 @@ export function getReversibleAllocations(input: {
     const maximum = net > original ? original : net;
     return maximum > BigInt(0) ? [{
       paymentId: allocation.paymentId,
+      creditEffectId: null,
       installmentId: allocation.installmentId,
       installmentNumber: allocation.installmentNumber,
       dueOn: allocation.dueOn,

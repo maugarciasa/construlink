@@ -14,6 +14,7 @@ export function ReversalForm({
   workId,
   sourceEventId,
   paymentId,
+  creditEffectId,
   installmentId,
   maximumCents,
   dueOn,
@@ -22,7 +23,8 @@ export function ReversalForm({
 }: {
   workId: string;
   sourceEventId: string;
-  paymentId: string;
+  paymentId?: string | null;
+  creditEffectId?: string | null;
   installmentId: string;
   maximumCents: string;
   dueOn: string;
@@ -31,15 +33,16 @@ export function ReversalForm({
 }) {
   const [state, action, pending] = useActionState<FinanceActionState, FormData>(reversePaymentAllocationAction, {});
   if (maximumCents === "0") return <p className="finance-help">Esta parcela não tem saldo reversível.</p>;
-  const id = `${paymentId}-${installmentId}`;
+  const id = `${paymentId ?? creditEffectId ?? "credit"}-${installmentId}`;
   return (
     <details className="finance-payment-details">
-      <summary>Estornar pagamento desta parcela</summary>
+      <summary>{creditEffectId ? "Estornar crédito aplicado nesta parcela" : "Estornar pagamento desta parcela"}</summary>
       <p className="finance-help">Máximo reversível: {formatCents(maximumCents)} · Vencimento {dueOn}</p>
       <form action={action} className="finance-inline-form">
         <input name="workId" type="hidden" value={workId} />
         <input name="sourceEventId" type="hidden" value={sourceEventId} />
-        <input name="paymentId" type="hidden" value={paymentId} />
+        {paymentId ? <input name="paymentId" type="hidden" value={paymentId} /> : null}
+        {creditEffectId ? <input name="creditEffectId" type="hidden" value={creditEffectId} /> : null}
         <input name="installmentId" type="hidden" value={installmentId} />
         <input name="idempotencyKey" type="hidden" value={state.nextIdempotencyKey ?? idempotencyKey} />
         <div className="finance-field">

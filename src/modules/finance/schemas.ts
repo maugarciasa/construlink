@@ -407,7 +407,7 @@ export const financialCommandSchema = z.discriminatedUnion("type", [
   }).strict(),
   z.object({
     version: z.literal(1), type: z.literal("reverse"), occurredOn: isoDateSchema,
-    sourceEventId: uuidSchema, paymentId: uuidSchema, amountCents: positiveMoneySchema,
+    sourceEventId: uuidSchema, paymentId: uuidSchema.optional(), creditEffectId: uuidSchema.optional(), amountCents: positiveMoneySchema,
     allocations: uniqueReversalAllocationsSchema, reason: z.string().trim().min(1).max(1000),
   }).strict().superRefine((command, context) => {
     if (command.allocations.length > 0
@@ -512,6 +512,7 @@ export const financialCommandResultSchema = z.discriminatedUnion("type", [
   }).strict(),
   z.object({
     type: z.literal("reverse"), eventId: uuidSchema, sourceEventId: uuidSchema,
-    paymentId: uuidSchema, reversedAmountCents: positiveMoneySchema,
+    paymentId: uuidSchema.nullable().optional(), creditEffectId: uuidSchema.optional(),
+    reversedAmountCents: positiveMoneySchema,
   }).strict(),
 ]);
