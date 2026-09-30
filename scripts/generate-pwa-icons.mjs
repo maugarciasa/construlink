@@ -5,8 +5,8 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const output = resolve(root, "public/icons");
-const foreground = [244, 246, 242, 255];
-const background = [20, 92, 77, 255];
+const foreground = [244, 244, 244, 255];
+const background = [0, 113, 188, 255];
 
 function crc32(data) {
   let crc = 0xffffffff;

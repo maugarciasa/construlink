@@ -16,7 +16,7 @@ import {
 import { centsForChart, formatCents } from "./format";
 import type { FinancialSummary } from "./summary";
 
-const colors = ["#176b58", "#9b6732", "#5d7197", "#9b4e4e", "#71834c", "#795c86", "#427c87", "#a17c35", "#6d7480", "#9a6658"];
+const colors = ["#0071bc", "#283a49", "#0284c7", "#6b727a", "#0369a1", "#475569", "#024978", "#64748b", "#38bdf8", "#334155"];
 
 function visualMoney(value: number): string {
   return new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 }).format(value);
@@ -71,8 +71,8 @@ export function DashboardCharts({ summary }: { summary: FinancialSummary }) {
                 );
               }} />
               <Legend />
-              <Line dataKey="recognized" name="Custo reconhecido" stroke="#176b58" strokeWidth={2.5} dot={{ r: 2.5 }} activeDot={{ r: 4 }} />
-              <Line dataKey="paid" name="Obrigações liquidadas" stroke="#b17a3c" strokeWidth={2} strokeDasharray="5 4" dot={false} activeDot={{ r: 4 }} />
+              <Line dataKey="recognized" name="Custo reconhecido" stroke="#0071bc" strokeWidth={2.5} dot={{ r: 2.5 }} activeDot={{ r: 4 }} />
+              <Line dataKey="paid" name="Obrigações liquidadas" stroke="#283a49" strokeWidth={2} strokeDasharray="5 4" dot={false} activeDot={{ r: 4 }} />
             </LineChart>
           </ResponsiveContainer>
         </div>

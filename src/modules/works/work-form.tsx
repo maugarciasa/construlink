@@ -2,11 +2,11 @@
 
 import { useActionState } from "react";
 import Link from "next/link";
-import { Building2, CheckSquare, Layers, MapPin } from "lucide-react";
+import { Building2, Layers, MapPin } from "lucide-react";
 import { createWorkAction, updateWorkAction } from "./actions";
 import { featureLabels, initialEnvironmentNames, initialFeatures, type WorkFeature } from "./defaults";
 import type { ActionState } from "./actions";
-import { Button, Card, FieldError, FieldLabel, Input } from "@/components/ui";
+import { Button, Card, FieldLabel, Input } from "@/components/ui";
 
 export interface WorkFormValues {
   id?: string;

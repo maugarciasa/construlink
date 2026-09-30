@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { ArrowRight, Building2, Calendar, HardHat, House, Plus, Settings2 } from "lucide-react";
+import { ArrowRight, Building2, HardHat, House, Plus, Settings2 } from "lucide-react";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { Badge, Button, Card } from "@/components/ui";
+import { Badge, Card } from "@/components/ui";
 
 export default async function WorksPage() {
   const supabase = await createSupabaseServerClient();

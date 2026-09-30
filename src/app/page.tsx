@@ -28,13 +28,14 @@ export default function Home() {
     <div className="min-h-screen flex flex-col bg-[var(--canvas)] text-[var(--text)]">
       {/* Top Navigation */}
       <header className="sticky top-0 z-30 border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--canvas)_92%,transparent)] backdrop-blur-md">
+        <div className="h-1 w-full bg-gradient-to-r from-[var(--action)] via-[#38bdf8] to-[var(--accent-soft)]" />
         <div className="mx-auto flex h-18 max-w-6xl items-center justify-between px-4 sm:px-6">
           <Link aria-label="Construlink, início" className="flex items-center gap-2.5 sm:gap-3 text-decoration-none" href="/">
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-[var(--accent)] text-white shadow-sm flex-none">
+            <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-[var(--action)] to-[var(--brand-navy)] text-white shadow-sm flex-none">
               <House size={20} strokeWidth={2.2} />
             </span>
             <span className="flex flex-col">
-              <h1 className="text-base font-extrabold tracking-tight m-0">Construlink</h1>
+              <span className="text-base font-extrabold tracking-tight">Construlink</span>
               <span className="text-xs text-[var(--muted)] line-clamp-1">Gestão de Obra Residencial</span>
             </span>
           </Link>
@@ -190,7 +191,7 @@ export default function Home() {
       <footer className="border-t border-[var(--line)] bg-[var(--surface)] py-10">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-6 sm:flex-row text-xs text-[var(--muted)]">
           <div className="flex items-center gap-2">
-            <span className="grid h-6 w-6 place-items-center rounded-md bg-[var(--accent)] text-white">
+            <span className="grid h-6 w-6 place-items-center rounded-md bg-gradient-to-br from-[var(--action)] to-[var(--brand-navy)] text-white">
               <House size={14} />
             </span>
             <span className="font-bold text-[var(--text)]">Construlink</span>
