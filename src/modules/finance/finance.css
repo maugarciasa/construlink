@@ -66,6 +66,97 @@
   .finance-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .finance-page-header { align-items: start; flex-direction: column; }
 }
+
+@media (max-width: 48rem) {
+  .finance-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 0.25rem;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .finance-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .finance-table-wrap {
+    overflow: visible;
+    border: 0;
+    background: transparent;
+  }
+
+  .finance-table,
+  .finance-table thead,
+  .finance-table tbody,
+  .finance-table th,
+  .finance-table td,
+  .finance-table tr {
+    display: block;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .finance-table thead {
+    display: none;
+  }
+
+  .finance-table tbody {
+    display: grid;
+    gap: 0.875rem;
+  }
+
+  .finance-table tr {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+    background: var(--surface);
+    padding: 1rem;
+    box-shadow: var(--shadow-card);
+  }
+
+  .finance-table td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.25rem 0;
+    border-bottom: 0;
+    min-height: 1.75rem;
+  }
+
+  .finance-table td:empty {
+    display: none;
+  }
+
+  .finance-description {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .finance-inline-form {
+    grid-template-columns: 1fr;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .finance-payment-details {
+    width: 100%;
+    margin-top: 0.5rem;
+  }
+
+  .finance-payment-details summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    background: var(--surface-soft);
+    border-radius: 0.5rem;
+    border: 1px solid var(--line);
+  }
+}
+
 @media (max-width: 560px) {
   .finance-form-grid, .finance-filters { grid-template-columns: 1fr; }
   .finance-detail-grid { grid-template-columns: 1fr; }
