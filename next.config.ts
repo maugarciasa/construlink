@@ -10,7 +10,7 @@ function getSupabaseOrigin(): string {
   }
 }
 
-function buildContentSecurityPolicyReportOnly(): string {
+function buildContentSecurityPolicy(): string {
   const supabaseOrigin = getSupabaseOrigin();
   const connectSrc = ["'self'", supabaseOrigin].filter(Boolean).join(" ");
   const imgSrc = ["'self'", "data:", "blob:", supabaseOrigin].filter(Boolean).join(" ");
@@ -40,7 +40,7 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     const isProduction = process.env.NODE_ENV === "production";
-    const cspReportOnly = buildContentSecurityPolicyReportOnly();
+    const cspPolicy = buildContentSecurityPolicy();
 
     const securityHeaders = [
       {
@@ -57,11 +57,11 @@ const nextConfig: NextConfig = {
       },
       {
         key: "Permissions-Policy",
-        value: "camera=(), microphone=(), geolocation=()",
+        value: "camera=(self), microphone=(), geolocation=()",
       },
       {
-        key: "Content-Security-Policy-Report-Only",
-        value: cspReportOnly,
+        key: isProduction ? "Content-Security-Policy" : "Content-Security-Policy-Report-Only",
+        value: cspPolicy,
       },
     ];
 

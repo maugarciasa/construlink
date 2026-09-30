@@ -73,7 +73,7 @@ enabled = false
 inspector_port = 56328
 
 [analytics]
-enabled = true
+enabled = false
 port = 56327
 backend = "postgres"
 

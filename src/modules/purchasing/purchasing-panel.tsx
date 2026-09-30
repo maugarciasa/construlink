@@ -14,10 +14,10 @@ import {
 import type { PurchasingWorkspace } from "./workspace";
 
 const fieldClass = "grid gap-1.5 text-sm font-medium text-[var(--text)]";
-const inputClass = "min-h-11 w-full rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]";
-const buttonClass = "inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--action)] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[var(--action-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] disabled:cursor-wait disabled:opacity-60";
-const secondaryButtonClass = "inline-flex min-h-10 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-sm font-semibold text-[var(--text)] hover:bg-[var(--surface-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] disabled:cursor-wait disabled:opacity-60";
-const cardClass = "grid gap-4 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 shadow-sm sm:p-5";
+const inputClass = "ui-input text-sm";
+const buttonClass = "ui-button ui-button-primary";
+const secondaryButtonClass = "ui-button ui-button-secondary";
+const cardClass = "ui-card";
 
 function centsField(cents: string) {
   const amount = BigInt(cents);

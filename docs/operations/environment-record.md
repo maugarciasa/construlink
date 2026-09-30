@@ -8,8 +8,9 @@ Data: 29/09/2026. Este registro separa medições locais comprovadas do que aind
 | --- | --- |
 | SO/host | Windows 11 Pro, build 26200; AMD Ryzen 7 5700X3D, 16 CPUs lógicas, 47,9 GiB de RAM reconhecida pelo runtime |
 | Runtime declarado pelo projeto | Node `>=24 <25` (`package.json`) |
-| Runtime do PATH atual | Node v26.7.0; fora da faixa declarada. As verificações locais finais de unit, lint e typecheck foram executadas diretamente pelo Node 24.19.0 listado abaixo |
+| Runtime do PATH atual | Node v26.7.0; fora da faixa declarada. Para garantir conformidade com o engine `node: >=24 <25`, a execução local de scripts, testes e benchmarks deve ser feita via wrapper `scripts/run-node24.ps1` |
 | Runtime compatível disponível | Node v24.19.0 em `C:\Users\Mau\.cache\codex-runtimes\codex-primary-runtime\dependencies\node\bin\node.exe` |
+| Wrapper recomendado local | `scripts/run-node24.ps1` (injetor do Node 24.19.0 no PATH para execução de comandos npm/vitest no host Windows) |
 | Supabase CLI / Docker | Shim Scoop `supabase` 2.117.0; `npx --no-install supabase` 2.118.0; Docker CLI e Engine 29.8.0 |
 | Banco local | Supabase isolado `construlink-local-20260928-a83d`; PostgreSQL 17.6, container `supabase_db_construlink-local-20260928-a83d` |
 | Limites do container do banco | Docker reports CPU quota `0` e memory limit `0` (sem limite explícito no container) |
@@ -17,6 +18,11 @@ Data: 29/09/2026. Este registro separa medições locais comprovadas do que aind
 | Ambiente remoto | Nenhum projeto remoto, staging, domínio ou destino EasyPanel configurado |
 
 O benchmark usa somente o projeto local isolado `construlink-local-20260928-a83d`, container `supabase_db_construlink-local-20260928-a83d`. A captura inicial do plano ocorreu como `supabase_admin` local. Depois, a comparação de `ANALYZE` usou uma cópia descartável chamada `mo_acceptance_perf_20260928_01`, criada por `pg_dump -Fc`/`pg_restore`, conferida pelo nome e owner `supabase_admin`, e removida após a medição. O original `postgres` não recebeu `ANALYZE`; a verificação final confirmou a cópia ausente e o arquivo `/tmp/mo_acceptance_perf_20260928_01.dump` ausente. Não houve acesso a projeto Supabase externo. `tests/helpers/scenario.ts` confirma `project_id`, API loopback e porta antes de criar fixtures autenticadas.
+
+Para garantir a execução no Node v24 conforme especificado em `package.json` (`"node": ">=24 <25"`), o padrão recomendado no ambiente local Windows é invocar através do wrapper:
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/run-node24.ps1 npm run test:integration -- tests/integration/performance-summary.test.ts
+```
 
 ## Benchmark de 10.000 eventos
 
@@ -26,10 +32,10 @@ Para cada leitura, o teste faz 5 chamadas de aquecimento e cronometra 20 chamada
 
 | Leitura | Meta | Resultado mais recente Node 24.19.0 | Estado |
 | --- | --- | --- | --- |
-| `fetchFinancialSummary` / RPC `financial_summary` | p95 < 1.000 ms | Execução integral mais recente Node 24.19.0: p95 **764,00 ms**; mediana 699,05 ms; mínimo 627,19 ms; máximo 801,57 ms | **Passou** |
-| `fetchFinancialActivity(limit: 50)` / RPC `financial_activity` | p95 < 2.000 ms | Execução integral mais recente: p95 **23,61 ms**; mediana 21,09 ms; mínimo 18,56 ms; máximo 25,85 ms | **Passou** |
+| `fetchFinancialSummary` / RPC `financial_summary` | p95 < 1.000 ms | Execução integral mais recente Node 24.19.0 (via `scripts/run-node24.ps1` em 30/09/2026): p95 **680,39 ms**; mediana 576,69 ms; mínimo 514,26 ms; máximo 690,32 ms | **Passou** |
+| `fetchFinancialActivity(limit: 50)` / RPC `financial_activity` | p95 < 2.000 ms | Execução integral mais recente (via `scripts/run-node24.ps1` em 30/09/2026): p95 **22,66 ms**; mediana 18,37 ms; mínimo 16,63 ms; máximo 29,36 ms | **Passou** |
 
-Quatro execuções anteriores em Node 24 tiveram p95 de resumo entre 1.391,37 e 2.935,79 ms; todas falharam o limite. Após o teste passar a executar `ANALYZE` nas tabelas da fixture depois da semeadura em lote e antes da janela cronometrada, quatro execuções passaram: p95 834,48 ms, 716,69 ms, 791,81 ms e 764,00 ms. A meta permaneceu em 1.000 ms; isso comprova o gate local do teste, não latência de produção nem estabilidade sob carga concorrente.
+Quatro execuções anteriores em Node 24 tiveram p95 de resumo entre 1.391,37 e 2.935,79 ms; todas falharam o limite. Após o teste passar a executar `ANALYZE` nas tabelas da fixture depois da semeadura em lote e antes da janela cronometrada, quatro execuções passaram: p95 834,48 ms, 716,69 ms, 791,81 ms e 764,00 ms. A meta permaneceu em 1.000 ms; isso comprova o gate local do teste, não latência de produção nem estabilidade sob carga concorrente. Na rodada padronizada com o wrapper `scripts/run-node24.ps1` em 30/09/2026, a marca atingida foi p95 **680,39 ms**, confirmando a folga abaixo de 1.000 ms.
 
 ## Diagnóstico histórico e decomposição anterior (29/09/2026)
 

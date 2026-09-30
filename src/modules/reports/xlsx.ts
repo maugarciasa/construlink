@@ -1,4 +1,4 @@
-import ExcelJS from "exceljs";
+import type ExcelJS from "exceljs";
 import { formatCents } from "../dashboard/format";
 import { getReportMetrics, reportCostDomainLabels, reportCostDomains } from "./metrics";
 import { getReportDimensionFilterNotice } from "./types";
@@ -16,6 +16,7 @@ function setTextColumns(worksheet: ExcelJS.Worksheet, columns: number[]) {
 }
 
 export async function createXlsxReport(report: ReportDocument): Promise<Uint8Array> {
+  const { default: ExcelJS } = await import("exceljs");
   const workbook = new ExcelJS.Workbook();
   workbook.creator = "Construlink";
   workbook.created = new Date(report.generatedAt);

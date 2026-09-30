@@ -29,9 +29,9 @@ O servidor Next.js emite cabeçalhos de segurança estritos em todas as rotas (`
 - `X-Content-Type-Options: nosniff`
 - `Referrer-Policy: strict-origin-when-cross-origin`
 - `X-Frame-Options: DENY`
-- `Permissions-Policy: camera=(), microphone=(), geolocation=()`
+- `Permissions-Policy: camera=(self), microphone=(), geolocation=()` (habilita câmera na mesma origem para captura pelo receipt scanner)
 - `Strict-Transport-Security: max-age=31536000; includeSubDomains` (em produção com HTTPS)
-- `Content-Security-Policy-Report-Only`: política com `default-src 'self'`, `frame-ancestors 'none'`, restrição a fontes e conexões oficiais
+- `Content-Security-Policy`: ativa em produção com `default-src 'self'`, `frame-ancestors 'none'`, restrição a fontes e conexões oficiais (`supabaseOrigin`); mantida em modo `Content-Security-Policy-Report-Only` em desenvolvimento
 - Cookies de sessão do Supabase: configurados com atributo `Secure` em conexões HTTPS (`getSupabaseCookieOptions()`).
 
 No Supabase remoto (Dashboard -> Authentication), configure obrigatoriamente:
@@ -44,6 +44,7 @@ No Supabase remoto (Dashboard -> Authentication), configure obrigatoriamente:
 - `GET /api/health/ready` exige URL e chave publicável válidas e consulta a raiz OpenAPI do PostgREST com timeout de 2 segundos. O corpo da OpenAPI não é repassado. A sonda evita depender de `SELECT` anônimo em uma tabela de negócio.
 - Readiness confirma que o endpoint PostgREST está acessível. Não comprova a versão das migrations, Auth, Storage, SMTP ou uma operação financeira.
 - Os três endpoints usam `Cache-Control: no-store` e não retornam URLs, chaves ou detalhes internos.
+- **Sonda nativa no container**: O `Dockerfile` define instrução nativa `HEALTHCHECK` no estágio `runner` executando `fetch('http://127.0.0.1:3000/api/health/ready')` com `--interval=30s --timeout=5s --start-period=20s --retries=3`, permitindo que orchestrators (Docker, EasyPanel) monitorem o estado de readiness do container nativamente.
 
 O EasyPanel deve executar a imagem aprovada por digest, fornecer as duas variáveis públicas no build e runtime, configurar `APP_RELEASE_SHA` no runtime e consultar `/api/health/ready`. Use HTTPS no proxy, mantenha segredos fora da imagem e mantenha a rede do banco privada. Não aplique migrations na inicialização do container.
 
@@ -51,5 +52,5 @@ O EasyPanel deve executar a imagem aprovada por digest, fornecer as duas variáv
 
 `docker compose config --quiet` valida a configuração interpolada sem imprimir valores. `docker compose build app` exercita o Dockerfile e o build standalone. O CI no GitHub Actions está desativado (`.github/workflows/ci.yml` contém `# DISABLED`); o portão oficial de qualidade antes de qualquer merge é o script local `scripts/merge-sem-actions.sh`. Ele executa em worktree isolado: `npm ci`, `npm audit`, lint, typecheck, testes unitários, build de produção, build da imagem Docker (quando arquivos de build/container mudam) e `gitleaks` sobre o range de commits da PR. Testes de banco (`test:db`), integração (`test:integration`) e E2E (`test:e2e`) devem ser comprovados antes de informar a flag `--banco-conferido`.
 
-Antes de publicar, valide a imagem em staging isolado: login, redirects, migrations, RLS, documentos privados, fluxo financeiro e restauração. Registre o digest, o SHA e os resultados no registro de ambiente. Esta configuração não autoriza publicação em VPS/EasyPanel existente.
+Antes de publicar, valide a imagem em staging isolado: cabeçalhos de segurança (CSP ativa e Permissions-Policy com `camera=(self)`), teste de readiness (`/api/health/ready`), login, redirects, migrations, RLS, documentos privados, fluxo financeiro e restauração. Registre o digest, o SHA e os resultados no registro de ambiente. Esta configuração não autoriza publicação em VPS/EasyPanel existente.
 
