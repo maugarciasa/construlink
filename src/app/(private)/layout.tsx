@@ -4,6 +4,7 @@ import { House } from "lucide-react";
 import { LogoutButton } from "@/modules/auth/forms";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { MobileNavigation } from "@/components/layout/mobile-navigation";
+import { MobileBottomBar } from "@/components/layout/mobile-bottom-bar";
 import { NavigationLinks, type NavigationWork } from "@/components/layout/navigation-links";
 import { ThemeSwitch } from "@/components/layout/theme-switch";
 
@@ -53,6 +54,7 @@ export default async function PrivateLayout({ children }: Readonly<{ children: R
         <main className="app-content" id="main-content" tabIndex={-1}>
           {children}
         </main>
+        <MobileBottomBar works={works} />
       </div>
     </div>
   );
