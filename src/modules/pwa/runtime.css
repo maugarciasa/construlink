@@ -7,14 +7,20 @@
   padding: 0.65rem 1rem;
   border: 0;
   border-radius: 0.75rem;
-  background: #145c4d;
+  background: var(--action);
   color: #fff;
   font: inherit;
   font-weight: 700;
-  box-shadow: 0 0.25rem 1rem rgb(16 24 21 / 18%);
+  box-shadow: 0 0.25rem 1rem rgb(40 58 73 / 18%);
 }
 
 .pwa-install:focus-visible {
-  outline: 3px solid #006b57;
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
+}
+
+@media (max-width: 47.999rem) {
+  .pwa-install {
+    bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+  }
 }
