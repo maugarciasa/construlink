@@ -1,4 +1,3 @@
-import PDFDocument from "pdfkit";
 import { PassThrough } from "node:stream";
 import { formatCents as formatScreenCents, formatCivilDate } from "../dashboard/format";
 import { getReportMetrics, reportCostDomainLabels, reportCostDomains } from "./metrics";
@@ -19,7 +18,8 @@ function ensureSpace(doc: PDFKit.PDFDocument, height: number) {
   if (doc.y + height > doc.page.height - doc.page.margins.bottom) doc.addPage();
 }
 
-export function createPdfReport(report: ReportDocument): Promise<Uint8Array> {
+export async function createPdfReport(report: ReportDocument): Promise<Uint8Array> {
+  const { default: PDFDocument } = await import("pdfkit");
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: "A4", margin: 44, compress: true, info: { Title: `Relatório financeiro · ${report.work.name}`, Author: "Construlink" } });
     const output = new PassThrough();

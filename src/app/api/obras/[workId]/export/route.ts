@@ -4,7 +4,6 @@ import { mkdir, mkdtemp, rm, stat, writeFile } from "node:fs/promises";
 import { Readable } from "node:stream";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import archiver from "archiver";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getDocumentUrl } from "@/modules/documents/workflows";
@@ -103,6 +102,7 @@ export async function GET(_request: Request, context: { params: Promise<{ workId
     }, null, 2)}\n`, "utf8");
 
     const archivePath = join(tempPath, "export.zip");
+    const { default: archiver } = await import("archiver");
     const archive = archiver("zip", { zlib: { level: 6 } });
     const output = createWriteStream(archivePath, { flags: "wx" });
     const finalized = new Promise<void>((resolve, reject) => {

@@ -1,10 +1,24 @@
 import { forwardRef, type ButtonHTMLAttributes } from "react";
 
-type ButtonVariant = "primary" | "secondary" | "quiet" | "danger";
+export type ButtonVariant = "primary" | "secondary" | "quiet" | "danger" | "outline";
+export type ButtonSize = "sm" | "md" | "lg";
 
 export const Button = forwardRef<
   HTMLButtonElement,
-  ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant }
->(function Button({ className = "", variant = "secondary", ...props }, ref) {
-  return <button className={`ui-button ui-button-${variant} ${className}`.trim()} ref={ref} {...props} />;
+  ButtonHTMLAttributes<HTMLButtonElement> & {
+    variant?: ButtonVariant;
+    size?: ButtonSize;
+  }
+>(function Button(
+  { className = "", variant = "secondary", size = "md", ...props },
+  ref,
+) {
+  const sizeClass = size === "sm" ? "ui-button-sm" : size === "lg" ? "ui-button-lg" : "";
+  return (
+    <button
+      className={`ui-button ui-button-${variant} ${sizeClass} ${className}`.trim()}
+      ref={ref}
+      {...props}
+    />
+  );
 });

@@ -1,0 +1,3 @@
+# Construlink is a private residential construction tracker.
+User-agent: *
+Disallow: /

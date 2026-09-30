@@ -1,1 +1,40 @@
 @AGENTS.md
+
+# Construlink — Instruções e Convenções para IA
+
+Aplicação web privada para gestão e acompanhamento de obras residenciais.
+
+## Stack & Versões
+- **Node.js**: 24.x
+- **Framework**: Next.js 16.3.6 (App Router, standalone output), React 19.3.0
+- **Linguagem**: TypeScript 5.9.3 (strict mode)
+- **Estilização**: Tailwind CSS 4.3.3
+- **Banco/Auth/Storage**: Supabase Postgres 17, Supabase CLI 2.118.0, `@supabase/ssr` 0.12.7
+- **Testes**: Vitest 5.0.2 (unit e integração), Playwright 1.63.0 (E2E), pgTAP (SQL)
+
+## Comandos de Verificação
+```bash
+npm run lint          # ESLint (flat config)
+npm run typecheck     # tsc --noEmit
+npm run test:unit     # Vitest testes unitários
+npm run test:db       # pgTAP no Supabase local
+npm run test:integration # Vitest testes de integração
+npm run build         # Next.js build
+```
+
+## Arquitetura & Convenções
+1. **Estrutura Modular**:
+   - `src/modules/<dominio>/`: Lógica de domínio segregada (finance, budget, purchasing, professionals, documents, etc.).
+   - `actions.ts`: Server Actions (`"use server"`). Toda entrada DEVE ser validada com Zod antes de qualquer query ou mutação.
+   - Componentes interativos recebem `"use client"` estrito e ficam isolados dos Server Components que realizam data fetching.
+2. **Banco & RLS**:
+   - Toda tabela pública DEVE ter Row Level Security (RLS) habilitada.
+   - Segredos de sistema ou configurações internas residem em schemas protegidos como `app_private`.
+   - Funções `SECURITY DEFINER` devem fixar explicitamente o `search_path`.
+3. **Segurança**:
+   - Segredos (chaves privadas, tokens) nunca recebem prefixo `NEXT_PUBLIC_` e são acessíveis apenas em tempo de execução no servidor (`server-only`).
+   - Cookies de autenticação usam `secure: true` e `sameSite: "lax"` em produção.
+   - Rotas de redirecionamento pós-auth devem usar `safeNextPath` para evitar open redirects.
+4. **Git & Deploy**:
+   - Commits e pushes diretos na `main` são bloqueados por hooks (`.githooks/`).
+   - O fluxo oficial é: branch -> PR -> `bash scripts/merge-sem-actions.sh <pr>`.

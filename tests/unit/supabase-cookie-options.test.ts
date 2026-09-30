@@ -3,7 +3,7 @@ import { getSupabaseCookieOptions } from "@/lib/supabase/cookie-options";
 
 describe("getSupabaseCookieOptions", () => {
   it("enables secure cookies in production", () => {
-    expect(getSupabaseCookieOptions("production")).toEqual({ secure: true });
+    expect(getSupabaseCookieOptions("production")).toEqual({ secure: true, sameSite: "lax" });
   });
 
   it("does not enable secure cookies outside production", () => {

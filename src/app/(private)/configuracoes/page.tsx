@@ -1,4 +1,6 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
+import { ArrowLeft, Settings2 } from "lucide-react";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { ClassificationManager } from "@/modules/works/classification-manager";
 import { WorkForm } from "@/modules/works/work-form";
@@ -44,7 +46,7 @@ export default async function SettingsPage({ searchParams }: PageProps) {
   const { workId } = await searchParams;
   const supabase = await createSupabaseServerClient();
   const { data: works, error: worksError } = await supabase.from("works").select("id, name").order("created_at", { ascending: false });
-  if (worksError) return <p role="alert">Não foi possível carregar as configurações.</p>;
+  if (worksError) return <div className="rounded-xl border border-[var(--danger)] bg-[var(--surface)] p-4 text-sm font-medium text-[var(--danger)]" role="alert">Não foi possível carregar as configurações.</div>;
   if (!works?.length) redirect("/obras/nova");
   const selectedId = works.some((work) => work.id === workId) ? workId! : works[0].id;
   const { data: work } = await supabase
@@ -61,19 +63,39 @@ export default async function SettingsPage({ searchParams }: PageProps) {
   ]);
 
   return (
-    <>
-      <header className="grid gap-2">
-        <h1 className="text-3xl font-semibold">Configurações</h1>
-        <WorkSelector selectedId={work.id} works={works} />
-      </header>
+    <div className="grid gap-8 max-w-5xl mx-auto w-full">
+      <div className="flex items-center gap-2">
+        <Link
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--muted)] hover:text-[var(--accent)] transition"
+          href={`/obras/${work.id}`}
+        >
+          <ArrowLeft size={14} />
+          <span>Voltar para painel de {work.name}</span>
+        </Link>
+      </div>
+
+      <div className="ui-page-header">
+        <div>
+          <p className="ui-page-eyebrow">Parâmetros & Classificações</p>
+          <h1 className="ui-page-title">Configurações da Obra</h1>
+          <p className="ui-page-description">
+            Gerencie os dados cadastrais, dimensões do lote, etapas de cronograma, categorias orçamentárias e ambientes.
+          </p>
+        </div>
+        <div className="ui-page-actions">
+          <WorkSelector selectedId={work.id} works={works} />
+        </div>
+      </div>
+
       <section className="grid gap-4">
-        <h2 className="text-xl font-semibold">Dados gerais</h2>
+        <h2 className="text-xl font-bold tracking-tight text-[var(--text)]">Dados gerais do projeto</h2>
         <WorkForm work={workFormValues(work)} />
       </section>
+
       <InitialSetupRepair workId={work.id} />
       <ClassificationManager workId={work.id} kind="stage" items={stages.data ?? []} />
       <ClassificationManager workId={work.id} kind="category" items={categories.data ?? []} />
       <ClassificationManager workId={work.id} kind="environment" items={environments.data ?? []} />
-    </>
+    </div>
   );
 }
