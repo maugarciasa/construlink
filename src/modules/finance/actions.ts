@@ -9,6 +9,12 @@ import { executeFinancialCommand } from "./commands";
 import { calculateLineCents, parseExpenseDecimal } from "./expense-math";
 import { logActionError } from "@/lib/log";
 import { financialAccountSchema, isoDateSchema, financialCommandSchema } from "./schemas";
+import { DOCUMENT_MIME_TYPES, MAX_DOCUMENT_BYTES } from "../documents/constants";
+import { reserveDocument, uploadAndConfirmDocument } from "../documents/workflows";
+import { scanReceiptImage } from "../assistant/receipt-scanner";
+import { readAssistantConfig } from "../assistant/config";
+import { createOpenAiAssistantProvider } from "../assistant/provider";
+import type { ReceiptExtractionOutput } from "../assistant/schemas";
 
 export interface FinanceActionState {
   error?: string;
@@ -107,6 +113,18 @@ export async function recordExpenseAction(_state: FinanceActionState, formData: 
     return { error: "Informe uma descrição, valor, etapa de custo e vencimento válidos." };
   }
 
+  const receiptEntry = formData.get("receiptFile") ?? formData.get("file");
+  const receiptFile = receiptEntry instanceof File && receiptEntry.size > 0 ? receiptEntry : null;
+
+  if (receiptFile) {
+    if (receiptFile.size > MAX_DOCUMENT_BYTES) {
+      return { error: "O arquivo deve ter entre 1 byte e 15 MiB." };
+    }
+    if (!DOCUMENT_MIME_TYPES.includes(receiptFile.type as (typeof DOCUMENT_MIME_TYPES)[number])) {
+      return { error: "Formato de arquivo não suportado. Envie PDF, JPEG, PNG ou WebP." };
+    }
+  }
+
   const session = await activeSession();
   if (!session) return { error: "Sua sessão expirou. Entre novamente." };
   try {
@@ -136,8 +154,52 @@ export async function recordExpenseAction(_state: FinanceActionState, formData: 
       ...(payment ? { payment } : {}),
     });
     await executeFinancialCommand(session.supabase, workId, idempotencyKey, command);
+
+    let documentAttached = false;
+    if (receiptFile) {
+      try {
+        const mimeType = receiptFile.type as (typeof DOCUMENT_MIME_TYPES)[number];
+        const reservation = await reserveDocument(session.supabase, {
+          workId,
+          filename: receiptFile.name || "comprovante",
+          mimeType,
+          sizeBytes: receiptFile.size,
+        });
+        const bytes = new Uint8Array(await receiptFile.arrayBuffer());
+        const uploadResult = await uploadAndConfirmDocument(session.supabase, {
+          workId,
+          documentId: reservation.documentId,
+          filename: receiptFile.name || "comprovante",
+          mimeType,
+          sizeBytes: receiptFile.size,
+          bytes,
+        });
+        if (uploadResult.ok) {
+          documentAttached = true;
+        }
+      } catch (error) {
+        logActionError("recordExpenseAction:uploadReceipt", error);
+      }
+    }
+
     revalidatePath(`/obras/${workId}`);
     revalidatePath(financePath(workId));
+
+    if (receiptFile) {
+      if (documentAttached) {
+        revalidatePath(`/obras/${workId}/comprovantes`);
+        revalidatePath(`/obras/${workId}/documentos`);
+        return {
+          success: "Despesa registrada e comprovante anexado aos documentos da obra.",
+          nextIdempotencyKey: randomUUID(),
+        };
+      }
+      return {
+        success: "Despesa registrada. O comprovante anexado não pôde ser salvo automaticamente.",
+        nextIdempotencyKey: randomUUID(),
+      };
+    }
+
     return { success: "Despesa registrada no histórico financeiro.", nextIdempotencyKey: randomUUID() };
   } catch (error) {
     if (error instanceof Error && error.message === "INVALID_COUNTERPARTY") {
@@ -306,3 +368,90 @@ export async function createFinancialAccountAction(_state: FinanceActionState, f
     return { error: "Não foi possível cadastrar a conta. Revise os dados e tente novamente." };
   }
 }
+
+const MAX_SCAN_RECEIPT_BYTES = 15 * 1024 * 1024;
+const ALLOWED_SCAN_RECEIPT_MIME_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "application/pdf",
+];
+
+export async function scanReceiptAction(
+  formData: FormData
+): Promise<{ ok: true; data: ReceiptExtractionOutput } | { ok: false; error: string }> {
+  const supabase = await createSupabaseServerClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) {
+    return { ok: false, error: "Entre novamente para escanear comprovantes." };
+  }
+
+  const workId = value(formData, "workId");
+  if (!validUuid(workId)) {
+    return { ok: false, error: "Obra não encontrada ou acesso não autorizado." };
+  }
+
+  const { data: work, error: workError } = await supabase
+    .from("works")
+    .select("id")
+    .eq("id", workId)
+    .maybeSingle();
+
+  if (workError || !work) {
+    return { ok: false, error: "Obra não encontrada ou acesso não autorizado." };
+  }
+
+  const fileEntry = formData.get("file") ?? formData.get("receiptFile");
+  if (!(fileEntry instanceof File)) {
+    return { ok: false, error: "Escolha o arquivo do comprovante." };
+  }
+
+  if (fileEntry.size < 1 || fileEntry.size > MAX_SCAN_RECEIPT_BYTES) {
+    return { ok: false, error: "O arquivo deve ter entre 1 byte e 15 MiB." };
+  }
+
+  if (!ALLOWED_SCAN_RECEIPT_MIME_TYPES.includes(fileEntry.type)) {
+    return { ok: false, error: "Formato de arquivo não suportado. Envie PDF, JPEG, PNG ou WebP." };
+  }
+
+  const config = readAssistantConfig();
+  if (!config) {
+    return { ok: false, error: "Assistente de visão offline. Configure o provedor de IA e o orçamento." };
+  }
+
+  try {
+    const { data: scopeItemsData, error: scopeError } = await supabase
+      .from("scope_items")
+      .select("id, name, unit")
+      .eq("work_id", workId)
+      .is("archived_at", null);
+
+    if (scopeError) {
+      throw scopeError;
+    }
+
+    const scopeItems = (scopeItemsData ?? []).map((item) => ({
+      id: item.id,
+      name: item.name,
+      unit: item.unit ?? undefined,
+    }));
+
+    const arrayBuffer = await fileEntry.arrayBuffer();
+    const imageBase64 = Buffer.from(arrayBuffer).toString("base64");
+
+    const provider = createOpenAiAssistantProvider(config);
+    const data = await scanReceiptImage({
+      provider,
+      imageBase64,
+      mimeType: fileEntry.type,
+      scopeItems,
+    });
+
+    return { ok: true, data };
+  } catch (error) {
+    logActionError("scanReceiptAction", error);
+    const message = error instanceof Error ? error.message : "Falha ao escanear comprovante.";
+    return { ok: false, error: message };
+  }
+}
+

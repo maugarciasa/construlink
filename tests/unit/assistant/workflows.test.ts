@@ -44,13 +44,19 @@ function testProvider(outputText = validOutput): AssistantProvider {
     async generate() {
       return { outputText, provider: "openai", model: "test-model-2026-09-01", inputTokens: 500, outputTokens: 80 };
     },
+    async generateMultimodal() {
+      return { outputText, provider: "openai", model: "test-model-2026-09-01", inputTokens: 500, outputTokens: 80 };
+    },
   };
 }
 
 describe("assistant draft workflow", () => {
   it("requires consent and rejects extra client commands before any provider or database request", async () => {
     const { client, adminClient, rpc } = testClient();
-    const provider = { generate: vi.fn<AssistantProvider["generate"]>() };
+    const provider = {
+      generate: vi.fn<AssistantProvider["generate"]>(),
+      generateMultimodal: vi.fn<AssistantProvider["generateMultimodal"]>(),
+    };
 
     await expect(createAssistantDraft(client, { ...input, consent: false }, { config, provider, adminClient }))
       .rejects.toMatchObject<Partial<AssistantWorkflowError>>({ code: "invalid_request" });
@@ -101,7 +107,10 @@ describe("assistant draft workflow", () => {
 
   it("rejects input above the configured token budget before reserving or calling the provider", async () => {
     const { client, adminClient, rpc } = testClient();
-    const provider = { generate: vi.fn<AssistantProvider["generate"]>() };
+    const provider = {
+      generate: vi.fn<AssistantProvider["generate"]>(),
+      generateMultimodal: vi.fn<AssistantProvider["generateMultimodal"]>(),
+    };
     const smallInputLimit = { ...config, maxInputTokens: 400 };
 
     await expect(createAssistantDraft(client, input, { config: smallInputLimit, provider, adminClient }))
