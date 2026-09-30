@@ -62,9 +62,9 @@ Cabeçalhos de segurança (configurados em `next.config.ts` e aplicados a todas 
 - `X-Content-Type-Options: nosniff`
 - `Referrer-Policy: strict-origin-when-cross-origin`
 - `X-Frame-Options: DENY`
-- `Permissions-Policy: camera=(), microphone=(), geolocation=()`
+- `Permissions-Policy: camera=(self), microphone=(), geolocation=()` (habilita câmera na mesma origem para captura pelo receipt scanner)
 - `Strict-Transport-Security: max-age=31536000; includeSubDomains` (em produção com HTTPS)
-- `Content-Security-Policy-Report-Only`: política com `default-src 'self'`, `frame-ancestors 'none'`, `connect-src 'self' <supabase>`, `img-src 'self' data: blob: <supabase>`, `script-src 'self' 'unsafe-inline'`, `style-src 'self' 'unsafe-inline'`, `font-src 'self' data:`, `object-src 'none'`, `base-uri 'self'`
+- `Content-Security-Policy`: ativa em produção com `default-src 'self'`, `frame-ancestors 'none'`, `connect-src 'self' <supabase>`, `img-src 'self' data: blob: <supabase>`, `script-src 'self' 'unsafe-inline'`, `style-src 'self' 'unsafe-inline'`, `font-src 'self' data:`, `object-src 'none'`, `base-uri 'self'`; mantida em modo `Content-Security-Policy-Report-Only` em desenvolvimento
 - Cookies de sessão do Supabase: configurados com flag `Secure` em conexões HTTPS (`getSupabaseCookieOptions()`).
 
 Variáveis `NEXT_PUBLIC_*` são embutidas no build: staging e produção podem exigir imagens distintas quando as URLs diferem. Portanto, gerar artefato de produção pelo mesmo pipeline/commit validado, com parâmetros públicos do destino; validar essa imagem contra o destino antes da liberação. Não afirmar que alterar env do container troca URL já embutida no JavaScript. Alternativa de configuração pública em runtime somente mediante decisão arquitetural documentada e testes.
@@ -88,6 +88,7 @@ Instalação não deve depender de comandos, arquivos ou segredos existentes em 
 - `output: 'standalone'`, cópia de `.next/standalone`, `.next/static` e `public` se existir.
 - Base oficial compatível fixada por versão/digest; npm ci com lockfile; usuário sem root.
 - Bind `0.0.0.0:3000`, logs em stdout/stderr, encerramento gracioso.
+- Sonda nativa `HEALTHCHECK` configurada no Dockerfile (estágio `runner`) chamando `/api/health/ready` com `--interval=30s --timeout=5s --start-period=20s --retries=3`.
 - `.dockerignore` exclui `.git`, `.env*` exceto exemplo se necessário, node_modules, dumps, relatórios com dados privados e artefatos de teste.
 - Container sem volume de dados financeiros. Banco e anexos persistem no Supabase; sistema de arquivos do app é descartável.
 - `compose.yaml` para validar a aplicação local, com env externo. Não distribuir senha embutida.
@@ -114,6 +115,7 @@ Comandos de aplicação remota só devem ser determinados depois de consultar aj
 
 - `/api/health/live`: processo vivo, sem credenciais ou consulta a dados privados.
 - `/api/health/ready`: configuração válida e endpoint OpenAPI do PostgREST acessível; não confirma versão nem compatibilidade do schema. Migration status deve ser validado separadamente antes da release; timeout curto, HTTP 503 quando indisponível.
+- Sonda nativa `HEALTHCHECK` no container: o `Dockerfile` define verificação periódica no estágio `runner` consultando `http://127.0.0.1:3000/api/health/ready` (`--interval=30s --timeout=5s --start-period=20s --retries=3`), permitindo que o Docker daemon e o EasyPanel monitorem a prontidão do container nativamente.
 - Release SHA consultável sem expor tokens, hosts privados ou configuração completa.
 - Logs com requestId/eventId/operationType/duração/código de erro; sem comprovantes, senhas, signed URLs, payload financeiro integral ou documentos pessoais.
 - Alertas operacionais: readiness falhando, erro recorrente em comandos e backup atrasado. Alertas financeiros na UI são separados de monitoramento de infraestrutura.
@@ -170,8 +172,8 @@ Se a restauração falhar, impedir declaração de “backup validado”; corrig
 - [ ] Fases 0 e 1 aprovadas em banco local e staging.
 - [ ] RLS/RPC/Storage testados com usuários distintos e sem bypass administrativo.
 - [ ] Sem fixtures financeiras no build/seed de produção.
-- [ ] Docker e configuração reproduzíveis, release identificado.
-- [ ] Cabeçalhos de segurança (HSTS, CSP-Report-Only, X-Frame-Options, X-Content-Type-Options, Permissions-Policy) e cookie Secure ativos e verificados.
+- [ ] Docker e configuração reproduzíveis, release identificado e sonda nativa HEALTHCHECK configurada.
+- [ ] Cabeçalhos de segurança (HSTS, CSP ativa em produção / CSP-Report-Only em dev, X-Frame-Options, X-Content-Type-Options, Permissions-Policy com camera=(self)) e cookie Secure ativos e verificados.
 - [ ] Configurações de Auth remotas ativas no Dashboard: "Secure password change" (reautenticação) e limite de inatividade de sessão de 168h.
 - [ ] Segredo `CONSTRULINK_DOCUMENT_VERIFIER_SECRET` configurado no servidor e hash correspondente provisionado no banco.
 - [ ] SMTP/recuperação testados no destino.

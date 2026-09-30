@@ -17,6 +17,16 @@ Estado baseado nas evidências locais registradas em 29/09/2026. P0 bloqueia rel
 | Bloqueio externo | Confirmar permissão de uso dos dados SINAPI/CUB. As páginas oficiais confirmam publicação dos relatórios SINAPI pela CAIXA e a divulgação mensal de CUB prevista no art. 54 da Lei 4.591/1964, mas não estabelecem aqui uma licença explícita para armazenamento/redistribuição no app. A amostra CAIXA de agosto/2026 para SP foi lida localmente; isso não comprova direitos de uso, CUB ou outras séries. | Termos/licença vigentes do publicador para cada fonte, competência e finalidade. | Proprietário da obra; responsável por dados/licenciamento | Registrar evidência oficial que autorize as operações pretendidas. Se a permissão não existir, manter apenas arquivos enviados privadamente pelo usuário, sem dataset distribuído, scraping automático ou alegação de licença. |
 | Bloqueio externo | Habilitar e validar chamada real do assistente somente após consentimento, provedor e teto de custo aprovados. Hoje a funcionalidade permanece desligada sem credenciais/orçamento. | Chave server-side; modelo e preço vigentes; consentimento sobre envio; limite mensal por usuário provisionado. | Proprietário da obra e operador de IA/segurança | Uma chamada opt-in em ambiente isolado respeita o teto configurado; custo real fica registrado; texto do prompt/rascunho não é persistido; nenhuma chamada altera orçamento ou livros financeiros. Sem aprovação, preservar estado desligado. |
 
+## Concluído localmente em 30/09/2026
+
+| Item | Evidência |
+|---|---|
+| Permissão de câmera | `Permissions-Policy` atualizada para `camera=(self), microphone=(), geolocation=()`, liberando captura de fotos pelo receipt scanner diretamente na mesma origem. |
+| CSP | `Content-Security-Policy` estrita ativa em produção (`default-src 'self'`, `frame-ancestors 'none'`) e mantida em `Content-Security-Policy-Report-Only` em desenvolvimento. |
+| Container Docker | Instrução nativa `HEALTHCHECK` adicionada ao `Dockerfile` no estágio `runner` chamando `/api/health/ready` com intervalo de 30s. |
+| Estabilidade Supabase local | Desativação do analytics em `supabase/config.toml` (`[analytics] enabled = false`), eliminando o loop de reinício do container `supabase_vector` no Windows. |
+| Runtime padronizado Node 24 | Script `scripts/run-node24.ps1` adicionado; benchmark de 10.000 eventos aprovado com p95 de 680,39 ms (< 1.000 ms). |
+
 ## Concluído localmente em 29/09/2026
 
 | Item | Evidência |
