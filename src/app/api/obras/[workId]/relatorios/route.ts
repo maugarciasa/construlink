@@ -8,8 +8,15 @@ import { createPdfReport } from "@/modules/reports/pdf";
 import { createXlsxReport } from "@/modules/reports/xlsx";
 import { createCsvReport } from "@/modules/reports/csv";
 
+import { createRateLimiter } from "@/lib/rate-limit";
+
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+const reportRateLimiter = createRateLimiter({
+  windowMs: 60_000,
+  maxRequests: 15,
+});
 
 function fileSlug(name: string) {
   return name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48) || "obra";
@@ -23,6 +30,20 @@ export async function GET(request: Request, context: { params: Promise<{ workId:
   const supabase = await createSupabaseServerClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) return errorResponse("Autenticação necessária.", 401);
+
+  const limit = reportRateLimiter.check(user.id);
+  if (!limit.success) {
+    return NextResponse.json(
+      { error: "Muitas solicitações. Aguarde um momento antes de gerar outro relatório." },
+      {
+        status: 429,
+        headers: {
+          "Cache-Control": "private, no-store",
+          "Retry-After": String(Math.ceil(limit.resetMs / 1000)),
+        },
+      },
+    );
+  }
 
   const { workId } = await context.params;
   if (!z.uuid().safeParse(workId).success) return errorResponse("Obra não encontrada.", 404);

@@ -106,7 +106,7 @@ export function DashboardOverview({ workId, workName, summary }: { workId: strin
           <table className="data-table w-full text-sm">
             <thead><tr><th>Finalidade</th><th data-numeric="true">Reconhecido</th><th data-numeric="true">Compromisso aberto</th><th data-numeric="true">Orçamento vigente</th></tr></thead>
             <tbody>{Object.entries(domainLabels).map(([domain, label]) => (
-              <tr key={domain}><th scope="row">{label}</th><td data-numeric="true">{formatCents(summary.recognized[domain as keyof typeof domainLabels])}</td><td data-numeric="true">{formatCents(summary.commitmentOpen[domain as keyof typeof domainLabels])}</td><td data-numeric="true">{summary.budgetCurrent ? formatCents(summary.budgetCurrent[domain as keyof typeof domainLabels]) : "—"}</td></tr>
+              <tr key={domain}><th scope="row" data-label="Finalidade">{label}</th><td data-label="Reconhecido" data-numeric="true">{formatCents(summary.recognized[domain as keyof typeof domainLabels])}</td><td data-label="Compromisso aberto" data-numeric="true">{formatCents(summary.commitmentOpen[domain as keyof typeof domainLabels])}</td><td data-label="Orçamento vigente" data-numeric="true">{summary.budgetCurrent ? formatCents(summary.budgetCurrent[domain as keyof typeof domainLabels]) : "—"}</td></tr>
             ))}</tbody>
           </table>
         </div>

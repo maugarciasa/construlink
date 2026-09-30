@@ -10,7 +10,7 @@ export default function RecoverPasswordPage() {
         <div className="flex flex-col items-center text-center">
           <Link
             aria-label="Construlink início"
-            className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--accent)] text-white shadow-md transition hover:scale-105"
+            className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[var(--action)] to-[var(--brand-navy)] text-white shadow-md transition hover:scale-105"
             href="/"
           >
             <House size={24} strokeWidth={2.2} />

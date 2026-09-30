@@ -10,9 +10,15 @@ import { getDocumentUrl } from "@/modules/documents/workflows";
 import { exportableAttachments, publicExportPayload } from "@/modules/exports/attachments";
 import { rowsToCsv } from "@/modules/exports/format";
 import { workExportPayloadSchema } from "@/modules/exports/schema";
+import { createRateLimiter } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+const exportRateLimiter = createRateLimiter({
+  windowMs: 60_000,
+  maxRequests: 5,
+});
 
 type ExportRpcClient = {
   rpc(name: "work_export_payload", args: { p_work_id: string }): Promise<{
@@ -35,6 +41,21 @@ export async function GET(_request: Request, context: { params: Promise<{ workId
   const supabase = await createSupabaseServerClient();
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return jsonError(401, "Entre novamente para exportar seus dados.");
+
+  const limit = exportRateLimiter.check(auth.user.id);
+  if (!limit.success) {
+    return new Response(
+      JSON.stringify({ error: "Muitas solicitações. Aguarde um momento antes de gerar outra exportação." }),
+      {
+        status: 429,
+        headers: {
+          "Content-Type": "application/json",
+          "Cache-Control": "no-store",
+          "Retry-After": String(Math.ceil(limit.resetMs / 1000)),
+        },
+      },
+    );
+  }
 
   const { data, error } = await (supabase as unknown as ExportRpcClient).rpc("work_export_payload", {
     p_work_id: workId.data,

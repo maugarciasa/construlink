@@ -1,12 +1,24 @@
 "use client";
 
 import { Menu, X } from "lucide-react";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { LogoutButton } from "@/modules/auth/forms";
 import { NavigationLinks, type NavigationWork } from "./navigation-links";
 
 export function MobileNavigation({ works }: { works: NavigationWork[] }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    function handleOpenEvent() {
+      const dialog = dialogRef.current;
+      if (!dialog || dialog.open) return;
+      dialog.showModal();
+      requestAnimationFrame(() => dialog.querySelector<HTMLAnchorElement>("a")?.focus());
+    }
+
+    window.addEventListener("open-mobile-drawer", handleOpenEvent);
+    return () => window.removeEventListener("open-mobile-drawer", handleOpenEvent);
+  }, []);
 
   function openNavigation() {
     const dialog = dialogRef.current;
