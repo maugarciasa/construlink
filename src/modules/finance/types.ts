@@ -222,7 +222,8 @@ export interface ReverseCommand extends FinancialCommandEnvelope {
   type: "reverse";
   occurredOn: ISODate;
   sourceEventId: string;
-  paymentId: string;
+  paymentId?: string;
+  creditEffectId?: string;
   amountCents: MoneyText;
   allocations: Array<{ installmentId: string; amountCents: MoneyText }>;
   reason: string;
@@ -371,6 +372,7 @@ export type FinancialCommandResult =
       type: "reverse";
       eventId: string;
       sourceEventId: string;
-      paymentId: string;
+      paymentId?: string | null;
+      creditEffectId?: string;
       reversedAmountCents: MoneyText;
     };

@@ -1,5 +1,6 @@
 begin;
 select no_plan();
+set local time zone 'America/Sao_Paulo';
 
 insert into auth.users (id,email) values
   ('18000000-0000-4000-8000-000000000001','purchasing-owner@construlink.test'),

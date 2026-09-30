@@ -255,12 +255,16 @@ export async function reversePaymentAllocationAction(_state: FinanceActionState,
   const workId = value(formData, "workId");
   const sourceEventId = value(formData, "sourceEventId");
   const paymentId = value(formData, "paymentId");
+  const creditEffectId = value(formData, "creditEffectId");
   const installmentId = value(formData, "installmentId");
   const idempotencyKey = value(formData, "idempotencyKey");
   const reason = value(formData, "reason").trim();
   let amount: bigint;
   try {
-    if (![workId, sourceEventId, paymentId, installmentId, idempotencyKey].every(validUuid)
+    if (![workId, sourceEventId, installmentId, idempotencyKey].every(validUuid)
+      || (!paymentId && !creditEffectId)
+      || (paymentId && !validUuid(paymentId))
+      || (creditEffectId && !validUuid(creditEffectId))
       || reason.length < 1 || reason.length > 1000) throw new Error("INVALID_INPUT");
     amount = parseBRL(value(formData, "amount"));
     if (amount <= BigInt(0)) throw new Error("INVALID_AMOUNT");
@@ -277,7 +281,8 @@ export async function reversePaymentAllocationAction(_state: FinanceActionState,
       type: "reverse",
       occurredOn: value(formData, "occurredOn"),
       sourceEventId,
-      paymentId,
+      ...(paymentId ? { paymentId } : {}),
+      ...(creditEffectId ? { creditEffectId } : {}),
       amountCents: amount.toString(),
       allocations: [{ installmentId, amountCents: amount.toString() }],
       reason,
