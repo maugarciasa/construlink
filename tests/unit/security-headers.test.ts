@@ -43,4 +43,29 @@ describe("next.config headers", () => {
       (process.env as Record<string, string | undefined>)["NODE_ENV"] = originalEnv;
     }
   });
+
+  it("enforces Content-Security-Policy in production and uses Report-Only in development", async () => {
+    const originalEnv = process.env.NODE_ENV;
+    try {
+      (process.env as Record<string, string | undefined>)["NODE_ENV"] = "production";
+      const prodHeaders = await nextConfig.headers!();
+      const prodMap = Object.fromEntries(
+        prodHeaders[0].headers.map((h) => [h.key.toLowerCase(), h.value]),
+      );
+      expect(prodMap["content-security-policy"]).toBeDefined();
+      expect(prodMap["content-security-policy"]).toContain("default-src 'self'");
+      expect(prodMap["content-security-policy"]).toContain("frame-ancestors 'none'");
+      expect(prodMap["content-security-policy-report-only"]).toBeUndefined();
+
+      (process.env as Record<string, string | undefined>)["NODE_ENV"] = "development";
+      const devHeaders = await nextConfig.headers!();
+      const devMap = Object.fromEntries(
+        devHeaders[0].headers.map((h) => [h.key.toLowerCase(), h.value]),
+      );
+      expect(devMap["content-security-policy-report-only"]).toBeDefined();
+      expect(devMap["content-security-policy"]).toBeUndefined();
+    } finally {
+      (process.env as Record<string, string | undefined>)["NODE_ENV"] = originalEnv;
+    }
+  });
 });
