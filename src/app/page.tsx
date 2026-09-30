@@ -42,11 +42,11 @@ export default function Home() {
           <div className="flex items-center gap-2 sm:gap-3 flex-none">
             {configured ? (
               <Link
-                className="inline-flex h-10 items-center justify-center rounded-xl bg-[var(--action)] px-3.5 sm:px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[var(--action-hover)] whitespace-nowrap"
+                className="inline-flex h-11 items-center justify-center rounded-xl bg-[var(--action)] px-3.5 sm:px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[var(--action-hover)] whitespace-nowrap"
                 href="/entrar"
               >
                 Entrar<span className="hidden sm:inline">&nbsp;na área pessoal</span>
-                <ArrowRight className="ml-1 sm:ml-1.5" size={16} />
+                <ArrowRight aria-hidden="true" className="ml-1 sm:ml-1.5" size={16} />
               </Link>
             ) : null}
           </div>

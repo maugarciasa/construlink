@@ -67,15 +67,18 @@ export function MobileBottomBar({ onOpenMore }: MobileBottomBarProps) {
 
           <div className="mobile-bottom-fab-wrap">
             <button
+              aria-expanded={isActionSheetOpen}
               aria-haspopup="dialog"
               aria-label="Ação rápida na obra"
-              className="mobile-bottom-fab"
+              className="mobile-bottom-fab-trigger"
               onClick={() => setIsActionSheetOpen(true)}
               type="button"
             >
-              <Plus aria-hidden="true" size={26} strokeWidth={2.5} />
+              <span className="mobile-bottom-fab">
+                <Plus aria-hidden="true" size={26} strokeWidth={2.5} />
+              </span>
+              <span className="mobile-bottom-fab-label">Ação rápida</span>
             </button>
-            <span className="mobile-bottom-fab-label">Ação rápida</span>
           </div>
 
           <Link
@@ -88,6 +91,9 @@ export function MobileBottomBar({ onOpenMore }: MobileBottomBarProps) {
           </Link>
 
           <button
+            aria-controls="mobile-navigation-dialog"
+            aria-expanded={false}
+            aria-haspopup="dialog"
             aria-label="Mais opções e seções da obra"
             className="mobile-bottom-item mobile-bottom-button"
             onClick={handleOpenMore}

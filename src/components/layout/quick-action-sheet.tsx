@@ -77,21 +77,27 @@ export function QuickActionSheet({
 
   return (
     <div
-      aria-label="Ações rápidas da obra"
-      aria-modal="true"
       className="quick-action-backdrop"
       onClick={(e) => {
         if (e.target === e.currentTarget) {
           onClose();
         }
       }}
-      role="dialog"
     >
-      <div className="quick-action-sheet" ref={sheetRef}>
+      <div
+        aria-label="Ações rápidas da obra"
+        aria-labelledby="quick-action-title"
+        aria-modal="true"
+        className="quick-action-sheet"
+        ref={sheetRef}
+        role="dialog"
+      >
         <div className="quick-action-header">
           <div className="quick-action-title-group">
             <span className="quick-action-eyebrow">Ações Rápidas</span>
-            <h2 className="quick-action-title">O que você deseja registrar?</h2>
+            <h2 className="quick-action-title" id="quick-action-title">
+              O que você deseja registrar?
+            </h2>
           </div>
           <button
             aria-label="Fechar ações rápidas"

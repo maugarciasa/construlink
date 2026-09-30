@@ -82,7 +82,7 @@ export function DashboardCharts({ summary }: { summary: FinancialSummary }) {
             <table className="data-table w-full text-sm">
               <thead><tr><th>Mês</th><th data-numeric="true">Custo reconhecido</th><th data-numeric="true">Obrigações liquidadas</th></tr></thead>
               <tbody>{summary.monthly.map((row) => (
-                <tr key={row.month}><th scope="row">{row.month}</th><td data-numeric="true">{formatCents(row.recognizedCents)}</td><td data-numeric="true">{formatCents(row.paidCents)}</td></tr>
+                <tr key={row.month}><th scope="row" data-label="Mês">{row.month}</th><td data-label="Custo reconhecido" data-numeric="true">{formatCents(row.recognizedCents)}</td><td data-label="Obrigações liquidadas" data-numeric="true">{formatCents(row.paidCents)}</td></tr>
               ))}</tbody>
             </table>
           </div>

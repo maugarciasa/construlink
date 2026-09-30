@@ -91,20 +91,20 @@ export default async function WorksPage() {
 
                 <div className="mt-6 pt-4 border-t border-[var(--line)] flex items-center justify-between gap-2">
                   <Link
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--muted)] hover:text-[var(--accent)] transition"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 px-2 py-1 text-xs font-semibold text-[var(--muted)] hover:text-[var(--accent)] transition"
                     href={`/configuracoes?workId=${work.id}`}
                     title="Configurações da obra"
                   >
-                    <Settings2 size={14} />
+                    <Settings2 aria-hidden="true" size={15} />
                     <span>Ajustes</span>
                   </Link>
 
                   <Link
-                    className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-[var(--action)] px-3 text-xs font-bold text-white shadow-xs transition hover:bg-[var(--action-hover)]"
+                    className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg bg-[var(--action)] px-3.5 text-xs font-bold text-white shadow-xs transition hover:bg-[var(--action-hover)]"
                     href={`/obras/${work.id}`}
                   >
                     <span>Abrir painel</span>
-                    <ArrowRight size={14} />
+                    <ArrowRight aria-hidden="true" size={15} />
                   </Link>
                 </div>
               </Card>
