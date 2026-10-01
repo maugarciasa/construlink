@@ -35,6 +35,11 @@ export const initialFeatures = {
   rearGourmetArea: true,
   laundry: true,
   pool: false,
+  solarEnergy: false,
+  rainwater: false,
+  evCharger: false,
+  automation: false,
+  acInfra: false,
 } as const;
 
 export type WorkFeature = keyof typeof initialFeatures;
@@ -50,5 +55,10 @@ export const featureLabels: Record<WorkFeature, string> = {
   secondarySuite: "Suíte secundária",
   rearGourmetArea: "Área gourmet nos fundos",
   laundry: "Lavanderia",
-  pool: "Piscina",
+  pool: "Piscina privativa",
+  solarEnergy: "Energia Solar Fotovoltaica",
+  rainwater: "Cisterna / Reúso pluvial",
+  evCharger: "Tomada para veículo elétrico",
+  automation: "Infraestrutura de Automação",
+  acInfra: "Tubulação de Ar-Condicionado em todos os cômodos",
 };

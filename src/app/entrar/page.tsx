@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft, House, LockKeyhole } from "lucide-react";
-import { LoginForm } from "@/modules/auth/forms";
+import { AuthCard } from "@/modules/auth/forms";
 import { Card } from "@/components/ui";
 
 export default function LoginPage() {
@@ -26,11 +26,11 @@ export default function LoginPage() {
 
         <div className="mt-8">
           <Card className="p-6 sm:p-8 shadow-md border-[var(--line)]">
-            <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-[var(--muted)]">
+            <div className="mb-4 flex items-center gap-2 text-xs font-semibold text-[var(--muted)]">
               <LockKeyhole size={14} className="text-[var(--accent)]" />
               <span>Acesso seguro com criptografia</span>
             </div>
-            <LoginForm />
+            <AuthCard initialTab="login" />
           </Card>
 
           <p className="mt-6 text-center text-xs text-[var(--muted)]">

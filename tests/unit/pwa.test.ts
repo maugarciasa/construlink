@@ -78,7 +78,7 @@ describe("PWA privacy boundary", () => {
       start_url: "/",
       scope: "/",
       display: "standalone",
-      theme_color: "#0071bc",
+      theme_color: "#0071e3",
       background_color: "#f4f4f4",
     });
     expect(value.icons?.map((icon) => icon.src)).toEqual([

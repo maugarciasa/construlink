@@ -1,14 +1,14 @@
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Sparkles } from "lucide-react";
 import { WorkForm } from "@/modules/works/work-form";
 
 export default function NewWorkPage() {
   return (
     <div className="grid gap-6 max-w-4xl mx-auto w-full">
-      <div className="flex items-center gap-2">
+      <div>
         <Link
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--muted)] hover:text-[var(--accent)] transition"
+          className="inline-flex items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--surface-soft)] transition-all active:scale-[0.98] shadow-2xs"
           href="/obras"
         >
           <ArrowLeft size={14} />
@@ -16,14 +16,17 @@ export default function NewWorkPage() {
         </Link>
       </div>
 
-      <div className="ui-page-header">
-        <div>
-          <p className="ui-page-eyebrow">Novo Projeto</p>
-          <h1 className="ui-page-title">Cadastrar Obra</h1>
-          <p className="ui-page-description">
-            Defina o nome da obra, tipo de construção e medidas do lote. Você poderá personalizar ambientes e categorias a qualquer momento.
-          </p>
-        </div>
+      <div>
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3 py-0.5 text-xs font-bold text-[var(--action)] uppercase tracking-wider mb-2">
+          <Sparkles size={12} />
+          Novo Projeto
+        </span>
+        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--text)]">
+          Cadastrar Nova Obra
+        </h1>
+        <p className="mt-1.5 text-sm text-[var(--muted)] max-w-2xl leading-relaxed">
+          Defina o nome da obra, tipo de construção e medidas do lote. Os ambientes e categorias podem ser personalizados a qualquer momento.
+        </p>
       </div>
 
       <WorkForm submissionKey={randomUUID()} />

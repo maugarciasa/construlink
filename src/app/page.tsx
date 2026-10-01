@@ -31,7 +31,7 @@ export default function Home() {
         <div className="h-1 w-full bg-gradient-to-r from-[var(--action)] via-[#38bdf8] to-[var(--accent-soft)]" />
         <div className="mx-auto flex h-18 max-w-6xl items-center justify-between px-4 sm:px-6">
           <Link aria-label="Construlink, início" className="flex items-center gap-2.5 sm:gap-3 text-decoration-none" href="/">
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-[var(--action)] to-[var(--brand-navy)] text-white shadow-sm flex-none">
+            <span className="grid h-10 w-10 place-items-center rounded-2xl bg-gradient-to-b from-[#0077ed] to-[#0062c4] text-white shadow-sm flex-none transition-transform duration-150 active:scale-95">
               <House size={20} strokeWidth={2.2} />
             </span>
             <span className="flex flex-col">
@@ -42,11 +42,11 @@ export default function Home() {
           <div className="flex items-center gap-2 sm:gap-3 flex-none">
             {configured ? (
               <Link
-                className="inline-flex h-11 items-center justify-center rounded-xl bg-[var(--action)] px-3.5 sm:px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[var(--action-hover)] whitespace-nowrap"
+                className="inline-flex h-10 items-center justify-center rounded-full bg-[var(--action)] px-4 text-sm font-semibold text-white !text-white shadow-[0_1px_2px_rgba(0,0,0,0.08),0_2px_8px_-1px_rgba(0,113,227,0.28)] transition-all duration-150 hover:bg-[var(--action-hover)] hover:shadow-[0_2px_12px_-2px_rgba(0,113,227,0.38)] active:scale-[0.97] active:bg-[var(--action-active)] whitespace-nowrap tracking-tight"
                 href="/entrar"
               >
                 Entrar<span className="hidden sm:inline">&nbsp;na área pessoal</span>
-                <ArrowRight aria-hidden="true" className="ml-1 sm:ml-1.5" size={16} />
+                <ArrowRight aria-hidden="true" className="ml-1 sm:ml-1.5" size={15} />
               </Link>
             ) : null}
           </div>
@@ -73,14 +73,14 @@ export default function Home() {
               {configured ? (
                 <>
                   <Link
-                    className="inline-flex h-12 items-center justify-center rounded-xl bg-[var(--action)] px-6 text-base font-bold text-white shadow-md transition hover:bg-[var(--action-hover)]"
+                    className="inline-flex h-12 items-center justify-center rounded-full bg-[var(--action)] px-7 text-base font-semibold text-white !text-white shadow-[0_1px_2px_rgba(0,0,0,0.08),0_4px_14px_-2px_rgba(0,113,227,0.32),inset_0_1px_0.5px_rgba(255,255,255,0.25)] transition-all duration-150 hover:bg-[var(--action-hover)] hover:shadow-[0_4px_20px_-2px_rgba(0,113,227,0.45)] active:scale-[0.97] active:bg-[var(--action-active)] tracking-tight"
                     href="/entrar"
                   >
                     Acessar minha obra
                     <ArrowRight className="ml-2" size={18} />
                   </Link>
                   <a
-                    className="inline-flex h-12 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--surface)] px-6 text-base font-semibold text-[var(--text)] shadow-sm transition hover:bg-[var(--surface-soft)]"
+                    className="inline-flex h-12 items-center justify-center rounded-full border border-black/[0.08] dark:border-white/[0.12] bg-black/[0.04] dark:bg-white/[0.08] hover:bg-black/[0.07] dark:hover:bg-white/[0.12] active:bg-black/[0.11] dark:active:bg-white/[0.16] px-7 text-base font-semibold text-[var(--text)] shadow-[0_1px_2px_rgba(0,0,0,0.03)] backdrop-blur-md transition-all duration-150 active:scale-[0.97] tracking-tight"
                     href="#pilares"
                   >
                     Conhecer os recursos

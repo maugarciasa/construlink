@@ -7,8 +7,9 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { clearPwaShellCache } from "@/modules/pwa/runtime";
 import { Button, FieldError, FieldLabel, Input } from "@/components/ui";
 import { requestPasswordRecoveryAction } from "./actions";
+import { signUpSchema } from "./schemas";
 
-export function LoginForm() {
+export function LoginForm({ onSwitchToSignUp }: { onSwitchToSignUp?: () => void } = {}) {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
 
@@ -77,7 +78,220 @@ export function LoginForm() {
       >
         {pending ? "Acessando..." : "Entrar na plataforma"}
       </Button>
+
+      <div className="text-center text-xs text-[var(--muted)] pt-1">
+        Não tem uma conta?{" "}
+        {onSwitchToSignUp ? (
+          <button
+            type="button"
+            onClick={onSwitchToSignUp}
+            className="font-bold text-[var(--action)] hover:underline focus:outline-none"
+          >
+            Criar conta
+          </button>
+        ) : (
+          <Link href="/cadastrar" className="font-bold text-[var(--action)] hover:underline">
+            Criar conta
+          </Link>
+        )}
+      </div>
     </form>
+  );
+}
+
+export function SignUpForm({ onSwitchToLogin }: { onSwitchToLogin?: () => void } = {}) {
+  const [error, setError] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
+  const [pending, setPending] = useState(false);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setSuccessMessage("");
+    setPending(true);
+    const form = new FormData(event.currentTarget);
+    const email = String(form.get("email") ?? "").trim();
+    const password = String(form.get("password") ?? "");
+    const confirmation = String(form.get("confirmation") ?? "");
+
+    const parsed = signUpSchema.safeParse({ email, password, confirmation });
+    if (!parsed.success) {
+      setPending(false);
+      setError(parsed.error.issues[0]?.message ?? "Dados de cadastro inválidos.");
+      return;
+    }
+
+    const supabase = createSupabaseBrowserClient();
+    const emailRedirectTo =
+      typeof window !== "undefined"
+        ? `${window.location.origin}/auth/callback?next=/obras/nova`
+        : undefined;
+
+    const { data, error: signUpError } = await supabase.auth.signUp({
+      email,
+      password,
+      options: emailRedirectTo ? { emailRedirectTo } : undefined,
+    });
+    setPending(false);
+
+    if (signUpError) {
+      const msg = signUpError.message.toLowerCase();
+      if (msg.includes("already registered") || msg.includes("user already exists")) {
+        setError("Este e-mail já está cadastrado. Tente entrar ou recupere sua senha.");
+      } else {
+        setError(signUpError.message || "Não foi possível criar a conta. Tente novamente mais tarde.");
+      }
+      return;
+    }
+
+    if (data.session) {
+      // Full navigation clears cached private RSC data at an authentication boundary.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.assign("/obras/nova");
+      return;
+    }
+
+    setSuccessMessage(
+      "Conta criada com sucesso! Verifique sua caixa de entrada para confirmar o e-mail antes de acessar."
+    );
+  }
+
+  return (
+    <form className="grid gap-5" onSubmit={submit}>
+      <div className="grid gap-1.5">
+        <FieldLabel htmlFor="signup-email">E-mail</FieldLabel>
+        <Input
+          autoComplete="username"
+          id="signup-email"
+          name="email"
+          placeholder="seu@email.com"
+          required
+          type="email"
+        />
+      </div>
+
+      <div className="grid gap-1.5">
+        <FieldLabel htmlFor="signup-password">Senha (mínimo 6 caracteres)</FieldLabel>
+        <Input
+          autoComplete="new-password"
+          id="signup-password"
+          minLength={6}
+          name="password"
+          placeholder="Crie sua senha"
+          required
+          type="password"
+        />
+      </div>
+
+      <div className="grid gap-1.5">
+        <FieldLabel htmlFor="signup-confirmation">Confirmar nova senha</FieldLabel>
+        <Input
+          autoComplete="new-password"
+          id="signup-confirmation"
+          minLength={6}
+          name="confirmation"
+          placeholder="Repita sua senha"
+          required
+          type="password"
+        />
+      </div>
+
+      {error ? <FieldError id="signup-error">{error}</FieldError> : null}
+
+      {successMessage ? (
+        <div
+          className="rounded-xl border border-[color-mix(in_srgb,var(--success)_30%,transparent)] bg-[color-mix(in_srgb,var(--success)_10%,var(--surface))] p-4 text-sm font-medium text-[var(--success)] grid gap-3"
+          role="status"
+        >
+          <span>{successMessage}</span>
+          {onSwitchToLogin ? (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={onSwitchToLogin}
+              className="w-full bg-[var(--surface)] text-[var(--text)] shadow-xs"
+            >
+              Ir para o Login →
+            </Button>
+          ) : (
+            <Link
+              href="/entrar"
+              className="inline-flex h-9 items-center justify-center rounded-lg bg-[var(--surface)] text-xs font-bold text-[var(--text)] shadow-xs hover:bg-[var(--surface-soft)]"
+            >
+              Ir para o Login →
+            </Link>
+          )}
+        </div>
+      ) : null}
+
+      <Button
+        className="w-full mt-1"
+        disabled={pending}
+        size="lg"
+        type="submit"
+        variant="primary"
+      >
+        {pending ? "Criando conta..." : "Criar minha conta"}
+      </Button>
+
+      <div className="text-center text-xs text-[var(--muted)] pt-1">
+        Já possui uma conta?{" "}
+        {onSwitchToLogin ? (
+          <button
+            type="button"
+            onClick={onSwitchToLogin}
+            className="font-bold text-[var(--action)] hover:underline focus:outline-none"
+          >
+            Entrar
+          </button>
+        ) : (
+          <Link href="/entrar" className="font-bold text-[var(--action)] hover:underline">
+            Entrar
+          </Link>
+        )}
+      </div>
+    </form>
+  );
+}
+
+export function AuthCard({ initialTab = "login" }: { initialTab?: "login" | "signup" }) {
+  const [tab, setTab] = useState<"login" | "signup">(initialTab);
+
+  return (
+    <div>
+      {/* Segmented Control no estilo Apple */}
+      <div className="mb-6 flex rounded-xl bg-black/[0.05] dark:bg-white/[0.08] p-1 text-sm font-semibold">
+        <button
+          type="button"
+          onClick={() => setTab("login")}
+          className={`flex-1 rounded-lg py-2 text-center transition-all duration-150 active:scale-[0.98] ${
+            tab === "login"
+              ? "bg-[var(--surface)] text-[var(--text)] shadow-sm font-bold"
+              : "text-[var(--muted)] hover:text-[var(--text)]"
+          }`}
+        >
+          Entrar
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab("signup")}
+          className={`flex-1 rounded-lg py-2 text-center transition-all duration-150 active:scale-[0.98] ${
+            tab === "signup"
+              ? "bg-[var(--surface)] text-[var(--text)] shadow-sm font-bold"
+              : "text-[var(--muted)] hover:text-[var(--text)]"
+          }`}
+        >
+          Criar conta
+        </button>
+      </div>
+
+      {tab === "login" ? (
+        <LoginForm onSwitchToSignUp={() => setTab("signup")} />
+      ) : (
+        <SignUpForm onSwitchToLogin={() => setTab("login")} />
+      )}
+    </div>
   );
 }
 
@@ -132,8 +346,8 @@ export function PasswordUpdateForm() {
     const form = new FormData(event.currentTarget);
     const password = String(form.get("password") ?? "");
     const confirmation = String(form.get("confirmation") ?? "");
-    if (password.length < 12 || password !== confirmation) {
-      setMessage("Use uma senha de pelo menos 12 caracteres e confirme-a exatamente igual.");
+    if (password.length < 6 || password !== confirmation) {
+      setMessage("Use uma senha de pelo menos 6 caracteres e confirme-a exatamente igual.");
       setIsError(true);
       return;
     }
@@ -153,11 +367,11 @@ export function PasswordUpdateForm() {
   return (
     <form className="grid gap-5" onSubmit={submit}>
       <div className="grid gap-1.5">
-        <FieldLabel htmlFor="new-password">Nova senha (mínimo 12 caracteres)</FieldLabel>
+        <FieldLabel htmlFor="new-password">Nova senha (mínimo 6 caracteres)</FieldLabel>
         <Input
           autoComplete="new-password"
           id="new-password"
-          minLength={12}
+          minLength={6}
           name="password"
           required
           type="password"
@@ -169,7 +383,7 @@ export function PasswordUpdateForm() {
         <Input
           autoComplete="new-password"
           id="confirm-password"
-          minLength={12}
+          minLength={6}
           name="confirmation"
           required
           type="password"
