@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { DOCUMENT_MIME_TYPES, MAX_DOCUMENT_BYTES } from "./constants";
+import { DOCUMENT_MIME_TYPES, MAX_DOCUMENT_BYTES, normalizeDocumentMimeType } from "./constants";
 import { getDocumentUrl, reserveDocument, uploadAndConfirmDocument } from "./workflows";
 import {
   appendLibraryVersionSchema,
@@ -59,11 +59,12 @@ async function readyDocumentId(
       }
       return documentId;
     }
+    const mimeType = normalizeDocumentMimeType(input.file.name, input.file.type);
     const retried = await uploadAndConfirmDocument(client, {
       workId: input.workId,
       documentId,
       filename: input.file.name,
-      mimeType: input.file.type,
+      mimeType,
       sizeBytes: input.file.size,
       bytes: new Uint8Array(await input.file.arrayBuffer()),
     });
@@ -72,7 +73,8 @@ async function readyDocumentId(
   }
 
   if (!input.file) throw new LibraryActionError("Escolha um arquivo privado para anexar.");
-  if (!DOCUMENT_MIME_TYPES.includes(input.file.type as (typeof DOCUMENT_MIME_TYPES)[number])
+  const mimeType = normalizeDocumentMimeType(input.file.name, input.file.type);
+  if (!DOCUMENT_MIME_TYPES.includes(mimeType as (typeof DOCUMENT_MIME_TYPES)[number])
     || input.file.size < 1 || input.file.size > MAX_DOCUMENT_BYTES) {
     throw new LibraryActionError("Escolha PDF, JPEG, PNG ou WebP de até 15 MiB.");
   }
@@ -80,14 +82,14 @@ async function readyDocumentId(
   const reservation = await reserveDocument(client, {
     workId: input.workId,
     filename: input.file.name,
-    mimeType: input.file.type,
+    mimeType,
     sizeBytes: input.file.size,
   });
   const uploaded = await uploadAndConfirmDocument(client, {
     workId: input.workId,
     documentId: reservation.documentId,
     filename: input.file.name,
-    mimeType: input.file.type,
+    mimeType,
     sizeBytes: input.file.size,
     bytes: new Uint8Array(await input.file.arrayBuffer()),
   });

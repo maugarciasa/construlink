@@ -9,7 +9,7 @@ import { executeFinancialCommand } from "./commands";
 import { calculateLineCents, parseExpenseDecimal } from "./expense-math";
 import { logActionError } from "@/lib/log";
 import { financialAccountSchema, isoDateSchema, financialCommandSchema } from "./schemas";
-import { DOCUMENT_MIME_TYPES, MAX_DOCUMENT_BYTES } from "../documents/constants";
+import { DOCUMENT_MIME_TYPES, MAX_DOCUMENT_BYTES, normalizeDocumentMimeType } from "../documents/constants";
 import { reserveDocument, uploadAndConfirmDocument } from "../documents/workflows";
 import { scanReceiptImage } from "../assistant/receipt-scanner";
 import { readAssistantConfig } from "../assistant/config";
@@ -415,7 +415,9 @@ export async function scanReceiptAction(
     return { ok: false, error: "O arquivo deve ter entre 1 byte e 15 MiB." };
   }
 
-  if (!ALLOWED_SCAN_RECEIPT_MIME_TYPES.includes(fileEntry.type)) {
+  const mimeType = normalizeDocumentMimeType(fileEntry.name, fileEntry.type);
+
+  if (!ALLOWED_SCAN_RECEIPT_MIME_TYPES.includes(mimeType)) {
     return { ok: false, error: "Formato de arquivo não suportado. Envie PDF, JPEG, PNG ou WebP." };
   }
 
@@ -448,7 +450,7 @@ export async function scanReceiptAction(
     const data = await scanReceiptImage({
       provider,
       imageBase64,
-      mimeType: fileEntry.type,
+      mimeType,
       scopeItems,
     });
 

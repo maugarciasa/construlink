@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -23,11 +23,25 @@ export interface MobileBottomBarProps {
 export function MobileBottomBar({ onOpenMore }: MobileBottomBarProps) {
   const pathname = usePathname();
   const [isActionSheetOpen, setIsActionSheetOpen] = useState(false);
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+
+  useEffect(() => {
+    const dialog = document.querySelector<HTMLDialogElement>("#mobile-navigation-dialog");
+    if (!dialog) return;
+    const updateState = () => setIsDrawerOpen(dialog.open);
+    dialog.addEventListener("close", updateState);
+    window.addEventListener("open-mobile-drawer", updateState);
+    return () => {
+      dialog.removeEventListener("close", updateState);
+      window.removeEventListener("open-mobile-drawer", updateState);
+    };
+  }, []);
 
   const match = pathname.match(/^\/obras\/([^/]+)/);
   const activeWorkId = match && match[1] !== "nova" ? match[1] : null;
 
   function handleOpenMore() {
+    setIsDrawerOpen(true);
     if (onOpenMore) {
       onOpenMore();
       return;
@@ -92,7 +106,7 @@ export function MobileBottomBar({ onOpenMore }: MobileBottomBarProps) {
 
           <button
             aria-controls="mobile-navigation-dialog"
-            aria-expanded={false}
+            aria-expanded={isDrawerOpen}
             aria-haspopup="dialog"
             aria-label="Mais opções e seções da obra"
             className="mobile-bottom-item mobile-bottom-button"

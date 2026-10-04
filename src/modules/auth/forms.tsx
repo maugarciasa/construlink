@@ -359,9 +359,12 @@ export function PasswordUpdateForm() {
       setIsError(true);
       return;
     }
-    setMessage("Senha atualizada com sucesso! Você pode acessar novamente com sua nova credencial.");
+    setMessage("Senha atualizada com sucesso! Redirecionando...");
     setIsError(false);
     await createSupabaseBrowserClient().auth.signOut();
+    await clearPwaShellCache();
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.assign("/entrar?senha=atualizada");
   }
 
   return (

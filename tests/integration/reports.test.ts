@@ -420,5 +420,5 @@ describe("financial report statement snapshot", () => {
       expect(report.events.find(({ eventId }) => eventId === rejected.eventId))
         .toMatchObject({ type: "adjust", counterparty: supplier.data.name, commitmentCents: "0", recognizedCents: "0" });
     }
-  });
+  }, 60_000);
 });

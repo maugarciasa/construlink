@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { FileCheck2, FileUp, LoaderCircle, LockKeyhole } from "lucide-react";
 import { getDocumentUrlAction, reserveDocumentAction, uploadDocumentAction } from "./actions";
-import { MAX_DOCUMENT_BYTES } from "./constants";
+import { MAX_DOCUMENT_BYTES, normalizeDocumentMimeType } from "./constants";
 
 interface ReceiptItem {
   id: string;
@@ -40,7 +40,7 @@ export function ReceiptUploader({ workId, documents }: { workId: string; documen
         const reserveData = new FormData();
         reserveData.set("workId", workId);
         reserveData.set("filename", file.name);
-        reserveData.set("mimeType", file.type);
+        reserveData.set("mimeType", normalizeDocumentMimeType(file.name, file.type));
         reserveData.set("sizeBytes", String(file.size));
         const reserved = await reserveDocumentAction(reserveData);
         if (!reserved.ok) throw new Error(reserved.error);

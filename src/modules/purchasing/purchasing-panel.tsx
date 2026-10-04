@@ -12,6 +12,7 @@ import {
   type PurchasingActionState,
 } from "./actions";
 import type { PurchasingWorkspace } from "./workspace";
+import { calculateLineCents, decimalInput } from "./schemas";
 
 const fieldClass = "grid gap-1.5 text-sm font-medium text-[var(--text)]";
 const inputClass = "ui-input text-sm";
@@ -53,14 +54,10 @@ function QuoteForm({
   const allRowsChosen = rows.every((row) => row.scopeItemId && row.quantity && row.unitPrice);
   const lineTotal = useMemo(() => rows.reduce((sum, row) => {
     try {
-      const quantity = row.quantity.replace(",", ".");
-      const unitPrice = row.unitPrice.replace(",", ".");
-      if (!quantity || !unitPrice) return sum;
-      const micros = (value: string) => {
-        const [whole, fraction = ""] = value.split(".");
-        return BigInt(whole) * BigInt(1_000_000) + BigInt((fraction + "000000").slice(0, 6));
-      };
-      return sum + (micros(quantity) * micros(unitPrice) + BigInt(5_000_000_000)) / BigInt(10_000_000_000);
+      if (!row.quantity || !row.unitPrice) return sum;
+      const quantity = decimalInput(row.quantity);
+      const unitPrice = decimalInput(row.unitPrice);
+      return sum + BigInt(calculateLineCents(quantity, unitPrice));
     } catch { return sum; }
   }, BigInt(0)), [rows]);
 
