@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { formatCents, formatDecimalInput, formatUnitPrice, parseDecimalInput } from "../../src/modules/budget/format";
+import {
+  formatCents,
+  formatDecimalForInput,
+  formatDecimalInput,
+  formatUnitPrice,
+  formatUnitPriceForInput,
+  parseDecimalInput,
+} from "../../src/modules/budget/format";
 
 describe("exact budget formatting", () => {
   it("formats signed cents without converting the amount to a number", () => {
@@ -14,6 +21,17 @@ describe("exact budget formatting", () => {
     expect(formatDecimalInput("0.500000")).toBe("0,5");
     expect(formatDecimalInput("12345.670000")).toBe("12.345,67");
     expect(() => parseDecimalInput("1.234,56")).toThrow(/decimal/i);
+  });
+
+  it("formats input values without thousands separators for safe form re-submission", () => {
+    expect(formatDecimalForInput("1500.000000")).toBe("1500");
+    expect(parseDecimalInput(formatDecimalForInput("1500.000000"))).toBe("1500");
+    expect(formatDecimalForInput("12345.670000")).toBe("12345,67");
+    expect(parseDecimalInput(formatDecimalForInput("12345.670000"))).toBe("12345.67");
+    expect(formatUnitPriceForInput("1500.000000")).toBe("1500,00");
+    expect(parseDecimalInput(formatUnitPriceForInput("1500.000000"))).toBe("1500.00");
+    expect(formatUnitPriceForInput("0.500000")).toBe("0,50");
+    expect(parseDecimalInput(formatUnitPriceForInput("0.500000"))).toBe("0.50");
   });
 
   it("shows fractional unit prices with enough digits to remain distinguishable", () => {

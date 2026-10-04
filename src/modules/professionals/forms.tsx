@@ -79,7 +79,7 @@ export function ContractEditor({
         <input name="workId" type="hidden" value={workId} />
         <input name="counterpartyId" type="hidden" value={counterpartyId} />
         {contract ? <><input name="contractId" type="hidden" value={contract.id} /><input name="expectedVersion" type="hidden" value={contract.currentVersionNumber} /></> : null}
-        <input name="lines" type="hidden" value={JSON.stringify(lines)} />
+        <input name="lines" type="hidden" value={JSON.stringify(lines.map(({ lineKey, scopeItemId, pricingMode, quantity, unitPrice, notes }) => ({ lineKey, scopeItemId, pricingMode, quantity, unitPrice, notes })))} />
         {!contract ? <label className="professional-field professional-field-wide"><span>Cadastro existente (opcional)</span>
           <select className="ui-input" value={counterpartyId} onChange={(event) => {
             setCounterpartyId(event.target.value);

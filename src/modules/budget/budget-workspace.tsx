@@ -4,7 +4,7 @@ import { useActionState, useEffect, useState } from "react";
 import Link from "next/link";
 import { Button, EmptyState, FieldLabel, Input } from "@/components/ui";
 import { listCostReferenceItemsAction, type ReferenceItem, type ReferenceVersion } from "@/modules/references/actions";
-import { formatCents, formatDecimalInput, formatUnitPrice } from "./format";
+import { formatCents, formatDecimalForInput, formatUnitPrice, formatUnitPriceForInput } from "./format";
 import {
   createBudgetDraftAction,
   createForecastDraftAction,
@@ -171,11 +171,11 @@ function BudgetLineForm({
           </div>
           <div className="grid gap-1.5">
             <FieldLabel htmlFor={`quantity-${key}`}>Quantidade{suffix}</FieldLabel>
-            <Input autoComplete="off" defaultValue={line ? formatDecimalInput(line.quantity) : ""} id={`quantity-${key}`} inputMode="decimal" name="quantity" placeholder="0,00" required />
+            <Input autoComplete="off" defaultValue={line ? formatDecimalForInput(line.quantity) : ""} id={`quantity-${key}`} inputMode="decimal" name="quantity" placeholder="0,00" required />
           </div>
           <div className="grid gap-1.5">
             <FieldLabel htmlFor={`unit-price-${key}`}>Preço unitário{suffix}</FieldLabel>
-            <Input autoComplete="off" defaultValue={line ? formatUnitPrice(line.unit_price).replace(/^R\$\s*/, "") : ""} id={`unit-price-${key}`} inputMode="decimal" name="unitPrice" placeholder="0,00" required />
+            <Input autoComplete="off" defaultValue={line ? formatUnitPriceForInput(line.unit_price) : ""} id={`unit-price-${key}`} inputMode="decimal" name="unitPrice" placeholder="0,00" required />
           </div>
           <div className="grid gap-1.5 sm:col-span-2">
             <FieldLabel htmlFor={`notes-${key}`}>Observações{suffix}</FieldLabel>

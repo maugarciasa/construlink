@@ -115,12 +115,13 @@ export async function recordExpenseAction(_state: FinanceActionState, formData: 
 
   const receiptEntry = formData.get("receiptFile") ?? formData.get("file");
   const receiptFile = receiptEntry instanceof File && receiptEntry.size > 0 ? receiptEntry : null;
+  const receiptMimeType = receiptFile ? normalizeDocumentMimeType(receiptFile.name, receiptFile.type) : null;
 
   if (receiptFile) {
     if (receiptFile.size > MAX_DOCUMENT_BYTES) {
       return { error: "O arquivo deve ter entre 1 byte e 15 MiB." };
     }
-    if (!DOCUMENT_MIME_TYPES.includes(receiptFile.type as (typeof DOCUMENT_MIME_TYPES)[number])) {
+    if (!receiptMimeType || !DOCUMENT_MIME_TYPES.includes(receiptMimeType as (typeof DOCUMENT_MIME_TYPES)[number])) {
       return { error: "Formato de arquivo não suportado. Envie PDF, JPEG, PNG ou WebP." };
     }
   }
@@ -156,9 +157,9 @@ export async function recordExpenseAction(_state: FinanceActionState, formData: 
     await executeFinancialCommand(session.supabase, workId, idempotencyKey, command);
 
     let documentAttached = false;
-    if (receiptFile) {
+    if (receiptFile && receiptMimeType) {
       try {
-        const mimeType = receiptFile.type as (typeof DOCUMENT_MIME_TYPES)[number];
+        const mimeType = receiptMimeType as (typeof DOCUMENT_MIME_TYPES)[number];
         const reservation = await reserveDocument(session.supabase, {
           workId,
           filename: receiptFile.name || "comprovante",
