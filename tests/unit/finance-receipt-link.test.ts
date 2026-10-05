@@ -265,4 +265,24 @@ describe("recordExpenseAction - vínculo e armazenamento de comprovantes", () =>
       nextIdempotencyKey: expect.any(String),
     });
   });
+
+  it("normaliza arquivo JPEG com MIME image/jpg para image/jpeg ao salvar", async () => {
+    const formData = createValidFormData();
+    const receiptFile = new File(["bytes"], "foto.jpg", { type: "image/jpg" });
+    formData.set("receiptFile", receiptFile);
+
+    const result = await recordExpenseAction({}, formData);
+
+    expect(executeFinancialCommand).toHaveBeenCalledTimes(1);
+    expect(reserveDocument).toHaveBeenCalledWith(
+      expect.anything(),
+      {
+        workId: validWorkId,
+        filename: "foto.jpg",
+        mimeType: "image/jpeg",
+        sizeBytes: receiptFile.size,
+      },
+    );
+    expect(result.success).toBe("Despesa registrada e comprovante anexado aos documentos da obra.");
+  });
 });

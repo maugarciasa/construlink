@@ -10,6 +10,7 @@ export const professionalContractLineSchema = z.object({
   quantity: quantitySchema,
   unitPrice: decimalUnitPriceSchema,
   notes: z.string().trim().max(1000).optional(),
+  producedQuantity: quantitySchema.optional(),
 }).strict().superRefine((line, context) => {
   if (line.pricingMode === "daily" && !/^(?:0|[1-9]\d*)$/.test(line.quantity)) {
     context.addIssue({ code: "custom", path: ["quantity"], message: "Diárias devem usar dias inteiros." });

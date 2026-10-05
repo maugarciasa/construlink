@@ -76,7 +76,7 @@ export function LoginForm({ onSwitchToSignUp }: { onSwitchToSignUp?: () => void 
         type="submit"
         variant="primary"
       >
-        {pending ? "Acessando..." : "Entrar na plataforma"}
+        {pending ? "Acessando..." : "Entrar"}
       </Button>
 
       <div className="text-center text-xs text-[var(--muted)] pt-1">
@@ -261,26 +261,34 @@ export function AuthCard({ initialTab = "login" }: { initialTab?: "login" | "sig
   return (
     <div>
       {/* Segmented Control no estilo Apple */}
-      <div className="mb-6 flex rounded-xl bg-black/[0.05] dark:bg-white/[0.08] p-1 text-sm font-semibold">
+      <div
+        aria-label="Opções de autenticação"
+        className="mb-6 flex rounded-xl bg-black/[0.05] dark:bg-white/[0.08] p-1 text-sm font-semibold"
+        role="tablist"
+      >
         <button
-          type="button"
-          onClick={() => setTab("login")}
+          aria-selected={tab === "login"}
           className={`flex-1 rounded-lg py-2 text-center transition-all duration-150 active:scale-[0.98] ${
             tab === "login"
               ? "bg-[var(--surface)] text-[var(--text)] shadow-sm font-bold"
               : "text-[var(--muted)] hover:text-[var(--text)]"
           }`}
+          onClick={() => setTab("login")}
+          role="tab"
+          type="button"
         >
           Entrar
         </button>
         <button
-          type="button"
-          onClick={() => setTab("signup")}
+          aria-selected={tab === "signup"}
           className={`flex-1 rounded-lg py-2 text-center transition-all duration-150 active:scale-[0.98] ${
             tab === "signup"
               ? "bg-[var(--surface)] text-[var(--text)] shadow-sm font-bold"
               : "text-[var(--muted)] hover:text-[var(--text)]"
           }`}
+          onClick={() => setTab("signup")}
+          role="tab"
+          type="button"
         >
           Criar conta
         </button>
@@ -359,9 +367,12 @@ export function PasswordUpdateForm() {
       setIsError(true);
       return;
     }
-    setMessage("Senha atualizada com sucesso! Você pode acessar novamente com sua nova credencial.");
+    setMessage("Senha atualizada com sucesso! Redirecionando...");
     setIsError(false);
     await createSupabaseBrowserClient().auth.signOut();
+    await clearPwaShellCache();
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.assign("/entrar?senha=atualizada");
   }
 
   return (
@@ -435,7 +446,7 @@ export function LogoutButton() {
     <div className="flex items-center gap-2">
       {error ? <span className="text-xs text-[var(--danger)]" role="alert">{error}</span> : null}
       <button
-        aria-label="Encerrar sessão"
+        aria-label="Sair"
         className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 text-xs font-semibold text-[var(--muted)] transition hover:bg-[var(--surface-soft)] hover:text-[var(--danger)]"
         onClick={logout}
         type="button"

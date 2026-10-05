@@ -2,14 +2,18 @@ import { expect, test } from "@playwright/test";
 import { createLocalE2EUser } from "./local-supabase";
 
 async function signIn(page: import("@playwright/test").Page, email: string, password: string) {
-  await page.goto("/entrar");
+  if (!page.url().includes("/entrar")) {
+    await page.goto("/entrar");
+  } else {
+    await page.waitForLoadState("domcontentloaded");
+  }
   await page.getByLabel("E-mail").fill(email);
   await page.getByLabel("Senha").fill(password);
   await page.getByRole("button", { name: "Entrar" }).click();
 }
 
 async function createWork(page: import("@playwright/test").Page, name: string) {
-  await expect(page.getByRole("heading", { name: "Sua primeira obra" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Cadastrar Nova Obra|Sua primeira obra/ })).toBeVisible();
   await page.getByLabel("Nome da obra").fill(name);
   await page.getByRole("button", { name: "Criar obra" }).click();
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
@@ -69,8 +73,8 @@ test.describe("autenticação e primeira obra", () => {
         expect(rows.data?.length).toBeGreaterThan(0);
       }
 
-      await page.getByRole("link", { name: "Configurações" }).click();
-      await expect(page.getByRole("heading", { name: "Configurações" })).toBeVisible();
+      await page.locator(".app-sidebar").getByRole("link", { name: /Configura/ }).click();
+      await expect(page.getByRole("heading", { name: "Configurações da Obra" })).toBeVisible();
       await page.getByLabel("Largura do terreno (m)").fill("12");
       await page.getByRole("button", { name: "Salvar alterações" }).click();
       await expect.poll(async () => {
@@ -146,7 +150,7 @@ test.describe("autenticação e primeira obra", () => {
       await expect(page).toHaveURL(/\/entrar(?:\?|$)/);
 
       await signIn(page, ownerB.email, ownerB.password);
-      await expect(page.getByRole("heading", { name: "Sua primeira obra" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: /Cadastrar Nova Obra|Sua primeira obra/ })).toBeVisible();
       await expect(page.getByRole("heading", { name: "Obra privada A" })).toHaveCount(0);
 
       const foreignRead = await ownerB.client.from("works").select("id").eq("id", workA);
@@ -181,19 +185,20 @@ test.describe("autenticação e primeira obra", () => {
     try {
       await page.goto("/recuperar-senha");
       await page.getByLabel("E-mail").fill(owner.email);
-      await page.getByRole("button", { name: "Enviar instruções" }).click();
+      await page.getByRole("button", { name: /Enviar/ }).click();
       await expect(page.getByRole("status")).toContainText("Se o e-mail estiver cadastrado");
       const recoveryLink = await findRecoveryLink(owner.email);
       await page.goto(recoveryLink);
       await expect(page).toHaveURL(/\/atualizar-senha$/);
       await expect(page.getByRole("heading", { name: "Criar nova senha" })).toBeVisible();
-      await page.getByLabel("Nova senha", { exact: true }).fill(newPassword);
-      await page.getByLabel("Confirmar nova senha", { exact: true }).fill(newPassword);
-      await page.getByRole("button", { name: "Atualizar senha" }).click();
+      await page.getByLabel(/Nova senha/).first().fill(newPassword);
+      await page.getByLabel(/Confirmar nova senha/).fill(newPassword);
+      await page.getByRole("button", { name: /Salvar nova senha|Atualizar senha/ }).click();
       await expect(page.getByRole("status")).toContainText("Senha atualizada");
+      await page.waitForURL(/\/entrar(?:\?|$)/);
 
       await signIn(page, owner.email, newPassword);
-      await expect(page.getByRole("heading", { name: "Sua primeira obra" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: /Cadastrar Nova Obra|Sua primeira obra/ })).toBeVisible();
     } finally {
       await owner.dispose();
     }

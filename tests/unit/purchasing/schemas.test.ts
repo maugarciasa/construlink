@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { allocateAdjustmentCents, calculateLineCents, priceQuoteForCommitment } from "../../../src/modules/purchasing/math";
-import { deliveryInputSchema, quoteInputSchema } from "../../../src/modules/purchasing/schemas";
+import { centsInput, decimalInput, deliveryInputSchema, quoteInputSchema } from "../../../src/modules/purchasing/schemas";
 
 const quote = {
   counterpartyId: "a1000000-0000-4000-8000-000000000001",
@@ -71,5 +71,23 @@ describe("purchasing schemas and exact allocation", () => {
         { orderItemId: "a3000000-0000-4000-8000-000000000001", quantity: "1" },
       ],
     }).success).toBe(false);
+  });
+
+  it("normalizes pt-BR formatted decimals with thousands separators", () => {
+    expect(decimalInput("1.500,00")).toBe("1500.00");
+    expect(decimalInput("1500,00")).toBe("1500.00");
+    expect(decimalInput("1500")).toBe("1500");
+    expect(calculateLineCents(decimalInput("2"), decimalInput("1.500,00"))).toBe("300000");
+  });
+
+  it("parses centsInput correctly and handles empty or zero values", () => {
+    const empty = "";
+    const whitespace = "   ";
+    expect(centsInput("0")).toBe("0");
+    expect(centsInput("0,00")).toBe("0");
+    expect(centsInput("150,50")).toBe("15050");
+    expect(centsInput("R$ 1.500,00")).toBe("150000");
+    expect(centsInput(empty || "0")).toBe("0");
+    expect(centsInput(whitespace.trim() || "0")).toBe("0");
   });
 });

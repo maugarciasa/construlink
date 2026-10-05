@@ -21,7 +21,7 @@ export interface ReceiptScannerButtonProps {
   className?: string;
 }
 
-export function validateReceiptFile(file: { size: number; type?: string }): {
+export function validateReceiptFile(file: { size: number; type?: string; name?: string }): {
   valid: boolean;
   error?: string;
 } {
@@ -32,10 +32,16 @@ export function validateReceiptFile(file: { size: number; type?: string }): {
     };
   }
 
+  const rawType = (file.type || "").toLowerCase().trim();
+  const normalizedType =
+    rawType === "image/jpg" || rawType === "image/pjpeg"
+      ? "image/jpeg"
+      : rawType || (file.name?.match(/\.jpe?g$/i) ? "image/jpeg" : rawType);
+
   if (
-    file.type &&
+    normalizedType &&
     !ALLOWED_RECEIPT_MIME_TYPES.includes(
-      file.type.toLowerCase() as (typeof ALLOWED_RECEIPT_MIME_TYPES)[number]
+      normalizedType as (typeof ALLOWED_RECEIPT_MIME_TYPES)[number]
     )
   ) {
     return {

@@ -79,6 +79,20 @@ describe("ReceiptScannerButton and scan handler", () => {
       expect(result.error).toBe("O arquivo deve ter entre 1 byte e 15 MiB.");
     });
 
+    it("accepts image/jpg and normalizes to JPEG", () => {
+      const jpgFile = new File(["dummy content"], "camera_photo.jpg", { type: "image/jpg" });
+      const result = validateReceiptFile(jpgFile);
+      expect(result.valid).toBe(true);
+      expect(result.error).toBeUndefined();
+    });
+
+    it("accepts mobile photo with empty mime type if file extension is .jpg", () => {
+      const mobilePhoto = new File(["dummy content"], "IMG_2026.JPG", { type: "" });
+      const result = validateReceiptFile(mobilePhoto);
+      expect(result.valid).toBe(true);
+      expect(result.error).toBeUndefined();
+    });
+
     it("rejects unsupported MIME type", () => {
       const invalidTypeFile = new File(["text"], "notes.txt", { type: "text/plain" });
       const result = validateReceiptFile(invalidTypeFile);

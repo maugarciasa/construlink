@@ -4,7 +4,6 @@ import { closeSync, openSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-
 const LOCAL_PROJECT_ID = "construlink-local-20260928-a83d";
 const LOCAL_API_PORT = "56321";
 
@@ -86,8 +85,15 @@ $local_verifier$;`;
       resolve(projectRoot, "node_modules/supabase/dist/supabase.js"),
       "db", "query", sql, "--local", "--workdir", projectRoot, "--output-format", "json",
     ], { cwd: projectRoot, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
-  } catch {
-    throw new Error("Could not safely provision the local document-verifier hash.");
+  } catch (error) {
+    const err = error as { stdout?: string | Buffer; stderr?: string | Buffer; message?: string };
+    const stdout = err.stdout ? String(err.stdout) : "";
+    const stderr = err.stderr ? String(err.stderr) : "";
+    const combined = `${stderr}\n${stdout}`.trim();
+    if (combined.includes("refusing to replace document verifier while document records exist")) {
+      throw new Error("Local document verifier hash does not match existing document records in the database. Configure the matching CONSTRULINK_DOCUMENT_VERIFIER_SECRET in .env.local or run 'npm run db:reset:local'.");
+    }
+    throw new Error(`Could not safely provision the local document-verifier hash:\nSTDERR: ${stderr}\nSTDOUT: ${stdout}`);
   }
 }
 
@@ -119,16 +125,34 @@ function sharedLocalTestSecret(): string {
   }
 }
 
+function loadLocalEnvFile(projectRoot: string) {
+  try {
+    const content = readFileSync(resolve(projectRoot, ".env.local"), "utf8");
+    const env = parseEnvironment(content);
+    for (const [key, val] of env) {
+      if (process.env[key] === undefined) {
+        process.env[key] = val;
+      }
+    }
+  } catch {}
+}
+
 /**
  * Use the shared document-verifier secret, or one ephemeral value for this test
  * process. Only its SHA-256 is written to the guarded local database.
  */
 export function getLocalDocumentVerifier(): Promise<LocalDocumentVerifier> {
   localVerifier ??= Promise.resolve().then(() => {
+    loadLocalEnvFile(process.cwd());
     const credentials = localCredentials();
     const environmentSecret = process.env.CONSTRULINK_DOCUMENT_VERIFIER_SECRET;
     if (environmentSecret && !/^[0-9a-f]{64}$/i.test(environmentSecret)) {
       throw new Error("The configured document-verifier secret must be 64 hexadecimal characters.");
+    }
+    if (environmentSecret) {
+      try {
+        writeFileSync(join(tmpdir(), `${LOCAL_PROJECT_ID}-document-verifier.secret`), environmentSecret, "utf8");
+      } catch {}
     }
     const secret = environmentSecret ?? sharedLocalTestSecret();
     const hash = createHash("sha256").update(secret, "utf8").digest("hex");

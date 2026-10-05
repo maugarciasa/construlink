@@ -4,7 +4,6 @@ import {
   professionalApprovalSchema,
   professionalAdvanceSchema,
   professionalCancellationSchema,
-  professionalContractLinesSchema,
   professionalCreditApplicationSchema,
   professionalMeasurementLinesSchema,
   professionalMeasurementSchema,
@@ -38,8 +37,14 @@ export async function saveProfessionalContract(client: SupabaseClient, raw: unkn
     p_valid_from: input.validFrom,
     p_valid_until: input.validUntil ?? null,
     p_payment_terms: input.paymentTerms,
-    p_reason: input.reason,
-    p_lines: professionalContractLinesSchema.parse(input.lines),
+    p_lines: input.lines.map(({ lineKey, scopeItemId, pricingMode, quantity, unitPrice, notes }) => ({
+      ...(lineKey ? { lineKey } : {}),
+      scopeItemId,
+      pricingMode,
+      quantity,
+      unitPrice,
+      ...(notes ? { notes } : {}),
+    })),
   }));
 }
 

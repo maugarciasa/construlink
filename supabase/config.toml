@@ -51,7 +51,10 @@ enabled = true
 site_url = "http://localhost:3000"
 additional_redirect_urls = [
   "http://localhost:3000",
+  "http://localhost:3000/auth/callback**",
   "http://localhost:3000/auth/callback?next=%2Fatualizar-senha",
+  "http://localhost:3000/auth/callback?next=/obras/nova",
+  "http://localhost:3000/auth/callback?next=%2Fobras%2Fnova",
 ]
 enable_signup = false
 enable_anonymous_sign_ins = false

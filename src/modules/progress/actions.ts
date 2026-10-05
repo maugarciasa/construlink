@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { logActionError } from "@/lib/log";
 import { MAX_DOCUMENT_BYTES } from "@/modules/documents/content";
+import { normalizeDocumentMimeType } from "@/modules/documents/constants";
 import {
   constructionJournalSchema,
   constructionPhotoSchema,
@@ -118,8 +119,9 @@ export async function uploadConstructionPhotoAction(_state: ProgressActionState,
   const file = formData.get("file");
   if (!(file instanceof File)) return { error: "Escolha uma foto." };
   if (file.size < 1 || file.size > MAX_DOCUMENT_BYTES) return { error: "A foto deve ter entre 1 byte e 15 MiB." };
+  const mimeType = normalizeDocumentMimeType(file.name, file.type);
   const parsed = constructionPhotoUploadSchema.safeParse({
-    ...values(formData), filename: file.name, mimeType: file.type,
+    ...values(formData), filename: file.name, mimeType,
   });
   if (!parsed.success) return { error: "Escolha JPEG, PNG ou WebP e revise os dados da foto." };
   const client = await createSupabaseServerClient();

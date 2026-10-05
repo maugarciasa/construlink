@@ -169,16 +169,36 @@ export function WorkForm({
       {work?.version ? <input type="hidden" name="expectedVersion" value={work.version} /> : null}
 
       {/* Hidden inputs para sincronizar com o schema backend de initialFeatures */}
-      {selectedEnvs.has("Jardim/recuo frontal") && <input type="hidden" name="feature:frontGarden" value="on" />}
-      {selectedEnvs.has("Garagem para dois carros") && <input type="hidden" name="feature:twoCarGarage" value="on" />}
-      {selectedEnvs.has("Suíte master frontal com closet") && <input type="hidden" name="feature:masterSuiteFrontWithCloset" value="on" />}
-      {selectedEnvs.has("Escritório") && <input type="hidden" name="feature:office" value="on" />}
-      {selectedEnvs.has("Sala de estar e jantar integradas à cozinha") && <input type="hidden" name="feature:integratedLivingDiningKitchen" value="on" />}
-      {selectedEnvs.has("Quarto adicional") && <input type="hidden" name="feature:extraBedroom" value="on" />}
-      {selectedEnvs.has("Banheiro social") && <input type="hidden" name="feature:socialBathroom" value="on" />}
-      {selectedEnvs.has("Suíte secundária") && <input type="hidden" name="feature:secondarySuite" value="on" />}
-      {selectedEnvs.has("Área gourmet nos fundos") && <input type="hidden" name="feature:rearGourmetArea" value="on" />}
-      {selectedEnvs.has("Lavanderia") && <input type="hidden" name="feature:laundry" value="on" />}
+      {(work?.features ? work.features.frontGarden : selectedEnvs.has("Jardim/recuo frontal")) && (
+        <input type="hidden" name="feature:frontGarden" value="on" />
+      )}
+      {(work?.features ? work.features.twoCarGarage : selectedEnvs.has("Garagem para dois carros")) && (
+        <input type="hidden" name="feature:twoCarGarage" value="on" />
+      )}
+      {(work?.features ? work.features.masterSuiteFrontWithCloset : selectedEnvs.has("Suíte master frontal com closet")) && (
+        <input type="hidden" name="feature:masterSuiteFrontWithCloset" value="on" />
+      )}
+      {(work?.features ? work.features.office : selectedEnvs.has("Escritório")) && (
+        <input type="hidden" name="feature:office" value="on" />
+      )}
+      {(work?.features ? work.features.integratedLivingDiningKitchen : selectedEnvs.has("Sala de estar e jantar integradas à cozinha")) && (
+        <input type="hidden" name="feature:integratedLivingDiningKitchen" value="on" />
+      )}
+      {(work?.features ? work.features.extraBedroom : selectedEnvs.has("Quarto adicional")) && (
+        <input type="hidden" name="feature:extraBedroom" value="on" />
+      )}
+      {(work?.features ? work.features.socialBathroom : selectedEnvs.has("Banheiro social")) && (
+        <input type="hidden" name="feature:socialBathroom" value="on" />
+      )}
+      {(work?.features ? work.features.secondarySuite : selectedEnvs.has("Suíte secundária")) && (
+        <input type="hidden" name="feature:secondarySuite" value="on" />
+      )}
+      {(work?.features ? work.features.rearGourmetArea : selectedEnvs.has("Área gourmet nos fundos")) && (
+        <input type="hidden" name="feature:rearGourmetArea" value="on" />
+      )}
+      {(work?.features ? work.features.laundry : selectedEnvs.has("Lavanderia")) && (
+        <input type="hidden" name="feature:laundry" value="on" />
+      )}
 
       {/* Hidden inputs para cada ambiente selecionado */}
       {Array.from(selectedEnvs).map((name) => (
@@ -441,9 +461,7 @@ export function WorkForm({
             </div>
           </div>
         </Card>
-      ) : (
-        work.environmentNames?.map((name) => <input key={name} name="environmentName" type="hidden" value={name} />)
-      )}
+      ) : null}
 
       {/* Seção 3: Características e Infraestrutura */}
       <Card className="shadow-xs border-[var(--line)]">

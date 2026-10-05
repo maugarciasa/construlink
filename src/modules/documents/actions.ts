@@ -2,7 +2,7 @@
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { logActionError } from "@/lib/log";
-import { DOCUMENT_MIME_TYPES, MAX_DOCUMENT_BYTES } from "./constants";
+import { DOCUMENT_MIME_TYPES, MAX_DOCUMENT_BYTES, normalizeDocumentMimeType } from "./constants";
 import { getDocumentUrl, reserveDocument, uploadAndConfirmDocument } from "./workflows";
 
 function value(formData: FormData, key: string): string {
@@ -13,7 +13,7 @@ function value(formData: FormData, key: string): string {
 export async function reserveDocumentAction(formData: FormData) {
   const workId = value(formData, "workId");
   const filename = value(formData, "filename");
-  const mimeType = value(formData, "mimeType");
+  const mimeType = normalizeDocumentMimeType(filename, value(formData, "mimeType"));
   const sizeBytes = Number(value(formData, "sizeBytes"));
   if (!DOCUMENT_MIME_TYPES.includes(mimeType as (typeof DOCUMENT_MIME_TYPES)[number])
       || !Number.isSafeInteger(sizeBytes) || sizeBytes < 1 || sizeBytes > MAX_DOCUMENT_BYTES) {
@@ -39,13 +39,14 @@ export async function uploadDocumentAction(formData: FormData) {
     return { ok: false as const, error: "O arquivo deve ter entre 1 byte e 15 MiB." };
   }
 
+  const mimeType = normalizeDocumentMimeType(file.name, file.type);
   const supabase = await createSupabaseServerClient();
   try {
     const result = await uploadAndConfirmDocument(supabase, {
       workId,
       documentId,
       filename: file.name,
-      mimeType: file.type,
+      mimeType,
       sizeBytes: file.size,
       bytes: new Uint8Array(await file.arrayBuffer()),
     });

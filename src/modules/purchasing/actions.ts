@@ -92,8 +92,8 @@ export async function createSupplierQuoteAction(_state: PurchasingActionState, f
       quantity: decimalInput(quantities[index]),
       unitPrice: decimalInput(unitPrices[index]),
     }));
-    freightCents = centsInput(value(formData, "freight"));
-    discountCents = centsInput(value(formData, "discount"));
+    freightCents = centsInput(value(formData, "freight").trim() || "0");
+    discountCents = centsInput(value(formData, "discount").trim() || "0");
   } catch {
     return { error: "Use quantidades decimais e valores em reais válidos." };
   }

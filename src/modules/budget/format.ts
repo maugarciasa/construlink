@@ -19,6 +19,14 @@ export function formatDecimalInput(value: string): string {
   return fraction ? `${whole},${fraction}` : whole;
 }
 
+/** Format exact NUMERIC text for editable form inputs (without thousands separators). */
+export function formatDecimalForInput(value: string): string {
+  if (!decimalPattern.test(value)) throw new TypeError("Decimal fora do formato numeric(18,6).");
+  const [whole, fraction] = value.split(".");
+  const cleanFraction = fraction?.replace(/0+$/, "");
+  return cleanFraction ? `${whole},${cleanFraction}` : whole;
+}
+
 /** Format integer cents exactly, including values larger than Number.MAX_SAFE_INTEGER. */
 export function formatCents(value: string): string {
   if (!centsPattern.test(value)) throw new TypeError("Centavos devem ser inteiros decimais canônicos.");
@@ -36,4 +44,12 @@ export function formatUnitPrice(value: string): string {
   const [wholeText, fractionText = ""] = value.split(".");
   const fraction = fractionText.replace(/0+$/, "").padEnd(2, "0");
   return `R$ ${wholeNumberFormat.format(BigInt(wholeText))},${fraction}`;
+}
+
+/** Format exact unit price text for editable form inputs (without currency symbol or thousands separators). */
+export function formatUnitPriceForInput(value: string): string {
+  if (!decimalPattern.test(value)) throw new TypeError("Preço unitário fora do formato numeric(18,6).");
+  const [wholeText, fractionText = ""] = value.split(".");
+  const fraction = fractionText.replace(/0+$/, "").padEnd(2, "0");
+  return `${wholeText},${fraction}`;
 }
