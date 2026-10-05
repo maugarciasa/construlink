@@ -64,9 +64,9 @@
   --line: #3c5264;
   --line-strong: #4f6a80;
   --accent: #2997ff;
-  --action: #0a84ff;
-  --action-hover: #40a2ff;
-  --action-active: #0071e3;
+  --action: #0071e3;
+  --action-hover: #0077ed;
+  --action-active: #0062c4;
   --accent-soft: rgba(10, 132, 255, 0.15);
   --brand-navy: #283a49;
   --brand-ice: rgba(10, 132, 255, 0.15);
@@ -256,10 +256,12 @@ textarea[aria-invalid="true"] {
   display: flex;
   width: 15.5rem;
   flex-direction: column;
-  gap: 2rem;
+  gap: 1.5rem;
   border-right: 1px solid var(--line);
   background: var(--surface);
   padding: 1.5rem 1rem 1rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .app-brand {
@@ -1532,6 +1534,18 @@ textarea[aria-invalid="true"] {
 @media (min-width: 48rem) {
   .mobile-bottom-bar,
   .mobile-drawer {
+    display: none;
+  }
+}
+
+@media (min-width: 48rem) and (max-width: 69.999rem) {
+  .app-sidebar-footer {
+    display: grid;
+  }
+
+  .app-header-context,
+  .app-user-email,
+  .desktop-logout {
     display: none;
   }
 }

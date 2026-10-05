@@ -1,5 +1,22 @@
 import { defineConfig } from "vitest/config";
 import { fileURLToPath } from "node:url";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+try {
+  const envContent = readFileSync(resolve(process.cwd(), ".env.local"), "utf8");
+  for (const line of envContent.split(/\r?\n/)) {
+    const match = line.trim().match(/^(?:export\s+)?([A-Z][A-Z0-9_]*)=(.*)$/);
+    if (!match) continue;
+    let val = match[2].trim();
+    if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+      val = val.slice(1, -1);
+    }
+    if (process.env[match[1]] === undefined) {
+      process.env[match[1]] = val;
+    }
+  }
+} catch {}
 
 export default defineConfig({
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
