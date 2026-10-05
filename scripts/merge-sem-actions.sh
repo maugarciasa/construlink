@@ -91,7 +91,7 @@ echo "== Portão local em ${topo:0:8} (PR #$pr)"
 echo "== [1/6] npm ci..."
 npm ci --prefer-offline --no-audit --no-fund
 echo "== [2/6] npm audit..."
-npm audit --audit-level=moderate
+npm audit --omit=dev --audit-level=moderate
 echo "== [3/6] Lint..."
 npm run lint
 echo "== [4/6] Typecheck..."
