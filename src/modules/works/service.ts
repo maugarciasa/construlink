@@ -1,5 +1,5 @@
 import { dbError, fail, GENERIC_ERROR, type Db, type ServiceResult } from "@/modules/shared/result";
-import { workInputSchema } from "./work-schema";
+import { workExpectedEndSchema, workInputSchema } from "./work-schema";
 
 export const defaultCategories = [
   { name: "Materiais", kind: "material" },
@@ -28,6 +28,14 @@ export async function updateWork(db: Db, workId: string, input: unknown): Promis
   const parsed = workInputSchema.safeParse(input);
   if (!parsed.success) return fail("Informe o nome da obra");
   const res = await db.from("works").update({ name: parsed.data.name }).eq("id", workId).select("id");
+  if (res.error || res.data.length === 0) return fail(GENERIC_ERROR);
+  return { ok: true, data: undefined };
+}
+
+export async function updateWorkExpectedEnd(db: Db, workId: string, input: unknown): Promise<ServiceResult> {
+  const parsed = workExpectedEndSchema.safeParse(input);
+  if (!parsed.success) return fail("Data inválida");
+  const res = await db.from("works").update({ expected_end_on: parsed.data.expectedEndOn }).eq("id", workId).select("id");
   if (res.error || res.data.length === 0) return fail(GENERIC_ERROR);
   return { ok: true, data: undefined };
 }

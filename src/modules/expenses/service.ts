@@ -82,6 +82,13 @@ export async function deleteExpense(db: Db, expenseId: string): Promise<ServiceR
   return { ok: true, data: undefined };
 }
 
+/** Marca como paga; RLS garante que só o dono altera. Repetir não é erro. */
+export async function markExpensePaid(db: Db, expenseId: string): Promise<ServiceResult> {
+  const res = await db.from("expenses").update({ paid: true }).eq("id", expenseId).select("id");
+  if (res.error || res.data.length === 0) return fail(GENERIC_ERROR);
+  return { ok: true, data: undefined };
+}
+
 export async function saveCategory(db: Db, ownerId: string, input: unknown): Promise<ServiceResult<{ id: string }>> {
   const parsed = categoryInputSchema.safeParse(input);
   if (!parsed.success) return fail(firstIssue(parsed.error));

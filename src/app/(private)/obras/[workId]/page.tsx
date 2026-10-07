@@ -1,7 +1,12 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
-import { Card, NumericText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
-import { formatBRL, formatMonthBR } from "@/lib/format";
+import { NumericText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
+import { formatBRL, todayISO } from "@/lib/format";
+import { BudgetAlert } from "@/modules/dashboard/budget-alert";
+import { MonthChart } from "@/modules/dashboard/month-chart";
+import { projectFinalCost } from "@/modules/dashboard/projection";
+import { loadPayables } from "@/modules/dashboard/service";
+import { PayablesCard, ProjectionCard, StatCard } from "@/modules/dashboard/summary-cards";
 import { monthSeries } from "@/modules/expenses/totals";
 import { loadWork } from "@/modules/works/queries";
 import { WorkSettings } from "@/modules/works/work-settings";
@@ -9,18 +14,28 @@ import { WorkSettings } from "@/modules/works/work-settings";
 export default async function WorkSummaryPage({ params }: { params: Promise<{ workId: string }> }) {
   const { workId } = await params;
   const { db, work } = await loadWork(workId);
-  const [categoriesResult, monthsResult] = await Promise.all([
+  const today = todayISO();
+  const [categoriesResult, monthsResult, payables] = await Promise.all([
     db.from("work_category_totals").select("category_id, name, spent_cents, planned_cents, position").eq("work_id", work.id).order("position"),
-    db.from("work_month_totals").select("month, spent_cents").eq("work_id", work.id),
+    db.from("work_month_totals").select("month, spent_cents, paid_cents, pending_cents").eq("work_id", work.id),
+    loadPayables(db, work.id, today),
   ]);
   const categories = categoriesResult.data ?? [];
-  const months = monthSeries(
-    (monthsResult.data ?? []).flatMap((row) => (row.month ? [{ month: row.month, spent_cents: row.spent_cents ?? 0 }] : [])),
-    new Date(),
-  );
-  const total = (monthsResult.data ?? []).reduce((sum, row) => sum + (row.spent_cents ?? 0), 0);
+  const monthRows = monthsResult.data ?? [];
+  const history = monthRows.flatMap((row) => (row.month ? [{ month: row.month, spent_cents: row.spent_cents ?? 0 }] : []));
+  const months = monthSeries(history, new Date());
+  const sum = (pick: (row: (typeof monthRows)[number]) => number | null) => monthRows.reduce((acc, row) => acc + (pick(row) ?? 0), 0);
+  const total = sum((row) => row.spent_cents);
+  const paid = sum((row) => row.paid_cents);
+  const pending = sum((row) => row.pending_cents);
   const currentMonth = months[months.length - 1].spentCents;
-  const maxMonth = Math.max(1, ...months.map((m) => m.spentCents));
+  const budget = categories.reduce((acc, c) => acc + (c.planned_cents ?? 0), 0);
+  const projection = projectFinalCost({
+    spentCents: total,
+    months: history.map((m) => ({ month: m.month, spentCents: m.spent_cents })),
+    today,
+    expectedEndOn: work.expected_end_on,
+  });
 
   return (
     <div className="grid gap-6">
@@ -39,16 +54,21 @@ export default async function WorkSummaryPage({ params }: { params: Promise<{ wo
         ) : null}
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Card>
-          <p className="text-sm text-[var(--muted)]">Gasto total</p>
-          <p className="text-2xl font-extrabold"><NumericText>{formatBRL(total)}</NumericText></p>
-        </Card>
-        <Card>
-          <p className="text-sm text-[var(--muted)]">Gasto neste mês</p>
-          <p className="text-2xl font-extrabold"><NumericText>{formatBRL(currentMonth)}</NumericText></p>
-        </Card>
+      <div className="stat-grid">
+        <StatCard cents={total} label="Gasto total">
+          <p className="stat-sub">
+            <span>Pago <NumericText>{formatBRL(paid)}</NumericText></span>
+            <span>A pagar <NumericText>{formatBRL(pending)}</NumericText></span>
+          </p>
+        </StatCard>
+        <StatCard cents={currentMonth} label="Gasto neste mês" />
       </div>
+
+      <PayablesCard payables={payables} workId={work.id} />
+
+      {projection && work.expected_end_on ? (
+        <ProjectionCard budgetCents={budget} expectedEndOn={work.expected_end_on} projection={projection} />
+      ) : null}
 
       <Table caption="Previsto e gasto por categoria" className="data-table-stack">
         <TableHead>
@@ -67,7 +87,12 @@ export default async function WorkSummaryPage({ params }: { params: Promise<{ wo
             const over = planned > 0 && spent > planned;
             return (
               <TableRow key={category.category_id}>
-                <TableCell label="Categoria">{category.name}</TableCell>
+                <TableCell label="Categoria">
+                  <span className="category-name">
+                    {category.name}
+                    <BudgetAlert plannedCents={planned} spentCents={spent} />
+                  </span>
+                </TableCell>
                 <TableCell label="Previsto" numeric>{formatBRL(planned)}</TableCell>
                 <TableCell label="Gasto" numeric>{formatBRL(spent)}</TableCell>
                 <TableCell label="Progresso" wide>
@@ -83,28 +108,9 @@ export default async function WorkSummaryPage({ params }: { params: Promise<{ wo
         </TableBody>
       </Table>
 
-      <Table caption="Gasto por mês, últimos 12 meses" className="data-table-stack">
-        <TableHead>
-          <TableRow>
-            <TableHeader>Mês</TableHeader>
-            <TableHeader numeric>Gasto</TableHeader>
-            <TableHeader>Proporção</TableHeader>
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {[...months].reverse().map((m) => (
-            <TableRow key={m.month}>
-              <TableCell label="Mês">{formatMonthBR(m.month)}</TableCell>
-              <TableCell label="Gasto" numeric>{formatBRL(m.spentCents)}</TableCell>
-              <TableCell label="Proporção">
-                <progress aria-label={`Gasto em ${formatMonthBR(m.month)}`} max={maxMonth} value={m.spentCents} />
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+      <MonthChart months={months} />
 
-      <WorkSettings archived={work.status === "archived"} name={work.name} workId={work.id} />
+      <WorkSettings archived={work.status === "archived"} expectedEndOn={work.expected_end_on} name={work.name} workId={work.id} />
     </div>
   );
 }

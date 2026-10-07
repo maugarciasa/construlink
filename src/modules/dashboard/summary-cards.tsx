@@ -1,0 +1,89 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { Badge, Card, NumericText } from "@/components/ui";
+import { formatBRL, formatDateBR } from "@/lib/format";
+import type { PayablesSummary } from "./payables";
+import type { Projection } from "./projection";
+
+/** Cartão de total: o valor encolhe com a largura do cartão (container query) para caber R$ 1.234.567,89 no celular. */
+export function StatCard({ label, cents, children }: { label: string; cents: number; children?: ReactNode }) {
+  return (
+    <Card className="stat-card">
+      <p className="text-sm text-[var(--muted)]">{label}</p>
+      <p className="stat-value"><NumericText>{formatBRL(cents)}</NumericText></p>
+      {children}
+    </Card>
+  );
+}
+
+export function PayablesCard({ workId, payables }: { workId: string; payables: PayablesSummary }) {
+  const { totalCents, count, overdueCount, upcoming } = payables;
+  return (
+    <Card aria-labelledby="payables-title" className="grid gap-3" role="region">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-base font-bold" id="payables-title">A pagar</h2>
+        {overdueCount > 0 ? (
+          <Badge className="payment-badge" variant="danger">
+            {overdueCount} {overdueCount === 1 ? "vencida" : "vencidas"}
+          </Badge>
+        ) : null}
+      </div>
+      {count === 0 ? (
+        <p className="text-sm text-[var(--muted)]">Nada a pagar.</p>
+      ) : (
+        <>
+          <p>
+            <span className="stat-value"><NumericText>{formatBRL(totalCents)}</NumericText></span>
+            <span className="text-sm text-[var(--muted)]"> em {count} {count === 1 ? "despesa" : "despesas"}</span>
+          </p>
+          {upcoming.length ? (
+            <div className="grid gap-2">
+              <h3 className="text-sm font-semibold text-[var(--muted)]">Vencem nos próximos 7 dias</h3>
+              <ul className="grid gap-2">
+                {upcoming.map((e) => (
+                  <li className="flex items-baseline justify-between gap-3 text-sm" key={e.id}>
+                    <span className="min-w-0 [overflow-wrap:anywhere]">
+                      <span className="tabular-nums text-[var(--muted)]">{formatDateBR(e.due_on as string).slice(0, 5)}</span> {e.description}
+                    </span>
+                    <NumericText className="shrink-0 font-semibold">{formatBRL(e.amount_cents)}</NumericText>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : (
+            <p className="text-sm text-[var(--muted)]">Nada vence nos próximos 7 dias.</p>
+          )}
+          <Link className="ui-button ui-button-secondary justify-self-start" href={`/obras/${workId}/despesas?situacao=a-pagar`}>
+            Ver despesas a pagar
+          </Link>
+        </>
+      )}
+    </Card>
+  );
+}
+
+export function ProjectionCard({ projection, budgetCents, expectedEndOn }: { projection: Projection; budgetCents: number; expectedEndOn: string }) {
+  const over = projection.projectedCents - budgetCents;
+  return (
+    <Card aria-labelledby="projection-title" className="grid gap-2" role="region">
+      <h2 className="text-base font-bold" id="projection-title">Projeção</h2>
+      <p>
+        No ritmo atual a obra termina em <strong className="whitespace-nowrap"><NumericText>~{formatBRL(projection.projectedCents)}</NumericText></strong>.
+      </p>
+      <p className="text-sm text-[var(--muted)]">
+        Média de <NumericText>{formatBRL(projection.monthlyAverageCents)}</NumericText> por mês até {formatDateBR(expectedEndOn)}.
+      </p>
+      {budgetCents > 0 ? (
+        over > 0 ? (
+          <p className="text-sm font-semibold alert-text-danger">
+            <NumericText>{formatBRL(over)}</NumericText> acima do orçamento de <NumericText>{formatBRL(budgetCents)}</NumericText>.
+          </p>
+        ) : (
+          <p className="text-sm">Dentro do orçamento de <NumericText>{formatBRL(budgetCents)}</NumericText>.</p>
+        )
+      ) : (
+        <p className="text-sm text-[var(--muted)]">Sem orçamento para comparar.</p>
+      )}
+    </Card>
+  );
+}

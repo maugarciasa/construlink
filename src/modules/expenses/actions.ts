@@ -10,7 +10,7 @@ import { attachReceipts, countReceipts, receiptFilesError, removeReceipt, remove
 import { normalizeScanMimeType } from "@/modules/assistant/receipt-workflow";
 import { SIGNED_OUT_MESSAGE } from "./offline-draft";
 import { expenseInputSchema } from "./schema";
-import { deleteCategory, deleteExpense, findPossibleDuplicate, saveBudgetItem, saveCategory, saveExpense } from "./service";
+import { deleteCategory, deleteExpense, findPossibleDuplicate, markExpensePaid, saveBudgetItem, saveCategory, saveExpense } from "./service";
 
 async function session() {
   const db = await createSupabaseServerClient();
@@ -89,6 +89,19 @@ export async function removeReceiptAction(_prev: ActionState, formData: FormData
   if (!result.ok) return { error: "Não foi possível remover a nota. Tente de novo." };
   revalidatePath(`/obras/${parsed.data.workId}`, "layout");
   return { success: "Nota removida." };
+}
+
+const markPaidSchema = z.object({ workId: z.uuid(), expenseId: z.uuid() });
+
+export async function markExpensePaidAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const s = await session();
+  if (!s) return NOT_SIGNED_IN;
+  const parsed = markPaidSchema.safeParse({ workId: formText(formData, "workId"), expenseId: formText(formData, "expenseId") });
+  if (!parsed.success) return { error: "Despesa inválida." };
+  const result = await markExpensePaid(s.db, parsed.data.expenseId);
+  if (!result.ok) return { error: "Não foi possível marcar como paga. Tente de novo." };
+  revalidatePath(`/obras/${parsed.data.workId}`, "layout");
+  return { success: "Marcada como paga." };
 }
 
 export async function saveCategoryAction(_prev: ActionState, formData: FormData): Promise<ActionState> {

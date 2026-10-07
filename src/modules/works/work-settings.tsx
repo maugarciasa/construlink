@@ -4,10 +4,21 @@ import { useActionState, useRef } from "react";
 import { Archive, RotateCcw, Trash2 } from "lucide-react";
 import { Button, Card, ConfirmDialog, FieldError, FieldLabel, Input } from "@/components/ui";
 import type { ActionState } from "@/modules/shared/result";
-import { archiveWorkAction, deleteWorkAction, unarchiveWorkAction, updateWorkAction } from "./actions";
+import { archiveWorkAction, deleteWorkAction, unarchiveWorkAction, updateWorkAction, updateWorkExpectedEndAction } from "./actions";
 
-export function WorkSettings({ workId, name, archived }: { workId: string; name: string; archived: boolean }) {
+export function WorkSettings({
+  workId,
+  name,
+  archived,
+  expectedEndOn,
+}: {
+  workId: string;
+  name: string;
+  archived: boolean;
+  expectedEndOn: string | null;
+}) {
   const [renameState, rename, renaming] = useActionState<ActionState, FormData>(updateWorkAction, {});
+  const [endState, saveEnd, savingEnd] = useActionState<ActionState, FormData>(updateWorkExpectedEndAction, {});
   const [statusState, setStatus, changing] = useActionState<ActionState, FormData>(
     archived ? unarchiveWorkAction : archiveWorkAction,
     {},
@@ -28,6 +39,25 @@ export function WorkSettings({ workId, name, archived }: { workId: string; name:
         </div>
         {renameState.error ? <FieldError id="rename-error">{renameState.error}</FieldError> : null}
         {renameState.success ? <p className="text-xs text-[var(--muted)]">{renameState.success}</p> : null}
+      </form>
+
+      <form action={saveEnd} className="grid gap-2 border-t border-[var(--line)] pt-4">
+        <input name="workId" type="hidden" value={workId} />
+        <FieldLabel htmlFor="work-expected-end">Previsão de término</FieldLabel>
+        <div className="flex gap-2">
+          <Input
+            aria-describedby="work-expected-end-hint"
+            className="min-w-0 flex-1"
+            defaultValue={expectedEndOn ?? ""}
+            id="work-expected-end"
+            name="expectedEndOn"
+            type="date"
+          />
+          <Button disabled={savingEnd} type="submit" variant="secondary">Salvar</Button>
+        </div>
+        <p className="text-xs text-[var(--muted)]" id="work-expected-end-hint">Usada para projetar o custo final. Deixe vazio para remover.</p>
+        {endState.error ? <FieldError id="expected-end-error">{endState.error}</FieldError> : null}
+        {endState.success ? <p className="text-xs text-[var(--muted)]" role="status">{endState.success}</p> : null}
       </form>
 
       <form action={setStatus} className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] pt-4">

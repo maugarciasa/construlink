@@ -1728,6 +1728,13 @@ textarea[aria-invalid="true"] {
     white-space: nowrap;
   }
 
+  .data-table-expenses td:nth-child(6) {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    padding-top: 0.375rem;
+    color: var(--text);
+  }
+
   .data-table:not(.data-table-stack) td > form {
     width: 9rem;
     flex: none;
@@ -1793,4 +1800,126 @@ textarea[aria-invalid="true"] {
 
 .app-dialog::backdrop {
   background: rgb(40 58 73 / 55%);
+}
+
+/* Resumo da obra */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.stat-card {
+  container-type: inline-size;
+  align-content: start;
+  gap: 0.375rem;
+  min-width: 0;
+  padding: clamp(0.875rem, 3vw, 1.5rem);
+}
+
+/* cqi = largura do cartão: R$ 1.234.567,89 cabe em meia tela de 360px */
+.stat-value {
+  margin: 0;
+  font-size: clamp(1rem, 11cqi, 1.75rem);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.stat-sub {
+  display: grid;
+  gap: 0.125rem;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.category-name {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.5rem;
+}
+
+/* Os tons puros de --warning/--danger ficam abaixo de 4.5:1 como texto pequeno em fundo claro. */
+.budget-alert.ui-badge-warning,
+.payment-badge.ui-badge-warning {
+  color: color-mix(in srgb, var(--warning) 45%, var(--text));
+}
+
+.budget-alert.ui-badge-danger,
+.payment-badge.ui-badge-danger,
+.alert-text-danger {
+  color: color-mix(in srgb, var(--danger) 45%, var(--text));
+}
+
+.expense-payment {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.month-chart {
+  display: flex;
+  flex-direction: row-reverse;
+  gap: 0.5rem;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-behavior: smooth;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 0.75rem;
+  scrollbar-width: thin;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--surface);
+  padding: 1rem 0.75rem 0.75rem;
+}
+
+.month-chart-item {
+  display: grid;
+  grid-template-rows: auto 8rem auto;
+  flex: 1 0 3.5rem;
+  justify-items: center;
+  gap: 0.375rem;
+  scroll-snap-align: end;
+}
+
+.month-chart-value {
+  color: var(--muted);
+  font-size: 0.6875rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.month-chart-track {
+  display: flex;
+  align-items: flex-end;
+  width: 1.75rem;
+  height: 100%;
+  border-radius: 0.5rem;
+  background: var(--surface-soft);
+}
+
+.month-chart-bar {
+  width: 100%;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--accent) 55%, var(--surface));
+}
+
+.month-chart-item[data-current] .month-chart-bar {
+  background: var(--accent);
+}
+
+.month-chart-label {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.month-chart-item[data-current] .month-chart-label,
+.month-chart-item[data-current] .month-chart-value {
+  color: var(--text);
+  font-weight: 750;
 }

@@ -1,5 +1,6 @@
 import { NumericText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
 import { centsToInput, formatBRL } from "@/lib/format";
+import { BudgetAlert } from "@/modules/dashboard/budget-alert";
 import { BudgetRow } from "@/modules/expenses/budget-row";
 import { loadWork } from "@/modules/works/queries";
 
@@ -36,7 +37,12 @@ export default async function BudgetPage({ params }: { params: Promise<{ workId:
             const diff = planned - spent;
             return (
               <TableRow key={row.category_id}>
-                <TableCell label="Categoria">{row.name}</TableCell>
+                <TableCell label="Categoria">
+                  <span className="category-name">
+                    {row.name}
+                    <BudgetAlert plannedCents={planned} spentCents={spent} />
+                  </span>
+                </TableCell>
                 <TableCell label="Previsto (R$)" wide>
                   <BudgetRow categoryId={row.category_id ?? ""} name={row.name ?? ""} planned={planned ? centsToInput(planned) : ""} workId={work.id} />
                 </TableCell>
