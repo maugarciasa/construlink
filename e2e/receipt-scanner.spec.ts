@@ -6,7 +6,7 @@ import { createWork, signIn } from "./helpers";
 test.describe("foto da nota na despesa", () => {
   test.skip(process.env.CONSTRULINK_E2E_CONFIG !== "valid", "requer Supabase local e sessão Auth real");
 
-  test("campo de foto usa câmera e o botão Ler nota só habilita com arquivo", async ({ page }) => {
+  test("campo de foto aceita câmera e galeria e o botão Ler nota só habilita com arquivo", async ({ page }) => {
     const owner = await createLocalE2EUser();
     try {
       await signIn(page, owner.email, owner.password);
@@ -14,7 +14,8 @@ test.describe("foto da nota na despesa", () => {
       await page.goto(`/obras/${workId}/despesas/nova`);
 
       const fileInput = page.getByLabel("Foto da nota (opcional)");
-      await expect(fileInput).toHaveAttribute("capture", "environment");
+      // sem `capture`, o celular oferece câmera, galeria e arquivos (capture forçaria só a câmera)
+      await expect(fileInput).not.toHaveAttribute("capture", /.*/);
       await expect(fileInput).toHaveAttribute("accept", "image/jpeg,image/png,image/webp,application/pdf");
 
       await expect(page.getByRole("button", { name: "Gravar áudio" })).toBeVisible();

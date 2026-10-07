@@ -103,9 +103,9 @@ export function ExpenseForm({
 
         <div className="grid gap-2 rounded-xl border border-[var(--line)] p-3">
           <FieldLabel htmlFor="receipt">Foto da nota (opcional)</FieldLabel>
+          <p className="text-xs text-[var(--muted)]">Tire uma foto agora ou escolha da galeria ou de arquivos.</p>
           <Input
             accept="image/jpeg,image/png,image/webp,application/pdf"
-            capture="environment"
             id="receipt"
             name="receipt"
             onChange={(event) => { setHasFile(Boolean(event.target.files?.length)); setScanError(""); }}

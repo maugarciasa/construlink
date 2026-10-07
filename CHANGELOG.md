@@ -2,6 +2,11 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/). A versão vive em `package.json`; o SHA do commit publicado aparece em `/api/health/release`.
 
+## [1.1.1] - 2026-10-07
+
+### Corrigido
+- Foto da nota: o campo forçava a câmera (`capture`) e não deixava escolher da galeria. Agora o celular oferece câmera, galeria e arquivos.
+
 ## [1.1.0] - 2026-10-07
 
 ### Adicionado
