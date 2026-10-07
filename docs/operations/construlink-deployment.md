@@ -41,8 +41,7 @@ O ambiente usa estas variáveis, sem incluir credenciais nos args de build:
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Build da imagem e cliente | Chave publicável, protegida por RLS |
 | `NEXT_PUBLIC_APP_URL` | Build e runtime servidor | Origem canônica e validação de redirects |
 | `CONSTRULINK_SUPABASE_INTERNAL_URL` | Runtime servidor, opcional | URL alcançável pelo container para sondar PostgREST; vazia, usa a URL pública |
-| `CONSTRULINK_DOCUMENT_VERIFIER_SECRET` | Runtime servidor, obrigatória | Segredo de 64 caracteres hex (32 bytes) para importações seguras e comprovantes privados; falha fechada se ausente ou inválido |
-| `SUPABASE_SECRET_KEY` | Runtime servidor, opcional | Usada exclusivamente pelo assistente de IA opcional (`src/modules/assistant/admin-client.ts`), nunca pela aplicação principal |
+| `OPENAI_API_KEY`, `CONSTRULINK_AI_MODEL` | Runtime servidor, opcional | Ligam a leitura de nota por IA ("Ler nota"); sem elas o formulário funciona à mão |
 | `OPENAI_API_KEY` | Runtime servidor, opcional | Chave de API OpenAI do assistente de IA (quando habilitado) |
 | `CONSTRULINK_AI_PROVIDER` | Runtime servidor, opcional | Provedor do assistente ("disabled" por padrão, "openai", etc.) |
 | `CONSTRULINK_AI_DAILY_BUDGET_CENTS` | Runtime servidor, opcional | Teto diário de custo em centavos para a assistente |
@@ -52,7 +51,7 @@ O ambiente usa estas variáveis, sem incluir credenciais nos args de build:
 | `BACKUP_DATABASE_URL` | Somente job de backup | Acesso restrito ao dump |
 | `BACKUP_DESTINATION` | Somente job de backup | Destino externo independente |
 
-A aplicação principal do Construlink opera estritamente com a sessão autenticada do usuário e a chave publicável/anon sujeita a RLS, nunca recebendo a `service_role` key. A `service_role` key (`SUPABASE_SECRET_KEY`) é de uso exclusivo do assistente de IA opcional em `src/modules/assistant/admin-client.ts` para operações administrativas isoladas, quando explicitamente habilitado. Chave administrativa usada excepcionalmente para bootstrap/backup fica em job específico, fora da imagem e do frontend. O processo normal de login não precisa conhecer senha do banco.
+A aplicação principal do Construlink opera estritamente com a sessão autenticada do usuário e a chave publicável/anon sujeita a RLS, nunca recebendo a `service_role` key. Chave administrativa usada excepcionalmente para bootstrap/backup fica em job específico, fora da imagem e do frontend. O processo normal de login não precisa conhecer senha do banco.
 
 Configurações obrigatórias de Auth no projeto remoto (Dashboard Supabase -> Authentication):
 - **Email / Password Security**: ativar "Secure password change" / "Require reauthentication to update password" (`secure_password_change = true`), exigindo reautenticação ou login recente para alteração de senha.
@@ -175,7 +174,6 @@ Se a restauração falhar, impedir declaração de “backup validado”; corrig
 - [ ] Docker e configuração reproduzíveis, release identificado e sonda nativa HEALTHCHECK configurada.
 - [ ] Cabeçalhos de segurança (HSTS, CSP ativa em produção / CSP-Report-Only em dev, X-Frame-Options, X-Content-Type-Options, Permissions-Policy com camera=(self)) e cookie Secure ativos e verificados.
 - [ ] Configurações de Auth remotas ativas no Dashboard: "Secure password change" (reautenticação) e limite de inatividade de sessão de 168h.
-- [ ] Segredo `CONSTRULINK_DOCUMENT_VERIFIER_SECRET` configurado no servidor e hash correspondente provisionado no banco.
 - [ ] SMTP/recuperação testados no destino.
 - [ ] Backup e restauração completos demonstrados.
 - [ ] Rollback de imagem praticado e compatibilidade de schema registrada.
