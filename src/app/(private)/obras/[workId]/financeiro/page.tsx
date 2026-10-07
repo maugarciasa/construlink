@@ -41,8 +41,8 @@ export default async function FinancePage({ params, searchParams }: PageProps) {
   if (workError || !work) notFound();
 
   const rawFilters = {
-    from: first(query.from),
-    to: first(query.to),
+    from: first(query.from) || undefined,
+    to: first(query.to) || undefined,
     counterpartyId: first(query.counterpartyId) || undefined,
     categoryId: first(query.categoryId) || undefined,
     stageId: first(query.stageId) || undefined,

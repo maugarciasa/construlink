@@ -16,6 +16,7 @@ import { createOpenAiAssistantProvider } from "../assistant/provider";
 import { createAssistantAdminClient } from "../assistant/admin-client";
 import { createReceiptExtraction } from "../assistant/receipt-workflow";
 import type { ReceiptExtractionOutput } from "../assistant/schemas";
+import { createEnvironmentQuickAction } from "../works/actions";
 
 export interface FinanceActionState {
   error?: string;
@@ -505,4 +506,78 @@ export async function scanReceiptAction(
     return { ok: false, error: message };
   }
 }
+
+export async function createQuickExpenseScopeItemAction(
+  workId: string,
+  input: {
+    name: string;
+    categoryId: string;
+    environmentId?: string;
+    newEnvironmentName?: string;
+    unit?: string;
+  }
+): Promise<{
+  ok: boolean;
+  error?: string;
+  scopeItem?: { id: string; name: string; unit: string; environmentId?: string };
+  environment?: { id: string; name: string };
+}> {
+  const trimmedName = input.name.trim();
+  if (!trimmedName || trimmedName.length > 160) {
+    return { ok: false, error: "Informe um nome válido para o item de orçamento (máx. 160 caracteres)." };
+  }
+  if (!validUuid(workId) || !validUuid(input.categoryId)) {
+    return { ok: false, error: "Obra ou categoria inválida." };
+  }
+
+  const session = await activeSession();
+  if (!session) return { ok: false, error: "Sua sessão expirou. Entre novamente." };
+
+  let envId = input.environmentId && validUuid(input.environmentId) ? input.environmentId : null;
+  let createdEnv: { id: string; name: string } | undefined;
+
+  if (input.newEnvironmentName?.trim()) {
+    const envResult = await createEnvironmentQuickAction(workId, input.newEnvironmentName.trim());
+    if (envResult.ok && envResult.environment) {
+      envId = envResult.environment.id;
+      createdEnv = envResult.environment;
+    }
+  }
+
+  const unit = (input.unit?.trim() || "un").slice(0, 32);
+
+  const { data: created, error } = await session.supabase
+    .from("scope_items")
+    .insert({
+      work_id: workId,
+      name: trimmedName,
+      item_type: "material",
+      cost_domain: "construction",
+      category_id: input.categoryId,
+      environment_id: envId,
+      unit,
+      created_by: session.user.id,
+    })
+    .select("id, name, unit, environment_id")
+    .single();
+
+  if (error || !created) {
+    return { ok: false, error: "Não foi possível criar o item de orçamento." };
+  }
+
+  revalidatePath(`/obras/${workId}/financeiro/novo`);
+  revalidatePath(`/obras/${workId}/orcamento`);
+
+  return {
+    ok: true,
+    scopeItem: {
+      id: created.id,
+      name: created.name,
+      unit: created.unit,
+      environmentId: created.environment_id ?? undefined,
+    },
+    environment: createdEnv,
+  };
+}
+
 

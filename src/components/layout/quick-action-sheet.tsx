@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Activity,
@@ -22,6 +22,19 @@ export function QuickActionSheet({
   workId,
 }: QuickActionSheetProps) {
   const sheetRef = useRef<HTMLDivElement>(null);
+  const [isClosing, setIsClosing] = useState(false);
+  const closingRef = useRef(false);
+
+  const handleDismiss = useCallback(() => {
+    if (closingRef.current) return;
+    closingRef.current = true;
+    setIsClosing(true);
+    setTimeout(() => {
+      closingRef.current = false;
+      setIsClosing(false);
+      onClose();
+    }, 160);
+  }, [onClose]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -42,7 +55,7 @@ export function QuickActionSheet({
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
-        onClose();
+        handleDismiss();
         return;
       }
 
@@ -71,16 +84,16 @@ export function QuickActionSheet({
       document.body.style.overflow = originalOverflow;
       previousActiveElement?.focus?.();
     };
-  }, [isOpen, onClose]);
+  }, [isOpen, handleDismiss]);
 
   if (!isOpen) return null;
 
   return (
     <div
-      className="quick-action-backdrop"
+      className={`quick-action-backdrop ${isClosing ? "quick-action-backdrop-closing" : ""}`}
       onClick={(e) => {
         if (e.target === e.currentTarget) {
-          onClose();
+          handleDismiss();
         }
       }}
     >
@@ -88,7 +101,7 @@ export function QuickActionSheet({
         aria-label="Ações rápidas da obra"
         aria-labelledby="quick-action-title"
         aria-modal="true"
-        className="quick-action-sheet"
+        className={`quick-action-sheet ${isClosing ? "quick-action-sheet-closing" : ""}`}
         ref={sheetRef}
         role="dialog"
       >
@@ -102,7 +115,7 @@ export function QuickActionSheet({
           <button
             aria-label="Fechar ações rápidas"
             className="quick-action-close"
-            onClick={onClose}
+            onClick={handleDismiss}
             type="button"
           >
             <X aria-hidden="true" size={20} />
@@ -170,7 +183,7 @@ export function QuickActionSheet({
         <div className="quick-action-footer">
           <button
             className="ui-button ui-button-secondary w-full"
-            onClick={onClose}
+            onClick={handleDismiss}
             type="button"
           >
             Cancelar

@@ -5,7 +5,7 @@ test("a página inicial abre com estado de configuração controlado", async ({ 
   await expect(page.getByRole("link", { name: "Construlink, início" })).toBeVisible();
   const configurationAlert = page.locator("main").getByRole("alert");
   if (process.env.CONSTRULINK_E2E_CONFIG === "valid") {
-    await expect(page.getByText("Aplicação pronta para configurar sua primeira obra.")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Acessar minha obra" })).toBeVisible();
     await expect(configurationAlert).toHaveCount(0);
   } else {
     await expect(configurationAlert).toContainText("Configuração do Supabase");

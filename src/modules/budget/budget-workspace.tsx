@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Button, EmptyState, FieldLabel, Input } from "@/components/ui";
+import { createEnvironmentQuickAction } from "@/modules/works/actions";
 import { listCostReferenceItemsAction, type ReferenceItem, type ReferenceVersion } from "@/modules/references/actions";
 import { formatCents, formatDecimalForInput, formatUnitPrice, formatUnitPriceForInput } from "./format";
 import {
@@ -103,9 +104,42 @@ function BudgetLineForm({
   const [state, action, pending] = useActionState<BudgetActionState, FormData>(saveBudgetLineAction, {});
   const key = line?.line_id ?? "new";
   const suffix = line ? ` — ${line.name}` : "";
+  const [extraEnvironments, setExtraEnvironments] = useState<Classification[]>([]);
+  const [selectedEnvId, setSelectedEnvId] = useState(line?.environment_id ?? "");
+  const [showAddEnv, setShowAddEnv] = useState(false);
+  const [newEnvName, setNewEnvName] = useState("");
+  const [addingEnv, setAddingEnv] = useState(false);
+  const [addEnvError, setAddEnvError] = useState<string | null>(null);
+
+  const combinedEnvironments = useMemo(() => {
+    return [...environments, ...extraEnvironments];
+  }, [environments, extraEnvironments]);
+
   const categoryOptions = includeArchivedSnapshot(categories, line?.category_id, line?.category_name);
   const stageOptions = includeArchivedSnapshot(stages, line?.stage_id, line?.stage_name);
-  const environmentOptions = includeArchivedSnapshot(environments, line?.environment_id, line?.environment_name);
+  const environmentOptions = includeArchivedSnapshot(combinedEnvironments, line?.environment_id, line?.environment_name);
+
+  const handleCreateEnvironment = async () => {
+    if (!newEnvName.trim()) return;
+    setAddingEnv(true);
+    setAddEnvError(null);
+    try {
+      const res = await createEnvironmentQuickAction(workId, newEnvName.trim());
+      if (!res.ok || !res.environment) {
+        setAddEnvError(res.error || "Erro ao adicionar ambiente.");
+        return;
+      }
+      setExtraEnvironments((prev) => [...prev, res.environment!]);
+      setSelectedEnvId(res.environment.id);
+      setShowAddEnv(false);
+      setNewEnvName("");
+    } catch {
+      setAddEnvError("Erro ao adicionar ambiente.");
+    } finally {
+      setAddingEnv(false);
+    }
+  };
+
   return (
     <form action={action} className="budget-line-form">
       <input name="workId" type="hidden" value={workId} />
@@ -157,14 +191,59 @@ function BudgetLineForm({
             name="stageId"
             options={stageOptions}
           />
-          <SelectField
-            defaultValue={line?.environment_id ?? ""}
-            emptyLabel="Sem ambiente"
-            id={`environment-${key}`}
-            label={`Ambiente${suffix}`}
-            name="environmentId"
-            options={environmentOptions}
-          />
+          <div className="grid gap-1.5">
+            <div className="flex items-center justify-between">
+              <FieldLabel htmlFor={`environment-${key}`}>Ambiente{suffix}</FieldLabel>
+              <button
+                type="button"
+                onClick={() => setShowAddEnv((prev) => !prev)}
+                className="text-xs text-[var(--accent)] hover:underline font-medium"
+              >
+                + Novo ambiente
+              </button>
+            </div>
+            <select
+              id={`environment-${key}`}
+              name="environmentId"
+              value={selectedEnvId}
+              onChange={(e) => setSelectedEnvId(e.target.value)}
+            >
+              <option value="">Sem ambiente</option>
+              {environmentOptions.map((opt) => (
+                <option key={opt.id} value={opt.id}>{opt.name}</option>
+              ))}
+            </select>
+            {showAddEnv && (
+              <div className="mt-1 p-2 rounded-lg border border-[var(--line)] bg-[var(--surface-soft)] space-y-1.5">
+                <Input
+                  className="text-xs py-1"
+                  placeholder="Nome do novo ambiente"
+                  value={newEnvName}
+                  onChange={(e) => setNewEnvName(e.target.value)}
+                />
+                {addEnvError && <p className="text-xs text-red-500">{addEnvError}</p>}
+                <div className="flex items-center gap-1.5">
+                  <Button
+                    type="button"
+                    variant="primary"
+                    disabled={addingEnv || !newEnvName.trim()}
+                    onClick={handleCreateEnvironment}
+                    className="text-xs py-0.5 px-2 min-h-6"
+                  >
+                    {addingEnv ? "Salvando…" : "Salvar"}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => setShowAddEnv(false)}
+                    className="text-xs py-0.5 px-2 min-h-6"
+                  >
+                    Cancelar
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
           <div className="grid gap-1.5">
             <FieldLabel htmlFor={`unit-${key}`}>Unidade{suffix}</FieldLabel>
             <Input autoComplete="off" defaultValue={line?.unit ?? "un"} id={`unit-${key}`} maxLength={32} name="unit" required />

@@ -77,4 +77,34 @@ describe("WorkForm edit mode", () => {
 
     expect(parsed.success).toBe(true);
   });
+
+  it("renders the environments section and custom environments in edit mode", () => {
+    const work = {
+      id: "a0000000-0000-4000-8000-000000000001",
+      version: 1,
+      name: "Casa Exemplo",
+      buildingType: "Residência térrea",
+      lotWidthM: "10",
+      lotLengthM: "25",
+      environmentNames: ["Sala de estar e jantar integradas à cozinha", "Quarto Personalizado"],
+    };
+
+    const html = renderToStaticMarkup(React.createElement(WorkForm, { work }));
+
+    // Ambientes section is present in edit mode
+    expect(html).toContain("Ambientes da Residência");
+    expect(html).toContain("Marcar todos");
+    expect(html).toContain("Limpar");
+    expect(html).toContain("Adicionar ambiente personalizado");
+
+    // Standard environment is present
+    expect(html).toContain("Sala de estar e jantar integradas à cozinha");
+
+    // Custom environment is present under custom environments
+    expect(html).toContain("Ambientes Personalizados");
+    expect(html).toContain("Quarto Personalizado");
+    expect(html).toContain('title="Editar nome deste ambiente"');
+    expect(html).toContain('title="Remover este ambiente"');
+  });
 });
+

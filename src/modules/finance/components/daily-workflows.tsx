@@ -12,6 +12,7 @@ import {
   fundAccountAction,
   payInstallmentAction,
   recordExpenseAction,
+  createQuickExpenseScopeItemAction,
   type FinanceActionState,
 } from "../actions";
 import type { FinancialPayableRow } from "../activity";
@@ -19,7 +20,7 @@ import { ReceiptScannerButton } from "./receipt-scanner-button";
 import type { ReceiptExtractionOutput } from "../../assistant/schemas";
 
 type SelectOption = { id: string; name: string };
-type ScopeOption = SelectOption & { unit: string };
+type ScopeOption = SelectOption & { unit: string; environment_id?: string | null };
 
 export function matchCounterparty(
   scannedName: string | null | undefined,
@@ -103,9 +104,18 @@ export function extractFormValuesFromReceipt(
   if (items.length === 1) {
     const item = items[0];
     result.description = item.description.trim().slice(0, 300);
-    result.quantity = formatQuantityInput(item.quantity);
+    const qty = item.quantity && item.quantity > 0 ? item.quantity : 1;
+    result.quantity = formatQuantityInput(qty);
+
+    let unitCents = item.unitPriceCents;
+    if (unitCents <= 0 || (data.totalCents > 0 && Math.abs(unitCents * qty - data.totalCents) > 1)) {
+      const effectiveTotal = data.totalCents > 0 ? data.totalCents : item.totalCents;
+      if (effectiveTotal > 0) {
+        unitCents = Math.round(effectiveTotal / qty);
+      }
+    }
     result.unitPrice = formatCentsToBrlInput(
-      item.unitPriceCents > 0 ? item.unitPriceCents : item.totalCents
+      unitCents > 0 ? unitCents : item.totalCents
     );
     if (item.suggestedScopeItemId) {
       if (!availableScopeItems || availableScopeItems.some((s) => s.id === item.suggestedScopeItemId)) {
@@ -155,10 +165,12 @@ function IdempotencyInput({ initial, next }: { initial: string; next: string | u
 export function ExpenseForm({
   workId,
   today,
-  scopeItems,
+  scopeItems: initialScopeItems,
   counterparties,
   accounts,
   idempotencyKey,
+  environments = [],
+  categories = [],
 }: {
   workId: string;
   today: string;
@@ -166,8 +178,12 @@ export function ExpenseForm({
   counterparties: SelectOption[];
   accounts: SelectOption[];
   idempotencyKey: string;
+  environments?: SelectOption[];
+  categories?: SelectOption[];
 }) {
   const [state, action, pending] = useActionState<FinanceActionState, FormData>(recordExpenseAction, {});
+  const [scopeItemsList, setScopeItemsList] = useState(initialScopeItems);
+  const [environmentsList, setEnvironmentsList] = useState(environments);
   const [counterpartyChoice, setCounterpartyChoice] = useState("");
   const [newCounterpartyName, setNewCounterpartyName] = useState("");
   const supplierMode = counterpartyChoice === "__new" ? "new" : "existing";
@@ -179,6 +195,62 @@ export function ExpenseForm({
   const [paidNow, setPaidNow] = useState(false);
   const [attachedFile, setAttachedFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Quick scope & environment state
+  const [showQuickItem, setShowQuickItem] = useState(false);
+  const [quickItemName, setQuickItemName] = useState("");
+  const [quickEnvChoice, setQuickEnvChoice] = useState("");
+  const [quickNewEnvName, setQuickNewEnvName] = useState("");
+  const [quickCategoryId, setQuickCategoryId] = useState(categories[0]?.id ?? "");
+  const [quickPending, setQuickPending] = useState(false);
+  const [quickError, setQuickError] = useState<string | null>(null);
+
+  const environmentMap = useMemo(() => {
+    return new Map(environmentsList.map((e) => [e.id, e.name]));
+  }, [environmentsList]);
+
+  const handleSaveQuickItem = async () => {
+    if (!quickItemName.trim()) return;
+    const catId = quickCategoryId || categories[0]?.id;
+    if (!catId) {
+      setQuickError("Cadastre ao menos uma categoria nas configurações da obra.");
+      return;
+    }
+    setQuickPending(true);
+    setQuickError(null);
+    try {
+      const res = await createQuickExpenseScopeItemAction(workId, {
+        name: quickItemName.trim(),
+        categoryId: catId,
+        environmentId: quickEnvChoice && quickEnvChoice !== "__new" ? quickEnvChoice : undefined,
+        newEnvironmentName: quickEnvChoice === "__new" ? quickNewEnvName.trim() : undefined,
+        unit: "un",
+      });
+      if (!res.ok || !res.scopeItem) {
+        setQuickError(res.error || "Falha ao criar item.");
+        return;
+      }
+      if (res.environment) {
+        setEnvironmentsList((prev) => [...prev, res.environment!]);
+      }
+      const newItem: ScopeOption = {
+        id: res.scopeItem.id,
+        name: res.scopeItem.name,
+        unit: res.scopeItem.unit,
+        environment_id: res.scopeItem.environmentId ?? null,
+      };
+      setScopeItemsList((prev) => [newItem, ...prev]);
+      setScopeItemId(newItem.id);
+      setShowQuickItem(false);
+      setQuickItemName("");
+      setQuickNewEnvName("");
+      setQuickEnvChoice("");
+    } catch {
+      setQuickError("Erro ao criar item.");
+    } finally {
+      setQuickPending(false);
+    }
+  };
 
   const total = useMemo(() => {
     try { return formatCents(calculateLineCents(quantity.replace(",", "."), unitPrice.replace(",", ".")).toString()); }
@@ -197,7 +269,7 @@ export function ExpenseForm({
       }
     }
 
-    const extracted = extractFormValuesFromReceipt(data, counterparties, scopeItems);
+    const extracted = extractFormValuesFromReceipt(data, counterparties, scopeItemsList);
     if (extracted.occurredOn) {
       setOccurredOn(extracted.occurredOn);
     }
@@ -292,7 +364,16 @@ export function ExpenseForm({
           />
         </div>
         <div className="finance-field">
-          <FieldLabel htmlFor="expense-scope">Item do orçamento</FieldLabel>
+          <div className="flex items-center justify-between">
+            <FieldLabel htmlFor="expense-scope">Item do orçamento</FieldLabel>
+            <button
+              className="text-xs text-[var(--accent)] hover:underline font-medium inline-flex items-center gap-1"
+              onClick={() => setShowQuickItem((prev) => !prev)}
+              type="button"
+            >
+              + Novo item / ambiente
+            </button>
+          </div>
           <select
             className="ui-input"
             id="expense-scope"
@@ -302,8 +383,100 @@ export function ExpenseForm({
             value={scopeItemId}
           >
             <option disabled value="">Selecione o item relacionado</option>
-            {scopeItems.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.unit}</option>)}
+            {scopeItemsList.map((item) => {
+              const envName = item.environment_id ? environmentMap.get(item.environment_id) : undefined;
+              return (
+                <option key={item.id} value={item.id}>
+                  {item.name}{envName ? ` (${envName})` : ""} · {item.unit}
+                </option>
+              );
+            })}
           </select>
+
+          {showQuickItem && (
+            <div className="mt-2.5 p-3 rounded-xl border border-[var(--line)] bg-[var(--surface-soft)] space-y-2.5">
+              <div className="flex items-center justify-between text-xs font-semibold text-[var(--text)]">
+                <span>Criar item de orçamento / ambiente</span>
+                <button
+                  type="button"
+                  onClick={() => setShowQuickItem(false)}
+                  className="text-[var(--muted)] hover:text-[var(--text)] text-xs"
+                >
+                  ✕
+                </button>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                <div>
+                  <label className="block text-[11px] text-[var(--muted)] mb-1">Nome do item</label>
+                  <Input
+                    className="text-xs py-1"
+                    placeholder="Ex: Porcelanato, Bancada, etc."
+                    value={quickItemName}
+                    onChange={(e) => setQuickItemName(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-[var(--muted)] mb-1">Ambiente</label>
+                  <select
+                    className="ui-input text-xs py-1"
+                    value={quickEnvChoice}
+                    onChange={(e) => setQuickEnvChoice(e.target.value)}
+                  >
+                    <option value="">Sem ambiente específico</option>
+                    {environmentsList.map((env) => (
+                      <option key={env.id} value={env.id}>{env.name}</option>
+                    ))}
+                    <option value="__new">+ Novo ambiente…</option>
+                  </select>
+                </div>
+              </div>
+              {quickEnvChoice === "__new" && (
+                <div>
+                  <label className="block text-[11px] text-[var(--muted)] mb-1">Nome do novo ambiente</label>
+                  <Input
+                    className="text-xs py-1"
+                    placeholder="Ex: Cozinha, Varanda Gourmet, etc."
+                    value={quickNewEnvName}
+                    onChange={(e) => setQuickNewEnvName(e.target.value)}
+                  />
+                </div>
+              )}
+              {categories.length > 0 && (
+                <div>
+                  <label className="block text-[11px] text-[var(--muted)] mb-1">Categoria</label>
+                  <select
+                    className="ui-input text-xs py-1"
+                    value={quickCategoryId}
+                    onChange={(e) => setQuickCategoryId(e.target.value)}
+                  >
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.id}>{c.name}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              {quickError && <p className="text-xs text-red-500">{quickError}</p>}
+              <div className="flex items-center gap-2 pt-1">
+                <Button
+                  type="button"
+                  variant="primary"
+                  disabled={quickPending || !quickItemName.trim()}
+                  onClick={handleSaveQuickItem}
+                  className="text-xs py-1 px-3 min-h-8"
+                >
+                  {quickPending ? "Salvando…" : "Criar e selecionar"}
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => setShowQuickItem(false)}
+                  className="text-xs py-1 px-2.5 min-h-8"
+                >
+                  Cancelar
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
         <div className="finance-field">
           <FieldLabel htmlFor="expense-counterparty">Fornecedor ou profissional</FieldLabel>
@@ -335,7 +508,7 @@ export function ExpenseForm({
           {supplierMode === "new" ? <input name="counterpartyId" type="hidden" value="" /> : null}
         </div>
         <div className="finance-field">
-          <FieldLabel htmlFor="expense-quantity">Quantidade ({scopeItems.length ? "unidade do item" : "unidade"})</FieldLabel>
+          <FieldLabel htmlFor="expense-quantity">Quantidade ({scopeItemsList.length ? "unidade do item" : "unidade"})</FieldLabel>
           <Input autoComplete="off" id="expense-quantity" inputMode="decimal" name="quantity" onChange={(event) => setQuantity(event.currentTarget.value)} pattern="(?:0|[1-9]\d{0,11})(?:[,.]\d{1,6})?" required value={quantity} />
         </div>
         <div className="finance-field">
@@ -377,10 +550,10 @@ export function ExpenseForm({
           </div>
         ) : <input name="accountId" type="hidden" value="" />}
       </div>
-      {!scopeItems.length ? <p className="finance-feedback finance-warning">Cadastre ao menos um item de escopo no orçamento antes de lançar uma despesa.</p> : null}
+      {!scopeItemsList.length ? <p className="finance-feedback finance-warning">Você pode cadastrar um item acima com o botão &ldquo;+ Novo item / ambiente&rdquo; ou vincular no orçamento.</p> : null}
       <Feedback state={state} />
       <div className="finance-form-actions">
-        <Button disabled={pending || scopeItems.length === 0} type="submit" variant="primary">{pending ? "Registrando…" : "Registrar despesa"}</Button>
+        <Button disabled={pending || scopeItemsList.length === 0} type="submit" variant="primary">{pending ? "Registrando…" : "Registrar despesa"}</Button>
         <span className="finance-help">A obrigação será criada uma vez; pagamentos liquidam parcelas sem repetir o custo.</span>
       </div>
     </form>

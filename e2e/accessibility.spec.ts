@@ -101,12 +101,12 @@ test.describe("design system responsivo e acessível", () => {
       }
 
       await page.goto(`/configuracoes?workId=${workId}`);
-      const stagesSection = page.locator("section").filter({ has: page.getByRole("heading", { name: "Etapas" }) });
-      await stagesSection.getByRole("button", { name: "Arquivar etapa" }).first().click();
+      const stagesSection = page.locator(".ui-card").filter({ has: page.getByRole("heading", { name: "Etapas" }) }).last();
+      await stagesSection.getByRole("button", { name: "Arquivar", exact: true }).first().click();
       const archivedDetails = stagesSection.locator("details");
       await expect(archivedDetails).toBeVisible();
       await archivedDetails.locator("summary").click();
-      const archivedLabel = archivedDetails.locator("p.text-slate-500").first();
+      const archivedLabel = archivedDetails.getByText("arquivado", { exact: true }).first();
       await expect(archivedLabel).toContainText("arquivado");
       for (const theme of ["light", "dark"] as const) {
         const themeSwitch = page.getByRole("switch", { name: "Tema escuro" });
