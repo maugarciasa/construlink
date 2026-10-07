@@ -292,7 +292,10 @@ function BudgetReferencePicker({ workId, draft, line, versions, versionsLoadErro
   const originalVersion = versions.find((version) => version.id === source?.version_id);
   const selectableVersions = source
     ? versions.filter((version) => version.dataset_id === source.dataset_id
-      && originalVersion && version.imported_at > originalVersion.imported_at)
+      && originalVersion
+      && version.id !== originalVersion.id
+      && (version.competence > originalVersion.competence
+        || (version.competence === originalVersion.competence && version.imported_at > originalVersion.imported_at)))
     : versions;
   const activeVersionId = selectableVersions.some((version) => version.id === versionId)
     ? versionId : selectableVersions[0]?.id ?? "";

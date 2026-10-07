@@ -315,6 +315,15 @@ function classificationTable(kind: "stage" | "category" | "environment") {
   return kind === "stage" ? "stages" : kind === "category" ? "categories" : "environments";
 }
 
+function revalidateWorkClassifications(workId: string) {
+  revalidatePath("/configuracoes");
+  revalidatePath(`/obras/${workId}`);
+  revalidatePath(`/obras/${workId}/orcamento`);
+  revalidatePath(`/obras/${workId}/financeiro`);
+  revalidatePath(`/obras/${workId}/financeiro/novo`);
+  revalidatePath(`/obras/${workId}/documentos`);
+}
+
 export async function addClassificationAction(_state: ActionState, formData: FormData): Promise<ActionState> {
   const parsed = addClassificationSchema.safeParse({
     workId: getString(formData, "workId"),
@@ -345,7 +354,7 @@ export async function addClassificationAction(_state: ActionState, formData: For
   };
   const { error } = await supabase.from(table).insert(item);
   if (error) return { error: "Não foi possível adicionar o item. Confira se o nome já existe." };
-  revalidatePath("/configuracoes");
+  revalidateWorkClassifications(parsed.data.workId);
   return {};
 }
 
@@ -451,7 +460,7 @@ export async function updateClassificationAction(_state: ActionState, formData: 
     .select("id")
     .maybeSingle();
   if (error || !data) return { error: "Não foi possível atualizar o item. Atualize a página e tente novamente." };
-  revalidatePath("/configuracoes");
+  revalidateWorkClassifications(parsed.data.workId);
   return {};
 }
 
@@ -475,7 +484,7 @@ export async function archiveClassificationAction(_state: ActionState, formData:
     .select("id")
     .maybeSingle();
   if (error || !data) return { error: "Não foi possível arquivar o item." };
-  revalidatePath("/configuracoes");
+  revalidateWorkClassifications(parsed.data.workId);
   return {};
 }
 
@@ -500,7 +509,7 @@ export async function unarchiveClassificationAction(_state: ActionState, formDat
     .maybeSingle();
 
   if (error || !data) return { error: "Não foi possível reativar o item." };
-  revalidatePath("/configuracoes");
+  revalidateWorkClassifications(parsed.data.workId);
   return { success: "Item reativado com sucesso." };
 }
 
@@ -529,7 +538,7 @@ export async function deleteClassificationAction(_state: ActionState, formData: 
     return { error: "Não foi possível excluir o item." };
   }
 
-  revalidatePath("/configuracoes");
+  revalidateWorkClassifications(parsed.data.workId);
   return { success: "Item excluído com sucesso." };
 }
 

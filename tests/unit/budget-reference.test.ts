@@ -38,6 +38,23 @@ describe("budget reference snapshot", () => {
     expect(parsed.unit_price).toBe("15.000000");
     expect(parsed.reference).toMatchObject({ code: "TEST-001", unit_price_cents: "1234" });
   });
+
+  it("supports reference items with unit_price_cents of zero (e.g. unpriced SINAPI items)", () => {
+    const parsed = budgetLineSnapshotSchema.parse({
+      ...line,
+      reference: {
+        item_id: "23000000-0000-4000-8000-000000000004",
+        dataset_id: "23000000-0000-4000-8000-000000000005",
+        version_id: "23000000-0000-4000-8000-000000000006",
+        worksheet: "Custos",
+        code: "TEST-002",
+        description: "Composição informativa",
+        unit: "UN",
+        unit_price_cents: "0",
+      },
+    });
+    expect(parsed.reference?.unit_price_cents).toBe("0");
+  });
 });
 
 describe("reference version comparison", () => {

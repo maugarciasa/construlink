@@ -59,6 +59,21 @@ describe("health endpoints", () => {
     );
   });
 
+  it("supports internal container DNS names and RFC 1918 private IPs for readiness probes", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://project.supabase.co");
+    vi.stubEnv("CONSTRULINK_SUPABASE_INTERNAL_URL", "http://supabase-kong:8000");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_local-test");
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await getReady();
+
+    expect(response.status).toBe(200);
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe(
+      "http://supabase-kong:8000/rest/v1/",
+    );
+  });
+
   it("falls back to the Auth health endpoint when hosted Supabase restricts the OpenAPI root", async () => {
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://project.supabase.co");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_hosted-test");

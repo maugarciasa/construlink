@@ -66,8 +66,11 @@ function messageFor(code?: string, detail?: string) {
   return "Não foi possível salvar. Revise os dados e tente novamente.";
 }
 
-function rpcMessage(result: RpcResult) {
-  return messageFor(result.error?.code, result.error?.message);
+function rpcErrorState(result: RpcResult): PurchasingActionState {
+  return {
+    error: messageFor(result.error?.code, result.error?.message),
+    ...(result.error?.code === "23505" ? { nextIdempotencyKey: randomUUID() } : {}),
+  };
 }
 
 export async function createSupplierQuoteAction(_state: PurchasingActionState, formData: FormData): Promise<PurchasingActionState> {
@@ -119,7 +122,7 @@ export async function createSupplierQuoteAction(_state: PurchasingActionState, f
     if (newSupplier) {
       // Reuse a supplier with the same name, so a retry after a failed save does not duplicate it.
       const existing = await supabase.from("counterparties")
-        .select("id").eq("work_id", workId).eq("name", supplierName).is("archived_at", null).limit(1).maybeSingle();
+        .select("id").eq("work_id", workId).ilike("name", supplierName).is("archived_at", null).limit(1).maybeSingle();
       if (existing.error) return { error: messageFor(existing.error.code) };
       if (existing.data) input.counterpartyId = existing.data.id;
       else {
@@ -144,7 +147,7 @@ export async function createSupplierQuoteAction(_state: PurchasingActionState, f
         items: input.items,
       },
     });
-    if (result.error) return { error: rpcMessage(result) };
+    if (result.error) return rpcErrorState(result);
     const parsed = purchasingQuoteResultSchema.safeParse(result.data);
     if (!parsed.success) return { error: "O retorno da cotação está inválido. Atualize a página antes de continuar." };
     revalidatePath(route(workId));
@@ -164,7 +167,7 @@ export async function confirmSupplierQuoteAction(_state: PurchasingActionState, 
   const supabase = await activeSession();
   if (!supabase) return { error: "Sua sessão expirou. Entre novamente." };
   const result = await rpc(supabase, "confirm_supplier_quote", { p_work_id: workId, p_quote_id: quoteId, p_key: idempotencyKey, p_occurred_on: occurredOn });
-  if (result.error) return { error: rpcMessage(result) };
+  if (result.error) return rpcErrorState(result);
   const parsed = purchasingOrderResultSchema.safeParse(result.data);
   if (!parsed.success) return { error: "O retorno do pedido está inválido. Atualize a página antes de continuar." };
   revalidatePath(route(workId));
@@ -182,7 +185,7 @@ export async function rejectSupplierQuoteAction(_state: PurchasingActionState, f
   const supabase = await activeSession();
   if (!supabase) return { error: "Sua sessão expirou. Entre novamente." };
   const result = await rpc(supabase, "reject_supplier_quote", { p_work_id: workId, p_quote_id: quoteId, p_key: idempotencyKey, p_reason: reason });
-  if (result.error) return { error: rpcMessage(result) };
+  if (result.error) return rpcErrorState(result);
   if (!purchasingDecisionResultSchema.safeParse(result.data).success) return { error: "O retorno da decisão está inválido. Atualize a página antes de continuar." };
   revalidatePath(route(workId));
   return { success: "Cotação recusada e mantida no histórico.", nextIdempotencyKey: randomUUID() };
@@ -209,7 +212,7 @@ export async function recordSupplierDeliveryAction(_state: PurchasingActionState
     const supabase = await activeSession();
     if (!supabase) return { error: "Sua sessão expirou. Entre novamente." };
     const result = await rpc(supabase, "record_supplier_delivery", { p_work_id: workId, p_order_id: orderId, p_key: idempotencyKey, p_payload: payload });
-    if (result.error) return { error: rpcMessage(result) };
+    if (result.error) return rpcErrorState(result);
     const parsed = purchasingDeliveryResultSchema.safeParse(result.data);
     if (!parsed.success) return { error: "O retorno da entrega está inválido. Atualize a página antes de continuar." };
     revalidatePath(route(workId));
@@ -235,7 +238,7 @@ export async function cancelSupplierOrderAction(_state: PurchasingActionState, f
   const result = await rpc(supabase, "cancel_supplier_order_balance", {
     p_work_id: workId, p_order_id: orderId, p_key: idempotencyKey, p_occurred_on: occurredOn, p_reason: reason,
   });
-  if (result.error) return { error: rpcMessage(result) };
+  if (result.error) return rpcErrorState(result);
   if (!purchasingCancellationResultSchema.safeParse(result.data).success) return { error: "O retorno do cancelamento está inválido. Atualize a página antes de continuar." };
   revalidatePath(route(workId));
   revalidatePath(`/obras/${workId}/financeiro`);

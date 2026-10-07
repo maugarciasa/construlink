@@ -120,6 +120,27 @@ async function sendResponsesRequest(
   };
 }
 
+function estimateFallbackInputTokens(body: Record<string, unknown>): number {
+  let charCount = 0;
+  if (typeof body.instructions === "string") charCount += body.instructions.length;
+  if (Array.isArray(body.input)) {
+    for (const item of body.input) {
+      if (item && typeof item === "object" && "content" in item && Array.isArray((item as { content: unknown[] }).content)) {
+        for (const part of (item as { content: unknown[] }).content) {
+          if (part && typeof part === "object") {
+            const p = part as Record<string, unknown>;
+            if (typeof p.text === "string") charCount += p.text.length;
+            if (p.image_url || p.file_data) {
+              charCount += 4000;
+            }
+          }
+        }
+      }
+    }
+  }
+  return Math.max(100, Math.ceil(charCount / 4));
+}
+
 async function sendInputTokenCountRequest(
   fetcher: typeof fetch,
   apiKey: string,
@@ -142,7 +163,12 @@ async function sendInputTokenCountRequest(
     throw new AssistantProviderError();
   }
 
-  if (!response.ok) throw new AssistantProviderError();
+  if (!response.ok) {
+    if (response.status === 404 || response.status === 405) {
+      return estimateFallbackInputTokens(body);
+    }
+    throw new AssistantProviderError();
+  }
   let payload: unknown;
   try {
     payload = await response.json();

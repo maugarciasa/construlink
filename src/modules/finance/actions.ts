@@ -10,7 +10,7 @@ import { calculateLineCents, parseExpenseDecimal } from "./expense-math";
 import { logActionError } from "@/lib/log";
 import { financialAccountSchema, isoDateSchema, financialCommandSchema } from "./schemas";
 import { DOCUMENT_MIME_TYPES, MAX_DOCUMENT_BYTES, normalizeDocumentMimeType } from "../documents/constants";
-import { reserveDocument, uploadAndConfirmDocument } from "../documents/workflows";
+import { linkDocument, reserveDocument, uploadAndConfirmDocument } from "../documents/workflows";
 import { readAssistantConfig } from "../assistant/config";
 import { createOpenAiAssistantProvider } from "../assistant/provider";
 import { createAssistantAdminClient } from "../assistant/admin-client";
@@ -193,7 +193,7 @@ export async function recordExpenseAction(_state: FinanceActionState, formData: 
       installments: installmentAmounts.map((installmentAmount, index) => ({ dueOn: dueDates[index], amount: installmentAmount.toString() })),
       ...(payment ? { payment } : {}),
     });
-    await executeFinancialCommand(session.supabase, workId, idempotencyKey, command);
+    const commandResult = await executeFinancialCommand(session.supabase, workId, idempotencyKey, command);
 
     let documentAttached = false;
     if (receiptFile && receiptMimeType) {
@@ -215,6 +215,13 @@ export async function recordExpenseAction(_state: FinanceActionState, formData: 
           bytes,
         });
         if (uploadResult.ok) {
+          if (typeof linkDocument === "function" && commandResult?.eventId) {
+            await linkDocument(session.supabase, {
+              workId,
+              documentId: reservation.documentId,
+              target: { kind: "finance_event", id: commandResult.eventId },
+            });
+          }
           documentAttached = true;
         }
       } catch (error) {
@@ -252,6 +259,14 @@ export async function recordExpenseAction(_state: FinanceActionState, formData: 
   }
 }
 
+function parseFinanceMoney(text: string): bigint {
+  const trimmed = text.trim();
+  if (!trimmed.includes(",") && /^-?(?:R\$\s*)?(?:0|[1-9]\d*)\.\d{1,2}$/.test(trimmed)) {
+    return parseBRL(trimmed.replace(".", ","));
+  }
+  return parseBRL(text);
+}
+
 export async function payInstallmentAction(_state: FinanceActionState, formData: FormData): Promise<FinanceActionState> {
   const workId = value(formData, "workId");
   const installmentId = value(formData, "installmentId");
@@ -261,7 +276,7 @@ export async function payInstallmentAction(_state: FinanceActionState, formData:
   let amount: bigint;
   try {
     if (![workId, installmentId, counterpartyId, accountId, idempotencyKey].every(validUuid)) throw new Error("INVALID_INPUT");
-    amount = parseBRL(value(formData, "amount"));
+    amount = parseFinanceMoney(value(formData, "amount"));
     if (amount <= BigInt(0)) throw new Error("INVALID_AMOUNT");
     isoDateSchema.parse(value(formData, "paidOn"));
   } catch {
@@ -306,7 +321,7 @@ export async function reversePaymentAllocationAction(_state: FinanceActionState,
       || (paymentId && !validUuid(paymentId))
       || (creditEffectId && !validUuid(creditEffectId))
       || reason.length < 1 || reason.length > 1000) throw new Error("INVALID_INPUT");
-    amount = parseBRL(value(formData, "amount"));
+    amount = parseFinanceMoney(value(formData, "amount"));
     if (amount <= BigInt(0)) throw new Error("INVALID_AMOUNT");
     isoDateSchema.parse(value(formData, "occurredOn"));
   } catch {
@@ -347,7 +362,7 @@ export async function fundAccountAction(_state: FinanceActionState, formData: Fo
   let amount: bigint;
   try {
     if (![workId, accountId, idempotencyKey].every(validUuid) || sourceName.length < 1 || sourceName.length > 120) throw new Error("INVALID_INPUT");
-    amount = parseBRL(value(formData, "amount"));
+    amount = parseFinanceMoney(value(formData, "amount"));
     if (amount <= BigInt(0)) throw new Error("INVALID_AMOUNT");
     isoDateSchema.parse(occurredOn);
   } catch {

@@ -2,6 +2,12 @@
 
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createRateLimiter } from "@/lib/rate-limit";
+
+const recoveryRateLimiter = createRateLimiter({
+  windowMs: 15 * 60_000,
+  maxRequests: 5,
+});
 
 export interface RecoveryActionState {
   sent?: boolean;
@@ -30,6 +36,10 @@ export async function requestPasswordRecoveryAction(
 ): Promise<RecoveryActionState> {
   const email = z.string().trim().email().safeParse(formData.get("email"));
   if (email.success) {
+    const normalizedEmail = email.data.toLowerCase();
+    if (!recoveryRateLimiter.check(normalizedEmail).success) {
+      return { sent: true };
+    }
     try {
       const supabase = await createSupabaseServerClient();
       await supabase.auth.resetPasswordForEmail(email.data, { redirectTo: recoveryRedirectUrl() });

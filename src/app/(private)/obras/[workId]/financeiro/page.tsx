@@ -125,14 +125,23 @@ export default async function FinancePage({ params, searchParams }: PageProps) {
             <div className="finance-table-wrap"><table className="finance-table"><thead><tr><th>Vencimento</th><th>Obrigação</th><th>Fornecedor</th><th>Valor original</th><th>Liquidado</th><th>Saldo</th><th>Estado e ação</th></tr></thead><tbody>
               {rows.map((row) => {
                 if (!("installmentId" in row)) return null;
+                const effectiveCents = BigInt(row.originalCents) + BigInt(row.adjustedCents);
+                const isCancelled = effectiveCents <= BigInt(0) && BigInt(row.settledCents) === BigInt(0);
+                const statusLabel = isCancelled
+                  ? "Cancelada"
+                  : row.status === "overdue"
+                    ? "Vencida"
+                    : row.status === "paid"
+                      ? "Quitada"
+                      : "Em aberto";
                 return <tr key={row.installmentId}>
                   <td data-label="Vencimento">{formatCivilDate(row.dueOn)}</td>
                   <td data-label="Obrigação"><div className="finance-description"><strong>{row.description}</strong><span>Parcela · {row.installmentId.slice(0, 8)}</span></div></td>
                   <td data-label="Fornecedor">{row.counterparty}</td>
-                  <td data-label="Valor original">{formatCents((BigInt(row.originalCents) + BigInt(row.adjustedCents)).toString())}</td>
+                  <td data-label="Valor original">{formatCents(effectiveCents.toString())}</td>
                   <td data-label="Liquidado">{formatCents(row.settledCents)}</td>
                   <td data-label="Saldo"><strong>{formatCents(row.remainingCents)}</strong></td>
-                  <td className="finance-action-cell" data-label="Estado e ação"><span className={`finance-status finance-status-${row.status}`}>{row.status === "overdue" ? "Vencida" : row.status === "paid" ? "Quitada" : "Em aberto"}</span>{row.remainingCents !== "0" && BigInt(row.remainingCents) > BigInt(0) ? <PayablePaymentForm key={`${workId}:${row.installmentId}`} accounts={accountsResult} idempotencyKey={randomUUID()} payable={row} today={today} workId={workId} /> : null}</td>
+                  <td className="finance-action-cell" data-label="Estado e ação"><span className={`finance-status finance-status-${isCancelled ? "cancelled" : row.status}`}>{statusLabel}</span>{row.remainingCents !== "0" && BigInt(row.remainingCents) > BigInt(0) ? <PayablePaymentForm key={`${workId}:${row.installmentId}`} accounts={accountsResult} idempotencyKey={randomUUID()} payable={row} today={today} workId={workId} /> : null}</td>
                 </tr>;
               })}
             </tbody></table></div>

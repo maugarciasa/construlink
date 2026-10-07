@@ -190,6 +190,7 @@ export function ExpenseForm({
   const [description, setDescription] = useState("");
   const [scopeItemId, setScopeItemId] = useState("");
   const [occurredOn, setOccurredOn] = useState(today);
+  const [firstDueOn, setFirstDueOn] = useState(today);
   const [quantity, setQuantity] = useState("1");
   const [unitPrice, setUnitPrice] = useState("");
   const [paidNow, setPaidNow] = useState(false);
@@ -272,6 +273,7 @@ export function ExpenseForm({
     const extracted = extractFormValuesFromReceipt(data, counterparties, scopeItemsList);
     if (extracted.occurredOn) {
       setOccurredOn(extracted.occurredOn);
+      setFirstDueOn(extracted.occurredOn);
     }
     if (extracted.counterpartyChoice) {
       setCounterpartyChoice(extracted.counterpartyChoice);
@@ -525,7 +527,7 @@ export function ExpenseForm({
         </div>
         <div className="finance-field">
           <FieldLabel htmlFor="expense-first-due">Primeiro vencimento</FieldLabel>
-          <Input defaultValue={today} id="expense-first-due" name="firstDueOn" required type="date" />
+          <Input id="expense-first-due" name="firstDueOn" onChange={(event) => setFirstDueOn(event.currentTarget.value)} required type="date" value={firstDueOn} />
         </div>
         <div className="finance-field">
           <FieldLabel htmlFor="expense-installments">Quantidade de parcelas</FieldLabel>

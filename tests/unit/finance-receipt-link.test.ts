@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { recordExpenseAction } from "@/modules/finance/actions";
 import { executeFinancialCommand } from "@/modules/finance/commands";
-import { reserveDocument, uploadAndConfirmDocument } from "@/modules/documents/workflows";
+import { linkDocument, reserveDocument, uploadAndConfirmDocument } from "@/modules/documents/workflows";
 import { revalidatePath } from "next/cache";
 
 // Mock server-only modules
@@ -33,6 +33,7 @@ vi.mock("@/modules/documents/workflows", () => ({
     ok: true,
     documentId: "70000000-0000-4000-8000-000000000001",
   })),
+  linkDocument: vi.fn(async () => "80000000-0000-4000-8000-000000000001"),
 }));
 
 let mockUser: { id: string } | null = { id: "user-123" };
@@ -181,6 +182,14 @@ describe("recordExpenseAction - vínculo e armazenamento de comprovantes", () =>
         mimeType: "image/jpeg",
         sizeBytes: receiptFile.size,
       }),
+    );
+    expect(linkDocument).toHaveBeenCalledWith(
+      expect.anything(),
+      {
+        workId: validWorkId,
+        documentId: "70000000-0000-4000-8000-000000000001",
+        target: { kind: "finance_event", id: "30000000-0000-4000-8000-000000000001" },
+      },
     );
 
     expect(revalidatePath).toHaveBeenCalledWith(`/obras/${validWorkId}`);

@@ -57,7 +57,7 @@ export const budgetLineSnapshotSchema = z.object({
     code: z.string(),
     description: z.string(),
     unit: z.string(),
-    unit_price_cents: z.string().regex(/^[1-9]\d*$/),
+    unit_price_cents: z.string().regex(/^(?:0|[1-9]\d*)$/),
   }).nullable().optional(),
 });
 

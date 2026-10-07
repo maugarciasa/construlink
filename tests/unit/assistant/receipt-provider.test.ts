@@ -262,4 +262,17 @@ describe("Multimodal vision receipt transport in AssistantProvider", () => {
       }),
     ).rejects.toThrow(AssistantProviderError);
   });
+
+  it("falls back to deterministic token estimation if token count endpoint returns 404", async () => {
+    const fetcher = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response("Not Found", { status: 404 }));
+    const provider = createOpenAiAssistantProvider(config, fetcher);
+    const tokens = await provider.countMultimodalInputTokens({
+      description: "Extraia os dados deste comprovante.",
+      imageBase64: "ZmFrZQ==",
+      mimeType: "image/jpeg",
+    });
+    expect(tokens).toBeGreaterThanOrEqual(100);
+    expect(tokens).toBeLessThanOrEqual(5000);
+  });
 });
