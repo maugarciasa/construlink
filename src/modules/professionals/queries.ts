@@ -30,6 +30,12 @@ const overviewSchema = z.object({
       pricingMode: z.enum(["unit", "daily", "fixed"]), unit: z.string(), quantity: z.string(),
       unitPrice: z.string(), amountCents: cents, producedQuantity: z.string(), remainingQuantity: z.string(), notes: z.string().nullable(),
     }).strict()),
+    totals: z.object({
+      measurements: z.number().int().nonnegative(), acceptedCents: cents,
+      advances: z.number().int().nonnegative(), advanceNetCents: signedCents,
+      credits: z.number().int().nonnegative(), availableCreditCents: signedCents,
+      payables: z.number().int().nonnegative(), settledCents: signedCents, openCents: signedCents,
+    }).strict(),
   }).strict()).max(500),
   measurements: z.array(z.object({
     id: uuid, contractId: uuid, professionalName: z.string(), status: z.enum(["draft", "approved", "cancelled"]),
@@ -40,32 +46,45 @@ const overviewSchema = z.object({
     revisionHistory: z.array(z.object({ revision: z.number().int(), actorId: uuid, snapshot: z.record(z.string(), z.unknown()), createdAt: z.string() }).strict()).nullable(),
     lines: z.array(z.object({ contractLineId: uuid, scopeName: z.string(), pricingMode: z.enum(["unit", "daily", "fixed"]),
       unit: z.string(), quantity: z.string(), unitPrice: z.string(), amountCents: cents }).strict()).nullable(),
-  }).strict()).max(500),
+  }).strict()).max(50000),
   advances: z.array(z.object({
     id: uuid, contractId: uuid, professionalName: z.string(), occurredOn: z.string(), amountCents: cents,
     reason: z.string(), financeEventId: uuid, creditEffectId: uuid, availableCents: cents,
     reversedCents: cents.optional(), netAmountCents: cents.optional(),
-  }).strict()).max(500),
+  }).strict()).max(50000),
   credits: z.array(z.object({
     contractId: uuid, creditEffectId: uuid, sourceType: z.enum(["advance", "measurement_return"]),
     amountCents: cents, availableCents: cents,
-  }).strict()).max(500),
+  }).strict()).max(50000),
   payables: z.array(z.object({
     contractId: uuid, measurementId: uuid, professionalName: z.string(), installmentId: uuid,
     dueOn: z.string(), originalCents: cents, adjustedCents: signedCents, settledCents: signedCents, remainingCents: signedCents,
-  }).strict()).max(500),
+  }).strict()).max(50000),
 }).strict();
 
 type ProfessionalRpcClient = {
-  rpc(name: "professional_overview", args: { p_work_id: string }): Promise<{ data: unknown; error: unknown }>;
+  rpc(name: "professional_overview", args: { p_work_id: string; p_limit_per_contract: number }): Promise<{ data: unknown; error: unknown }>;
 };
 
 export type ProfessionalOverview = z.infer<typeof overviewSchema>;
 
-export async function fetchProfessionalOverview(client: SupabaseClient, workId: string): Promise<ProfessionalOverview> {
+export const PROFESSIONAL_PAGE_LIMITS = [25, 50, 100] as const;
+export const DEFAULT_PROFESSIONAL_PAGE_LIMIT = 50;
+
+export function parseProfessionalPageLimit(value: string | undefined): number {
+  const parsed = Number(value);
+  return (PROFESSIONAL_PAGE_LIMITS as readonly number[]).includes(parsed) ? parsed : DEFAULT_PROFESSIONAL_PAGE_LIMIT;
+}
+
+export async function fetchProfessionalOverview(
+  client: SupabaseClient,
+  workId: string,
+  limitPerContract: number = DEFAULT_PROFESSIONAL_PAGE_LIMIT,
+): Promise<ProfessionalOverview> {
   const parsedId = uuid.parse(workId);
+  const limit = z.number().int().min(1).max(100).parse(limitPerContract);
   const rpcClient = client as unknown as ProfessionalRpcClient;
-  const { data, error } = await rpcClient.rpc("professional_overview", { p_work_id: parsedId });
+  const { data, error } = await rpcClient.rpc("professional_overview", { p_work_id: parsedId, p_limit_per_contract: limit });
   if (error) throw error;
   return overviewSchema.parse(data);
 }

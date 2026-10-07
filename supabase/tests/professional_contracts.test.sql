@@ -388,11 +388,35 @@ SELECT is(
   'financial_event_detail allocation has null paymentId for credit applications'
 );
 
+SELECT set_config('test.overview_old', public.professional_overview('27000000-0000-4000-8000-000000000001')::text, true);
+SELECT set_config('test.overview_new', public.professional_overview('27000000-0000-4000-8000-000000000001', 100)::text, true);
+SELECT set_config('test.overview_one', public.professional_overview('27000000-0000-4000-8000-000000000001', 1)::text, true);
+SELECT is(current_setting('test.overview_new')::jsonb->'measurements', current_setting('test.overview_old')::jsonb->'measurements', 'paged overview keeps the same measurements below the limit');
+SELECT is(current_setting('test.overview_new')::jsonb->'advances', current_setting('test.overview_old')::jsonb->'advances', 'paged overview keeps the same advances below the limit');
+SELECT is(current_setting('test.overview_new')::jsonb->'credits', current_setting('test.overview_old')::jsonb->'credits', 'paged overview keeps the same credits below the limit');
+SELECT is(current_setting('test.overview_new')::jsonb->'payables', current_setting('test.overview_old')::jsonb->'payables', 'paged overview keeps the same payables below the limit');
+SELECT cmp_ok((SELECT coalesce(max(n), 0)::integer FROM (SELECT count(*) AS n FROM jsonb_array_elements(current_setting('test.overview_one')::jsonb->'measurements') m GROUP BY m->>'contractId') per_contract), '<='::text, 1, 'limit of one returns at most one measurement per contract');
+SELECT is((SELECT sum((c #>> '{totals,measurements}')::integer) FROM jsonb_array_elements(current_setting('test.overview_one')::jsonb->'contracts') c),
+  jsonb_array_length(current_setting('test.overview_old')::jsonb->'measurements')::bigint, 'totals count every measurement regardless of the page limit');
+SELECT is((SELECT sum((c #>> '{totals,acceptedCents}')::numeric) FROM jsonb_array_elements(current_setting('test.overview_one')::jsonb->'contracts') c),
+  (SELECT coalesce(sum((m->>'amountCents')::numeric), 0) FROM jsonb_array_elements(current_setting('test.overview_old')::jsonb->'measurements') m WHERE m->>'status'='approved'),
+  'accepted total matches approved measurements');
+SELECT is((SELECT sum((c #>> '{totals,availableCreditCents}')::numeric) FROM jsonb_array_elements(current_setting('test.overview_one')::jsonb->'contracts') c),
+  (SELECT coalesce(sum((x->>'availableCents')::numeric), 0) FROM jsonb_array_elements(current_setting('test.overview_old')::jsonb->'credits') x),
+  'available credit total matches the credit list');
+SELECT is((SELECT sum((c #>> '{totals,openCents}')::numeric) FROM jsonb_array_elements(current_setting('test.overview_one')::jsonb->'contracts') c),
+  (SELECT coalesce(sum((p->>'remainingCents')::numeric) FILTER (WHERE (p->>'remainingCents')::numeric > 0), 0)
+   FROM jsonb_array_elements(current_setting('test.overview_old')::jsonb->'payables') p
+   WHERE (p->>'measurementId') IN (SELECT m->>'id' FROM jsonb_array_elements(current_setting('test.overview_old')::jsonb->'measurements') m WHERE m->>'status'='approved')),
+  'open total matches approved payables');
+SELECT throws_ok($$SELECT public.professional_overview('27000000-0000-4000-8000-000000000001', 0)$$, '22023', NULL, 'invalid per-contract limit is rejected');
+
 RESET ROLE;
 SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claim.sub" = '17000000-0000-4000-8000-000000000002';
 SELECT is((SELECT count(*)::integer FROM public.professional_contracts WHERE work_id='27000000-0000-4000-8000-000000000001'), 0, 'RLS hides another owner contract');
 SELECT throws_ok($$SELECT public.professional_overview('27000000-0000-4000-8000-000000000001')$$, '42501', NULL, 'another owner cannot read the professional overview');
+SELECT throws_ok($$SELECT public.professional_overview('27000000-0000-4000-8000-000000000001', 25)$$, '42501', NULL, 'another owner cannot read the paged professional overview');
 SELECT throws_ok($$SELECT public.create_professional_measurement(
   '27000000-0000-4000-8000-000000000001', current_setting('test.professional_contract_id')::uuid,
   current_date, '[]'::jsonb
