@@ -10,7 +10,7 @@ export default async function EditExpensePage({ params }: { params: Promise<{ wo
   const { db, work } = await loadWork(workId);
   const [expense, categories, counterparties] = await Promise.all([
     db.from("expenses").select("*").eq("id", expenseId).eq("work_id", work.id).maybeSingle(),
-    db.from("categories").select("id, name").eq("work_id", work.id).order("position"),
+    db.from("categories").select("id, name, kind").eq("work_id", work.id).order("position"),
     listCounterparties(db, work.id),
   ]);
   if (!expense.data) notFound();
@@ -34,6 +34,10 @@ export default async function EditExpensePage({ params }: { params: Promise<{ wo
           description: e.description,
           notes: e.notes ?? "",
           occurredOn: e.occurred_on,
+          paid: e.paid,
+          dueOn: e.due_on ?? "",
+          installmentNumber: e.installment_number ?? undefined,
+          installmentCount: e.installment_count ?? undefined,
         }}
         receipts={receipts}
         workId={work.id}

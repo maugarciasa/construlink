@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { ActionState, ServiceResult } from "@/modules/shared/result";
 import { brlToCents, expenseFormToInput, formText } from "./form-input";
-import { attachReceipt, removeReceiptObjects } from "./receipts";
+import { z } from "zod";
+import { attachReceipt, countReceipts, receiptFilesError, removeReceipt, removeReceiptObjects } from "./receipts";
 import { normalizeScanMimeType } from "@/modules/assistant/receipt-workflow";
 import { expenseInputSchema } from "./schema";
 import { deleteCategory, deleteExpense, findPossibleDuplicate, saveBudgetItem, saveCategory, saveExpense } from "./service";
@@ -38,16 +39,24 @@ export async function saveExpenseAction(_prev: ActionState, formData: FormData):
     });
     if (duplicate) return { error: "Já existe uma despesa igual neste dia.", duplicate };
   }
+  const files = formData.getAll("receipt").filter((file): file is File => file instanceof File && file.size > 0);
+  if (files.length) {
+    const existing = parsed.success && parsed.data.id ? await countReceipts(s.db, parsed.data.id) : 0;
+    const filesError = receiptFilesError(files.map((file) => file.size), existing);
+    if (filesError) return { error: filesError };
+  }
   const saved = await saveExpense(s.db, s.userId, input);
-  const file = formData.get("receipt");
-  if (saved.ok && file instanceof File && file.size > 0) {
-    const attached = await attachReceipt(s.db, s.userId, saved.data.id, {
-      bytes: new Uint8Array(await file.arrayBuffer()),
-      mimeType: normalizeScanMimeType(file.name, file.type),
-    });
-    if (!attached.ok) {
-      revalidatePath(`/obras/${String(input.workId)}`, "layout");
-      return { error: `Despesa salva, mas a foto não subiu: ${attached.error}`, id: saved.data.id };
+  if (saved.ok) {
+    for (const [index, file] of files.entries()) {
+      const attached = await attachReceipt(s.db, s.userId, saved.data.id, {
+        bytes: new Uint8Array(await file.arrayBuffer()),
+        mimeType: normalizeScanMimeType(file.name, file.type),
+      });
+      if (!attached.ok) {
+        revalidatePath(`/obras/${String(input.workId)}`, "layout");
+        const which = files.length > 1 ? `a foto ${index + 1} não subiu` : "a foto não subiu";
+        return { error: `Despesa salva, mas ${which}: ${attached.error}`, id: saved.data.id };
+      }
     }
   }
   if (formText(formData, "intent") === "another" && saved.ok) {
@@ -68,6 +77,19 @@ export async function deleteExpenseAction(_prev: ActionState, formData: FormData
   // redirect on the server: the revalidated edit page for a deleted expense is a 404
   revalidatePath(`/obras/${workId}`, "layout");
   redirect(`/obras/${workId}/despesas`);
+}
+
+const removeReceiptSchema = z.object({ workId: z.uuid(), receiptId: z.uuid() });
+
+export async function removeReceiptAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const s = await session();
+  if (!s) return NOT_SIGNED_IN;
+  const parsed = removeReceiptSchema.safeParse({ workId: formText(formData, "workId"), receiptId: formText(formData, "receiptId") });
+  if (!parsed.success) return { error: "Nota inválida." };
+  const result = await removeReceipt(s.db, parsed.data.receiptId);
+  if (!result.ok) return { error: "Não foi possível remover a nota. Tente de novo." };
+  revalidatePath(`/obras/${parsed.data.workId}`, "layout");
+  return { success: "Nota removida." };
 }
 
 export async function saveCategoryAction(_prev: ActionState, formData: FormData): Promise<ActionState> {

@@ -7,7 +7,7 @@ export default async function NewExpensePage({ params }: { params: Promise<{ wor
   const { workId } = await params;
   const { db, work } = await loadWork(workId);
   const [categories, counterparties] = await Promise.all([
-    db.from("categories").select("id, name").eq("work_id", work.id).order("position"),
+    db.from("categories").select("id, name, kind").eq("work_id", work.id).order("position"),
     listCounterparties(db, work.id),
   ]);
 

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createScenario, type Scenario } from "../helpers/scenario";
 import { deleteExpense, saveExpense } from "@/modules/expenses/service";
-import { attachReceipt, listReceipts, removeReceiptObjects } from "@/modules/expenses/receipts";
+import { attachReceipt, countReceipts, listReceipts, removeReceipt, removeReceiptObjects } from "@/modules/expenses/receipts";
 
 const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
 
@@ -42,6 +42,19 @@ describe("receipts", () => {
   it("cannot upload under another user's storage prefix", async () => {
     const res = await s.userB.client.storage.from("receipts").upload(`${s.userA.id}/x/evil.png`, png, { contentType: "image/png" });
     expect(res.error).not.toBeNull();
+  });
+
+  it("removeReceipt deletes one receipt (row and object); another user cannot", async () => {
+    const second = await attachReceipt(s.userA.client, s.userA.id, expenseId, { bytes: png, mimeType: "image/png" });
+    if (!second.ok) throw new Error("setup");
+    expect(await countReceipts(s.userA.client, expenseId)).toBe(2);
+    expect((await removeReceipt(s.userB.client, second.data.id)).ok).toBe(false);
+    expect(await countReceipts(s.userA.client, expenseId)).toBe(2);
+
+    const path = (await s.userA.client.from("receipts").select("storage_path").eq("id", second.data.id).single()).data!.storage_path;
+    expect((await removeReceipt(s.userA.client, second.data.id)).ok).toBe(true);
+    expect(await countReceipts(s.userA.client, expenseId)).toBe(1);
+    expect((await s.userA.client.storage.from("receipts").download(path)).error).not.toBeNull();
   });
 
   it("removeReceiptObjects clears storage before the expense is deleted", async () => {

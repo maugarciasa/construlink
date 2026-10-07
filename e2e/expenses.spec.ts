@@ -15,6 +15,7 @@ test.describe("despesas da obra", () => {
       await page.goto(`/obras/${workId}/despesas/nova`);
       await page.getByLabel("Valor (R$)").fill("1.234,56");
       await page.getByLabel("Descrição").fill("Cimento CP-II");
+      await expect(page.getByRole("group", { name: "Categoria" }).getByRole("radio", { name: "Materiais" })).toBeChecked();
       await page.getByLabel("Fornecedor ou profissional").fill("Depósito Central");
       await page.getByRole("button", { name: "Salvar despesa" }).click();
       await expect(page).toHaveURL(new RegExp(`/obras/${workId}/despesas$`));
@@ -52,6 +53,71 @@ test.describe("despesas da obra", () => {
       await expect(page.locator("#expense-error")).toContainText("maior que zero");
       await page.goto(`/obras/${workId}/despesas`);
       await expect(page.getByRole("heading", { name: "Sem despesas" })).toBeVisible();
+    } finally {
+      await owner.dispose();
+    }
+  });
+
+  test("salvar e lançar outra limpa a tela, mantém categoria e avisa duplicidade", async ({ page }) => {
+    const owner = await createLocalE2EUser();
+    try {
+      await signIn(page, owner.email, owner.password);
+      const workId = await createWork(page, `Obra E2E ${randomUUID()}`);
+      await page.goto(`/obras/${workId}/despesas/nova`);
+      await expect(page.getByLabel("Valor (R$)")).toBeFocused();
+      await page.getByText("Serviços", { exact: true }).click();
+      await page.getByLabel("Valor (R$)").fill("80,00");
+      await page.getByLabel("Descrição").fill("Frete");
+      await page.getByRole("button", { name: "Salvar e lançar outra" }).click();
+      await expect(page.getByRole("status")).toHaveText("Despesa salva.");
+      await expect(page).toHaveURL(/\/despesas\/nova$/);
+      await expect(page.getByLabel("Valor (R$)")).toHaveValue("");
+      await expect(page.getByLabel("Descrição")).toHaveValue("");
+      await expect(page.getByLabel("Valor (R$)")).toBeFocused();
+      await expect(page.getByRole("radio", { name: "Serviços" })).toBeChecked();
+
+      await page.getByLabel("Valor (R$)").fill("80,00");
+      await page.getByLabel("Descrição").fill("Frete de novo");
+      await page.getByRole("button", { name: "Salvar despesa" }).click();
+      await expect(page.getByRole("alert").filter({ hasText: "Já existe uma despesa igual neste dia: Frete" })).toBeVisible();
+      await page.getByRole("button", { name: "Revisar" }).click();
+      await expect(page.getByRole("button", { name: "Salvar mesmo assim" })).toHaveCount(0);
+      await page.getByRole("button", { name: "Salvar despesa" }).click();
+      await page.getByRole("button", { name: "Salvar mesmo assim" }).click();
+      await expect(page).toHaveURL(new RegExp(`/obras/${workId}/despesas$`));
+      await expect(page.getByRole("link", { name: "Frete", exact: true })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Frete de novo" })).toBeVisible();
+    } finally {
+      await owner.dispose();
+    }
+  });
+
+  test("vou pagar depois em parcelas e diárias de mão de obra", async ({ page }) => {
+    const owner = await createLocalE2EUser();
+    try {
+      await signIn(page, owner.email, owner.password);
+      const workId = await createWork(page, `Obra E2E ${randomUUID()}`);
+      await page.goto(`/obras/${workId}/despesas/nova`);
+      await page.getByText("Mão de obra", { exact: true }).click();
+      await page.getByLabel("Dias").fill("5");
+      await page.getByLabel("Diária (R$)").fill("240,00");
+      await page.getByRole("button", { name: "Usar total" }).click();
+      await expect(page.getByLabel("Valor (R$)")).toHaveValue("1200,00");
+      await page.getByLabel("Descrição").fill("Pedreiro");
+      await page.getByText("Vou pagar depois", { exact: true }).click();
+      await page.getByLabel("Vencimento").fill("2026-11-10");
+      await page.getByLabel("Parcelas").fill("3");
+      await expect(page.getByText(/3 × R\$\s*400,00/)).toBeVisible();
+      await page.getByRole("button", { name: "Salvar despesa" }).click();
+      await expect(page).toHaveURL(new RegExp(`/obras/${workId}/despesas$`));
+      await expect(page.getByRole("link", { name: "Pedreiro (1/3)" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Pedreiro (3/3)" })).toBeVisible();
+
+      await page.getByRole("link", { name: "Pedreiro (2/3)" }).click();
+      await expect(page.getByText("Parcela 2 de 3.")).toBeVisible();
+      await expect(page.getByLabel("Vencimento")).toHaveValue("2026-12-10");
+      await expect(page.getByLabel("Parcelas")).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Salvar e lançar outra" })).toHaveCount(0);
     } finally {
       await owner.dispose();
     }

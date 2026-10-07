@@ -17,6 +17,7 @@ test.describe("foto da nota na despesa", () => {
       // sem `capture`, o celular oferece câmera, galeria e arquivos (capture forçaria só a câmera)
       await expect(fileInput).not.toHaveAttribute("capture", /.*/);
       await expect(fileInput).toHaveAttribute("accept", "image/jpeg,image/png,image/webp,application/pdf");
+      await expect(fileInput).toHaveAttribute("multiple", "");
 
       await expect(page.getByRole("button", { name: "Gravar áudio" })).toBeVisible();
 
@@ -29,7 +30,7 @@ test.describe("foto da nota na despesa", () => {
     }
   });
 
-  test("despesa salva com foto mostra o link da nota na edição", async ({ page }) => {
+  test("despesa salva com duas fotos mostra as notas na edição e remove uma", async ({ page }) => {
     const owner = await createLocalE2EUser();
     try {
       await signIn(page, owner.email, owner.password);
@@ -37,10 +38,21 @@ test.describe("foto da nota na despesa", () => {
       await page.goto(`/obras/${workId}/despesas/nova`);
       await page.getByLabel("Valor (R$)").fill("50,00");
       await page.getByLabel("Descrição").fill("Compra com nota");
-      await page.getByLabel("Foto da nota (opcional)").setInputFiles({ name: "nota.png", mimeType: "image/png", buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]) });
+      const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]);
+      await page.getByLabel("Foto da nota (opcional)").setInputFiles([
+        { name: "nota.png", mimeType: "image/png", buffer: png },
+        { name: "nota-2.png", mimeType: "image/png", buffer: png },
+      ]);
+      await expect(page.getByText("2 fotos: nota.png, nota-2.png")).toBeVisible();
       await page.getByRole("button", { name: "Salvar despesa" }).click();
       await expect(page).toHaveURL(new RegExp(`/obras/${workId}/despesas$`));
       await page.getByRole("link", { name: "Compra com nota" }).click();
+      await expect(page.getByRole("link", { name: "Ver nota 1" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Ver nota 2" })).toBeVisible();
+
+      await page.getByRole("button", { name: "Remover nota 2" }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "Remover nota" }).click();
+      await expect(page.getByRole("link", { name: "Ver nota 2" })).toHaveCount(0);
       await expect(page.getByRole("link", { name: "Ver nota 1" })).toBeVisible();
     } finally {
       await owner.dispose();

@@ -56,7 +56,7 @@ test.describe("design system responsivo e acessível", () => {
     try {
       mkdirSync(screenshotDirectory, { recursive: true });
       await signIn(page, owner.email, owner.password);
-      await createWork(page, "Obra visual local");
+      const workId = await createWork(page, "Obra visual local");
 
       await page.goto("/obras");
       await page.keyboard.press("Tab");
@@ -96,6 +96,18 @@ test.describe("design system responsivo e acessível", () => {
       const overflowingAt200Percent = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
       expect(overflowingAt200Percent, "200% equivalent viewport must reflow without horizontal overflow").toBe(false);
       await expect(page.getByRole("button", { name: "Abrir navegação" })).toBeVisible();
+
+      // formulário de despesa no celular: sem rolagem lateral e chips de categoria com alvo de 44px
+      await page.setViewportSize({ width: 375, height: 812 });
+      await page.goto(`/obras/${workId}/despesas/nova`);
+      await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
+      const categoryGroup = page.getByRole("group", { name: "Categoria" });
+      await expect(categoryGroup).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+      for (const chip of await categoryGroup.locator("label").all()) {
+        expect((await chip.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+      }
+      await page.goto("/obras");
 
       await page.setViewportSize({ width: 390, height: 844 });
       const menu = page.getByRole("button", { name: "Abrir navegação" });

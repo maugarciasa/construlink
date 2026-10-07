@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { fail, GENERIC_ERROR, type Db, type ServiceResult } from "@/modules/shared/result";
 
 export const MAX_RECEIPT_BYTES = 15 * 1024 * 1024;
+export const MAX_RECEIPT_FILES = 5;
 const EXTENSIONS: Record<string, string> = {
   "image/jpeg": "jpg",
   "image/png": "png",
@@ -36,6 +37,13 @@ export async function attachReceipt(db: Db, ownerId: string, expenseId: string, 
   return { ok: true, data: { id: row.data.id } };
 }
 
+/** Checks the whole batch before anything is saved, so a bad batch never half-saves. */
+export function receiptFilesError(sizes: number[], existing = 0): string | null {
+  if (existing + sizes.length > MAX_RECEIPT_FILES) return `Envie no máximo ${MAX_RECEIPT_FILES} fotos por despesa.`;
+  if (sizes.some((size) => size > MAX_RECEIPT_BYTES)) return "Cada foto deve ter até 15 MiB.";
+  return null;
+}
+
 export async function listReceipts(db: Db, expenseId: string) {
   const rows = await db.from("receipts").select("id, storage_path, mime_type").eq("expense_id", expenseId).order("created_at");
   const receipts = [];
@@ -51,4 +59,19 @@ export async function removeReceiptObjects(db: Db, expenseId: string): Promise<v
   const rows = await db.from("receipts").select("storage_path").eq("expense_id", expenseId);
   const paths = (rows.data ?? []).map((row) => row.storage_path);
   if (paths.length) await db.storage.from("receipts").remove(paths);
+}
+
+/** Removes one receipt: the stored object and its row. RLS limits it to the owner. */
+export async function removeReceipt(db: Db, receiptId: string): Promise<ServiceResult> {
+  const row = await db.from("receipts").select("storage_path").eq("id", receiptId).maybeSingle();
+  if (row.error || !row.data) return fail(GENERIC_ERROR);
+  const removed = await db.from("receipts").delete().eq("id", receiptId).select("id");
+  if (removed.error || removed.data.length === 0) return fail(GENERIC_ERROR);
+  await db.storage.from("receipts").remove([row.data.storage_path]);
+  return { ok: true, data: undefined };
+}
+
+export async function countReceipts(db: Db, expenseId: string): Promise<number> {
+  const res = await db.from("receipts").select("id", { count: "exact", head: true }).eq("expense_id", expenseId);
+  return res.count ?? 0;
 }
