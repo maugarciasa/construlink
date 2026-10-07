@@ -1853,6 +1853,9 @@ isOneToOne: false
 "delete_budget_line":
 { Args: { "p_draft_id": string,"p_expected_version": number,"p_line_id": string,"p_work_id": string }; Returns: number
                            },
+"delete_empty_work":
+{ Args: { "p_work_id": string }; Returns: undefined
+                           },
 "document_library_settings_snapshot":
 { Args: { "p_work_id": string }; Returns: Json
                            },

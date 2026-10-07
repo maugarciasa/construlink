@@ -6,6 +6,7 @@ import { ClassificationManager } from "@/modules/works/classification-manager";
 import { WorkForm } from "@/modules/works/work-form";
 import { WorkSelector } from "@/modules/works/work-selector";
 import { InitialSetupRepair } from "@/modules/works/setup-repair";
+import { WorkLifecycle } from "@/modules/works/work-lifecycle";
 import { initialFeatures, type WorkFeature } from "@/modules/works/defaults";
 
 type PageProps = { searchParams: Promise<{ workId?: string }> };
@@ -53,7 +54,7 @@ function workFormValues(
 export default async function SettingsPage({ searchParams }: PageProps) {
   const { workId } = await searchParams;
   const supabase = await createSupabaseServerClient();
-  const { data: works, error: worksError } = await supabase.from("works").select("id, name").order("created_at", { ascending: false });
+  const { data: works, error: worksError } = await supabase.from("works").select("id, name").neq("status", "archived").order("created_at", { ascending: false });
   if (worksError) return <div className="rounded-xl border border-[var(--danger)] bg-[var(--surface)] p-4 text-sm font-medium text-[var(--danger)]" role="alert">Não foi possível carregar as configurações.</div>;
   if (!works?.length) redirect("/obras/nova");
   const selectedId = works.some((work) => work.id === workId) ? workId! : works[0].id;
@@ -104,6 +105,8 @@ export default async function SettingsPage({ searchParams }: PageProps) {
       <ClassificationManager workId={work.id} kind="stage" items={stages.data ?? []} />
       <ClassificationManager workId={work.id} kind="category" items={categories.data ?? []} />
       <ClassificationManager workId={work.id} kind="environment" items={environments.data ?? []} />
+
+      <WorkLifecycle workId={work.id} workName={work.name} />
     </div>
   );
 }

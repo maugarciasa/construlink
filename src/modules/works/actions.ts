@@ -241,6 +241,49 @@ export async function updateWorkAction(_state: ActionState, formData: FormData):
   return { success: "Obra e ambientes atualizados com sucesso." };
 }
 
+const workIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export async function setWorkArchivedAction(_state: ActionState, formData: FormData): Promise<ActionState> {
+  const workId = getString(formData, "workId");
+  const archive = getString(formData, "archive") === "1";
+  if (!workIdPattern.test(workId)) return { error: "Obra inválida." };
+
+  const supabase = await createSupabaseServerClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) return { error: "Sua sessão expirou. Entre novamente." };
+
+  const { data, error } = await supabase
+    .from("works")
+    .update({ status: archive ? "archived" : "active" })
+    .eq("id", workId)
+    .select("id")
+    .maybeSingle();
+  if (error || !data) return { error: archive ? "Não foi possível arquivar a obra." : "Não foi possível reativar a obra." };
+
+  revalidatePath("/", "layout");
+  redirect("/obras");
+}
+
+export async function deleteWorkAction(_state: ActionState, formData: FormData): Promise<ActionState> {
+  const workId = getString(formData, "workId");
+  if (!workIdPattern.test(workId)) return { error: "Obra inválida." };
+
+  const supabase = await createSupabaseServerClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) return { error: "Sua sessão expirou. Entre novamente." };
+
+  const { error } = await supabase.rpc("delete_empty_work", { p_work_id: workId });
+  if (error) {
+    if (error.code === "P0001") {
+      return { error: "Esta obra já tem registros (financeiro, orçamento, compras, profissionais, documentos ou diário) e não pode ser excluída. Arquive-a para tirá-la da lista." };
+    }
+    return { error: "Não foi possível excluir a obra. Confira suas permissões e tente novamente." };
+  }
+
+  revalidatePath("/", "layout");
+  redirect("/obras");
+}
+
 export async function ensureInitialSetupAction(_state: ActionState, formData: FormData): Promise<ActionState> {
   const workId = getString(formData, "workId");
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(workId)) {
