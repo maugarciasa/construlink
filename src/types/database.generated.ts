@@ -57,13 +57,13 @@ isOneToOne: false
                   ]
                 },"expenses": {
                   Row: {
-                    "amount_cents": number,"category_id": string,"counterparty": string | null,"created_at": string,"description": string,"id": string,"notes": string | null,"occurred_on": string,"owner_id": string,"updated_at": string,"work_id": string
+                    "amount_cents": number,"category_id": string,"counterparty": string | null,"created_at": string,"description": string,"due_on": string | null,"id": string,"installment_count": number | null,"installment_group": string | null,"installment_number": number | null,"notes": string | null,"occurred_on": string,"owner_id": string,"paid": boolean,"updated_at": string,"work_id": string
                   }
                   Insert: {
-                    "amount_cents": number,"category_id": string,"counterparty"?: string | null,"created_at"?: string,"description": string,"id"?: string,"notes"?: string | null,"occurred_on"?: string,"owner_id": string,"updated_at"?: string,"work_id": string
+                    "amount_cents": number,"category_id": string,"counterparty"?: string | null,"created_at"?: string,"description": string,"due_on"?: string | null,"id"?: string,"installment_count"?: number | null,"installment_group"?: string | null,"installment_number"?: number | null,"notes"?: string | null,"occurred_on"?: string,"owner_id": string,"paid"?: boolean,"updated_at"?: string,"work_id": string
                   }
                   Update: {
-                    "amount_cents"?: number,"category_id"?: string,"counterparty"?: string | null,"created_at"?: string,"description"?: string,"id"?: string,"notes"?: string | null,"occurred_on"?: string,"owner_id"?: string,"updated_at"?: string,"work_id"?: string
+                    "amount_cents"?: number,"category_id"?: string,"counterparty"?: string | null,"created_at"?: string,"description"?: string,"due_on"?: string | null,"id"?: string,"installment_count"?: number | null,"installment_group"?: string | null,"installment_number"?: number | null,"notes"?: string | null,"occurred_on"?: string,"owner_id"?: string,"paid"?: boolean,"updated_at"?: string,"work_id"?: string
                   }
                   Relationships: [
                     {
@@ -80,6 +80,25 @@ isOneToOne: false
       referencedColumns: ["category_id","work_id"]
     },{
       foreignKeyName: "expenses_work_id_owner_id_fkey"
+      columns: ["work_id","owner_id"]
+isOneToOne: false
+      referencedRelation: "works"
+      referencedColumns: ["id","owner_id"]
+    }
+                  ]
+                },"professional_agreements": {
+                  Row: {
+                    "agreed_cents": number,"created_at": string,"id": string,"kind": string,"name": string,"owner_id": string,"updated_at": string,"work_id": string
+                  }
+                  Insert: {
+                    "agreed_cents": number,"created_at"?: string,"id"?: string,"kind": string,"name": string,"owner_id"?: string,"updated_at"?: string,"work_id": string
+                  }
+                  Update: {
+                    "agreed_cents"?: number,"created_at"?: string,"id"?: string,"kind"?: string,"name"?: string,"owner_id"?: string,"updated_at"?: string,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "professional_agreements_work_id_owner_id_fkey"
       columns: ["work_id","owner_id"]
 isOneToOne: false
       referencedRelation: "works"
@@ -105,15 +124,53 @@ isOneToOne: false
       referencedColumns: ["id","owner_id"]
     }
                   ]
-                },"works": {
+                },"work_invites": {
                   Row: {
-                    "created_at": string,"id": string,"name": string,"owner_id": string,"status": string,"updated_at": string
+                    "accepted_by": string | null,"created_at": string,"expires_at": string,"owner_id": string,"role": string,"token": string,"work_id": string
                   }
                   Insert: {
-                    "created_at"?: string,"id"?: string,"name": string,"owner_id"?: string,"status"?: string,"updated_at"?: string
+                    "accepted_by"?: string | null,"created_at"?: string,"expires_at"?: string,"owner_id"?: string,"role"?: string,"token"?: string,"work_id": string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"name"?: string,"owner_id"?: string,"status"?: string,"updated_at"?: string
+                    "accepted_by"?: string | null,"created_at"?: string,"expires_at"?: string,"owner_id"?: string,"role"?: string,"token"?: string,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "work_invites_work_id_owner_id_fkey"
+      columns: ["work_id","owner_id"]
+isOneToOne: false
+      referencedRelation: "works"
+      referencedColumns: ["id","owner_id"]
+    }
+                  ]
+                },"work_members": {
+                  Row: {
+                    "created_at": string,"role": string,"user_id": string,"work_id": string
+                  }
+                  Insert: {
+                    "created_at"?: string,"role"?: string,"user_id": string,"work_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"role"?: string,"user_id"?: string,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "work_members_work_id_fkey"
+      columns: ["work_id"]
+isOneToOne: false
+      referencedRelation: "works"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"works": {
+                  Row: {
+                    "created_at": string,"expected_end_on": string | null,"id": string,"name": string,"owner_id": string,"status": string,"updated_at": string
+                  }
+                  Insert: {
+                    "created_at"?: string,"expected_end_on"?: string | null,"id"?: string,"name": string,"owner_id"?: string,"status"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"expected_end_on"?: string | null,"id"?: string,"name"?: string,"owner_id"?: string,"status"?: string,"updated_at"?: string
                   }
                   Relationships: [
 
@@ -123,20 +180,20 @@ isOneToOne: false
           Views: {
             "work_category_totals": {
                   Row: {
-                    "category_id": string | null,"kind": string | null,"name": string | null,"planned_cents": number | null,"position": number | null,"spent_cents": number | null,"work_id": string | null
+                    "category_id": string | null,"kind": string | null,"name": string | null,"paid_cents": number | null,"pending_cents": number | null,"planned_cents": number | null,"position": number | null,"spent_cents": number | null,"work_id": string | null
                   }
                   Insert: {
-                           "category_id"?: string | null,"kind"?: string | null,"name"?: string | null,"planned_cents"?: never,"position"?: number | null,"spent_cents"?: never,"work_id"?: string | null
+                           "category_id"?: string | null,"kind"?: string | null,"name"?: string | null,"paid_cents"?: never,"pending_cents"?: never,"planned_cents"?: never,"position"?: number | null,"spent_cents"?: never,"work_id"?: string | null
                          }
                         Update: {
-                           "category_id"?: string | null,"kind"?: string | null,"name"?: string | null,"planned_cents"?: never,"position"?: number | null,"spent_cents"?: never,"work_id"?: string | null
+                           "category_id"?: string | null,"kind"?: string | null,"name"?: string | null,"paid_cents"?: never,"pending_cents"?: never,"planned_cents"?: never,"position"?: number | null,"spent_cents"?: never,"work_id"?: string | null
                          }
                         Relationships: [
 
                   ]
                 },"work_month_totals": {
                   Row: {
-                    "expense_count": number | null,"month": string | null,"spent_cents": number | null,"work_id": string | null
+                    "expense_count": number | null,"month": string | null,"paid_cents": number | null,"pending_cents": number | null,"spent_cents": number | null,"work_id": string | null
                   }
                   Relationships: [
 
@@ -144,7 +201,9 @@ isOneToOne: false
                 }
           }
           Functions: {
-            [_ in never]: never
+            "accept_work_invite":
+{ Args: { "p_token": string }; Returns: string
+                           }
           }
           Enums: {
             [_ in never]: never
