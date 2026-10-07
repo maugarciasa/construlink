@@ -10,7 +10,8 @@ const optionalText = (max: number) =>
     .optional()
     .transform((value) => (value ? value : undefined));
 
-export const expenseInputSchema = z.object({
+export const expenseInputSchema = z
+  .object({
   id: z.uuid().optional(),
   workId: z.uuid(),
   categoryId: z.uuid(),
@@ -23,7 +24,15 @@ export const expenseInputSchema = z.object({
   description: z.string().trim().min(1, "Informe a descrição").max(200),
   counterparty: optionalText(150),
   notes: optionalText(500),
-});
+  paid: z.boolean().default(true),
+  dueOn: z.iso.date("Vencimento inválido").optional(),
+  installments: z
+    .number("Parcelas inválidas")
+    .int("Parcelas inválidas")
+    .min(1, "Parcelas inválidas")
+    .max(24, "No máximo 24 parcelas")
+    .default(1),
+}).refine((value) => value.paid || value.dueOn, { message: "Informe o vencimento", path: ["dueOn"] });
 
 export const categoryInputSchema = z.object({
   id: z.uuid().optional(),

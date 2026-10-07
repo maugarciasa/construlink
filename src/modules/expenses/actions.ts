@@ -7,7 +7,8 @@ import type { ActionState, ServiceResult } from "@/modules/shared/result";
 import { brlToCents, expenseFormToInput, formText } from "./form-input";
 import { attachReceipt, removeReceiptObjects } from "./receipts";
 import { normalizeScanMimeType } from "@/modules/assistant/receipt-workflow";
-import { deleteCategory, deleteExpense, saveBudgetItem, saveCategory, saveExpense } from "./service";
+import { expenseInputSchema } from "./schema";
+import { deleteCategory, deleteExpense, findPossibleDuplicate, saveBudgetItem, saveCategory, saveExpense } from "./service";
 
 async function session() {
   const db = await createSupabaseServerClient();
@@ -27,6 +28,16 @@ export async function saveExpenseAction(_prev: ActionState, formData: FormData):
   const s = await session();
   if (!s) return NOT_SIGNED_IN;
   const input = expenseFormToInput(formData);
+  const parsed = expenseInputSchema.safeParse(input);
+  if (parsed.success && !parsed.data.id && formText(formData, "confirmDuplicate") !== "1") {
+    const duplicate = await findPossibleDuplicate(s.db, {
+      workId: parsed.data.workId,
+      amountCents: parsed.data.amountCents,
+      occurredOn: parsed.data.occurredOn,
+      counterparty: parsed.data.counterparty,
+    });
+    if (duplicate) return { error: "Já existe uma despesa igual neste dia.", duplicate };
+  }
   const saved = await saveExpense(s.db, s.userId, input);
   const file = formData.get("receipt");
   if (saved.ok && file instanceof File && file.size > 0) {
@@ -38,6 +49,10 @@ export async function saveExpenseAction(_prev: ActionState, formData: FormData):
       revalidatePath(`/obras/${String(input.workId)}`, "layout");
       return { error: `Despesa salva, mas a foto não subiu: ${attached.error}`, id: saved.data.id };
     }
+  }
+  if (formText(formData, "intent") === "another" && saved.ok) {
+    revalidatePath(`/obras/${String(input.workId)}`, "layout");
+    return { success: "Despesa salva.", again: true, id: saved.data.id };
   }
   return done(saved, String(input.workId), "Despesa salva");
 }

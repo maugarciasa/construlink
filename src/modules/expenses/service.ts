@@ -1,3 +1,5 @@
+import { monthlyDueDates } from "@/lib/dates";
+import { splitInstallments } from "@/lib/money";
 import { dbError, fail, GENERIC_ERROR, type Db, type ServiceResult } from "@/modules/shared/result";
 import { budgetItemInputSchema, categoryInputSchema, expenseInputSchema } from "./schema";
 
@@ -6,7 +8,7 @@ const firstIssue = (error: { issues: { message: string }[] }) => error.issues[0]
 export async function saveExpense(db: Db, ownerId: string, input: unknown): Promise<ServiceResult<{ id: string }>> {
   const parsed = expenseInputSchema.safeParse(input);
   if (!parsed.success) return fail(firstIssue(parsed.error));
-  const { id, workId, categoryId, occurredOn, amountCents, description, counterparty, notes } = parsed.data;
+  const { id, workId, categoryId, occurredOn, amountCents, description, counterparty, notes, paid, dueOn, installments } = parsed.data;
   const row = {
     work_id: workId,
     category_id: categoryId,
@@ -15,7 +17,38 @@ export async function saveExpense(db: Db, ownerId: string, input: unknown): Prom
     description,
     counterparty: counterparty ?? null,
     notes: notes ?? null,
+    paid,
+    due_on: dueOn ?? null,
   };
+  if (!id && installments > 1) {
+    let amounts: bigint[];
+    try {
+      amounts = splitInstallments(BigInt(amountCents), installments);
+    } catch {
+      return fail("Valor pequeno demais para tantas parcelas");
+    }
+    const dues = monthlyDueDates(dueOn ?? occurredOn, installments);
+    const group = crypto.randomUUID();
+    // one INSERT statement: Postgres applies all rows or none
+    const res = await db
+      .from("expenses")
+      .insert(
+        amounts.map((amount, i) => ({
+          ...row,
+          owner_id: ownerId,
+          amount_cents: Number(amount),
+          description: `${description.slice(0, 200 - ` (${installments}/${installments})`.length)} (${i + 1}/${installments})`,
+          due_on: dues[i],
+          installment_group: group,
+          installment_number: i + 1,
+          installment_count: installments,
+        })),
+      )
+      .select("id, installment_number");
+    if (res.error) return dbError(res.error);
+    const first = res.data.find((r) => r.installment_number === 1) ?? res.data[0];
+    return first ? { ok: true, data: { id: first.id } } : fail(GENERIC_ERROR);
+  }
   if (!id) {
     const res = await db.from("expenses").insert({ ...row, owner_id: ownerId }).select("id").single();
     return res.error ? dbError(res.error) : { ok: true, data: { id: res.data.id } };
@@ -24,6 +57,23 @@ export async function saveExpense(db: Db, ownerId: string, input: unknown): Prom
   if (res.error) return dbError(res.error);
   if (res.data.length === 0) return fail(GENERIC_ERROR);
   return { ok: true, data: { id } };
+}
+
+export async function findPossibleDuplicate(
+  db: Db,
+  q: { workId: string; amountCents: number; occurredOn: string; counterparty?: string; ignoreId?: string },
+): Promise<{ id: string; description: string } | null> {
+  let query = db
+    .from("expenses")
+    .select("id, description, counterparty")
+    .eq("work_id", q.workId)
+    .eq("amount_cents", q.amountCents)
+    .eq("occurred_on", q.occurredOn);
+  if (q.ignoreId) query = query.neq("id", q.ignoreId);
+  const res = await query;
+  const wanted = q.counterparty?.trim().toLowerCase();
+  const hit = (res.data ?? []).find((r) => !wanted || (r.counterparty ?? "").trim().toLowerCase() === wanted);
+  return hit ? { id: hit.id, description: hit.description } : null;
 }
 
 export async function deleteExpense(db: Db, expenseId: string): Promise<ServiceResult> {

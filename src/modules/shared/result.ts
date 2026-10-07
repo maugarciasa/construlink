@@ -18,4 +18,6 @@ export interface ActionState {
   error?: string;
   success?: string;
   id?: string;
+  duplicate?: { id: string; description: string };
+  again?: boolean;
 }
