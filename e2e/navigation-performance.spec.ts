@@ -1,0 +1,64 @@
+import { expect, test } from "@playwright/test";
+import { createLocalE2EUser } from "./local-supabase";
+import { createWork, signIn } from "./helpers";
+
+test("navigation latency benchmark", async ({ page }, testInfo) => {
+  test.skip(process.env.CONSTRULINK_NAVIGATION_BENCHMARK !== "1", "opt-in measurement, not a CI timing assertion");
+  test.setTimeout(600_000);
+  const owner = await createLocalE2EUser();
+  const measurements: Record<string, { content: number[]; feedback: number[] }> = {};
+  try {
+    await signIn(page, owner.email, owner.password);
+    const workId = await createWork(page, "Obra benchmark");
+    for (const label of ["Resumo", "Despesas", "Orçamento", "Categorias", "Nova despesa"]) {
+      measurements[label] = { content: [], feedback: [] };
+      for (let i = 0; i < 35; i++) {
+        await page.goto(label === "Resumo" ? "/obras" : `/obras/${workId}`);
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        // Benchmark only: allow automatic prefetch to settle before measuring.
+        await page.waitForLoadState("networkidle");
+        await page.evaluate((heading) => {
+          performance.clearMeasures();
+          let start = 0;
+          let feedback = false;
+          document.addEventListener("click", () => { start = performance.now(); }, { once: true, capture: true });
+          const observer = new MutationObserver(() => {
+            if (!start) return;
+            if (!feedback && document.querySelector('[role="status"][aria-busy="true"]')) {
+              performance.measure("navigation-feedback", { start, end: performance.now() });
+              feedback = true;
+            }
+            if (document.querySelector("h1")?.textContent === heading) {
+              observer.disconnect();
+              requestAnimationFrame(() => {
+                performance.measure("navigation-content", { start, end: performance.now() });
+              });
+            }
+          });
+          observer.observe(document.body, { subtree: true, childList: true });
+        }, label === "Resumo" ? "Obra benchmark" : label);
+        await page.getByRole("link", { name: label === "Resumo" ? "Abrir" : label, exact: true }).click();
+        await expect(page.getByRole("heading", { name: label === "Resumo" ? "Obra benchmark" : label, exact: true, level: 1 })).toBeVisible();
+        await page.waitForFunction(() => performance.getEntriesByName("navigation-content").length > 0, undefined, { timeout: 10_000 });
+        const measured = await page.evaluate(() => ({
+          content: performance.getEntriesByName("navigation-content")[0].duration,
+          feedback: performance.getEntriesByName("navigation-feedback")[0]?.duration,
+        }));
+        if (i >= 5) {
+          measurements[label].content.push(measured.content);
+          if (measured.feedback !== undefined) measurements[label].feedback.push(measured.feedback);
+        }
+      }
+      console.log(`Completed ${label}: ${measurements[label].content.length} samples`);
+    }
+    const stats = (values: number[]) => {
+      const sorted = [...values].sort((a, b) => a - b);
+      return { samples: sorted.length, median: sorted[Math.floor(sorted.length / 2)], p95: sorted[Math.ceil(sorted.length * 0.95) - 1] };
+    };
+    const summary = Object.fromEntries(Object.entries(measurements).map(([route, values]) => [route, { content: stats(values.content), feedback: stats(values.feedback) }]));
+    console.log(JSON.stringify(summary));
+    await testInfo.attach("navigation-measurements", { body: JSON.stringify({ summary, measurements }, null, 2), contentType: "application/json" });
+  } finally {
+    await owner.dispose();
+  }
+});

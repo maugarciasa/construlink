@@ -1,10 +1,11 @@
 import { CategoryManager } from "@/modules/expenses/category-manager";
-import { loadWork } from "@/modules/works/queries";
+import { loadWorkData } from "@/modules/works/queries";
 
 export default async function CategoriesPage({ params }: { params: Promise<{ workId: string }> }) {
   const { workId } = await params;
-  const { db, work } = await loadWork(workId);
-  const { data } = await db.from("categories").select("id, name, kind").eq("work_id", work.id).order("position");
+  const { work, data: { data } } = await loadWorkData(workId, (db) =>
+    db.from("categories").select("id, name, kind").eq("work_id", workId).order("position"),
+  );
 
   return (
     <div className="grid max-w-2xl gap-6">

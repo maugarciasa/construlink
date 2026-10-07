@@ -3,16 +3,15 @@ import { Plus } from "lucide-react";
 import { Card, NumericText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
 import { formatBRL, formatMonthBR } from "@/lib/format";
 import { monthSeries } from "@/modules/expenses/totals";
-import { loadWork } from "@/modules/works/queries";
+import { loadWorkData } from "@/modules/works/queries";
 import { WorkSettings } from "@/modules/works/work-settings";
 
 export default async function WorkSummaryPage({ params }: { params: Promise<{ workId: string }> }) {
   const { workId } = await params;
-  const { db, work } = await loadWork(workId);
-  const [categoriesResult, monthsResult] = await Promise.all([
-    db.from("work_category_totals").select("category_id, name, spent_cents, planned_cents, position").eq("work_id", work.id).order("position"),
-    db.from("work_month_totals").select("month, spent_cents").eq("work_id", work.id),
-  ]);
+  const { work, data: [categoriesResult, monthsResult] } = await loadWorkData(workId, (db) => Promise.all([
+    db.from("work_category_totals").select("category_id, name, spent_cents, planned_cents, position").eq("work_id", workId).order("position"),
+    db.from("work_month_totals").select("month, spent_cents").eq("work_id", workId),
+  ]));
   const categories = categoriesResult.data ?? [];
   const months = monthSeries(
     (monthsResult.data ?? []).flatMap((row) => (row.month ? [{ month: row.month, spent_cents: row.spent_cents ?? 0 }] : [])),

@@ -1,16 +1,16 @@
 import { NumericText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
 import { centsToInput, formatBRL } from "@/lib/format";
 import { BudgetRow } from "@/modules/expenses/budget-row";
-import { loadWork } from "@/modules/works/queries";
+import { loadWorkData } from "@/modules/works/queries";
 
 export default async function BudgetPage({ params }: { params: Promise<{ workId: string }> }) {
   const { workId } = await params;
-  const { db, work } = await loadWork(workId);
-  const { data } = await db
+  const { work, data: { data } } = await loadWorkData(workId, (db) => db
     .from("work_category_totals")
     .select("category_id, name, spent_cents, planned_cents")
-    .eq("work_id", work.id)
-    .order("position");
+    .eq("work_id", workId)
+    .order("position"),
+  );
   const rows = data ?? [];
 
   return (

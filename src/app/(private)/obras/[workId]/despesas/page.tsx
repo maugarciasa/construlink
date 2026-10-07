@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Plus } from "lucide-react";
 import { EmptyState, NumericText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
 import { formatBRL, formatDateBR } from "@/lib/format";
-import { loadWork } from "@/modules/works/queries";
+import { loadWorkData } from "@/modules/works/queries";
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
@@ -21,26 +21,27 @@ export default async function ExpensesPage({
 }) {
   const { workId } = await params;
   const { mes, categoria } = await searchParams;
-  const { db, work } = await loadWork(workId);
   const month = mes && MONTH.test(mes) ? mes : "";
 
-  let query = db
-    .from("expenses")
-    .select("id, occurred_on, amount_cents, description, counterparty, category_id")
-    .eq("work_id", work.id)
-    .order("occurred_on", { ascending: false })
-    .order("created_at", { ascending: false })
-    .limit(500);
-  if (month) {
-    const range = monthRange(month);
-    query = query.gte("occurred_on", range.from).lt("occurred_on", range.to);
-  }
-  if (categoria) query = query.eq("category_id", categoria);
+  const { work, data: [expensesResult, categoriesResult] } = await loadWorkData(workId, (db) => {
+    let query = db
+      .from("expenses")
+      .select("id, occurred_on, amount_cents, description, counterparty, category_id")
+      .eq("work_id", workId)
+      .order("occurred_on", { ascending: false })
+      .order("created_at", { ascending: false })
+      .limit(500);
+    if (month) {
+      const range = monthRange(month);
+      query = query.gte("occurred_on", range.from).lt("occurred_on", range.to);
+    }
+    if (categoria) query = query.eq("category_id", categoria);
 
-  const [expensesResult, categoriesResult] = await Promise.all([
-    query,
-    db.from("categories").select("id, name").eq("work_id", work.id).order("position"),
-  ]);
+    return Promise.all([
+      query,
+      db.from("categories").select("id, name").eq("work_id", workId).order("position"),
+    ]);
+  });
   const expenses = expensesResult.data ?? [];
   const categories = categoriesResult.data ?? [];
   const categoryName = new Map(categories.map((c) => [c.id, c.name]));
