@@ -4,6 +4,7 @@ import { useActionState, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FileText } from "lucide-react";
 import { Button, FieldLabel, Input } from "@/components/ui";
+import { useCommandKey } from "@/components/use-command-key";
 import { formatCents } from "@/modules/budget/format";
 import { calculateLineCents } from "../expense-math";
 import {
@@ -146,8 +147,9 @@ function centsAsInput(cents: string): string {
   return `${whole},${fraction}`;
 }
 
-function IdempotencyInput({ state, initial }: { state: FinanceActionState; initial: string }) {
-  return <input name="idempotencyKey" type="hidden" value={state.nextIdempotencyKey ?? initial} />;
+function IdempotencyInput({ initial, next }: { initial: string; next: string | undefined }) {
+  const key = useCommandKey(initial, next);
+  return <input name="idempotencyKey" type="hidden" value={key} />;
 }
 
 export function ExpenseForm({
@@ -236,7 +238,7 @@ export function ExpenseForm({
   return (
     <form action={handleFormAction} className="finance-form finance-card">
       <input name="workId" type="hidden" value={workId} />
-      <IdempotencyInput initial={idempotencyKey} state={state} />
+      <IdempotencyInput initial={idempotencyKey} next={state.nextIdempotencyKey} />
 
       {/* Header com Scanner de Comprovante */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-[var(--line)] bg-[var(--surface-soft)]">
@@ -406,7 +408,7 @@ export function PayablePaymentForm({
         <input name="workId" type="hidden" value={workId} />
         <input name="installmentId" type="hidden" value={payable.installmentId} />
         <input name="counterpartyId" type="hidden" value={payable.counterpartyId} />
-        <IdempotencyInput initial={idempotencyKey} state={state} />
+        <IdempotencyInput initial={idempotencyKey} next={state.nextIdempotencyKey} />
         <div className="finance-field">
           <FieldLabel htmlFor={`payment-amount-${payable.installmentId}`}>Valor do pagamento</FieldLabel>
           <Input defaultValue={centsAsInput(payable.remainingCents)} id={`payment-amount-${payable.installmentId}`} inputMode="decimal" name="amount" required />
@@ -467,7 +469,7 @@ export function FundingForm({
   return (
     <form action={action} className="finance-form finance-card">
       <input name="workId" type="hidden" value={workId} />
-      <IdempotencyInput initial={idempotencyKey} state={state} />
+      <IdempotencyInput initial={idempotencyKey} next={state.nextIdempotencyKey} />
       <div className="finance-form-grid">
         <div className="finance-field"><FieldLabel htmlFor="fund-source">Origem dos recursos</FieldLabel><Input id="fund-source" maxLength={120} name="sourceName" placeholder="Ex.: Reserva própria" required /></div>
         <div className="finance-field"><FieldLabel htmlFor="fund-source-type">Tipo</FieldLabel><select className="ui-input" id="fund-source-type" name="sourceType"><option value="own">Recursos próprios</option><option value="gift">Presente ou ajuda</option><option value="other">Outra origem</option></select></div>

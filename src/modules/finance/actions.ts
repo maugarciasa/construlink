@@ -53,6 +53,43 @@ async function activeSession() {
   return { supabase, user };
 }
 
+async function maybeLoseFundingResponse(workId: string, amountCents: string): Promise<void> {
+  if (process.env.NODE_ENV === "production") return;
+
+  const fs = await import("node:fs");
+  const path = await import("node:path");
+  const cacheDirectory = path.resolve(process.cwd(), ".next", "cache");
+  const fixturePath = path.resolve(cacheDirectory, `construlink-e2e-command-fault-${workId}.json`);
+  if (
+    path.dirname(fixturePath) !== cacheDirectory
+    || !path.basename(fixturePath).startsWith("construlink-e2e-command-fault-")
+    || !fs.existsSync(fixturePath)
+  ) return;
+
+  let fixture: unknown;
+  try {
+    fixture = JSON.parse(fs.readFileSync(fixturePath, "utf8"));
+  } catch {
+    return;
+  }
+
+  if (
+    !fixture
+    || typeof fixture !== "object"
+    || !("workId" in fixture)
+    || !("commandType" in fixture)
+    || !("amountCents" in fixture)
+    || fixture.workId !== workId
+    || fixture.commandType !== "fund"
+    || typeof fixture.amountCents !== "string"
+    || !/^[1-9]\d{0,18}$/.test(fixture.amountCents)
+    || fixture.amountCents !== amountCents
+  ) return;
+
+  fs.unlinkSync(fixturePath);
+  throw new Error("E2E fixture dropped the response after the financial command committed.");
+}
+
 async function findOrCreateCounterparty(
   supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>,
   workId: string,
@@ -328,6 +365,7 @@ export async function fundAccountAction(_state: FinanceActionState, formData: Fo
       sourceType,
     });
     await executeFinancialCommand(session.supabase, workId, idempotencyKey, command);
+    await maybeLoseFundingResponse(workId, amount.toString());
     revalidatePath(`/obras/${workId}`);
     revalidatePath(financePath(workId));
     revalidatePath(`${financePath(workId)}/contas`);

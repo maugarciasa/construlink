@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { useCommandKey } from "@/components/use-command-key";
 import { formatCents } from "../dashboard/format";
 import {
   applyProfessionalCreditAction,
@@ -187,12 +188,13 @@ export function MeasurementApprovalForm({ workId, measurement, today, idempotenc
   idempotencyKey: string;
 }) {
   const [state, action, pending] = useActionState<ProfessionalActionState, FormData>(approveProfessionalMeasurementAction, {});
+  const commandKey = useCommandKey(idempotencyKey, state.nextIdempotencyKey);
   const defaultDueOn = today < measurement.measuredOn ? measurement.measuredOn : today;
   return <FormShell state={state}>
     <form action={action} className="professional-inline-form">
       <input name="workId" type="hidden" value={workId} /><input name="measurementId" type="hidden" value={measurement.id} />
       <input name="expectedRevision" type="hidden" value={measurement.revision} />
-      <input name="idempotencyKey" type="hidden" value={state.nextIdempotencyKey ?? idempotencyKey} />
+      <input name="idempotencyKey" type="hidden" value={commandKey} />
       <label className="professional-field"><span>Vencimento informado</span><input className="ui-input" name="dueOn" type="date" required min={measurement.measuredOn} defaultValue={defaultDueOn} /></label>
       <p className="professional-help">A aprovação reconhece o custo e cria a obrigação uma vez. O vencimento deve refletir o acordo real.</p>
       <button className="ui-button ui-button-primary" disabled={pending} type="submit">{pending ? "Aprovando…" : "Aprovar medição"}</button>
@@ -207,6 +209,7 @@ export function MeasurementCancellationForm({ workId, measurement, today, idempo
   idempotencyKey: string;
 }) {
   const [state, action, pending] = useActionState<ProfessionalActionState, FormData>(cancelProfessionalMeasurementAction, {});
+  const commandKey = useCommandKey(idempotencyKey, state.nextIdempotencyKey);
   const defaultCancelledOn = today < measurement.measuredOn ? measurement.measuredOn : today;
   return <FormShell state={state}>
     <details className="professional-cancellation">
@@ -214,7 +217,7 @@ export function MeasurementCancellationForm({ workId, measurement, today, idempo
       <form action={action} className="professional-inline-form">
         <input name="workId" type="hidden" value={workId} /><input name="measurementId" type="hidden" value={measurement.id} />
         <input name="expectedRevision" type="hidden" value={measurement.revision} />
-        <input name="idempotencyKey" type="hidden" value={state.nextIdempotencyKey ?? idempotencyKey} />
+        <input name="idempotencyKey" type="hidden" value={commandKey} />
         <label className="professional-field"><span>Data do ajuste</span><input className="ui-input" name="cancelledOn" type="date" required min={measurement.measuredOn} defaultValue={defaultCancelledOn} /></label>
         <label className="professional-field"><span>Motivo</span><input className="ui-input" name="reason" required maxLength={1000} /></label>
         <button className="ui-button ui-button-secondary" disabled={pending} type="submit">{pending ? "Registrando…" : "Registrar cancelamento"}</button>
@@ -231,10 +234,11 @@ export function ProfessionalAdvanceForm({ workId, contractId, today, accounts, i
   idempotencyKey: string;
 }) {
   const [state, action, pending] = useActionState<ProfessionalActionState, FormData>(recordProfessionalAdvanceAction, {});
+  const commandKey = useCommandKey(idempotencyKey, state.nextIdempotencyKey);
   return <FormShell state={state}>
     <form action={action} className="professional-inline-form">
       <input name="workId" type="hidden" value={workId} /><input name="contractId" type="hidden" value={contractId} />
-      <input name="idempotencyKey" type="hidden" value={state.nextIdempotencyKey ?? idempotencyKey} />
+      <input name="idempotencyKey" type="hidden" value={commandKey} />
       <label className="professional-field"><span>Conta de saída</span><select className="ui-input" name="accountId" required defaultValue=""><option value="">Selecione</option>{accounts.map((account) => <option key={account.id} value={account.id}>{account.name} · {formatCents(account.balanceCents)}</option>)}</select></label>
       <label className="professional-field"><span>Valor do adiantamento</span><input className="ui-input" name="amount" required inputMode="decimal" placeholder="0,00" /></label>
       <label className="professional-field"><span>Data</span><input className="ui-input" name="occurredOn" type="date" required defaultValue={today} /></label>
@@ -253,13 +257,14 @@ export function ProfessionalCreditForm({ workId, contractId, today, credits, pay
   idempotencyKey: string;
 }) {
   const [state, action, pending] = useActionState<ProfessionalActionState, FormData>(applyProfessionalCreditAction, {});
+  const commandKey = useCommandKey(idempotencyKey, state.nextIdempotencyKey);
   const open = payables.filter((item) => item.contractId === contractId && BigInt(item.remainingCents) > BigInt(0));
   const available = credits.filter((item) => item.contractId === contractId && BigInt(item.availableCents) > BigInt(0));
   if (open.length === 0 || available.length === 0) return null;
   return <FormShell state={state}>
     <form action={action} className="professional-inline-form">
       <input name="workId" type="hidden" value={workId} /><input name="contractId" type="hidden" value={contractId} />
-      <input name="idempotencyKey" type="hidden" value={state.nextIdempotencyKey ?? idempotencyKey} />
+      <input name="idempotencyKey" type="hidden" value={commandKey} />
       <label className="professional-field"><span>Crédito livre</span><select className="ui-input" name="creditEffectId" required defaultValue=""><option value="">Selecione o crédito</option>{available.map((credit) => <option key={credit.creditEffectId} value={credit.creditEffectId}>{credit.sourceType === "advance" ? "Adiantamento" : "Devolução"} · {formatCents(credit.availableCents)}</option>)}</select></label>
       <label className="professional-field"><span>Parcela</span><select className="ui-input" name="installmentId" required defaultValue=""><option value="">Selecione a parcela</option>{open.map((payable) => <option key={payable.installmentId} value={payable.installmentId}>{payable.dueOn} · saldo {formatCents(payable.remainingCents)}</option>)}</select></label>
       <label className="professional-field"><span>Valor a aplicar</span><input className="ui-input" name="amount" required inputMode="decimal" placeholder="0,00" /></label>

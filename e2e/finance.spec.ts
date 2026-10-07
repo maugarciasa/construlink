@@ -43,11 +43,17 @@ test.describe("fluxos financeiros diários", () => {
       if (account.error || !account.data) throw account.error ?? new Error("Financial account not found");
 
       await page.goto(`/obras/${workId}/financeiro/contas`);
+      const fundingKeyBeforeSuccess = await page.locator("form.finance-form")
+        .filter({ has: page.getByLabel("Origem dos recursos") })
+        .locator('input[name="idempotencyKey"]').inputValue();
       await page.getByLabel("Origem dos recursos").fill("Reserva própria");
       await page.getByLabel("Valor (R$)").fill("100,00");
       await page.getByLabel("Conta de entrada").selectOption(account.data.id);
       await page.getByRole("button", { name: "Registrar aporte" }).click();
       await expect(page.getByRole("status")).toHaveText("Aporte registrado como entrada de caixa, sem ser tratado como receita da obra.");
+      await expect(page.locator("form.finance-form")
+        .filter({ has: page.getByLabel("Origem dos recursos") })
+        .locator('input[name="idempotencyKey"]')).not.toHaveValue(fundingKeyBeforeSuccess);
 
       await page.goto(`/obras/${workId}/financeiro/novo`);
       await page.getByLabel("Descrição").fill("Compra de blocos estruturais");

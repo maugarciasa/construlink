@@ -140,6 +140,41 @@ describe("payment concurrency", () => {
     expect(allocations.data?.reduce((sum, row) => sum + BigInt(row.amount_cents), BigInt(0))).toBe(BigInt(800000));
     expect(cash.data?.reduce((sum, row) => sum + BigInt(row.amount_cents), BigInt(0))).toBe(BigInt(200000));
   });
+
+  it("replays concurrent duplicate submissions and rejects a changed payload under the same key", async () => {
+    const user = scenario.userA.client;
+    const account = await user.from("financial_accounts").insert({
+      work_id: scenario.workA, name: "Conta idempotente", account_type: "checking",
+    }).select("id").single();
+    expect(account.error).toBeNull();
+
+    const key = "a7000000-0000-4000-8000-000000000006";
+    const payload = {
+      version: 1, type: "fund", occurredOn, accountId: account.data!.id,
+      amount: "1000", sourceName: "Aporte idempotente", sourceType: "own",
+    };
+    const duplicateResults = await Promise.all([
+      command(user, scenario.workA, key, payload),
+      command(user, scenario.workA, key, payload),
+    ]);
+    expect(duplicateResults.map(({ error }) => error)).toEqual([null, null]);
+    expect(duplicateResults[0]?.data).toEqual(duplicateResults[1]?.data);
+
+    const changedPayload = await command(user, scenario.workA, key, { ...payload, amount: "2000" });
+    expect(changedPayload.error).toMatchObject({
+      code: "23505",
+      message: "idempotency key was already used with another payload",
+    });
+
+    const requests = await user.from("command_requests").select("id,finance_event_id")
+      .eq("work_id", scenario.workA).eq("idempotency_key", key);
+    const cash = await user.from("cash_entries").select("amount_cents")
+      .eq("work_id", scenario.workA).eq("financial_account_id", account.data!.id);
+    expect(requests.error ?? cash.error).toBeNull();
+    expect(requests.data).toHaveLength(1);
+    expect(cash.data).toHaveLength(1);
+    expect(cash.data?.[0]?.amount_cents).toBe(1000);
+  });
 });
 
 
