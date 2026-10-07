@@ -61,6 +61,82 @@ const validEnvelope = {
 };
 
 describe("Multimodal vision receipt transport in AssistantProvider", () => {
+  it("counts the same fixed multimodal input that it later generates from", async () => {
+    const fetcher = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse({ object: "response.input_tokens", input_tokens: 1200 }))
+      .mockResolvedValueOnce(jsonResponse(validEnvelope));
+    const provider = createOpenAiAssistantProvider(config, fetcher);
+    const input = {
+      description: "Extraia os dados deste comprovante.",
+      imageBase64: "ZmFrZS1pbWFnZS1ieXRlcw==",
+      mimeType: "image/jpeg",
+    };
+    const countTokens = (provider as unknown as {
+      countMultimodalInputTokens(value: typeof input): Promise<number>;
+    }).countMultimodalInputTokens;
+
+    expect(await countTokens.call(provider, input)).toBe(1200);
+    await provider.generateMultimodal(input);
+
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    const [countUrl, countInit] = fetcher.mock.calls[0];
+    const [generateUrl, generateInit] = fetcher.mock.calls[1];
+    expect(countUrl).toBe("https://api.openai.com/v1/responses/input_tokens");
+    expect(generateUrl).toBe("https://api.openai.com/v1/responses");
+    const countBody = JSON.parse(String(countInit?.body)) as Record<string, unknown>;
+    const generateBody = JSON.parse(String(generateInit?.body)) as Record<string, unknown>;
+    expect(countBody).toMatchObject({
+      model: "gpt-4o-mini",
+      instructions: generateBody.instructions,
+      input: generateBody.input,
+      text: generateBody.text,
+    });
+    expect(generateBody.store).toBe(false);
+    expect(generateBody.max_output_tokens).toBe(1500);
+  });
+
+  it("uses input_file with base64 PDF data for token counting and generation", async () => {
+    const fetcher = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse({ object: "response.input_tokens", input_tokens: 1800 }))
+      .mockResolvedValueOnce(jsonResponse(validEnvelope));
+    const provider = createOpenAiAssistantProvider(config, fetcher);
+    const input = {
+      description: "Extraia os dados deste comprovante.",
+      imageBase64: "JVBERi0xLjQ=",
+      mimeType: "application/pdf",
+    };
+    const countTokens = (provider as unknown as {
+      countMultimodalInputTokens(value: typeof input): Promise<number>;
+    }).countMultimodalInputTokens;
+
+    expect(await countTokens.call(provider, input)).toBe(1800);
+    await provider.generateMultimodal(input);
+
+    for (const [, init] of fetcher.mock.calls) {
+      const body = JSON.parse(String(init?.body)) as {
+        input: Array<{ content: Array<{ type: string; filename?: string; file_data?: string }> }>;
+      };
+      expect(body.input[0].content).toContainEqual({
+        type: "input_file",
+        filename: "comprovante.pdf",
+        file_data: "data:application/pdf;base64,JVBERi0xLjQ=",
+      });
+      expect(body.input[0].content.some((item) => item.type === "input_image")).toBe(false);
+    }
+  });
+
+  it("rejects an invalid token count response", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse({ object: "response.input_tokens", input_tokens: "many" }));
+    const provider = createOpenAiAssistantProvider(config, fetcher);
+    const countTokens = (provider as unknown as {
+      countMultimodalInputTokens(value: { imageBase64: string; mimeType: string }): Promise<number>;
+    }).countMultimodalInputTokens;
+
+    await expect(countTokens.call(provider, { imageBase64: "ZmFrZQ==", mimeType: "image/jpeg" }))
+      .rejects.toThrow(AssistantProviderError);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
   it("sends multimodal request with input_image data URI, store: false, and receiptExtractionJsonSchema", async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse(validEnvelope));
     const provider = createOpenAiAssistantProvider(config, fetcher);

@@ -2,6 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { scanReceiptAction } from "@/modules/finance/actions";
 import * as logModule from "@/lib/log";
 import type { ConfiguredAssistantRuntime } from "@/modules/assistant/config-values";
+import * as receiptWorkflowModule from "@/modules/assistant/receipt-workflow";
+import * as adminClientModule from "@/modules/assistant/admin-client";
+import { parseReceiptExtraction } from "@/modules/assistant/receipt-scanner";
 
 // Mock server-only modules
 vi.mock("server-only", () => ({}));
@@ -66,6 +69,7 @@ let mockAssistantConfig: ConfiguredAssistantRuntime | null = {
   maxInputTokens: 2000,
   maxOutputTokens: 1000,
 };
+let mockWorkflowFailure: Error | null = null;
 
 vi.mock("@/modules/assistant/config", () => ({
   readAssistantConfig: vi.fn(() => mockAssistantConfig),
@@ -93,6 +97,7 @@ let mockProviderFailure: Error | null = null;
 vi.mock("@/modules/assistant/provider", () => ({
   createOpenAiAssistantProvider: vi.fn(() => ({
     generate: vi.fn(),
+    countMultimodalInputTokens: vi.fn(async () => 100),
     generateMultimodal: vi.fn(async () => {
       if (mockProviderFailure) throw mockProviderFailure;
       return {
@@ -104,6 +109,17 @@ vi.mock("@/modules/assistant/provider", () => ({
       };
     }),
   })),
+}));
+
+vi.mock("@/modules/assistant/admin-client", () => ({
+  createAssistantAdminClient: vi.fn(() => ({})),
+}));
+
+vi.mock("@/modules/assistant/receipt-workflow", () => ({
+  createReceiptExtraction: vi.fn(async (_client: unknown, input: { scopeItems?: Array<{ id: string; name: string; unit?: string }> }) => {
+    if (mockWorkflowFailure) throw mockWorkflowFailure;
+    return parseReceiptExtraction(mockProviderOutput, input.scopeItems);
+  }),
 }));
 
 describe("scanReceiptAction", () => {
@@ -133,6 +149,7 @@ describe("scanReceiptAction", () => {
       maxOutputTokens: 1000,
     };
     mockProviderFailure = null;
+    mockWorkflowFailure = null;
   });
 
   function createValidFormData(field = "file") {
@@ -265,6 +282,27 @@ describe("scanReceiptAction", () => {
       error: "Assistente de visão offline. Configure o provedor de IA e o orçamento.",
     });
     expect(logSpy).not.toHaveBeenCalled();
+    expect(receiptWorkflowModule.createReceiptExtraction).not.toHaveBeenCalled();
+  });
+
+  it("envia o comprovante validado ao workflow de orçamento com o cliente administrativo", async () => {
+    const formData = createValidFormData("file");
+
+    const result = await scanReceiptAction(formData);
+
+    expect(result.ok).toBe(true);
+    expect(adminClientModule.createAssistantAdminClient).toHaveBeenCalledTimes(1);
+    expect(receiptWorkflowModule.createReceiptExtraction).toHaveBeenCalledTimes(1);
+    const [, workflowInput] = vi.mocked(receiptWorkflowModule.createReceiptExtraction).mock.calls[0];
+    expect(workflowInput).toMatchObject({
+      workId: validWorkId,
+      mimeType: "image/jpeg",
+      scopeItems: [
+        { id: "20000000-0000-4000-8000-000000000001", name: "Cimento CP-II", unit: "sc" },
+        { id: "20000000-0000-4000-8000-000000000002", name: "Tijolo 8 furos", unit: "milheiro" },
+      ],
+    });
+    expect(typeof workflowInput.imageBase64).toBe("string");
   });
 
   it("extrai comprovante com sucesso usando campo 'file' e casa itens com escopo da obra", async () => {
@@ -304,7 +342,7 @@ describe("scanReceiptAction", () => {
 
   it("captura erros da extração e retorna { ok: false, error } registrando no log", async () => {
     const logSpy = vi.spyOn(logModule, "logActionError").mockImplementation(() => {});
-    mockProviderFailure = new Error("API OpenAI temporariamente indisponível");
+    mockWorkflowFailure = new Error("API OpenAI temporariamente indisponível");
 
     const formData = createValidFormData();
     const result = await scanReceiptAction(formData);
@@ -312,7 +350,7 @@ describe("scanReceiptAction", () => {
     expect(result.ok).toBe(false);
     if (result.ok) throw new Error("Expected ok: false");
     expect(result.error).toContain("API OpenAI temporariamente indisponível");
-    expect(logSpy).toHaveBeenCalledWith("scanReceiptAction", mockProviderFailure);
+    expect(logSpy).toHaveBeenCalledWith("scanReceiptAction", mockWorkflowFailure);
   });
 
   it("trata falha inesperada no banco de dados registrando no log", async () => {

@@ -11,9 +11,10 @@ import { logActionError } from "@/lib/log";
 import { financialAccountSchema, isoDateSchema, financialCommandSchema } from "./schemas";
 import { DOCUMENT_MIME_TYPES, MAX_DOCUMENT_BYTES, normalizeDocumentMimeType } from "../documents/constants";
 import { reserveDocument, uploadAndConfirmDocument } from "../documents/workflows";
-import { scanReceiptImage } from "../assistant/receipt-scanner";
 import { readAssistantConfig } from "../assistant/config";
 import { createOpenAiAssistantProvider } from "../assistant/provider";
+import { createAssistantAdminClient } from "../assistant/admin-client";
+import { createReceiptExtraction } from "../assistant/receipt-workflow";
 import type { ReceiptExtractionOutput } from "../assistant/schemas";
 
 export interface FinanceActionState {
@@ -448,11 +449,15 @@ export async function scanReceiptAction(
     const imageBase64 = Buffer.from(arrayBuffer).toString("base64");
 
     const provider = createOpenAiAssistantProvider(config);
-    const data = await scanReceiptImage({
-      provider,
+    const data = await createReceiptExtraction(supabase, {
+      workId,
       imageBase64,
       mimeType,
       scopeItems,
+    }, {
+      config,
+      provider,
+      adminClient: createAssistantAdminClient(),
     });
 
     return { ok: true, data };
