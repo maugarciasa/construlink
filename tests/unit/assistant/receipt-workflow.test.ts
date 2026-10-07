@@ -11,9 +11,9 @@ const requestId = "41000000-0000-4000-8000-000000000001";
 const prompt = "Extraia os dados deste comprovante.";
 const config: AssistantRuntimeConfig = {
   model: "test-model",
-  monthlyBudgetMicrosUsd: 1_000_000n,
-  inputRateMicrosUsdPerMillion: 150_000n,
-  outputRateMicrosUsdPerMillion: 600_000n,
+  monthlyBudgetMicrosUsd: BigInt(1_000_000),
+  inputRateMicrosUsdPerMillion: BigInt(150_000),
+  outputRateMicrosUsdPerMillion: BigInt(600_000),
   maxInputTokens: 2_000,
   maxOutputTokens: 500,
 };
@@ -41,7 +41,7 @@ function testClient(options: { userId?: string | null; workExists?: boolean } = 
     auth: { getUser },
     from: vi.fn(() => ({ select: vi.fn(() => ({ eq: vi.fn(() => ({ maybeSingle })) })) })),
   } as unknown as SupabaseClient;
-  const rpc = vi.fn(async (name: string, args: Record<string, unknown>) => {
+  const rpc = vi.fn(async (name: string, args: Record<string, unknown>): Promise<{ data: unknown; error: unknown }> => {
     order.push(name);
     return { data: name === "reserve_assistant_request" ? requestId : true, error: null };
   });
@@ -116,7 +116,7 @@ describe("receipt extraction budget workflow", () => {
     const provider = testProvider();
 
     await expect(createReceiptExtraction(client, input, {
-      config: { ...config, monthlyBudgetMicrosUsd: 500n }, provider, adminClient,
+      config: { ...config, monthlyBudgetMicrosUsd: BigInt(500) }, provider, adminClient,
     })).rejects.toMatchObject<Partial<AssistantWorkflowError>>({ code: "monthly_budget" });
 
     expect(provider.countMultimodalInputTokens).not.toHaveBeenCalled();

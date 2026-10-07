@@ -302,7 +302,7 @@ describe("scanReceiptAction", () => {
         { id: "20000000-0000-4000-8000-000000000002", name: "Tijolo 8 furos", unit: "milheiro" },
       ],
     });
-    expect(typeof workflowInput.imageBase64).toBe("string");
+    expect(typeof (workflowInput as { imageBase64: unknown }).imageBase64).toBe("string");
   });
 
   it("extrai comprovante com sucesso usando campo 'file' e casa itens com escopo da obra", async () => {
