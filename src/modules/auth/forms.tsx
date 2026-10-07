@@ -138,8 +138,10 @@ export function SignUpForm({ onSwitchToLogin }: { onSwitchToLogin?: () => void }
       const msg = signUpError.message.toLowerCase();
       if (msg.includes("already registered") || msg.includes("user already exists")) {
         setError("Este e-mail já está cadastrado. Tente entrar ou recupere sua senha.");
+      } else if (msg.includes("signups not allowed")) {
+        setError("Cadastro desativado. Peça acesso a quem administra o Construlink.");
       } else {
-        setError(signUpError.message || "Não foi possível criar a conta. Tente novamente mais tarde.");
+        setError("Não foi possível criar a conta. Tente novamente mais tarde.");
       }
       return;
     }
