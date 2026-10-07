@@ -41,7 +41,8 @@ function testClient(options: { userId?: string | null; workExists?: boolean } = 
     auth: { getUser },
     from: vi.fn(() => ({ select: vi.fn(() => ({ eq: vi.fn(() => ({ maybeSingle })) })) })),
   } as unknown as SupabaseClient;
-  const rpc = vi.fn(async (name: string): Promise<{ data: unknown; error: unknown }> => {
+  const rpc = vi.fn(async (name: string, args: Record<string, unknown>): Promise<{ data: unknown; error: unknown }> => {
+    void args;
     order.push(name);
     return { data: name === "reserve_assistant_request" ? requestId : true, error: null };
   });
