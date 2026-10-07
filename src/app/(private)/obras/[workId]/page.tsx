@@ -67,10 +67,10 @@ export default async function WorkSummaryPage({ params }: { params: Promise<{ wo
             const over = planned > 0 && spent > planned;
             return (
               <TableRow key={category.category_id}>
-                <TableCell>{category.name}</TableCell>
-                <TableCell numeric>{formatBRL(planned)}</TableCell>
-                <TableCell numeric>{formatBRL(spent)}</TableCell>
-                <TableCell>
+                <TableCell label="Categoria">{category.name}</TableCell>
+                <TableCell label="Previsto" numeric>{formatBRL(planned)}</TableCell>
+                <TableCell label="Gasto" numeric>{formatBRL(spent)}</TableCell>
+                <TableCell label="Progresso">
                   {planned > 0 ? (
                     <progress aria-label={`${category.name}: ${percent}% do previsto`} className={over ? "text-[var(--danger)]" : undefined} max={100} value={percent} />
                   ) : (
@@ -94,9 +94,9 @@ export default async function WorkSummaryPage({ params }: { params: Promise<{ wo
         <TableBody>
           {[...months].reverse().map((m) => (
             <TableRow key={m.month}>
-              <TableCell>{formatMonthBR(m.month)}</TableCell>
-              <TableCell numeric>{formatBRL(m.spentCents)}</TableCell>
-              <TableCell>
+              <TableCell label="Mês">{formatMonthBR(m.month)}</TableCell>
+              <TableCell label="Gasto" numeric>{formatBRL(m.spentCents)}</TableCell>
+              <TableCell label="Proporção">
                 <progress aria-label={`Gasto em ${formatMonthBR(m.month)}`} max={maxMonth} value={m.spentCents} />
               </TableCell>
             </TableRow>

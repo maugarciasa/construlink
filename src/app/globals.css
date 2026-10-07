@@ -1634,6 +1634,15 @@ textarea[aria-invalid="true"] {
     border-bottom: 0;
   }
 
+  .data-table td:empty {
+    display: none;
+  }
+
+  .data-table td > form {
+    width: 9rem;
+    flex: none;
+  }
+
   .data-table td[data-label]::before {
     content: attr(data-label);
     font-weight: 650;
