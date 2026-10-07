@@ -44,6 +44,9 @@ function testProvider(outputText = validOutput): AssistantProvider {
     async generate() {
       return { outputText, provider: "openai", model: "test-model-2026-09-01", inputTokens: 500, outputTokens: 80 };
     },
+    async countMultimodalInputTokens() {
+      return 500;
+    },
     async generateMultimodal() {
       return { outputText, provider: "openai", model: "test-model-2026-09-01", inputTokens: 500, outputTokens: 80 };
     },
@@ -55,6 +58,7 @@ describe("assistant draft workflow", () => {
     const { client, adminClient, rpc } = testClient();
     const provider = {
       generate: vi.fn<AssistantProvider["generate"]>(),
+      countMultimodalInputTokens: vi.fn<AssistantProvider["countMultimodalInputTokens"]>(),
       generateMultimodal: vi.fn<AssistantProvider["generateMultimodal"]>(),
     };
 
@@ -109,6 +113,7 @@ describe("assistant draft workflow", () => {
     const { client, adminClient, rpc } = testClient();
     const provider = {
       generate: vi.fn<AssistantProvider["generate"]>(),
+      countMultimodalInputTokens: vi.fn<AssistantProvider["countMultimodalInputTokens"]>(),
       generateMultimodal: vi.fn<AssistantProvider["generateMultimodal"]>(),
     };
     const smallInputLimit = { ...config, maxInputTokens: 400 };

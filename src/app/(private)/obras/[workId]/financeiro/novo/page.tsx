@@ -31,7 +31,7 @@ export default async function NewExpensePage({ params }: { params: Promise<{ wor
       <nav aria-label="Navegação da obra" className="finance-breadcrumb"><Link href={`/obras/${workId}`}>{work.name}</Link><span aria-hidden="true">/</span><Link href={`/obras/${workId}/financeiro`}>Financeiro</Link><span aria-hidden="true">/</span><span aria-current="page">Nova despesa</span></nav>
       <header className="finance-page-header"><div><span className="finance-eyebrow">Novo lançamento</span><h1>Registrar despesa</h1><p>A operação cria obrigação, itens, reconhecimento e pagamento opcional em uma única transação. Você pode escanear notas e comprovantes com IA para preenchimento rápido.</p></div></header>
       {!(accountsResult.data ?? []).length ? <div className="finance-warning">Para marcar como paga agora, cadastre uma conta e registre a origem dos recursos. Também é possível registrar a despesa sem pagamento.</div> : null}
-      <ExpenseForm accounts={accountsResult.data ?? []} counterparties={partiesResult.data ?? []} idempotencyKey={randomUUID()} scopeItems={scopesResult.data ?? []} today={civilToday(work.timezone)} workId={workId} />
+      <ExpenseForm key={workId} accounts={accountsResult.data ?? []} counterparties={partiesResult.data ?? []} idempotencyKey={randomUUID()} scopeItems={scopesResult.data ?? []} today={civilToday(work.timezone)} workId={workId} />
       <Link className="ui-button ui-button-secondary w-fit" href={`/obras/${workId}/financeiro`}>Voltar ao financeiro</Link>
     </div>
   );

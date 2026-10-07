@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { saveProfessionalContract } from "../../src/modules/professionals/commands";
 import type { Scenario } from "../helpers/scenario";
 import { createScenario } from "../helpers/scenario";
 import { deleteLocalBudgetFixtures, deleteLocalFinancialFixtures } from "../helpers/local-cleanup";
@@ -57,33 +58,48 @@ describe("professional contracts and measurements", () => {
 
   it("versions a contract, approves a draft once, and keeps partial payment separate from cost", async () => {
     const date = today();
-    const created = await rpc(scenario.userA.client, "save_professional_contract", {
-      p_work_id: scenario.workA, p_counterparty_id: null, p_professional_name: "Equipe de revestimento",
-      p_specialty: "Azulejista", p_phone: null, p_email: null, p_profile_notes: null, p_contract_id: null,
-      p_expected_version: null, p_valid_from: date, p_valid_until: null,
-      p_payment_terms: "Vencimento definido em cada medição", p_reason: "Contrato inicial",
-      p_lines: [{ scopeItemId, pricingMode: "unit", quantity: "10", unitPrice: "100.000000" }],
+    const created = await saveProfessionalContract(scenario.userA.client, {
+      workId: scenario.workA, professionalName: "Equipe de revestimento",
+      specialty: "Azulejista", validFrom: date,
+      paymentTerms: "Vencimento definido em cada medição", reason: "Contrato inicial",
+      lines: [{ scopeItemId, pricingMode: "unit", quantity: "10", unitPrice: "100.000000" }],
     });
-    expect(created.error).toBeNull();
-    contractId = String(created.data?.contractId);
-    counterpartyId = String(created.data?.counterpartyId);
+    contractId = String(created.contractId);
+    counterpartyId = String(created.counterpartyId);
 
-    const amendment = await rpc(scenario.userA.client, "save_professional_contract", {
-      p_work_id: scenario.workA, p_counterparty_id: counterpartyId, p_professional_name: "Equipe de revestimento",
-      p_specialty: "Azulejista", p_phone: null, p_email: null, p_profile_notes: null, p_contract_id: contractId,
-      p_expected_version: 1, p_valid_from: date, p_valid_until: null,
-      p_payment_terms: "Vencimento definido em cada medição", p_reason: "Preço revisado",
-      p_lines: [{ scopeItemId, pricingMode: "unit", quantity: "10", unitPrice: "120.000000" }],
+    const amendment = await saveProfessionalContract(scenario.userA.client, {
+      workId: scenario.workA, counterpartyId, professionalName: "Equipe de revestimento",
+      specialty: "Azulejista", contractId, expectedVersion: 1, validFrom: date,
+      paymentTerms: "Vencimento definido em cada medição", reason: "Preço revisado",
+      lines: [{ scopeItemId, pricingMode: "unit", quantity: "10", unitPrice: "120.000000" }],
     });
-    expect(amendment.error).toBeNull();
-    expect(amendment.data?.versionNumber).toBe(2);
+    expect(amendment.versionNumber).toBe(2);
     const history = await rpc(scenario.userA.client, "professional_overview", { p_work_id: scenario.workA });
     expect(history.error).toBeNull();
     const historyContract = (history.data?.contracts as Array<Record<string, unknown>>)[0];
-    expect((historyContract.versions as Array<Record<string, unknown>>).map((version) => version.versionNumber)).toEqual([2, 1]);
+    const versions = historyContract.versions as Array<Record<string, unknown>>;
+    expect(versions.map((version) => version.versionNumber)).toEqual([2, 1]);
+    expect(versions.map((version) => version.reason)).toEqual(["Preço revisado", "Contrato inicial"]);
+
+    const emptyReason = await rpc(scenario.userA.client, "save_professional_contract", {
+      p_work_id: scenario.workA, p_counterparty_id: counterpartyId, p_professional_name: "Equipe de revestimento",
+      p_specialty: "Azulejista", p_phone: null, p_email: null, p_profile_notes: null, p_contract_id: contractId,
+      p_expected_version: 2, p_valid_from: date, p_valid_until: null,
+      p_payment_terms: "Vencimento definido em cada medição", p_reason: "  ",
+      p_lines: [{ scopeItemId, pricingMode: "unit", quantity: "10", unitPrice: "130.000000" }],
+    });
+    expect(emptyReason.error?.code).toBe("22023");
+    const staleVersion = await rpc(scenario.userA.client, "save_professional_contract", {
+      p_work_id: scenario.workA, p_counterparty_id: counterpartyId, p_professional_name: "Equipe de revestimento",
+      p_specialty: "Azulejista", p_phone: null, p_email: null, p_profile_notes: null, p_contract_id: contractId,
+      p_expected_version: 1, p_valid_from: date, p_valid_until: null,
+      p_payment_terms: "Vencimento definido em cada medição", p_reason: "Aditivo com versão desatualizada",
+      p_lines: [{ scopeItemId, pricingMode: "unit", quantity: "10", unitPrice: "130.000000" }],
+    });
+    expect(staleVersion.error?.code).toBe("40001");
 
     const line = await scenario.userA.client.from("professional_contract_lines").select("id")
-      .eq("work_id", scenario.workA).eq("contract_version_id", String(amendment.data?.contractVersionId)).single();
+      .eq("work_id", scenario.workA).eq("contract_version_id", String(amendment.contractVersionId)).single();
     if (line.error) throw line.error;
     const draft = await rpc(scenario.userA.client, "create_professional_measurement", {
       p_work_id: scenario.workA, p_contract_id: contractId, p_measured_on: date,

@@ -25,7 +25,7 @@ export class AssistantWorkflowError extends Error {
     const messages: Record<AssistantWorkflowErrorCode, string> = {
       invalid_request: "Revise a descrição. Não envie instruções ao assistente nem dados pessoais, bancários ou arquivos.",
       unauthorized: "Entre novamente e confirme que a obra pertence à sua conta.",
-      input_too_long: "A descrição ultrapassa o limite seguro configurado.",
+      input_too_long: "O conteúdo enviado ultrapassa o limite seguro configurado.",
       not_configured: "O assistente segue offline até que orçamento e configuração sejam aprovados no servidor.",
       monthly_budget: "O limite mensal configurado para o assistente foi atingido.",
       provider_failed: "O assistente está indisponível. Nenhum rascunho foi recebido.",

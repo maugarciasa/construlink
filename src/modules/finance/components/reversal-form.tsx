@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { Button, FieldLabel, Input } from "@/components/ui";
+import { useCommandKey } from "@/components/use-command-key";
 import { formatCents } from "@/modules/budget/format";
 import { reversePaymentAllocationAction, type FinanceActionState } from "../actions";
 
@@ -32,6 +33,7 @@ export function ReversalForm({
   idempotencyKey: string;
 }) {
   const [state, action, pending] = useActionState<FinanceActionState, FormData>(reversePaymentAllocationAction, {});
+  const commandKey = useCommandKey(idempotencyKey, state.nextIdempotencyKey);
   if (maximumCents === "0") return <p className="finance-help">Esta parcela não tem saldo reversível.</p>;
   const id = `${paymentId ?? creditEffectId ?? "credit"}-${installmentId}`;
   return (
@@ -44,7 +46,7 @@ export function ReversalForm({
         {paymentId ? <input name="paymentId" type="hidden" value={paymentId} /> : null}
         {creditEffectId ? <input name="creditEffectId" type="hidden" value={creditEffectId} /> : null}
         <input name="installmentId" type="hidden" value={installmentId} />
-        <input name="idempotencyKey" type="hidden" value={state.nextIdempotencyKey ?? idempotencyKey} />
+        <input name="idempotencyKey" type="hidden" value={commandKey} />
         <div className="finance-field">
           <FieldLabel htmlFor={`reverse-amount-${id}`}>Valor do estorno (R$)</FieldLabel>
           <Input defaultValue={centsAsInput(maximumCents)} id={`reverse-amount-${id}`} inputMode="decimal" max={centsAsInput(maximumCents)} name="amount" required />

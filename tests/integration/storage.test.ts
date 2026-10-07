@@ -100,6 +100,12 @@ describe("private document workflow", () => {
       p_sha256_hex: "a".repeat(64),
     });
     expect(directClaim.error?.code).toBe("42501");
+    const invalidVerifierClaim = await scenario.userA.client.rpc("claim_private_document_upload", {
+      p_work_id: scenario.workA,
+      p_document_id: reserved.documentId,
+      p_sha256_hex: "a".repeat(64),
+    }).setHeader("x-document-verifier", "c".repeat(64));
+    expect(invalidVerifierClaim.error?.code).toBe("42501");
     const forgedConfirmation = await scenario.userA.client.rpc("confirm_private_document", {
       p_work_id: scenario.workA,
       p_document_id: reserved.documentId,

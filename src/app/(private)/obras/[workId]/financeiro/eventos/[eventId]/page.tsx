@@ -100,7 +100,7 @@ export default async function FinancialEventPage({ params }: PageProps) {
           <h3>Crédito aplicado · {formatCents(allocation.maximumCents)}</h3>
           <p>Parcela {allocation.installmentNumber} · Vencimento {formatCivilDate(allocation.dueOn)}</p>
           <ReversalForm
-            key={`${allocation.creditEffectId ?? "credit"}-${allocation.installmentId}`}
+            key={`${workId}:${allocation.creditEffectId ?? "credit"}:${allocation.installmentId}`}
             workId={workId}
             sourceEventId={eventId}
             creditEffectId={allocation.creditEffectId}
@@ -115,7 +115,7 @@ export default async function FinancialEventPage({ params }: PageProps) {
           <h3>{payment.sourceKind === "cash" ? "Saída de caixa" : "Pagamento direto"} · {formatCents(payment.amountCents)}</h3>
           <p>Pago em {formatCivilDate(payment.paidOn)}{payment.reference ? ` · Referência ${payment.reference}` : ""}</p>
           {allocations.filter((allocation) => allocation.paymentId === payment.id).map((allocation) => <ReversalForm
-            key={`${allocation.paymentId}-${allocation.installmentId}`}
+            key={`${workId}:${allocation.paymentId}:${allocation.installmentId}`}
             workId={workId}
             sourceEventId={eventId}
             paymentId={payment.id}

@@ -137,8 +137,8 @@ export default async function ProfessionalsPage({ params }: PageProps) {
             <summary>Medições, diárias e pagamentos</summary>
             {currentLines.length ? <div className="professional-subpanel"><h4>Nova medição</h4><MeasurementEditor workId={workId} contractId={contract.id} today={today} lines={currentLines} validFrom={contract.validFrom ?? undefined} validUntil={contract.validUntil ?? undefined} /></div> : null}
             {advances.length || accounts.length ? <div className="professional-subpanel"><h4>Adiantamento</h4><p className="professional-help">Sai da conta informada e vira crédito do mesmo profissional. Não é custo reconhecido.</p>
-              <ProfessionalAdvanceForm workId={workId} contractId={contract.id} today={today} accounts={accounts} idempotencyKey={randomUUID()} /></div> : null}
-            <ProfessionalCreditForm workId={workId} contractId={contract.id} today={today} credits={credits} payables={payables} idempotencyKey={randomUUID()} />
+              <ProfessionalAdvanceForm key={`${workId}:${contract.id}:advance`} workId={workId} contractId={contract.id} today={today} accounts={accounts} idempotencyKey={randomUUID()} /></div> : null}
+            <ProfessionalCreditForm key={`${workId}:${contract.id}:credit`} workId={workId} contractId={contract.id} today={today} credits={credits} payables={payables} idempotencyKey={randomUUID()} />
             {measurements.length ? <div className="professional-measurement-list"><h4>Histórico de medições</h4>
               {measurements.map((measurement) => <article className="professional-measurement" key={measurement.id}>
                 <header><div><span className={`professional-status professional-status-${measurement.status}`}>{measurement.status === "draft" ? "Rascunho" : measurement.status === "approved" ? "Aprovada" : "Cancelada"}</span>
@@ -151,11 +151,11 @@ export default async function ProfessionalsPage({ params }: PageProps) {
                       lines: (measurement.lines ?? []).map((line) => ({ contractLineId: line.contractLineId, quantity: line.quantity })),
                     }} />
                   </details>
-                  <MeasurementApprovalForm workId={workId} measurement={measurement} today={today} idempotencyKey={randomUUID()} />
+                  <MeasurementApprovalForm key={`${workId}:${measurement.id}:approve`} workId={workId} measurement={measurement} today={today} idempotencyKey={randomUUID()} />
                 </> : null}
                 {measurement.status === "approved" ? <>
                   <p className="professional-help">Aprovada em {measurement.approvedAt ? formatCivilDate(measurement.approvedAt.slice(0,10)) : "data indisponível"} · vencimento {measurement.dueOn ? formatCivilDate(measurement.dueOn) : "não informado"}. Pagamentos parciais podem ser lançados na página financeira.</p>
-                  <MeasurementCancellationForm workId={workId} measurement={measurement} today={today} idempotencyKey={randomUUID()} />
+                  <MeasurementCancellationForm key={`${workId}:${measurement.id}:cancel`} workId={workId} measurement={measurement} today={today} idempotencyKey={randomUUID()} />
                 </> : null}
                 {measurement.status === "cancelled" ? <p className="professional-help">Cancelada: {measurement.cancellationReason}. Ajuste financeiro ligado ao evento {measurement.cancellationEventId ? measurement.cancellationEventId.slice(0,8) : measurement.approvalEventId?.slice(0,8)}.</p> : null}
                 {measurement.revisionHistory?.length ? <details className="professional-revisions"><summary>Revisões do rascunho ({measurement.revisionHistory.length})</summary>

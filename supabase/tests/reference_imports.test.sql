@@ -105,6 +105,9 @@ SELECT throws_ok($$SELECT public.cost_reference_source_record(
   '27000000-0000-4000-8000-000000000001', '47000000-0000-4000-8000-000000000001'
 )$$, '42501', NULL, 'direct RPC calls cannot retrieve the private file path without the credential');
 SET LOCAL "request.headers" = '{"x-document-verifier":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"}';
+SELECT throws_ok($$SELECT public.cost_reference_source_record(
+  '27000000-0000-4000-8000-000000000001', '47000000-0000-4000-8000-000000000001'
+)$$, '42501', NULL, 'an invalid verifier cannot retrieve the private source path');
 SELECT throws_ok($$SELECT public.import_cost_reference_version(
   '27000000-0000-4000-8000-000000000001', NULL,
   '{"kind":"sinapi","datasetName":"SINAPI local test","versionLabel":"2026-09","sourceTitle":"Fixture","sourcePublisher":"Teste","licenseEvidence":"Fixture sintética apenas para teste","sourceUrl":null,"competence":"2026-09","regionCode":"SP","desonerated":false,"filename":"fixture.csv","sha256Hex":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sourceStoragePath":"17000000-0000-4000-8000-000000000001/27000000-0000-4000-8000-000000000001/37000000-0000-4000-8000-000000000001.csv","sourceSizeBytes":"20","items":[{"code":"TEST-001","description":"Fixture local sem preço real","unit":"M2","unitPriceCents":"1200"}]}'::jsonb
