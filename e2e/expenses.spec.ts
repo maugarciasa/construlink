@@ -159,4 +159,27 @@ test.describe("despesas da obra", () => {
       await owner.dispose();
     }
   });
+  test("sem sinal guarda o rascunho e envia quando a conexão volta", async ({ page, context }) => {
+    const owner = await createLocalE2EUser();
+    try {
+      await signIn(page, owner.email, owner.password);
+      const workId = await createWork(page, `Obra E2E ${randomUUID()}`);
+      await page.goto(`/obras/${workId}/despesas/nova`);
+      await page.getByLabel("Valor (R$)").fill("77,00");
+      await page.getByLabel("Descrição").fill("Pedreiro offline");
+      await context.setOffline(true);
+      await page.getByRole("button", { name: "Salvar despesa" }).click();
+      await expect(page.getByText("Sem sinal. Despesa guardada neste aparelho")).toBeVisible();
+      await expect(page.getByText("1 despesa aguardando sinal.")).toBeVisible();
+      await expect(page.getByLabel("Valor (R$)")).toHaveValue("");
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+      await context.setOffline(false);
+      await expect(page.getByText("Enviadas.")).toBeVisible();
+      await page.goto(`/obras/${workId}/despesas`);
+      await expect(page.getByRole("link", { name: "Pedreiro offline" })).toBeVisible();
+    } finally {
+      await owner.dispose();
+    }
+  });
 });

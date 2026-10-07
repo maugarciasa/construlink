@@ -6,6 +6,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { MobileNavigation } from "@/components/layout/mobile-navigation";
 import { MobileBottomBar } from "@/components/layout/mobile-bottom-bar";
 import { NavigationLinks, type NavigationWork } from "@/components/layout/navigation-links";
+import { DraftSync } from "@/modules/expenses/draft-sync";
 import { ThemeSwitch } from "@/components/layout/theme-switch";
 
 export const dynamic = "force-dynamic";
@@ -51,6 +52,7 @@ export default async function PrivateLayout({ children }: Readonly<{ children: R
             <div className="desktop-logout"><LogoutButton /></div>
           </div>
         </header>
+        <DraftSync />
         <main className="app-content" id="main-content" tabIndex={-1}>
           {children}
         </main>

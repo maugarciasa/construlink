@@ -20,4 +20,5 @@ export interface ActionState {
   id?: string;
   duplicate?: { id: string; description: string };
   again?: boolean;
+  queued?: boolean;
 }
