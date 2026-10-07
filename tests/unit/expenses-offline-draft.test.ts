@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   DRAFT_FIELDS,
   draftFromFormData,
+  draftsForUser,
   draftsForWork,
+  failedDrafts,
+  isBlockingError,
+  SIGNED_OUT_MESSAGE,
+  syncableDrafts,
   draftToFormData,
   isNetworkFailure,
   offlineDecision,
@@ -43,7 +48,7 @@ describe("rascunho", () => {
   });
 
   it("reconstrói o formulário da action com confirmDuplicate", () => {
-    const draft = draftFromFormData(Object.assign(new FormData(), {}));
+    const draft = draftFromFormData(new FormData());
     const body = draftToFormData({ ...draft, workId: "w1", description: "Areia" });
     expect(body.get("workId")).toBe("w1");
     expect(body.get("description")).toBe("Areia");
@@ -95,5 +100,35 @@ describe("pendingLabel", () => {
   it("concorda no singular e no plural", () => {
     expect(pendingLabel(1)).toBe("1 despesa aguardando sinal");
     expect(pendingLabel(3)).toBe("3 despesas aguardando sinal");
+  });
+});
+
+describe("rascunhos por usuário e com erro", () => {
+  const drafts = [
+    { id: "a", userId: "u1", createdAt: 3 },
+    { id: "b", userId: "u2", createdAt: 1 },
+    { id: "c", userId: "u1", createdAt: 2, lastError: "Valor inválido" },
+    { id: "d", userId: "u1", createdAt: 1 },
+  ];
+
+  it("só considera os rascunhos do usuário atual", () => {
+    expect(draftsForUser(drafts, "u1").map((d) => d.id)).toEqual(["a", "c", "d"]);
+    expect(draftsForUser(drafts, "u3")).toEqual([]);
+  });
+
+  it("só falta de sessão para a fila inteira", () => {
+    expect(isBlockingError(SIGNED_OUT_MESSAGE)).toBe(true);
+    expect(isBlockingError("Valor inválido")).toBe(false);
+  });
+
+  it("envio automático ignora os com erro e mantém a ordem", () => {
+    expect(syncableDrafts(drafts).map((d) => d.id)).toEqual(["b", "d", "a"]);
+    expect(failedDrafts(drafts).map((d) => d.id)).toEqual(["c"]);
+  });
+
+  it("o rascunho enviado à action não leva userId nem lastError", () => {
+    const body = draftToFormData({ ...draftFromFormData(new FormData()), ...{ userId: "u1", lastError: "x" } } as never);
+    expect(body.has("userId")).toBe(false);
+    expect(body.has("lastError")).toBe(false);
   });
 });

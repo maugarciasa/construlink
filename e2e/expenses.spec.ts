@@ -175,9 +175,40 @@ test.describe("despesas da obra", () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
       await context.setOffline(false);
-      await expect(page.getByText("Enviadas.")).toBeVisible();
+      await expect(page.getByText("Enviadas.", { exact: true })).toBeVisible();
       await page.goto(`/obras/${workId}/despesas`);
       await expect(page.getByRole("link", { name: "Pedreiro offline" })).toBeVisible();
+    } finally {
+      await owner.dispose();
+    }
+  });
+  test("rascunho rejeitado pelo servidor não trava a fila e pode ser descartado", async ({ page, context }) => {
+    const owner = await createLocalE2EUser();
+    try {
+      await signIn(page, owner.email, owner.password);
+      const workId = await createWork(page, `Obra E2E ${randomUUID()}`);
+      await page.goto(`/obras/${workId}/despesas/nova`);
+      await context.setOffline(true);
+      await page.getByLabel("Valor (R$)").fill("abc");
+      await page.getByLabel("Descrição").fill("Rascunho quebrado");
+      await page.getByRole("button", { name: "Salvar despesa" }).click();
+      await expect(page.getByText("1 despesa aguardando sinal.")).toBeVisible();
+      await page.getByLabel("Valor (R$)").fill("10,00");
+      await page.getByLabel("Descrição").fill("Rascunho bom");
+      await page.getByRole("button", { name: "Salvar despesa" }).click();
+      await expect(page.getByText("2 despesas aguardando sinal.")).toBeVisible();
+
+      await context.setOffline(false);
+      await expect(page.getByText("Enviadas.", { exact: true })).toBeVisible();
+      const failed = page.getByRole("region", { name: "Despesas que não foram enviadas" });
+      await expect(failed.getByText(/Rascunho quebrado/)).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+      await failed.getByRole("button", { name: "Descartar" }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "Descartar" }).click();
+      await expect(failed).toHaveCount(0);
+      await page.goto(`/obras/${workId}/despesas`);
+      await expect(page.getByRole("link", { name: "Rascunho bom" })).toBeVisible();
     } finally {
       await owner.dispose();
     }

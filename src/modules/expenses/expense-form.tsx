@@ -10,6 +10,7 @@ import type { ActionState } from "@/modules/shared/result";
 import { deleteExpenseAction, saveExpenseAction } from "./actions";
 import { CategoryPicker, LaborCalculator, type CategoryOption } from "./category-picker";
 import { MAX_REQUEST_PHOTO_BYTES } from "./form-helpers";
+import { useDraftUser } from "./draft-user";
 import { draftFromFormData, EDIT_OFFLINE_MESSAGE, isNetworkFailure, offlineDecision, PHOTOS_OFFLINE_MESSAGE, QUEUED_MESSAGE } from "./offline-draft";
 import { enqueueDraft } from "./offline-queue";
 import { PaymentFields } from "./payment-fields";
@@ -39,13 +40,14 @@ function photosError(files: File[]) {
 }
 
 // Sem sinal: despesa nova só de texto vira rascunho no aparelho; com foto ou em edição, só avisa.
-async function saveOrQueue(prev: ActionState, formData: FormData): Promise<ActionState> {
+async function saveOrQueue(userId: string | null, prev: ActionState, formData: FormData): Promise<ActionState> {
   async function offline(): Promise<ActionState> {
     const decision = offlineDecision(formData);
     if (decision === "photos") return { error: PHOTOS_OFFLINE_MESSAGE };
     if (decision === "edit") return { error: EDIT_OFFLINE_MESSAGE };
     try {
-      await enqueueDraft(draftFromFormData(formData));
+      if (!userId) return { error: EDIT_OFFLINE_MESSAGE };
+      await enqueueDraft(userId, draftFromFormData(formData));
       return { queued: true };
     } catch {
       return { error: EDIT_OFFLINE_MESSAGE };
@@ -74,9 +76,10 @@ export function ExpenseForm({
   receipts?: { id: string; url: string; mimeType: string }[];
 }) {
   const router = useRouter();
+  const userId = useDraftUser();
   const listHref = `/obras/${workId}/despesas`;
   const editing = Boolean(values.id);
-  const [state, save, saving] = useActionState<ActionState, FormData>(saveOrQueue, {});
+  const [state, save, saving] = useActionState<ActionState, FormData>((prev, body) => saveOrQueue(userId, prev, body), {});
   const [deleteState, remove, deleting] = useActionState<ActionState, FormData>(deleteExpenseAction, {});
   const deleteForm = useRef<HTMLFormElement>(null);
   const amountRef = useRef<HTMLInputElement>(null);

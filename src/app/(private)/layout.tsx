@@ -6,6 +6,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { MobileNavigation } from "@/components/layout/mobile-navigation";
 import { MobileBottomBar } from "@/components/layout/mobile-bottom-bar";
 import { NavigationLinks, type NavigationWork } from "@/components/layout/navigation-links";
+import { DraftUserProvider } from "@/modules/expenses/draft-user";
 import { DraftSync } from "@/modules/expenses/draft-sync";
 import { ThemeSwitch } from "@/components/layout/theme-switch";
 
@@ -19,6 +20,7 @@ export default async function PrivateLayout({ children }: Readonly<{ children: R
   const works: NavigationWork[] = (sourceWorks ?? []).map(({ id, name }) => ({ id, name }));
 
   return (
+    <DraftUserProvider userId={user.id}>
     <div className="app-shell">
       <a className="skip-link" href="#main-content">Ir para conteúdo</a>
       <aside aria-label="Navegação da área pessoal" className="app-sidebar">
@@ -59,5 +61,6 @@ export default async function PrivateLayout({ children }: Readonly<{ children: R
         <MobileBottomBar works={works} />
       </div>
     </div>
+    </DraftUserProvider>
   );
 }

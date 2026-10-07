@@ -5,7 +5,9 @@ import Link from "next/link";
 import { LogOut } from "lucide-react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { clearPwaShellCache } from "@/modules/pwa/runtime";
-import { Button, FieldError, FieldLabel, Input } from "@/components/ui";
+import { clearDrafts, listDrafts } from "@/modules/expenses/offline-queue";
+import { useDraftUser } from "@/modules/expenses/draft-user";
+import { Button, ConfirmDialog, FieldError, FieldLabel, Input } from "@/components/ui";
 import { requestPasswordRecoveryAction } from "./actions";
 import { signUpSchema } from "./schemas";
 
@@ -431,13 +433,17 @@ export function PasswordUpdateForm() {
 
 export function LogoutButton() {
   const [error, setError] = useState("");
+  const userId = useDraftUser();
 
   async function logout() {
+    // drafts belong to the user who wrote them: they do not outlive the session
     const { error: logoutError } = await createSupabaseBrowserClient().auth.signOut();
     if (logoutError) {
       setError("Não foi possível encerrar a sessão.");
       return;
     }
+    // drafts belong to the user who wrote them: they do not outlive the session
+    if (userId) await clearDrafts(userId).catch(() => undefined);
     await clearPwaShellCache();
     // Full navigation clears cached private RSC data at an authentication boundary.
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
@@ -447,15 +453,28 @@ export function LogoutButton() {
   return (
     <div className="flex items-center gap-2">
       {error ? <span className="text-xs text-[var(--danger)]" role="alert">{error}</span> : null}
-      <button
-        aria-label="Sair"
-        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 text-xs font-semibold text-[var(--muted)] transition hover:bg-[var(--surface-soft)] hover:text-[var(--danger)]"
-        onClick={logout}
-        type="button"
-      >
-        <LogOut size={14} />
-        <span>Sair</span>
-      </button>
+      <ConfirmDialog
+        confirmLabel="Sair e apagar"
+        description="Há despesas guardadas neste aparelho que ainda não foram enviadas. Se sair agora, elas serão apagadas."
+        onConfirm={() => void logout()}
+        title="Sair com despesas sem enviar?"
+        tone="danger"
+        trigger={(open) => (
+          <button
+            aria-label="Sair"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 text-xs font-semibold text-[var(--muted)] transition hover:bg-[var(--surface-soft)] hover:text-[var(--danger)]"
+            onClick={async () => {
+              const pending = userId ? await listDrafts(userId).catch(() => []) : [];
+              if (pending.length) open();
+              else await logout();
+            }}
+            type="button"
+          >
+            <LogOut size={14} />
+            <span>Sair</span>
+          </button>
+        )}
+      />
     </div>
   );
 }

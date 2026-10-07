@@ -18,10 +18,16 @@ export const DRAFT_FIELDS = [
 
 export type DraftField = (typeof DRAFT_FIELDS)[number];
 export type DraftFields = Record<DraftField, string>;
+/** `userId` e `lastError` são controle local: ficam fora de DRAFT_FIELDS e nunca vão para a action. */
 export interface ExpenseDraft extends DraftFields {
   id: string;
+  userId: string;
   createdAt: number;
+  lastError?: string;
 }
+
+/** Mensagem da action quando não há sessão: bloqueia a fila inteira, não é culpa do rascunho. */
+export const SIGNED_OUT_MESSAGE = "Entre novamente para continuar.";
 
 export const QUEUED_MESSAGE = "Sem sinal. Despesa guardada neste aparelho e enviada quando voltar a conexão.";
 export const PHOTOS_OFFLINE_MESSAGE = "Sem sinal. Tire a foto de novo quando tiver sinal.";
@@ -73,4 +79,22 @@ export function draftsForWork<T extends { workId: string }>(drafts: readonly T[]
 
 export function pendingLabel(count: number): string {
   return `${count} ${count === 1 ? "despesa aguardando" : "despesas aguardando"} sinal`;
+}
+
+export function draftsForUser<T extends { userId: string }>(drafts: readonly T[], userId: string): T[] {
+  return drafts.filter((draft) => draft.userId === userId);
+}
+
+/** O erro vale para a fila toda (parar) ou só para aquele rascunho (marcar e seguir)? */
+export function isBlockingError(message: string): boolean {
+  return message === SIGNED_OUT_MESSAGE;
+}
+
+/** Envio automático: só rascunhos sem erro anterior, do mais antigo ao mais novo. */
+export function syncableDrafts<T extends { createdAt: number; id: string; lastError?: string }>(drafts: readonly T[]): T[] {
+  return sortDrafts(drafts.filter((draft) => !draft.lastError));
+}
+
+export function failedDrafts<T extends { createdAt: number; id: string; lastError?: string }>(drafts: readonly T[]): T[] {
+  return sortDrafts(drafts.filter((draft) => draft.lastError));
 }
