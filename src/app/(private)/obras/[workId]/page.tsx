@@ -23,7 +23,8 @@ export default async function WorkSummaryPage({ params }: { params: Promise<{ wo
   const categories = categoriesResult.data ?? [];
   const monthRows = monthsResult.data ?? [];
   const history = monthRows.flatMap((row) => (row.month ? [{ month: row.month, spent_cents: row.spent_cents ?? 0 }] : []));
-  const months = monthSeries(history, new Date());
+  // noon UTC of the São Paulo date: the month matches "today" even between 21h and midnight BRT
+  const months = monthSeries(history, new Date(`${today}T12:00:00Z`));
   const sum = (pick: (row: (typeof monthRows)[number]) => number | null) => monthRows.reduce((acc, row) => acc + (pick(row) ?? 0), 0);
   const total = sum((row) => row.spent_cents);
   const paid = sum((row) => row.paid_cents);

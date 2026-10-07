@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { z } from "zod";
 import { formText } from "@/modules/expenses/form-input";
 import type { ActionState, ServiceResult } from "@/modules/shared/result";
 import { archiveWork, createWork, deleteWork, unarchiveWork, updateWork, updateWorkExpectedEnd } from "./service";
@@ -33,10 +34,14 @@ export async function updateWorkAction(_prev: ActionState, formData: FormData): 
   return done(await updateWork(s.db, formText(formData, "workId"), { name: formText(formData, "name") }), "Obra renomeada");
 }
 
+const expectedEndActionSchema = z.object({ workId: z.uuid() });
+
 export async function updateWorkExpectedEndAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const s = await session();
   if (!s) return NOT_SIGNED_IN;
-  const result = await updateWorkExpectedEnd(s.db, formText(formData, "workId"), { expectedEndOn: formText(formData, "expectedEndOn") });
+  const parsed = expectedEndActionSchema.safeParse({ workId: formText(formData, "workId") });
+  if (!parsed.success) return { error: "Obra inválida." };
+  const result = await updateWorkExpectedEnd(s.db, parsed.data.workId, { expectedEndOn: formText(formData, "expectedEndOn") });
   return done(result, "Previsão salva");
 }
 

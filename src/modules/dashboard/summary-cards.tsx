@@ -16,7 +16,15 @@ export function StatCard({ label, cents, children }: { label: string; cents: num
   );
 }
 
-export function PayablesCard({ workId, payables }: { workId: string; payables: PayablesSummary }) {
+export function PayablesCard({ workId, payables }: { workId: string; payables: PayablesSummary | null }) {
+  if (!payables) {
+    return (
+      <Card aria-labelledby="payables-title" className="grid gap-3" role="region">
+        <h2 className="text-base font-bold" id="payables-title">A pagar</h2>
+        <p className="text-sm alert-text-danger" role="alert">Não foi possível carregar as contas a pagar. Recarregue a página.</p>
+      </Card>
+    );
+  }
   const { totalCents, count, overdueCount, upcoming } = payables;
   return (
     <Card aria-labelledby="payables-title" className="grid gap-3" role="region">

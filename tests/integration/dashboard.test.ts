@@ -35,10 +35,10 @@ describe("dashboard: a pagar, marcar como paga e previsão de término", () => {
     await save(unpaid("Do B", 16_000, today, "B"), "B");
 
     const a = await loadPayables(s.userA.client, s.workA, today);
-    expect(a.totalCents).toBe(7_000);
-    expect(a.count).toBe(3);
-    expect(a.overdueCount).toBe(1);
-    expect(a.upcoming.map((e) => e.description)).toEqual(["Hoje"]);
+    expect(a?.totalCents).toBe(7_000);
+    expect(a?.count).toBe(3);
+    expect(a?.overdueCount).toBe(1);
+    expect(a?.upcoming.map((e) => e.description)).toEqual(["Hoje"]);
   });
 
   it("loadPayables never sees another user's work", async () => {

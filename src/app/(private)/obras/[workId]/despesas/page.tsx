@@ -34,8 +34,6 @@ export default async function ExpensesPage({
     .from("expenses")
     .select("id, occurred_on, amount_cents, description, counterparty, category_id, paid, due_on")
     .eq("work_id", work.id)
-    .order("occurred_on", { ascending: false })
-    .order("created_at", { ascending: false })
     .limit(500);
   if (month) {
     const range = monthRange(month);
@@ -43,6 +41,9 @@ export default async function ExpensesPage({
   }
   if (categoria) query = query.eq("category_id", categoria);
   if (situation) query = query.eq("paid", situation === "pagas");
+  // a pagar: most urgent first; .order() calls stack, so the first one is the primary sort
+  if (situation === "a-pagar") query = query.order("due_on", { ascending: true, nullsFirst: false });
+  query = query.order("occurred_on", { ascending: false }).order("created_at", { ascending: false });
 
   const [expensesResult, categoriesResult] = await Promise.all([
     query,
