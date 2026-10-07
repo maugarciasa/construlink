@@ -53,6 +53,19 @@ SELECT lives_ok($$INSERT INTO public.expenses (owner_id, work_id, category_id, a
   VALUES ('12000000-0000-4000-8000-000000000001', '22000000-0000-4000-8000-000000000001', '32000000-0000-4000-8000-000000000001', 1, 'parcela', false, '2026-11-15', gen_random_uuid(), 2, 3)$$,
   'coherent installment accepted');
 DELETE FROM public.expenses WHERE description = 'parcela';
+SELECT throws_ok($$INSERT INTO public.expenses (owner_id, work_id, category_id, amount_cents, description, installment_group)
+  VALUES ('12000000-0000-4000-8000-000000000001', '22000000-0000-4000-8000-000000000001', '32000000-0000-4000-8000-000000000001', 100, 'x', gen_random_uuid())$$,
+  '23514', NULL, 'installment group requires number and count');
+SELECT throws_ok($$INSERT INTO public.expenses (owner_id, work_id, category_id, amount_cents, description, installment_group, installment_number)
+  VALUES ('12000000-0000-4000-8000-000000000001', '22000000-0000-4000-8000-000000000001', '32000000-0000-4000-8000-000000000001', 100, 'x', gen_random_uuid(), 1)$$,
+  '23514', NULL, 'installment number requires count');
+SELECT throws_ok($$INSERT INTO public.expenses (owner_id, work_id, category_id, amount_cents, description, installment_number, installment_count)
+  VALUES ('12000000-0000-4000-8000-000000000001', '22000000-0000-4000-8000-000000000001', '32000000-0000-4000-8000-000000000001', 100, 'x', 1, 2)$$,
+  '23514', NULL, 'installment number and count require group');
+SELECT lives_ok($$INSERT INTO public.expenses (owner_id, work_id, category_id, amount_cents, description, installment_group, installment_number, installment_count)
+  VALUES ('12000000-0000-4000-8000-000000000001', '22000000-0000-4000-8000-000000000001', '32000000-0000-4000-8000-000000000001', 1, 'parcela', NULL, NULL, NULL)$$,
+  'expense without installment fields accepted');
+DELETE FROM public.expenses WHERE description = 'parcela';
 SELECT throws_ok($$INSERT INTO public.professional_agreements (owner_id, work_id, name, agreed_cents, kind)
   VALUES ('12000000-0000-4000-8000-000000000001', '22000000-0000-4000-8000-000000000001', 'Outro', 100, 'mensal')$$,
   '23514', NULL, 'agreement kind is diaria or empreitada');

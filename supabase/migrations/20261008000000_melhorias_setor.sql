@@ -10,7 +10,8 @@ alter table public.expenses
   add constraint expenses_paid_due_check check (paid or due_on is not null),
   add constraint expenses_installment_check check (
     (installment_group is null and installment_number is null and installment_count is null)
-    or (installment_group is not null and installment_number between 1 and installment_count)
+    or (installment_group is not null and installment_number is not null and installment_count is not null
+      and installment_number between 1 and installment_count)
   );
 create index expenses_work_paid_due_idx on public.expenses (work_id, paid, due_on);
 
