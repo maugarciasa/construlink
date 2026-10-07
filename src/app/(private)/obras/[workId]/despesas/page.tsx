@@ -62,20 +62,22 @@ export default async function ExpensesPage({
         </div>
       </div>
 
-      <form className="flex flex-wrap items-end gap-3" method="get">
-        <label className="grid gap-1.5 text-sm font-semibold">
+      <form className="grid gap-3 sm:flex sm:flex-wrap sm:items-end" method="get">
+        <label className="grid min-w-0 gap-1.5 text-sm font-semibold">
           Mês
-          <input className="ui-input" defaultValue={month} name="mes" type="month" />
+          <input className="ui-input w-full min-w-0" defaultValue={month} name="mes" type="month" />
         </label>
-        <label className="grid gap-1.5 text-sm font-semibold">
+        <label className="grid min-w-0 gap-1.5 text-sm font-semibold">
           Categoria
-          <select defaultValue={categoria ?? ""} name="categoria">
+          <select className="w-full min-w-0" defaultValue={categoria ?? ""} name="categoria">
             <option value="">Todas</option>
             {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </label>
-        <button className="ui-button ui-button-secondary" type="submit">Filtrar</button>
-        {month || categoria ? <Link className="ui-button ui-button-quiet" href={`/obras/${work.id}/despesas`}>Limpar</Link> : null}
+        <div className="flex gap-3">
+          <button className="ui-button ui-button-secondary flex-1 sm:flex-none" type="submit">Filtrar</button>
+          {month || categoria ? <Link className="ui-button ui-button-quiet flex-1 sm:flex-none" href={`/obras/${work.id}/despesas`}>Limpar</Link> : null}
+        </div>
       </form>
 
       <p className="text-sm text-[var(--muted)]">
