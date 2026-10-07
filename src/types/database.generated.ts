@@ -1917,6 +1917,8 @@ isOneToOne: false
                            },
 "professional_overview":
 { Args: { "p_work_id": string }; Returns: Json
+                           } |
+{ Args: { "p_limit_per_contract": number,"p_work_id": string }; Returns: Json
                            },
 "publish_budget":
 { Args: { "p_draft_id": string,"p_expected_version": number,"p_work_id": string }; Returns: string

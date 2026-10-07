@@ -14,19 +14,15 @@ import {
   ProfessionalAdvanceForm,
   ProfessionalCreditForm,
 } from "@/modules/professionals/forms";
-import { fetchProfessionalOverview } from "@/modules/professionals/queries";
+import { fetchProfessionalOverview, parseProfessionalPageLimit, PROFESSIONAL_PAGE_LIMITS } from "@/modules/professionals/queries";
 import "@/modules/professionals/professionals.css";
 
-type PageProps = { params: Promise<{ workId: string }> };
+type PageProps = { params: Promise<{ workId: string }>; searchParams: Promise<{ limite?: string }> };
 
 function civilToday(timezone: string) {
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
   const part = (key: string) => parts.find((item) => item.type === key)?.value ?? "";
   return `${part("year")}-${part("month")}-${part("day")}`;
-}
-
-function totalCents(values: Array<string | null | undefined>) {
-  return values.reduce((sum, value) => sum + BigInt(value ?? "0"), BigInt(0)).toString();
 }
 
 function remainingScopeCents(contract: Awaited<ReturnType<typeof fetchProfessionalOverview>>["contracts"][number]) {
@@ -42,13 +38,15 @@ function Empty({ children }: { children: React.ReactNode }) {
   return <div className="professional-empty">{children}</div>;
 }
 
-export default async function ProfessionalsPage({ params }: PageProps) {
+export default async function ProfessionalsPage({ params, searchParams }: PageProps) {
   const { workId } = await params;
+  const limit = parseProfessionalPageLimit((await searchParams).limite);
+  const nextLimit = PROFESSIONAL_PAGE_LIMITS.find((value) => value > limit);
   const supabase = await createSupabaseServerClient();
   const { data: work, error: workError } = await supabase.from("works").select("id,name,timezone").eq("id", workId).maybeSingle();
   if (workError || !work) notFound();
   const [overviewResult, scopeResult, counterpartiesResult, accountsResult] = await Promise.all([
-    fetchProfessionalOverview(supabase, workId).then((data) => ({ data, error: null })).catch((error: unknown) => ({ data: null, error })),
+    fetchProfessionalOverview(supabase, workId, limit).then((data) => ({ data, error: null })).catch((error: unknown) => ({ data: null, error })),
     supabase.from("scope_items").select("id,name,unit").eq("work_id", workId).is("archived_at", null).order("name"),
     supabase.from("counterparties").select("id,name").eq("work_id", workId).is("archived_at", null).order("name"),
     fetchFinancialAccounts(supabase, workId).then((data) => ({ data, error: null })).catch((error: unknown) => ({ data: [], error })),
@@ -89,11 +87,18 @@ export default async function ProfessionalsPage({ params }: PageProps) {
         const credits = overview.credits.filter((item) => item.contractId === contract.id);
         const approvedMeasurementIds = new Set(measurements.filter((item) => item.status === "approved").map((item) => item.id));
         const payables = overview.payables.filter((item) => item.contractId === contract.id && approvedMeasurementIds.has(item.measurementId));
-        const acceptedCents = totalCents(measurements.filter((item) => item.status === "approved").map((item) => item.amountCents));
-        const paidInstallments = totalCents(payables.map((item) => item.settledCents));
-        const openCents = totalCents(payables.map((item) => item.remainingCents).filter((amount) => BigInt(amount) > BigInt(0)));
-        const advanceCents = totalCents(advances.map((item) => item.netAmountCents ?? item.amountCents));
-        const availableCredit = totalCents(credits.map((item) => item.availableCents));
+        const { totals } = contract;
+        const acceptedCents = totals.acceptedCents;
+        const paidInstallments = totals.settledCents;
+        const openCents = totals.openCents;
+        const advanceCents = totals.advanceNetCents;
+        const availableCredit = totals.availableCreditCents;
+        const hiddenMeasurements = totals.measurements - measurements.length;
+        const hiddenAdvances = totals.advances - advances.length;
+        const hiddenPayables = totals.payables - overview.payables.filter((item) => item.contractId === contract.id).length;
+        const showMore = nextLimit && (hiddenMeasurements > 0 || hiddenAdvances > 0 || hiddenPayables > 0)
+          ? <Link className="professional-text-link" href={`/obras/${workId}/profissionais?limite=${nextLimit}`}>Mostrar mais registros (até {nextLimit} por contrato)</Link>
+          : null;
         const remainingCents = remainingScopeCents(contract);
         const currentLines = contract.lines;
         return <article className="professional-contract" key={contract.id}>
@@ -162,17 +167,20 @@ export default async function ProfessionalsPage({ params }: PageProps) {
                   <ol>{measurement.revisionHistory.map((revision) => <li key={revision.revision}>Revisão {revision.revision} · {formatCivilDate(revision.createdAt.slice(0,10))} · autor {revision.actorId.slice(0,8)}</li>)}</ol>
                 </details> : null}
               </article>)}
+              {hiddenMeasurements > 0 ? <p className="professional-help">Mostrando {measurements.length} de {totals.measurements} medições, as mais recentes primeiro.</p> : null}
             </div> : <Empty>Nenhuma medição registrada. Rascunhos ainda não criam custo nem obrigação.</Empty>}
             {payables.length ? <div className="professional-subpanel"><h4>Obrigações vinculadas</h4><div className="professional-payable-list">{payables.map((payable) => <div className="professional-payable" key={payable.installmentId}>
               <span>{formatCivilDate(payable.dueOn)} · parcela da medição <code>{payable.measurementId.slice(0,8)}</code></span>
               <span>Saldo {formatCents(payable.remainingCents)} · liquidado {formatCents(payable.settledCents)}</span>
-            </div>)}</div><Link className="professional-text-link" href={`/obras/${workId}/financeiro?visao=contas&counterpartyId=${contract.counterpartyId}`}>Pagar ou consultar parcelas</Link></div> : null}
+            </div>)}</div>{hiddenPayables > 0 ? <p className="professional-help">Mostrando {overview.payables.filter((item) => item.contractId === contract.id).length} de {totals.payables} parcelas, as em aberto primeiro.</p> : null}<Link className="professional-text-link" href={`/obras/${workId}/financeiro?visao=contas&counterpartyId=${contract.counterpartyId}`}>Pagar ou consultar parcelas</Link></div> : null}
           </details>
-          {advances.length ? <details className="professional-details"><summary>Histórico de adiantamentos ({advances.length})</summary>
+          {advances.length ? <details className="professional-details"><summary>Histórico de adiantamentos ({totals.advances})</summary>
             <div className="professional-payable-list">{advances.map((advance) => <div className="professional-payable" key={advance.id}>
               <span>{formatCivilDate(advance.occurredOn)} · {advance.reason}</span><span>{formatCents(advance.amountCents)} · crédito disponível {formatCents(advance.availableCents)}</span>
             </div>)}</div>
+            {hiddenAdvances > 0 ? <p className="professional-help">Mostrando {advances.length} de {totals.advances} adiantamentos.</p> : null}
           </details> : null}
+          {showMore}
         </article>;
       })}
     </section>

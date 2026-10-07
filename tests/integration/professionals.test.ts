@@ -158,6 +158,47 @@ describe("professional contracts and measurements", () => {
     expect((remaining.data as Record<string, unknown>)?.payableCents).toBe("19000");
   });
 
+  it("pages overview records per contract and keeps totals complete", async () => {
+    const date = today();
+    const first = await saveProfessionalContract(scenario.userA.client, {
+      workId: scenario.workA, professionalName: "Equipe com muitas medições",
+      specialty: "Pedreiro", validFrom: date, paymentTerms: "Vencimento definido em cada medição", reason: "Contrato inicial",
+      lines: [{ scopeItemId, pricingMode: "unit", quantity: "10", unitPrice: "100.000000" }],
+    });
+    const second = await saveProfessionalContract(scenario.userA.client, {
+      workId: scenario.workA, professionalName: "Equipe pequena",
+      specialty: "Eletricista", validFrom: date, paymentTerms: "Vencimento definido em cada medição", reason: "Contrato inicial",
+      lines: [{ scopeItemId, pricingMode: "unit", quantity: "10", unitPrice: "100.000000" }],
+    });
+    const lineFor = async (versionId: unknown) => {
+      const row = await scenario.userA.client.from("professional_contract_lines").select("id")
+        .eq("work_id", scenario.workA).eq("contract_version_id", String(versionId)).single();
+      if (row.error) throw row.error;
+      return row.data.id;
+    };
+    const [firstLine, secondLine] = [await lineFor(first.contractVersionId), await lineFor(second.contractVersionId)];
+    for (let index = 0; index < 30; index += 1) {
+      const created = await rpc(scenario.userA.client, "create_professional_measurement", {
+        p_work_id: scenario.workA, p_contract_id: String(first.contractId), p_measured_on: date,
+        p_lines: [{ contractLineId: firstLine, quantity: "1" }],
+      });
+      expect(created.error).toBeNull();
+    }
+    const single = await rpc(scenario.userA.client, "create_professional_measurement", {
+      p_work_id: scenario.workA, p_contract_id: String(second.contractId), p_measured_on: date,
+      p_lines: [{ contractLineId: secondLine, quantity: "1" }],
+    });
+    expect(single.error).toBeNull();
+
+    const paged = await rpc(scenario.userA.client, "professional_overview", { p_work_id: scenario.workA, p_limit_per_contract: 25 });
+    expect(paged.error).toBeNull();
+    const overview = paged.data as { measurements: Array<{ contractId: string }>; contracts: Array<{ id: string; totals: { measurements: number } }> };
+    expect(overview.measurements.filter((item) => item.contractId === String(first.contractId))).toHaveLength(25);
+    expect(overview.measurements.filter((item) => item.contractId === String(second.contractId))).toHaveLength(1);
+    expect(overview.contracts.find((item) => item.id === String(first.contractId))?.totals.measurements).toBe(30);
+    expect((await rpc(scenario.userA.client, "professional_overview", { p_work_id: scenario.workA, p_limit_per_contract: 101 })).error).not.toBeNull();
+  });
+
   it("isolates professional read models between owners", async () => {
     const date = today();
     const created = await rpc(scenario.userA.client, "save_professional_contract", {
