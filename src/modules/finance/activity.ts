@@ -51,9 +51,10 @@ export const financialAccountSummarySchema = z.array(z.object({
 export type FinancialAccountSummary = z.infer<typeof financialAccountSummarySchema>[number];
 
 const optionalUuid = uuid.nullable().optional();
+const optionalDate = z.preprocess((val) => (val === "" ? undefined : val), date.optional());
 export const financialActivityFiltersSchema = z.object({
-  from: date.optional(),
-  to: date.optional(),
+  from: optionalDate,
+  to: optionalDate,
   counterpartyId: optionalUuid,
   categoryId: optionalUuid,
   stageId: optionalUuid,

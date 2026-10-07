@@ -7,6 +7,7 @@ import {
   Check,
   Layers,
   MapPin,
+  Pencil,
   Plus,
   Ruler,
   Trash2,
@@ -109,12 +110,40 @@ export function WorkForm({
   }, [lotWidthM, lotLengthM]);
 
   // 2. Ambientes
+  const standardNamesList = useMemo(() => {
+    return ENV_CATEGORIES.flatMap((group) => group.items);
+  }, []);
+
+  const standardNamesSet = useMemo(() => {
+    return new Set(standardNamesList);
+  }, [standardNamesList]);
+
   const initialEnvs = useMemo(() => {
-    return new Set(work?.environmentNames ?? initialEnvironmentNames);
+    if (work?.environmentNames) {
+      const set = new Set(work.environmentNames);
+      if (work.features?.frontGarden) set.add("Jardim/recuo frontal");
+      if (work.features?.twoCarGarage) set.add("Garagem para dois carros");
+      if (work.features?.masterSuiteFrontWithCloset) set.add("Suíte master frontal com closet");
+      if (work.features?.office) set.add("Escritório");
+      if (work.features?.integratedLivingDiningKitchen) set.add("Sala de estar e jantar integradas à cozinha");
+      if (work.features?.extraBedroom) set.add("Quarto adicional");
+      if (work.features?.socialBathroom) set.add("Banheiro social");
+      if (work.features?.secondarySuite) set.add("Suíte secundária");
+      if (work.features?.rearGourmetArea) set.add("Área gourmet nos fundos");
+      if (work.features?.laundry) set.add("Lavanderia");
+      return set;
+    }
+    return new Set(initialEnvironmentNames);
   }, [work]);
 
+  const initialCustomEnvs = useMemo(() => {
+    if (!work?.environmentNames) return [];
+    return work.environmentNames.filter((name) => !standardNamesSet.has(name));
+  }, [work, standardNamesSet]);
+
   const [selectedEnvs, setSelectedEnvs] = useState<Set<string>>(initialEnvs);
-  const [customEnvs, setCustomEnvs] = useState<string[]>([]);
+  const [customEnvs, setCustomEnvs] = useState<string[]>(initialCustomEnvs);
+  const [editingEnv, setEditingEnv] = useState<{ originalName: string; currentName: string } | null>(null);
   const [newEnvInput, setNewEnvInput] = useState("");
   const [isAddingEnv, setIsAddingEnv] = useState(false);
 
@@ -142,12 +171,14 @@ export function WorkForm({
     setSelectedEnvs(new Set());
   }
 
-  function handleAddCustomEnv(e: React.FormEvent) {
-    e.preventDefault();
+  function handleAddCustomEnv(e?: React.FormEvent) {
+    if (e) e.preventDefault();
     const trimmed = newEnvInput.trim();
     if (!trimmed) return;
     if (!customEnvs.includes(trimmed) && !(initialEnvironmentNames as readonly string[]).includes(trimmed)) {
       setCustomEnvs((prev) => [...prev, trimmed]);
+      setSelectedEnvs((prev) => new Set(prev).add(trimmed));
+    } else if (!selectedEnvs.has(trimmed)) {
       setSelectedEnvs((prev) => new Set(prev).add(trimmed));
     }
     setNewEnvInput("");
@@ -161,6 +192,29 @@ export function WorkForm({
       next.delete(name);
       return next;
     });
+    if (editingEnv?.originalName === name) {
+      setEditingEnv(null);
+    }
+  }
+
+  function handleSaveEditCustomEnv(e?: React.FormEvent) {
+    if (e) e.preventDefault();
+    if (!editingEnv) return;
+    const trimmed = editingEnv.currentName.trim();
+    if (!trimmed || trimmed === editingEnv.originalName) {
+      setEditingEnv(null);
+      return;
+    }
+    setCustomEnvs((prev) => prev.map((item) => (item === editingEnv.originalName ? trimmed : item)));
+    setSelectedEnvs((prev) => {
+      const next = new Set(prev);
+      if (next.has(editingEnv.originalName)) {
+        next.delete(editingEnv.originalName);
+        next.add(trimmed);
+      }
+      return next;
+    });
+    setEditingEnv(null);
   }
 
   return (
@@ -169,34 +223,34 @@ export function WorkForm({
       {work?.version ? <input type="hidden" name="expectedVersion" value={work.version} /> : null}
 
       {/* Hidden inputs para sincronizar com o schema backend de initialFeatures */}
-      {(work?.features ? work.features.frontGarden : selectedEnvs.has("Jardim/recuo frontal")) && (
+      {selectedEnvs.has("Jardim/recuo frontal") && (
         <input type="hidden" name="feature:frontGarden" value="on" />
       )}
-      {(work?.features ? work.features.twoCarGarage : selectedEnvs.has("Garagem para dois carros")) && (
+      {selectedEnvs.has("Garagem para dois carros") && (
         <input type="hidden" name="feature:twoCarGarage" value="on" />
       )}
-      {(work?.features ? work.features.masterSuiteFrontWithCloset : selectedEnvs.has("Suíte master frontal com closet")) && (
+      {selectedEnvs.has("Suíte master frontal com closet") && (
         <input type="hidden" name="feature:masterSuiteFrontWithCloset" value="on" />
       )}
-      {(work?.features ? work.features.office : selectedEnvs.has("Escritório")) && (
+      {selectedEnvs.has("Escritório") && (
         <input type="hidden" name="feature:office" value="on" />
       )}
-      {(work?.features ? work.features.integratedLivingDiningKitchen : selectedEnvs.has("Sala de estar e jantar integradas à cozinha")) && (
+      {selectedEnvs.has("Sala de estar e jantar integradas à cozinha") && (
         <input type="hidden" name="feature:integratedLivingDiningKitchen" value="on" />
       )}
-      {(work?.features ? work.features.extraBedroom : selectedEnvs.has("Quarto adicional")) && (
+      {selectedEnvs.has("Quarto adicional") && (
         <input type="hidden" name="feature:extraBedroom" value="on" />
       )}
-      {(work?.features ? work.features.socialBathroom : selectedEnvs.has("Banheiro social")) && (
+      {selectedEnvs.has("Banheiro social") && (
         <input type="hidden" name="feature:socialBathroom" value="on" />
       )}
-      {(work?.features ? work.features.secondarySuite : selectedEnvs.has("Suíte secundária")) && (
+      {selectedEnvs.has("Suíte secundária") && (
         <input type="hidden" name="feature:secondarySuite" value="on" />
       )}
-      {(work?.features ? work.features.rearGourmetArea : selectedEnvs.has("Área gourmet nos fundos")) && (
+      {selectedEnvs.has("Área gourmet nos fundos") && (
         <input type="hidden" name="feature:rearGourmetArea" value="on" />
       )}
-      {(work?.features ? work.features.laundry : selectedEnvs.has("Lavanderia")) && (
+      {selectedEnvs.has("Lavanderia") && (
         <input type="hidden" name="feature:laundry" value="on" />
       )}
 
@@ -238,7 +292,7 @@ export function WorkForm({
                   key={preset}
                   type="button"
                   onClick={() => setBuildingType(preset)}
-                  className={`text-xs px-3 py-1.5 rounded-full border transition-all active:scale-[0.98] ${
+                  className={`text-xs px-3 py-1.5 rounded-full border transition-[background-color,border-color,color,transform] duration-150 ease-out active:scale-[0.97] ${
                     buildingType === preset
                       ? "border-[var(--action)] bg-[var(--accent-soft)] text-[var(--action)] font-bold shadow-xs"
                       : "border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:border-[var(--line-strong)] hover:text-[var(--text)]"
@@ -307,124 +361,180 @@ export function WorkForm({
       </Card>
 
       {/* Seção 2: Ambientes Sugeridos por Setor */}
-      {!work ? (
-        <Card className="shadow-xs border-[var(--line)]">
-          <div className="flex flex-col gap-3 border-b border-[var(--line)] pb-3.5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-3">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-[var(--accent-soft)] text-[var(--action)]">
-                <MapPin size={20} />
-              </span>
-              <div>
-                <h2 className="text-base font-bold text-[var(--text)] tracking-tight">
-                  Ambientes Iniciais da Residência
-                </h2>
-                <p className="text-xs text-[var(--muted)]">
-                  Selecione os cômodos previstos no projeto ({selectedEnvs.size} selecionados)
-                </p>
-              </div>
-            </div>
-
-            {/* Ações de seleção rápida */}
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={selectAllEnvs}
-                className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--surface-soft)] active:scale-[0.98] transition"
-              >
-                Marcar todos
-              </button>
-              <button
-                type="button"
-                onClick={clearAllEnvs}
-                className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-[var(--line)] text-[var(--muted)] hover:text-[var(--danger)] hover:bg-[var(--surface-soft)] active:scale-[0.98] transition"
-              >
-                Limpar
-              </button>
+      <Card className="shadow-xs border-[var(--line)]">
+        <div className="flex flex-col gap-3 border-b border-[var(--line)] pb-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <span className="grid h-9 w-9 place-items-center rounded-xl bg-[var(--accent-soft)] text-[var(--action)]">
+              <MapPin size={20} />
+            </span>
+            <div>
+              <h2 className="text-base font-bold text-[var(--text)] tracking-tight">
+                {work ? "Ambientes da Residência" : "Ambientes Iniciais da Residência"}
+              </h2>
+              <p className="text-xs text-[var(--muted)]">
+                Selecione os cômodos previstos no projeto ({selectedEnvs.size} selecionados)
+              </p>
             </div>
           </div>
 
-          {/* Categorias de Ambientes */}
-          <div className="grid gap-6 pt-1">
-            {ENV_CATEGORIES.map((group) => (
-              <div key={group.title} className="grid gap-2.5">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold uppercase tracking-wider text-[var(--action)] bg-[var(--accent-soft)] px-2 py-0.5 rounded-md">
-                    {group.badge}
-                  </span>
-                  <span className="text-xs font-bold text-[var(--muted)]">{group.title}</span>
-                </div>
+          {/* Ações de seleção rápida */}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={selectAllEnvs}
+              className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--surface-soft)] active:scale-[0.98] transition cursor-pointer"
+            >
+              Marcar todos
+            </button>
+            <button
+              type="button"
+              onClick={clearAllEnvs}
+              className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-[var(--line)] text-[var(--muted)] hover:text-[var(--danger)] hover:bg-[var(--surface-soft)] active:scale-[0.98] transition cursor-pointer"
+            >
+              Limpar
+            </button>
+          </div>
+        </div>
 
-                <div className="grid gap-2.5 sm:grid-cols-2">
-                  {group.items.map((name) => {
-                    const isChecked = selectedEnvs.has(name);
-                    return (
-                      <div
-                        key={name}
-                        onClick={() => toggleEnv(name)}
-                        className={`flex items-center gap-3 rounded-xl border p-3 text-sm font-medium transition cursor-pointer active:scale-[0.99] ${
-                          isChecked
-                            ? "border-[color-mix(in_srgb,var(--action)_60%,transparent)] bg-[color-mix(in_srgb,var(--accent-soft)_50%,var(--surface))] text-[var(--text)] shadow-xs"
-                            : "border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:border-[var(--line-strong)]"
-                        }`}
-                      >
-                        <span
-                          className={`grid h-5 w-5 place-items-center rounded-md border transition-all ${
-                            isChecked
-                              ? "border-[var(--action)] bg-[var(--action)] text-white"
-                              : "border-[var(--line-strong)] bg-transparent"
-                          }`}
-                        >
-                          {isChecked && <Check size={14} strokeWidth={3} />}
-                        </span>
-                        <span className="select-none flex-1 leading-snug">{name}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-
-            {/* Ambientes Customizados adicionados pelo usuário */}
-            {customEnvs.length > 0 && (
-              <div className="grid gap-2.5 border-t border-[var(--line)] pt-4">
-                <span className="text-xs font-bold text-[var(--action)] uppercase tracking-wider">
-                  Ambientes Personalizados ({customEnvs.length})
+        {/* Categorias de Ambientes */}
+        <div className="grid gap-6 pt-1">
+          {ENV_CATEGORIES.map((group) => (
+            <div key={group.title} className="grid gap-2.5">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold uppercase tracking-wider text-[var(--action)] bg-[var(--accent-soft)] px-2 py-0.5 rounded-md">
+                  {group.badge}
                 </span>
-                <div className="grid gap-2.5 sm:grid-cols-2">
-                  {customEnvs.map((name) => (
+                <span className="text-xs font-bold text-[var(--muted)]">{group.title}</span>
+              </div>
+
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                {group.items.map((name) => {
+                  const isChecked = selectedEnvs.has(name);
+                  return (
                     <div
                       key={name}
-                      className="flex items-center justify-between rounded-xl border border-[var(--action)] bg-[var(--accent-soft)]/40 p-3 text-sm font-medium"
+                      onClick={() => toggleEnv(name)}
+                      className={`flex items-center gap-3 rounded-xl border p-3 text-sm font-medium transition-[background-color,border-color,color,transform] duration-150 ease-out cursor-pointer active:scale-[0.97] ${
+                        isChecked
+                          ? "border-[color-mix(in_srgb,var(--action)_60%,transparent)] bg-[color-mix(in_srgb,var(--accent-soft)_50%,var(--surface))] text-[var(--text)] shadow-xs"
+                          : "border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:border-[var(--line-strong)]"
+                      }`}
                     >
-                      <div className="flex items-center gap-3 cursor-pointer flex-1" onClick={() => toggleEnv(name)}>
-                        <span
-                          className={`grid h-5 w-5 place-items-center rounded-md border transition-all ${
-                            selectedEnvs.has(name)
-                              ? "border-[var(--action)] bg-[var(--action)] text-white"
-                              : "border-[var(--line-strong)] bg-transparent"
-                          }`}
-                        >
-                          {selectedEnvs.has(name) && <Check size={14} strokeWidth={3} />}
-                        </span>
-                        <span>{name}</span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveCustomEnv(name)}
-                        className="text-[var(--muted)] hover:text-[var(--danger)] p-1 transition"
-                        title="Remover este ambiente"
+                      <span
+                        className={`grid h-5 w-5 place-items-center rounded-md border transition-[background-color,border-color,transform] duration-150 ease-out ${
+                          isChecked
+                            ? "border-[var(--action)] bg-[var(--action)] text-white"
+                            : "border-[var(--line-strong)] bg-transparent"
+                        }`}
                       >
-                        <Trash2 size={15} />
-                      </button>
+                        {isChecked && <Check size={14} strokeWidth={3} />}
+                      </span>
+                      <span className="select-none flex-1 leading-snug">{name}</span>
                     </div>
-                  ))}
-                </div>
+                  );
+                })}
               </div>
-            )}
+            </div>
+          ))}
 
-            {/* Botão / Formulário para Adicionar Novo Ambiente */}
-            <div className="border-t border-[var(--line)] pt-3">
-              {isAddingEnv ? (
+          {/* Ambientes Customizados adicionados pelo usuário */}
+          {customEnvs.length > 0 && (
+            <div className="grid gap-2.5 border-t border-[var(--line)] pt-4">
+              <span className="text-xs font-bold text-[var(--action)] uppercase tracking-wider">
+                Ambientes Personalizados ({customEnvs.length})
+              </span>
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                {customEnvs.map((name) => {
+                  const isEditing = editingEnv?.originalName === name;
+                  return (
+                    <div
+                      key={name}
+                      className="flex items-center justify-between rounded-xl border border-[var(--action)] bg-[var(--accent-soft)]/40 p-3 text-sm font-medium gap-2"
+                    >
+                      {isEditing ? (
+                        <div className="flex items-center gap-1.5 flex-1">
+                          <input
+                            type="text"
+                            value={editingEnv.currentName}
+                            onChange={(e) =>
+                              setEditingEnv({ ...editingEnv, currentName: e.target.value })
+                            }
+                            className="flex-1 rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] px-2.5 py-1 text-xs text-[var(--text)] focus:outline-hidden focus:ring-1 focus:ring-[var(--action)]"
+                            autoFocus
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                e.preventDefault();
+                                handleSaveEditCustomEnv();
+                              } else if (e.key === "Escape") {
+                                setEditingEnv(null);
+                              }
+                            }}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleSaveEditCustomEnv()}
+                            className="rounded-md bg-[var(--action)] p-1 text-white hover:bg-[var(--action-hover)] transition cursor-pointer"
+                            title="Salvar nome"
+                          >
+                            <Check size={14} strokeWidth={2.5} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingEnv(null)}
+                            className="rounded-md border border-[var(--line)] bg-[var(--surface)] p-1 text-[var(--muted)] hover:text-[var(--text)] transition cursor-pointer"
+                            title="Cancelar"
+                          >
+                            <X size={14} />
+                          </button>
+                        </div>
+                      ) : (
+                        <>
+                          <div
+                            className="flex items-center gap-3 cursor-pointer flex-1 min-w-0"
+                            onClick={() => toggleEnv(name)}
+                          >
+                            <span
+                              className={`grid h-5 w-5 shrink-0 place-items-center rounded-md border transition-[background-color,border-color,transform] duration-150 ease-out ${
+                                selectedEnvs.has(name)
+                                  ? "border-[var(--action)] bg-[var(--action)] text-white"
+                                  : "border-[var(--line-strong)] bg-transparent"
+                              }`}
+                            >
+                              {selectedEnvs.has(name) && <Check size={14} strokeWidth={3} />}
+                            </span>
+                            <span className="truncate">{name}</span>
+                          </div>
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => setEditingEnv({ originalName: name, currentName: name })}
+                              className="text-[var(--muted)] hover:text-[var(--action)] p-1 transition cursor-pointer rounded-md hover:bg-black/5 dark:hover:bg-white/5"
+                              title="Editar nome deste ambiente"
+                            >
+                              <Pencil size={14} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveCustomEnv(name)}
+                              className="text-[var(--muted)] hover:text-[var(--danger)] p-1 transition cursor-pointer rounded-md hover:bg-black/5 dark:hover:bg-white/5"
+                              title="Remover este ambiente"
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Botão / Formulário para Adicionar Novo Ambiente */}
+          <div className="border-t border-[var(--line)] pt-3">
+            {isAddingEnv ? (
+              <div className="grid gap-2">
                 <div className="flex items-center gap-2">
                   <Input
                     value={newEnvInput}
@@ -435,33 +545,42 @@ export function WorkForm({
                     onKeyDown={(e) => {
                       if (e.key === "Enter") {
                         e.preventDefault();
-                        handleAddCustomEnv(e);
+                        handleAddCustomEnv();
                       } else if (e.key === "Escape") {
                         setIsAddingEnv(false);
                       }
                     }}
                   />
-                  <Button type="button" size="sm" variant="primary" onClick={handleAddCustomEnv}>
+                  <Button type="button" size="sm" variant="primary" onClick={() => handleAddCustomEnv()}>
                     Adicionar
                   </Button>
                   <Button type="button" size="sm" variant="quiet" onClick={() => setIsAddingEnv(false)}>
                     <X size={16} />
                   </Button>
                 </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setIsAddingEnv(true)}
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--action)] hover:underline active:scale-[0.98] transition"
-                >
-                  <Plus size={15} />
-                  Adicionar ambiente personalizado
-                </button>
-              )}
-            </div>
+                {newEnvInput.trim() && standardNamesSet.has(newEnvInput.trim()) ? (
+                  <p className="text-xs text-amber-600 dark:text-amber-400 font-medium">
+                    Este ambiente já faz parte da lista padrão acima e será marcado automaticamente.
+                  </p>
+                ) : newEnvInput.trim() && customEnvs.includes(newEnvInput.trim()) ? (
+                  <p className="text-xs text-amber-600 dark:text-amber-400 font-medium">
+                    Este ambiente personalizado já foi adicionado.
+                  </p>
+                ) : null}
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setIsAddingEnv(true)}
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--action)] hover:underline active:scale-[0.98] transition cursor-pointer"
+              >
+                <Plus size={15} />
+                Adicionar ambiente personalizado
+              </button>
+            )}
           </div>
-        </Card>
-      ) : null}
+        </div>
+      </Card>
 
       {/* Seção 3: Características e Infraestrutura */}
       <Card className="shadow-xs border-[var(--line)]">

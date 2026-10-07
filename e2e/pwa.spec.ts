@@ -36,7 +36,7 @@ test.describe("PWA privacy boundary", () => {
     await expect(page.locator('link[rel="manifest"]')).toHaveAttribute("href", "/manifest.webmanifest");
     const manifestResponse = await page.request.get("/manifest.webmanifest");
     expect(manifestResponse.ok()).toBe(true);
-    expect(await manifestResponse.json()).toMatchObject({ display: "standalone", theme_color: "#145c4d" });
+    expect(await manifestResponse.json()).toMatchObject({ display: "standalone", theme_color: "#0071e3" });
     for (const icon of ["/icons/icon-180.png", "/icons/icon-192.png", "/icons/icon-512.png"]) {
       expect((await page.request.get(icon)).ok()).toBe(true);
     }
@@ -108,7 +108,14 @@ test.describe("PWA privacy boundary", () => {
       await page.goto(privateUrl);
       await page.getByRole("button", { name: "Sair" }).click();
       await expect(page).toHaveURL(/\/entrar$/);
-      await expect.poll(() => page.evaluate(async () => (await caches.keys()).filter((name) => name.startsWith("construlink-shell-")).length)).toBe(0);
+      await expect.poll(() => page.evaluate(async () => {
+        const paths: string[] = [];
+        for (const name of (await caches.keys()).filter((key) => key.startsWith("construlink-shell-"))) {
+          paths.push(...(await (await caches.open(name)).keys()).map((request) => new URL(request.url).pathname));
+        }
+        return paths.some((path) => /obras|financeiro|documentos/.test(path));
+      })).toBe(false);
+      await expect.poll(() => page.evaluate(async () => (await (await caches.open("construlink-shell-v2")).match("/offline.html")) !== undefined)).toBe(true);
     } finally {
       await owner.dispose();
     }

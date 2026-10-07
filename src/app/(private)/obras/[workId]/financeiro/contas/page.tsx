@@ -39,7 +39,7 @@ export default async function FinanceAccountsPage({ params }: { params: Promise<
       </section>
       <section aria-labelledby="fund-account-title" className="finance-page">
         <div><span className="finance-eyebrow">Movimento de caixa</span><h2 id="fund-account-title">Registrar aporte</h2></div>
-        <FundingForm accounts={accounts} idempotencyKey={randomUUID()} today={civilToday(work.timezone)} workId={workId} />
+        <FundingForm key={workId} accounts={accounts} idempotencyKey={randomUUID()} today={civilToday(work.timezone)} workId={workId} />
       </section>
       <Link className="ui-button ui-button-secondary w-fit" href={`/obras/${workId}/financeiro`}>Voltar ao financeiro</Link>
     </div>

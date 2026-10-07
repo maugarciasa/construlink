@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useMemo, useState } from "react";
+import { useCommandKey } from "@/components/use-command-key";
 import { formatCents, formatDecimalInput, formatUnitPrice } from "@/modules/budget/format";
 import {
   cancelSupplierOrderAction,
@@ -32,8 +33,9 @@ function Feedback({ state }: { state: PurchasingActionState }) {
   </div>;
 }
 
-function Idempotency({ initial, state }: { initial: string; state: PurchasingActionState }) {
-  return <input name="idempotencyKey" type="hidden" value={state.nextIdempotencyKey ?? initial} />;
+function Idempotency({ initial, next }: { initial: string; next: string | undefined }) {
+  const key = useCommandKey(initial, next);
+  return <input name="idempotencyKey" type="hidden" value={key} />;
 }
 
 function QuoteForm({
@@ -68,7 +70,7 @@ function QuoteForm({
   return <form action={action} className={cardClass}>
     <input name="workId" type="hidden" value={workId} />
     <input name="revisionOfQuoteId" type="hidden" value={revision?.id ?? ""} />
-    <Idempotency initial={idempotencyKey} state={state} />
+    <Idempotency initial={idempotencyKey} next={state.nextIdempotencyKey} />
     <div>
       <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--accent)]">{revision ? "Nova revisão" : "Nova cotação"}</p>
       <h2 className="mt-1 text-xl font-semibold tracking-tight">Compare antes de assumir o compromisso</h2>
@@ -145,7 +147,7 @@ function QuoteDecisionForms({ workId, quote, today, idempotencyKeys }: {
     <form action={confirmAction} className="grid gap-2">
       <input name="workId" type="hidden" value={workId} />
       <input name="quoteId" type="hidden" value={quote.id} />
-      <Idempotency initial={idempotencyKeys.confirm} state={confirmState} />
+      <Idempotency initial={idempotencyKeys.confirm} next={confirmState.nextIdempotencyKey} />
       <label className={fieldClass}>Data do compromisso<input className={inputClass} defaultValue={today} name="occurredOn" type="date" required /></label>
       <button className={buttonClass} disabled={confirming} type="submit">{confirming ? "Confirmando…" : "Aprovar e criar pedido"}</button>
       <Feedback state={confirmState} />
@@ -153,7 +155,7 @@ function QuoteDecisionForms({ workId, quote, today, idempotencyKeys }: {
     <form action={rejectAction} className="grid content-start gap-2">
       <input name="workId" type="hidden" value={workId} />
       <input name="quoteId" type="hidden" value={quote.id} />
-      <Idempotency initial={idempotencyKeys.reject} state={rejectState} />
+      <Idempotency initial={idempotencyKeys.reject} next={rejectState.nextIdempotencyKey} />
       <label className={fieldClass}>Motivo da recusa<input className={inputClass} defaultValue="Condições não selecionadas" maxLength={1000} name="reason" required /></label>
       <button className={secondaryButtonClass} disabled={rejecting} type="submit">{rejecting ? "Registrando…" : "Recusar cotação"}</button>
       <Feedback state={rejectState} />
@@ -169,7 +171,7 @@ function DeliveryAndCancelForms({ workId, today, order, idempotencyKeys }: {
   return <div className="grid gap-4 border-t border-[var(--line)] pt-4">
     <form action={deliveryAction} className="grid gap-3">
       <input name="workId" type="hidden" value={workId} /><input name="orderId" type="hidden" value={order.id} />
-      <Idempotency initial={idempotencyKeys.delivery} state={deliveryState} />
+      <Idempotency initial={idempotencyKeys.delivery} next={deliveryState.nextIdempotencyKey} />
       <h4 className="font-semibold">Registrar entrega</h4>
       <div className="grid gap-2">
         {order.items.filter((item) => BigInt(item.remainingCents) > BigInt(0)).map((item) => <div key={item.id} className="grid gap-2 rounded-xl bg-[var(--surface-soft)] p-3 sm:grid-cols-[minmax(10rem,1fr)_minmax(8rem,.5fr)] sm:items-center">
@@ -190,7 +192,7 @@ function DeliveryAndCancelForms({ workId, today, order, idempotencyKeys }: {
       <summary className="cursor-pointer text-sm font-semibold">Cancelar saldo não entregue</summary>
       <form action={cancelAction} className="mt-3 grid gap-3">
         <input name="workId" type="hidden" value={workId} /><input name="orderId" type="hidden" value={order.id} />
-        <Idempotency initial={idempotencyKeys.cancel} state={cancelState} />
+        <Idempotency initial={idempotencyKeys.cancel} next={cancelState.nextIdempotencyKey} />
         <p className="text-sm text-[var(--muted)]">O financeiro cancela a quantidade não recebida e ajusta parcelas em aberto. O saldo não pago precisa cobrir o cancelamento; registre devolução ou reembolso no Financeiro se esse valor já foi pago.</p>
         <label className={fieldClass}>Data do cancelamento<input className={inputClass} defaultValue={today} name="occurredOn" type="date" required /></label>
         <label className={fieldClass}>Motivo<input className={inputClass} maxLength={1000} name="reason" required /></label>
@@ -226,7 +228,7 @@ export function PurchasingPanel({ workId, today, workspace, idempotencyKeys, rev
       </div>
     </header>
 
-    <section aria-label="Registrar cotação"><QuoteForm idempotencyKey={idempotencyKeys.quote} revision={revision} today={today} workId={workId} workspace={workspace} /></section>
+    <section aria-label="Registrar cotação"><QuoteForm key={`${workId}:${revision?.id ?? "new"}`} idempotencyKey={idempotencyKeys.quote} revision={revision} today={today} workId={workId} workspace={workspace} /></section>
 
     <section className="grid gap-4" aria-labelledby="quotes-heading">
       <div><p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--accent)]">Comparação</p><h2 className="mt-1 text-2xl font-semibold" id="quotes-heading">Propostas recebidas</h2></div>
@@ -248,7 +250,7 @@ export function PurchasingPanel({ workId, today, workspace, idempotencyKeys, rev
             {quote.supersedesQuoteId ? <p className="text-xs text-[var(--muted)]">Revisão de cotação anterior, preservada.</p> : null}
             {quote.orderId ? <p className="text-sm"><Link className="font-semibold text-[var(--accent)] underline" href={`#pedido-${quote.orderId}`}>Ver pedido confirmado</Link></p> : null}
             {quote.decision === null ? <>
-              <QuoteDecisionForms idempotencyKeys={idempotencyKeys.quoteDecisions[quote.id]!} quote={quote} today={today} workId={workId} />
+              <QuoteDecisionForms key={`${workId}:${quote.id}`} idempotencyKeys={idempotencyKeys.quoteDecisions[quote.id]!} quote={quote} today={today} workId={workId} />
               <Link className="text-sm font-semibold text-[var(--accent)] underline" href={`/obras/${workId}/compras?revisar=${quote.id}`}>Criar nova revisão desta cotação</Link>
             </> : <p className="border-t border-[var(--line)] pt-3 text-sm font-medium text-[var(--muted)]">{quote.decision === "accepted" ? "Aprovada como pedido" : "Recusada, mantida no histórico"}</p>}
           </article>)}
@@ -270,7 +272,7 @@ export function PurchasingPanel({ workId, today, workspace, idempotencyKeys, rev
           </div>)}
         </div>
         {order.deliveries.length ? <div className="grid gap-2"><h4 className="text-sm font-semibold">Histórico de entregas</h4>{order.deliveries.map((delivery) => <div className="rounded-xl border border-[var(--line)] p-3 text-sm" key={delivery.id}><div className="flex justify-between gap-2"><strong>{delivery.occurredOn}</strong><strong>{formatCents(delivery.recognizedCents)}</strong></div><p className="text-[var(--muted)]">{delivery.notes || "Sem observações"}</p></div>)}</div> : null}
-        {order.remainingItemCount > 0 ? <DeliveryAndCancelForms idempotencyKeys={idempotencyKeys.orders[order.id]!} order={order} today={today} workId={workId} /> : <p className="rounded-xl bg-[var(--accent-soft)] p-3 text-sm text-[var(--accent)]">Não há quantidade pendente para receber.</p>}
+        {order.remainingItemCount > 0 ? <DeliveryAndCancelForms key={`${workId}:${order.id}`} idempotencyKeys={idempotencyKeys.orders[order.id]!} order={order} today={today} workId={workId} /> : <p className="rounded-xl bg-[var(--accent-soft)] p-3 text-sm text-[var(--accent)]">Não há quantidade pendente para receber.</p>}
       </article>)}
     </section>
   </div>;

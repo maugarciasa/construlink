@@ -98,7 +98,7 @@ test.describe("autenticação e primeira obra", () => {
         throw new Error("Initial suggested stage and category fixtures were not found.");
       }
 
-      const stagesSection = page.locator("section").filter({ has: page.getByRole("heading", { name: "Etapas" }) });
+      const stagesSection = page.locator(".ui-card").filter({ has: page.getByRole("heading", { name: "Etapas" }) }).last();
       const firstStageForm = stagesSection.locator("form").nth(1);
       await firstStageForm.getByLabel("Nome", { exact: true }).fill("Preparação personalizada");
       await firstStageForm.getByRole("button", { name: "Salvar" }).click();
@@ -107,7 +107,7 @@ test.describe("autenticação e primeira obra", () => {
         return row.data?.name;
       }).toBe("Preparação personalizada");
 
-      const categoriesSection = page.locator("section").filter({ has: page.getByRole("heading", { name: "Categorias" }) });
+      const categoriesSection = page.locator(".ui-card").filter({ has: page.getByRole("heading", { name: "Categorias" }) }).last();
       const firstCategoryForm = categoriesSection.locator("form").nth(1);
       await firstCategoryForm.getByLabel("Nome", { exact: true }).fill("Materiais personalizados");
       await firstCategoryForm.getByRole("button", { name: "Salvar" }).click();
@@ -131,8 +131,8 @@ test.describe("autenticação e primeira obra", () => {
       expect(preservedStage.data?.name).toBe("Preparação personalizada");
       expect(preservedCategory.data?.name).toBe("Materiais personalizados");
 
-      const stageForm = page.locator("form").filter({ has: page.getByLabel("Nova etapa") });
-      await stageForm.getByLabel("Nova etapa").fill("Etapa adicional");
+      const stageForm = page.locator("form").filter({ has: page.getByLabel("Adicionar etapa") });
+      await stageForm.getByLabel("Adicionar etapa").fill("Etapa adicional");
       await stageForm.getByRole("button", { name: "Adicionar" }).click();
       await expect(stagesSection.getByLabel("Nome", { exact: true }).last()).toHaveValue("Etapa adicional");
     } finally {

@@ -63,6 +63,7 @@ export default async function PurchasingPage({ params, searchParams }: PageProps
   };
 
   return <PurchasingPanel
+    key={workId}
     idempotencyKeys={idempotencyKeys}
     revisionQuoteId={Array.isArray(query.revisar) ? query.revisar[0] : query.revisar}
     today={civilToday(work.timezone)}

@@ -103,7 +103,10 @@ function StageCard({ workId, stage, history }: { workId: string; stage: StagePro
         <StageStatus status={stage.derived_status} />
       </div>
       <div aria-label={`${stage.percentage}% concluído`} className="h-2 overflow-hidden rounded-full bg-[var(--surface-soft)]" role="img">
-        <div className="h-full rounded-full bg-[var(--accent)] transition-[width]" style={{ width: `${stage.percentage}%` }} />
+        <div
+          className="h-full w-full rounded-full bg-[var(--accent)] origin-left transition-transform duration-300 ease-out"
+          style={{ transform: `scaleX(${Math.min(100, Math.max(0, stage.percentage)) / 100})` }}
+        />
       </div>
       <p className="text-sm"><span className="font-semibold tabular-nums">{stage.percentage}%</span> informado pelo proprietário{stage.progress_note ? ` · ${stage.progress_note}` : ""}</p>
       <ProgressForm key={`progress-${stage.stage_id}-${stage.progress_revision}`} stage={stage} workId={workId} />

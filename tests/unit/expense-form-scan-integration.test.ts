@@ -12,6 +12,7 @@ vi.mock("@/modules/finance/actions", () => ({
   createFinancialAccountAction: vi.fn(),
   fundAccountAction: vi.fn(),
   scanReceiptAction: vi.fn(),
+  createQuickExpenseScopeItemAction: vi.fn(),
 }));
 
 import {
@@ -211,6 +212,51 @@ describe("Expense Form & Receipt Scan Integration", () => {
       expect(extracted.quantity).toBe("1");
       expect(extracted.unitPrice).toBe("100,00");
     });
+    it("reconciles unitPrice with net total when single item has discount or zero unit price", () => {
+      // Cenário com desconto: quantidade 2, preço bruto 10,00 cada, mas total líquido 18,00
+      const receiptWithDiscount: ReceiptExtractionOutput = {
+        counterpartyName: "Loja de Tintas",
+        counterpartyDocument: null,
+        issueDate: "2026-09-30",
+        totalCents: 1800,
+        items: [
+          {
+            description: "Galão de Tinta Látex",
+            quantity: 2,
+            unit: "gl",
+            unitPriceCents: 1000,
+            totalCents: 2000,
+          },
+        ],
+        notes: "Desconto de 2,00 na nota",
+      };
+
+      const extractedDiscount = extractFormValuesFromReceipt(receiptWithDiscount, sampleCounterparties);
+      expect(extractedDiscount.quantity).toBe("2");
+      expect(extractedDiscount.unitPrice).toBe("9,00"); // 18,00 / 2 = 9,00, reconciliado com o total líquido da nota
+
+      // Cenário com preço unitário zerado
+      const receiptZeroUnit: ReceiptExtractionOutput = {
+        counterpartyName: "Loja de Tintas",
+        counterpartyDocument: null,
+        issueDate: "2026-09-30",
+        totalCents: 1800,
+        items: [
+          {
+            description: "Galão de Tinta Látex",
+            quantity: 2,
+            unit: "gl",
+            unitPriceCents: 0,
+            totalCents: 1800,
+          },
+        ],
+        notes: "",
+      };
+
+      const extractedZero = extractFormValuesFromReceipt(receiptZeroUnit, sampleCounterparties);
+      expect(extractedZero.quantity).toBe("2");
+      expect(extractedZero.unitPrice).toBe("9,00");
+    });
   });
 
   describe("ExpenseForm component rendering", () => {
@@ -231,6 +277,9 @@ describe("Expense Form & Receipt Scan Integration", () => {
       // Verify hidden receipt file input presence for receipt attachment
       expect(html).toContain('name="receiptFile"');
       expect(html).toContain('type="file"');
+      // Verify quick add scope/environment button
+      expect(html).toContain("+ Novo item / ambiente");
     });
   });
 });
+

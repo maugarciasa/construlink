@@ -130,8 +130,8 @@ test.describe("contratos profissionais", () => {
         await paymentDetails.click();
       }
       const creditForm = paymentSection.locator("form:has(select[name='creditEffectId'])");
-      await creditForm.getByLabel("Crédito livre").selectOption({ index: 0 });
-      await creditForm.getByLabel("Parcela").selectOption({ index: 0 });
+      await creditForm.getByLabel("Crédito livre").selectOption({ index: 1 });
+      await creditForm.getByLabel("Parcela").selectOption({ index: 1 });
       await creditForm.getByLabel("Valor a aplicar").fill("3,00");
       await creditForm.getByLabel("Data", { exact: true }).fill(todayInSaoPaulo());
       await creditForm.getByRole("button", { name: "Aplicar crédito" }).click();

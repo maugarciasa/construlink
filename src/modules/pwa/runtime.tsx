@@ -11,7 +11,11 @@ interface InstallPromptEvent extends Event {
 async function clearPwaShellCacheInPage() {
   if (!("caches" in window)) return;
   const names = await window.caches.keys();
-  await Promise.all(names.filter((name) => name.startsWith("construlink-shell-")).map((name) => window.caches.delete(name)));
+  await Promise.all(
+    names
+      .filter((name) => name.startsWith("construlink-shell-") && name !== "construlink-shell-v2")
+      .map((name) => window.caches.delete(name)),
+  );
 }
 
 export async function clearPwaShellCache() {

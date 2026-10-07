@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { createAssistantDraft, AssistantWorkflowError } from "../../src/modules/assistant/workflows";
+import { createReceiptExtraction } from "../../src/modules/assistant/receipt-workflow";
 import type { AssistantRuntimeConfig } from "../../src/modules/assistant/config-values";
 import type { AssistantProvider } from "../../src/modules/assistant/provider-transport";
 import type { Scenario } from "../helpers/scenario";
@@ -31,6 +32,20 @@ const validOutput = JSON.stringify({
     rationale: "Confirme composição e unidade no projeto.",
   }],
 });
+const validReceiptOutput = JSON.stringify({
+  counterpartyName: "Depósito Silva",
+  counterpartyDocument: null,
+  issueDate: "2026-10-01",
+  totalCents: 15450,
+  items: [{ description: "Saco de cimento", quantity: 3, unit: "sc", unitPriceCents: 3500, totalCents: 10500 }],
+  notes: "Cupom fiscal 004821",
+});
+const receiptInput = (workId: string) => ({
+  workId,
+  imageBase64: "ZmFrZS1pbWFnZS1ieXRlcw==",
+  mimeType: "image/jpeg" as const,
+  scopeItems: [],
+});
 
 type UsageRow = Record<string, unknown> & {
   id: string;
@@ -53,15 +68,16 @@ function usageTable(client: SupabaseClient) {
   return client as unknown as UsageTableClient;
 }
 
-function provisionTestBudget(userId: string) {
+function provisionTestBudget(userId: string, budgetUsd = 1) {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)) {
     throw new Error("Refusing an invalid assistant-budget fixture ID.");
   }
+  if (!Number.isFinite(budgetUsd) || budgetUsd <= 0) throw new Error("Refusing an invalid assistant-budget fixture amount.");
   const root = process.cwd();
   if (!readFileSync(resolve(root, "supabase/config.toml"), "utf8").includes(`project_id = "${LOCAL_PROJECT_ID}"`)) {
     throw new Error("Refusing assistant-budget setup outside the isolated local Supabase project.");
   }
-  const sql = `insert into app_private.assistant_monthly_budgets (user_id, monthly_budget_usd) values ('${userId}'::uuid, 1.000000) on conflict (user_id) do update set monthly_budget_usd = excluded.monthly_budget_usd;`;
+  const sql = `insert into app_private.assistant_monthly_budgets (user_id, monthly_budget_usd) values ('${userId}'::uuid, ${budgetUsd.toFixed(6)}) on conflict (user_id) do update set monthly_budget_usd = excluded.monthly_budget_usd;`;
   execFileSync(process.execPath, [
     resolve(root, "node_modules/supabase/dist/supabase.js"), "db", "query", sql,
     "--local", "--workdir", root, "--output-format", "json",
@@ -106,6 +122,9 @@ function fakeProvider(outputText: string): AssistantProvider {
         outputTokens: 80,
       };
     },
+    async countMultimodalInputTokens() {
+      return 500;
+    },
     async generateMultimodal() {
       return {
         outputText,
@@ -118,7 +137,25 @@ function fakeProvider(outputText: string): AssistantProvider {
   };
 }
 
-describe("AI draft assistant with local Supabase and an isolated fake provider", () => {
+function fakeReceiptProvider(outputText: string, failure?: Error) {
+  const provider = {
+    generate: vi.fn<AssistantProvider["generate"]>(),
+    countMultimodalInputTokens: vi.fn(async () => 900),
+    generateMultimodal: vi.fn(async () => {
+      if (failure) throw failure;
+      return {
+        outputText,
+        provider: "openai" as const,
+        model: "test-model-2026-09-01",
+        inputTokens: 900,
+        outputTokens: 100,
+      };
+    }),
+  };
+  return provider as typeof provider & AssistantProvider;
+}
+
+describe("AI assistant workflows with local Supabase and an isolated fake provider", () => {
   let scenario: Scenario | undefined;
 
   afterEach(async () => {
@@ -187,6 +224,130 @@ describe("AI draft assistant with local Supabase and an isolated fake provider",
     expect(after.count).toBe(before.count);
   });
 
+  it("extracts a receipt and records the actual provider usage before returning", async () => {
+    scenario = await createScenario();
+    const adminClient = createLocalAdminClient();
+    provisionTestBudget(scenario.userA.id);
+    const provider = fakeReceiptProvider(validReceiptOutput);
+
+    const extraction = await createReceiptExtraction(
+      scenario.userA.client,
+      receiptInput(scenario.workA),
+      { config, provider, adminClient },
+    );
+
+    expect(extraction).toMatchObject({ counterpartyName: "Depósito Silva", totalCents: 15450 });
+    expect(provider.countMultimodalInputTokens).toHaveBeenCalledTimes(1);
+    expect(provider.generateMultimodal).toHaveBeenCalledTimes(1);
+    const log = await usageTable(scenario.userA.client).from("assistant_requests").select("*")
+      .eq("id", await findRequestId(scenario.userA.client, scenario.workA)).single();
+    expect(log.data).toMatchObject({
+      work_id: scenario.workA,
+      user_id: scenario.userA.id,
+      provider: "openai",
+      model: "test-model-2026-09-01",
+      status: "succeeded",
+      input_characters: 35,
+      input_tokens: 900,
+      output_tokens: 100,
+    });
+    expect(String(log.data?.actual_cost_usd)).toBe("0.000195");
+    expect(JSON.stringify(log.data)).not.toContain(receiptInput(scenario.workA).imageBase64);
+  });
+
+  it("records actual usage when the provider returns invalid receipt JSON", async () => {
+    scenario = await createScenario();
+    const adminClient = createLocalAdminClient();
+    provisionTestBudget(scenario.userA.id);
+    const provider = fakeReceiptProvider("not JSON");
+
+    await expect(createReceiptExtraction(scenario.userA.client, receiptInput(scenario.workA), {
+      config, provider, adminClient,
+    })).rejects.toMatchObject<Partial<AssistantWorkflowError>>({ code: "invalid_output" });
+
+    const log = await usageTable(scenario.userA.client).from("assistant_requests").select("*")
+      .eq("id", await findRequestId(scenario.userA.client, scenario.workA)).single();
+    expect(log.data).toMatchObject({ status: "invalid_output", input_tokens: 900, output_tokens: 100 });
+    expect(String(log.data?.actual_cost_usd)).toBe("0.000195");
+  });
+
+  it("keeps a timed-out receipt reservation uncertain with no guessed actual cost", async () => {
+    scenario = await createScenario();
+    const adminClient = createLocalAdminClient();
+    provisionTestBudget(scenario.userA.id);
+    const provider = fakeReceiptProvider(validReceiptOutput, new Error("Network timeout"));
+
+    await expect(createReceiptExtraction(scenario.userA.client, receiptInput(scenario.workA), {
+      config, provider, adminClient,
+    })).rejects.toMatchObject<Partial<AssistantWorkflowError>>({ code: "provider_failed" });
+
+    const log = await usageTable(scenario.userA.client).from("assistant_requests").select("*")
+      .eq("id", await findRequestId(scenario.userA.client, scenario.workA)).single();
+    expect(log.data).toMatchObject({
+      status: "uncertain",
+      input_tokens: null,
+      output_tokens: null,
+      actual_cost_usd: null,
+    });
+    expect(provider.generateMultimodal).toHaveBeenCalledTimes(1);
+  });
+
+  it("allows only one concurrent receipt generation when one reservation fills the budget", async () => {
+    scenario = await createScenario();
+    const adminClient = createLocalAdminClient();
+    provisionTestBudget(scenario.userA.id, 0.0006);
+    const provider = fakeReceiptProvider(validReceiptOutput);
+    let releaseGeneration!: () => void;
+    let signalGenerationStarted!: () => void;
+    const generationGate = new Promise<void>((resolve) => { releaseGeneration = resolve; });
+    const generationStarted = new Promise<void>((resolve) => { signalGenerationStarted = resolve; });
+    provider.generateMultimodal.mockImplementation(async () => {
+      signalGenerationStarted();
+      await generationGate;
+      return {
+        outputText: validReceiptOutput,
+        provider: "openai",
+        model: "test-model-2026-09-01",
+        inputTokens: 900,
+        outputTokens: 100,
+      };
+    });
+
+    const firstRequest = createReceiptExtraction(scenario.userA.client, receiptInput(scenario.workA), {
+      config, provider, adminClient,
+    });
+    await generationStarted;
+    const secondRequest = createReceiptExtraction(scenario.userA.client, receiptInput(scenario.workA), {
+      config, provider, adminClient,
+    });
+    await expect(secondRequest).rejects.toMatchObject<Partial<AssistantWorkflowError>>({ code: "monthly_budget" });
+    releaseGeneration();
+    await expect(firstRequest).resolves.toMatchObject({ totalCents: 15450 });
+
+    expect(provider.countMultimodalInputTokens).toHaveBeenCalledTimes(2);
+    expect(provider.generateMultimodal).toHaveBeenCalledTimes(1);
+    const log = await usageTable(scenario.userA.client).from("assistant_requests").select("*")
+      .eq("id", await findRequestId(scenario.userA.client, scenario.workA)).single();
+    expect(log.data).toMatchObject({ status: "succeeded" });
+    expect(String(log.data?.actual_cost_usd)).toBe("0.000195");
+  });
+
+  it("does not count or generate for a foreign work or an absent session", async () => {
+    scenario = await createScenario();
+    const adminClient = createLocalAdminClient();
+    const provider = fakeReceiptProvider(validReceiptOutput);
+
+    await expect(createReceiptExtraction(scenario.userB.client, receiptInput(scenario.workA), {
+      config, provider, adminClient,
+    })).rejects.toMatchObject<Partial<AssistantWorkflowError>>({ code: "unauthorized" });
+    await expect(createReceiptExtraction(scenario.publicClient, receiptInput(scenario.workA), {
+      config, provider, adminClient,
+    })).rejects.toMatchObject<Partial<AssistantWorkflowError>>({ code: "unauthorized" });
+
+    expect(provider.countMultimodalInputTokens).not.toHaveBeenCalled();
+    expect(provider.generateMultimodal).not.toHaveBeenCalled();
+  });
+
   it("rejects another owners work before calling the provider", async () => {
     scenario = await createScenario();
     const adminClient = createLocalAdminClient();
@@ -194,7 +355,7 @@ describe("AI draft assistant with local Supabase and an isolated fake provider",
 
     await expect(createAssistantDraft(scenario.userB.client, {
       workId: scenario.workA, description, consent: true,
-    }, { config, provider: { generate, generateMultimodal: vi.fn() }, adminClient })).rejects.toMatchObject<Partial<AssistantWorkflowError>>({ code: "unauthorized" });
+    }, { config, provider: { generate, countMultimodalInputTokens: vi.fn(), generateMultimodal: vi.fn() }, adminClient })).rejects.toMatchObject<Partial<AssistantWorkflowError>>({ code: "unauthorized" });
 
     expect(generate).not.toHaveBeenCalled();
     const visible = await usageTable(scenario.userB.client).from("assistant_requests").select("*")

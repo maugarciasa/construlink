@@ -17,6 +17,16 @@ describe("financial activity contracts", () => {
     })).toMatchObject({ from: "2026-09-01", status: "open", limit: 50, offset: 0 });
   });
 
+  it("accepts empty strings for from and to, normalizing to undefined", () => {
+    const parsed = financialActivityFiltersSchema.parse({
+      from: "",
+      to: "",
+      status: "open",
+    });
+    expect(parsed.from).toBeUndefined();
+    expect(parsed.to).toBeUndefined();
+  });
+
   it("rejects reversed date ranges and hostile pagination", () => {
     expect(financialActivityFiltersSchema.safeParse({ from: "2026-10-01", to: "2026-09-30" }).success).toBe(false);
     expect(financialActivityFiltersSchema.safeParse({ limit: "1000000" }).success).toBe(false);

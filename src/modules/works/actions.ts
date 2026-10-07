@@ -151,6 +151,59 @@ export async function createWorkAction(_state: ActionState, formData: FormData):
   redirect(`/obras/${workId}`);
 }
 
+async function syncWorkEnvironments(
+  supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>,
+  workId: string,
+  selectedNames: string[],
+) {
+  const { data: existingEnvs, error: existingError } = await supabase
+    .from("environments")
+    .select("id, name, archived_at, sort_order")
+    .eq("work_id", workId);
+
+  if (existingError) return existingError;
+
+  const existingMap = new Map((existingEnvs ?? []).map((e) => [e.name, e]));
+  const selectedSet = new Set(selectedNames);
+
+  let maxOrder = (existingEnvs ?? []).reduce((max, e) => Math.max(max, e.sort_order), -1);
+
+  // 1. Ativar ou inserir ambientes selecionados
+  for (const name of selectedNames) {
+    const existing = existingMap.get(name);
+    if (existing) {
+      if (existing.archived_at) {
+        await supabase
+          .from("environments")
+          .update({ archived_at: null })
+          .eq("id", existing.id)
+          .eq("work_id", workId);
+      }
+    } else {
+      maxOrder += 1;
+      await supabase.from("environments").insert({
+        id: stableSetupId(workId, "environment", name),
+        work_id: workId,
+        name,
+        sort_order: maxOrder,
+      });
+    }
+  }
+
+  // 2. Arquivar ambientes ativos que foram desmarcados
+  for (const env of existingEnvs ?? []) {
+    if (!selectedSet.has(env.name) && !env.archived_at) {
+      await supabase
+        .from("environments")
+        .update({ archived_at: new Date().toISOString() })
+        .eq("id", env.id)
+        .eq("work_id", workId);
+    }
+  }
+
+  return null;
+}
+
 export async function updateWorkAction(_state: ActionState, formData: FormData): Promise<ActionState> {
   const parsed = updateWorkSchema.safeParse({
     ...workInput(formData),
@@ -177,10 +230,15 @@ export async function updateWorkAction(_state: ActionState, formData: FormData):
     .maybeSingle();
   if (error || !data) return { error: "A obra mudou ou não está disponível. Atualize a página antes de salvar." };
 
+  const syncError = await syncWorkEnvironments(supabase, parsed.data.workId, parsed.data.environmentNames);
+  if (syncError) {
+    return { error: "Os dados da obra foram salvos, mas houve uma falha ao sincronizar os ambientes." };
+  }
+
   revalidatePath("/obras");
   revalidatePath(`/obras/${data.id}`);
   revalidatePath("/configuracoes");
-  return {};
+  return { success: "Obra e ambientes atualizados com sucesso." };
 }
 
 export async function ensureInitialSetupAction(_state: ActionState, formData: FormData): Promise<ActionState> {
@@ -248,6 +306,73 @@ export async function addClassificationAction(_state: ActionState, formData: For
   return {};
 }
 
+export async function createEnvironmentQuickAction(
+  workId: string,
+  name: string
+): Promise<{ ok: boolean; error?: string; environment?: { id: string; name: string } }> {
+  const trimmed = name.trim();
+  if (!trimmed || trimmed.length > 100) {
+    return { ok: false, error: "Informe um nome de ambiente válido (máx. 100 caracteres)." };
+  }
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(workId)) {
+    return { ok: false, error: "Obra inválida." };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) return { ok: false, error: "Sua sessão expirou. Entre novamente." };
+
+  const { data: existing } = await supabase
+    .from("environments")
+    .select("id, name, archived_at")
+    .eq("work_id", workId)
+    .ilike("name", trimmed)
+    .maybeSingle();
+
+  if (existing) {
+    if (existing.archived_at) {
+      await supabase
+        .from("environments")
+        .update({ archived_at: null })
+        .eq("id", existing.id);
+      revalidatePath("/configuracoes");
+      revalidatePath(`/obras/${workId}`);
+    }
+    return { ok: true, environment: { id: existing.id, name: existing.name } };
+  }
+
+  const { data: orderRows } = await supabase
+    .from("environments")
+    .select("sort_order")
+    .eq("work_id", workId)
+    .order("sort_order", { ascending: false })
+    .limit(1);
+
+  const sortOrder = (orderRows?.[0]?.sort_order ?? -1) + 1;
+
+  const { data, error } = await supabase
+    .from("environments")
+    .insert({
+      work_id: workId,
+      name: trimmed,
+      sort_order: sortOrder,
+    })
+    .select("id, name")
+    .single();
+
+  if (error || !data) {
+    return { ok: false, error: "Não foi possível cadastrar o ambiente. Verifique se já existe." };
+  }
+
+  revalidatePath("/configuracoes");
+  revalidatePath(`/obras/${workId}`);
+  revalidatePath(`/obras/${workId}/orcamento`);
+  revalidatePath(`/obras/${workId}/financeiro/novo`);
+  revalidatePath(`/obras/${workId}/documentos`);
+
+  return { ok: true, environment: { id: data.id, name: data.name } };
+}
+
 export async function updateClassificationAction(_state: ActionState, formData: FormData): Promise<ActionState> {
   const parsed = updateClassificationSchema.safeParse({
     workId: getString(formData, "workId"),
@@ -310,3 +435,58 @@ export async function archiveClassificationAction(_state: ActionState, formData:
   revalidatePath("/configuracoes");
   return {};
 }
+
+export async function unarchiveClassificationAction(_state: ActionState, formData: FormData): Promise<ActionState> {
+  const parsed = archiveClassificationSchema.safeParse({
+    workId: getString(formData, "workId"),
+    kind: getString(formData, "kind"),
+    id: getString(formData, "id"),
+  });
+  if (!parsed.success) return { error: "Item inválido." };
+
+  const supabase = await createSupabaseServerClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) return { error: "Sua sessão expirou. Entre novamente." };
+
+  const { data, error } = await supabase
+    .from(classificationTable(parsed.data.kind))
+    .update({ archived_at: null })
+    .eq("id", parsed.data.id)
+    .eq("work_id", parsed.data.workId)
+    .select("id")
+    .maybeSingle();
+
+  if (error || !data) return { error: "Não foi possível reativar o item." };
+  revalidatePath("/configuracoes");
+  return { success: "Item reativado com sucesso." };
+}
+
+export async function deleteClassificationAction(_state: ActionState, formData: FormData): Promise<ActionState> {
+  const parsed = archiveClassificationSchema.safeParse({
+    workId: getString(formData, "workId"),
+    kind: getString(formData, "kind"),
+    id: getString(formData, "id"),
+  });
+  if (!parsed.success) return { error: "Item inválido." };
+
+  const supabase = await createSupabaseServerClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) return { error: "Sua sessão expirou. Entre novamente." };
+
+  const { error } = await supabase
+    .from(classificationTable(parsed.data.kind))
+    .delete()
+    .eq("id", parsed.data.id)
+    .eq("work_id", parsed.data.workId);
+
+  if (error) {
+    if (error.code === "23503") {
+      return { error: "Este item possui registros vinculados (orçamento ou documentos) e não pode ser excluído diretamente. Você pode arquivá-lo." };
+    }
+    return { error: "Não foi possível excluir o item." };
+  }
+
+  revalidatePath("/configuracoes");
+  return { success: "Item excluído com sucesso." };
+}
+

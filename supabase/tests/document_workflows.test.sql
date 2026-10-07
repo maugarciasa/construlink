@@ -39,6 +39,28 @@ SELECT ok(NOT has_column_privilege('authenticated', 'public.documents', 'storage
 SELECT ok(NOT has_table_privilege('authenticated', 'public.document_links', 'INSERT'), 'clients cannot bypass the guarded link command');
 SELECT ok(NOT has_table_privilege('authenticated', 'app_private.document_upload_claims', 'SELECT'), 'owners cannot read hash claims');
 SELECT ok(NOT has_table_privilege('construlink_finance_executor', 'app_private.document_upload_claims', 'UPDATE'), 'hash claims do not grant UPDATE solely for a row lock');
+SELECT ok((SELECT relrowsecurity FROM pg_class WHERE oid = 'app_private.document_verifier_config'::regclass), 'verifier config keeps RLS enabled');
+SELECT ok(has_table_privilege('construlink_finance_executor', 'app_private.document_verifier_config', 'SELECT'), 'the internal executor retains SELECT on verifier config');
+SELECT ok(NOT has_table_privilege('construlink_finance_executor', 'app_private.document_verifier_config', 'UPDATE'), 'the internal executor cannot update verifier config');
+SELECT ok(NOT has_table_privilege('anon', 'app_private.document_verifier_config', 'SELECT'), 'anonymous clients cannot read verifier config');
+SELECT ok(NOT has_table_privilege('authenticated', 'app_private.document_verifier_config', 'SELECT'), 'authenticated clients cannot read verifier config');
+SELECT ok(NOT has_table_privilege('service_role', 'app_private.document_verifier_config', 'SELECT'), 'service role has no direct verifier config grant');
+SELECT ok(EXISTS (
+  SELECT 1 FROM pg_policies WHERE schemaname = 'app_private' AND tablename = 'document_verifier_config'
+    AND policyname = 'document_verifier_executor_select' AND cmd = 'SELECT'
+    AND roles::text = '{construlink_finance_executor}' AND qual ILIKE '%singleton = true%' AND with_check IS NULL
+), 'verifier config has only the singleton SELECT policy for the internal executor');
+SELECT is((SELECT count(*) FROM pg_policies WHERE schemaname = 'app_private' AND tablename = 'document_verifier_config'),
+  1::bigint, 'verifier config has no additional RLS policies');
+SELECT ok(EXISTS (
+  SELECT 1 FROM pg_policies WHERE schemaname = 'app_private' AND tablename = 'document_upload_claims'
+    AND policyname = 'document_upload_claims_executor_all' AND cmd = 'ALL'
+    AND roles::text = '{construlink_finance_executor}'
+    AND qual ILIKE '%owns_work%' AND qual ILIKE '%current_actor_id%'
+    AND with_check ILIKE '%owns_work%' AND with_check ILIKE '%current_actor_id%'
+), 'upload claims keep their work-and-actor scoped executor policy');
+SELECT is((SELECT count(*) FROM pg_policies WHERE schemaname = 'app_private' AND tablename = 'document_upload_claims'),
+  1::bigint, 'upload claims have no additional RLS policies');
 SELECT ok(has_function_privilege('authenticated', 'public.reserve_private_document(uuid,text,text,bigint)', 'EXECUTE'), 'authenticated owners can request a server-generated reservation');
 SELECT ok(NOT EXISTS (
   SELECT 1 FROM pg_policies WHERE schemaname = 'storage' AND tablename = 'objects'
@@ -52,10 +74,19 @@ SELECT ok(EXISTS (
   SELECT 1 FROM pg_indexes WHERE schemaname = 'public' AND indexname = 'document_links_payment_document_once' AND indexdef ILIKE '%UNIQUE%'
 ), 'payment document associations are unique across retries');
 
+SET LOCAL ROLE construlink_finance_executor;
+SELECT is((SELECT count(*) FROM app_private.document_verifier_config WHERE singleton), 1::bigint,
+  'internal executor reads the configured verifier hash with RLS active');
+SELECT throws_ok($$UPDATE app_private.document_verifier_config SET secret_hash = secret_hash WHERE singleton$$,
+  '42501', NULL, 'internal executor cannot update verifier config');
+RESET ROLE;
+
 SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claim.sub" = '15000000-0000-4000-8000-000000000001';
 SET LOCAL "request.headers" = '{"x-document-verifier":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}';
 SELECT is((SELECT count(*) FROM public.documents), 2::bigint, 'document owner sees only their document reservations');
+SELECT throws_ok($$SELECT secret_hash FROM app_private.document_verifier_config WHERE singleton$$,
+  '42501', NULL, 'authenticated owner cannot read verifier config directly');
 SELECT throws_ok($$SELECT storage_path FROM public.documents WHERE id = '35000000-0000-4000-8000-000000000001'$$,
   '42501', NULL, 'owner cannot retrieve a pending object path from the table');
 SET LOCAL "request.headers" = '{}';

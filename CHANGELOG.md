@@ -2,6 +2,24 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/). A versão vive em `package.json`; o SHA do commit publicado aparece em `/api/health/release`.
 
+## [0.3.0] - 2026-10-07
+
+### Corrigido
+- Scanner de notas respeita o orçamento de IA, envia PDF como `input_file`, e exige revisão quando o total da nota diverge do total proposto.
+- Chaves de idempotência preservadas entre retentativas em despesas, aportes, estornos, compras e profissionais; evita lançamento duplicado após perda de resposta.
+- Verificador de documentos volta a ser legível pelo executor interno (RLS em `app_private.document_verifier_config`); migration `20261007123011` precisa ser aplicada no banco de produção.
+- Contrato de profissional envia o motivo obrigatório à RPC.
+- Filtros financeiros aceitam datas vazias; contas a pagar usam a data civil da obra (fuso de `works.timezone`) para decidir atraso (migration `20261007090000`).
+- Service worker mantém a página offline após logout (cache `construlink-shell-v2`).
+- Rótulos dos formulários de etapas, categorias e ambientes associados aos campos (acessibilidade).
+
+### Adicionado
+- Configurações da obra sincronizam ambientes; itens de classificação podem ser reativados e excluídos quando não referenciados (migration `20261007080000`).
+- Cadastro rápido de item de orçamento e ambiente no formulário de despesa.
+
+### Não incluído
+- Exclusão completa de obra (`delete_work`) e paginação de registros de profissionais ficaram fora: a primeira desliga triggers de imutabilidade e auditoria e precisa de desenho próprio; a segunda ainda não está ligada à interface.
+
 ## [0.2.0] - 2026-10-07
 
 Primeira versão publicada em produção (https://construlink.nallon.com.br).

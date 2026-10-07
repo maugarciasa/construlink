@@ -1,15 +1,10 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   matchScopeItem,
-  scanReceiptImage,
+  parseReceiptExtraction,
   ReceiptScanError,
   type ScopeItemCandidate,
-  type ScanReceiptImageInput,
 } from "@/modules/assistant/receipt-scanner";
-import type {
-  AssistantProvider,
-  AssistantProviderResult,
-} from "@/modules/assistant/provider-transport";
 
 describe("matchScopeItem", () => {
   const scopeCimentoId = "11111111-1111-4111-8111-111111111111";
@@ -86,7 +81,7 @@ describe("matchScopeItem", () => {
   });
 });
 
-describe("scanReceiptImage", () => {
+describe("parseReceiptExtraction", () => {
   const scopeCimentoId = "11111111-1111-4111-8111-111111111111";
   const scopeAreiaId = "22222222-2222-4222-8222-222222222222";
 
@@ -119,45 +114,8 @@ describe("scanReceiptImage", () => {
     notes: "Cupom fiscal 004821",
   });
 
-  function createMockProvider(outputText: string): AssistantProvider {
-    return {
-      generate: vi.fn(),
-      generateMultimodal: vi.fn().mockResolvedValue({
-        outputText,
-        provider: "openai",
-        model: "gpt-4o-mini",
-        inputTokens: 1000,
-        outputTokens: 200,
-      } satisfies AssistantProviderResult),
-    };
-  }
-
-  it("chama provider.generateMultimodal com os parâmetros corretos", async () => {
-    const provider = createMockProvider(validExtractionJson);
-    const input: ScanReceiptImageInput = {
-      provider,
-      imageBase64: "base64-encoded-image-data",
-      mimeType: "image/jpeg",
-      scopeItems: candidates,
-    };
-
-    await scanReceiptImage(input);
-
-    expect(provider.generateMultimodal).toHaveBeenCalledTimes(1);
-    expect(provider.generateMultimodal).toHaveBeenCalledWith({
-      imageBase64: "base64-encoded-image-data",
-      mimeType: "image/jpeg",
-    });
-  });
-
-  it("enriquece os itens extraídos com suggestedScopeItemId correspondente", async () => {
-    const provider = createMockProvider(validExtractionJson);
-    const result = await scanReceiptImage({
-      provider,
-      imageBase64: "dummy-base64",
-      mimeType: "image/png",
-      scopeItems: candidates,
-    });
+  it("enriquece os itens extraídos com suggestedScopeItemId correspondente", () => {
+    const result = parseReceiptExtraction(validExtractionJson, candidates);
 
     expect(result.counterpartyName).toBe("Depósito de Materiais Silva");
     expect(result.totalCents).toBe(15450);
@@ -172,7 +130,7 @@ describe("scanReceiptImage", () => {
     expect(result.items[1].suggestedScopeItemId).toBeUndefined();
   });
 
-  it("preserva suggestedScopeItemId pré-existente caso já venha definido", async () => {
+  it("preserva suggestedScopeItemId pré-existente caso já venha definido", () => {
     const preAssignedId = "33333333-3333-4333-8333-333333333333";
     const jsonWithPreAssigned = JSON.stringify({
       counterpartyName: "Depósito Silva",
@@ -192,92 +150,37 @@ describe("scanReceiptImage", () => {
       notes: "",
     });
 
-    const provider = createMockProvider(jsonWithPreAssigned);
-    const result = await scanReceiptImage({
-      provider,
-      imageBase64: "dummy-base64",
-      mimeType: "image/png",
-      scopeItems: candidates,
-    });
+    const result = parseReceiptExtraction(jsonWithPreAssigned, candidates);
 
     expect(result.items[0].suggestedScopeItemId).toBe(preAssignedId);
   });
 
-  it("retorna resultado sem matching caso scopeItems não sejam fornecidos", async () => {
-    const provider = createMockProvider(validExtractionJson);
-    const result = await scanReceiptImage({
-      provider,
-      imageBase64: "dummy-base64",
-      mimeType: "image/png",
-    });
+  it("retorna resultado sem matching caso scopeItems não sejam fornecidos", () => {
+    const result = parseReceiptExtraction(validExtractionJson);
 
     expect(result.items[0].suggestedScopeItemId).toBeUndefined();
     expect(result.items[1].suggestedScopeItemId).toBeUndefined();
   });
 
-  it("lida corretamente com markdown code blocks em torno do JSON", async () => {
+  it("lida corretamente com markdown code blocks em torno do JSON", () => {
     const markdownWrapped = `\`\`\`json\n${validExtractionJson}\n\`\`\``;
-    const provider = createMockProvider(markdownWrapped);
-
-    const result = await scanReceiptImage({
-      provider,
-      imageBase64: "dummy-base64",
-      mimeType: "image/png",
-    });
+    const result = parseReceiptExtraction(markdownWrapped);
 
     expect(result.counterpartyName).toBe("Depósito de Materiais Silva");
     expect(result.items).toHaveLength(2);
   });
 
-  it("rejeita com ReceiptScanError amigável se a saída não for JSON válido", async () => {
-    const provider = createMockProvider("I am not a valid JSON output");
-
-    await expect(
-      scanReceiptImage({
-        provider,
-        imageBase64: "dummy-base64",
-        mimeType: "image/png",
-      }),
-    ).rejects.toThrow(ReceiptScanError);
-
-    await expect(
-      scanReceiptImage({
-        provider,
-        imageBase64: "dummy-base64",
-        mimeType: "image/png",
-      }),
-    ).rejects.toThrow(/JSON/i);
+  it("rejeita com ReceiptScanError amigável se a saída não for JSON válido", () => {
+    expect(() => parseReceiptExtraction("I am not a valid JSON output")).toThrow(ReceiptScanError);
+    expect(() => parseReceiptExtraction("I am not a valid JSON output")).toThrow(/JSON/i);
   });
 
-  it("rejeita com ReceiptScanError amigável se a saída violar o schema Zod", async () => {
+  it("rejeita com ReceiptScanError amigável se a saída violar o schema Zod", () => {
     // Falta campo obrigatório 'items' e totalCents é negativo
     const invalidSchemaJson = JSON.stringify({
       counterpartyName: "Loja Teste",
       totalCents: -500,
     });
-    const provider = createMockProvider(invalidSchemaJson);
-
-    await expect(
-      scanReceiptImage({
-        provider,
-        imageBase64: "dummy-base64",
-        mimeType: "image/png",
-      }),
-    ).rejects.toThrow(ReceiptScanError);
-  });
-
-  it("propaga erros lançados pelo próprio provider", async () => {
-    const failingProvider: AssistantProvider = {
-      generate: vi.fn(),
-      generateMultimodal: vi.fn().mockRejectedValue(new Error("Network connection error")),
-    };
-
-    await expect(
-      scanReceiptImage({
-        provider: failingProvider,
-        imageBase64: "dummy-base64",
-        mimeType: "image/png",
-      }),
-    ).rejects.toThrow("Network connection error");
+    expect(() => parseReceiptExtraction(invalidSchemaJson)).toThrow(ReceiptScanError);
   });
 });

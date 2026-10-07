@@ -1,11 +1,22 @@
 /* Privacy boundary: only public shell assets are cached. Never cache navigations or private responses. */
-const SHELL_CACHE = "construlink-shell-v1";
+const SHELL_CACHE = "construlink-shell-v2";
 const SHELL_ASSETS = ["/offline.html", "/icons/icon.svg", "/icons/icon-180.png", "/icons/icon-192.png", "/icons/icon-512.png"];
 const PRIVATE_PATH = /^\/(?:api(?:\/|$)|auth(?:\/|$)|rest(?:\/|$)|storage(?:\/|$)|functions(?:\/|$)|realtime(?:\/|$)|graphql(?:\/|$)|obras(?:\/|$)|configuracoes(?:\/|$))/i;
 const SHELL_URL = new URL("/offline.html", self.location.origin).href;
+const FALLBACK_OFFLINE_HTML = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sem conexão · Construlink</title><style>:root{color-scheme:light dark;font-family:system-ui,sans-serif;background:#f4f6f2;color:#18231e}@media (prefers-color-scheme:dark){:root{background:#101815;color:#eff5f1}}body{box-sizing:border-box;display:grid;min-height:100svh;margin:0;padding:1.5rem;place-items:center}main{max-width:30rem}h1{margin-bottom:.5rem;font-size:clamp(1.6rem,6vw,2.25rem)}p{line-height:1.6}button{min-height:2.75rem;margin-top:1rem;padding:.6rem 1rem;border:0;border-radius:.6rem;background:#0071e3;color:white;font:inherit;font-weight:700}</style></head><body><main><h1>Sem conexão</h1><p>Conecte-se à internet para acessar sua obra. Por segurança, dados financeiros e documentos não ficam disponíveis offline.</p><button type="button" onclick="location.reload()">Tentar novamente</button></main></body></html>`;
 
-function clearShellCache() {
-  return caches.delete(SHELL_CACHE);
+function getOfflineFallbackResponse() {
+  return new Response(FALLBACK_OFFLINE_HTML, {
+    status: 200,
+    headers: { "Content-Type": "text/html; charset=utf-8" },
+  });
+}
+
+async function clearOldShellCaches() {
+  const names = await caches.keys();
+  return Promise.all(names
+    .filter((name) => name.startsWith("construlink-shell-") && name !== SHELL_CACHE)
+    .map((name) => caches.delete(name)));
 }
 
 self.addEventListener("install", (event) => {
@@ -15,10 +26,7 @@ self.addEventListener("install", (event) => {
 
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
-    const names = await caches.keys();
-    await Promise.all(names
-      .filter((name) => name.startsWith("construlink-shell-") && name !== SHELL_CACHE)
-      .map((name) => caches.delete(name)));
+    await clearOldShellCaches();
     await self.clients.claim();
   })());
 });
@@ -26,7 +34,16 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("message", (event) => {
   if (event.data?.type === "CLEAR_PWA_SHELL") {
     event.waitUntil((async () => {
-      await clearShellCache();
+      await clearOldShellCaches();
+      const shell = await caches.open(SHELL_CACHE);
+      const offlineAsset = await shell.match(SHELL_URL);
+      if (!offlineAsset) {
+        try {
+          await shell.addAll(SHELL_ASSETS);
+        } catch {
+          // Preserves embedded fallback if offline
+        }
+      }
       event.ports?.[0]?.postMessage({ type: "PWA_SHELL_CLEARED" });
     })());
   }
@@ -41,7 +58,7 @@ self.addEventListener("fetch", (event) => {
     if (request.mode !== "navigate") return;
     event.respondWith(fetch(request).catch(async () => {
       const shell = await caches.open(SHELL_CACHE);
-      return (await shell.match(SHELL_URL)) ?? Response.error();
+      return (await shell.match(SHELL_URL)) ?? getOfflineFallbackResponse();
     }));
     return;
   }
@@ -50,7 +67,7 @@ self.addEventListener("fetch", (event) => {
     // Network-only navigation. A failed request shows a generic offline message, never stale HTML.
     event.respondWith(fetch(request).catch(async () => {
       const shell = await caches.open(SHELL_CACHE);
-      return (await shell.match(SHELL_URL)) ?? Response.error();
+      return (await shell.match(SHELL_URL)) ?? getOfflineFallbackResponse();
     }));
     return;
   }

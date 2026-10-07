@@ -2,19 +2,11 @@ import {
   receiptExtractionOutputSchema,
   type ReceiptExtractionOutput,
 } from "./schemas";
-import type { AssistantProvider } from "./provider-transport";
 
 export interface ScopeItemCandidate {
   id: string;
   name: string;
   unit?: string;
-}
-
-export interface ScanReceiptImageInput {
-  provider: AssistantProvider;
-  imageBase64: string;
-  mimeType: string;
-  scopeItems?: ScopeItemCandidate[];
 }
 
 export class ReceiptScanError extends Error {
@@ -134,15 +126,11 @@ export function matchScopeItem(
   return bestScore >= MIN_MATCH_SCORE ? bestCandidateId : undefined;
 }
 
-export async function scanReceiptImage(
-  input: ScanReceiptImageInput,
-): Promise<ReceiptExtractionOutput> {
-  const result = await input.provider.generateMultimodal({
-    imageBase64: input.imageBase64,
-    mimeType: input.mimeType,
-  });
-
-  const cleanedText = result.outputText
+export function parseReceiptExtraction(
+  outputText: string,
+  scopeItems?: ScopeItemCandidate[],
+): ReceiptExtractionOutput {
+  const cleanedText = outputText
     .trim()
     .replace(/^```(?:json)?\n?/, "")
     .replace(/\n?```$/, "")
@@ -166,7 +154,7 @@ export async function scanReceiptImage(
 
   const receipt = parseResult.data;
 
-  if (!input.scopeItems || input.scopeItems.length === 0) {
+  if (!scopeItems || scopeItems.length === 0) {
     return receipt;
   }
 
@@ -174,7 +162,7 @@ export async function scanReceiptImage(
     if (item.suggestedScopeItemId) {
       return item;
     }
-    const matchedId = matchScopeItem(item.description, input.scopeItems!);
+    const matchedId = matchScopeItem(item.description, scopeItems);
     return {
       ...item,
       suggestedScopeItemId: matchedId ?? undefined,

@@ -10,12 +10,15 @@ import { initialFeatures, type WorkFeature } from "@/modules/works/defaults";
 
 type PageProps = { searchParams: Promise<{ workId?: string }> };
 
-function workFormValues(work: {
-  id: string;
-  version: number;
-  name: string;
-  characteristics: unknown;
-}) {
+function workFormValues(
+  work: {
+    id: string;
+    version: number;
+    name: string;
+    characteristics: unknown;
+  },
+  dbEnvironments: Array<{ id: string; name: string; archived_at: string | null }>,
+) {
   const value = work.characteristics && typeof work.characteristics === "object" && !Array.isArray(work.characteristics)
     ? work.characteristics as Record<string, unknown>
     : {};
@@ -28,6 +31,13 @@ function workFormValues(work: {
   const features = Object.fromEntries(
     Object.keys(initialFeatures).map((key) => [key, sourceFeatures[key] === true]),
   ) as Partial<Record<WorkFeature, boolean>>;
+
+  const activeDbEnvs = dbEnvironments.filter((e) => !e.archived_at).map((e) => e.name);
+  const initialEnvs = Array.isArray(value.initialEnvironmentNames)
+    ? value.initialEnvironmentNames.filter((name): name is string => typeof name === "string")
+    : [];
+  const environmentNames = activeDbEnvs.length > 0 ? activeDbEnvs : initialEnvs;
+
   return {
     id: work.id,
     version: work.version,
@@ -36,9 +46,7 @@ function workFormValues(work: {
     lotWidthM: String(lot.widthM ?? ""),
     lotLengthM: String(lot.lengthM ?? ""),
     features,
-    environmentNames: Array.isArray(value.initialEnvironmentNames)
-      ? value.initialEnvironmentNames.filter((name): name is string => typeof name === "string")
-      : [],
+    environmentNames,
   };
 }
 
@@ -89,7 +97,7 @@ export default async function SettingsPage({ searchParams }: PageProps) {
 
       <section className="grid gap-4">
         <h2 className="text-xl font-bold tracking-tight text-[var(--text)]">Dados gerais do projeto</h2>
-        <WorkForm work={workFormValues(work)} />
+        <WorkForm work={workFormValues(work, environments.data ?? [])} />
       </section>
 
       <InitialSetupRepair workId={work.id} />
@@ -99,3 +107,4 @@ export default async function SettingsPage({ searchParams }: PageProps) {
     </div>
   );
 }
+

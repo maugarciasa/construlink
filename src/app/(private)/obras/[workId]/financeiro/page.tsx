@@ -41,8 +41,8 @@ export default async function FinancePage({ params, searchParams }: PageProps) {
   if (workError || !work) notFound();
 
   const rawFilters = {
-    from: first(query.from),
-    to: first(query.to),
+    from: first(query.from) || undefined,
+    to: first(query.to) || undefined,
     counterpartyId: first(query.counterpartyId) || undefined,
     categoryId: first(query.categoryId) || undefined,
     stageId: first(query.stageId) || undefined,
@@ -132,7 +132,7 @@ export default async function FinancePage({ params, searchParams }: PageProps) {
                   <td data-label="Valor original">{formatCents((BigInt(row.originalCents) + BigInt(row.adjustedCents)).toString())}</td>
                   <td data-label="Liquidado">{formatCents(row.settledCents)}</td>
                   <td data-label="Saldo"><strong>{formatCents(row.remainingCents)}</strong></td>
-                  <td className="finance-action-cell" data-label="Estado e ação"><span className={`finance-status finance-status-${row.status}`}>{row.status === "overdue" ? "Vencida" : row.status === "paid" ? "Quitada" : "Em aberto"}</span>{row.remainingCents !== "0" && BigInt(row.remainingCents) > BigInt(0) ? <PayablePaymentForm accounts={accountsResult} idempotencyKey={randomUUID()} payable={row} today={today} workId={workId} /> : null}</td>
+                  <td className="finance-action-cell" data-label="Estado e ação"><span className={`finance-status finance-status-${row.status}`}>{row.status === "overdue" ? "Vencida" : row.status === "paid" ? "Quitada" : "Em aberto"}</span>{row.remainingCents !== "0" && BigInt(row.remainingCents) > BigInt(0) ? <PayablePaymentForm key={`${workId}:${row.installmentId}`} accounts={accountsResult} idempotencyKey={randomUUID()} payable={row} today={today} workId={workId} /> : null}</td>
                 </tr>;
               })}
             </tbody></table></div>
