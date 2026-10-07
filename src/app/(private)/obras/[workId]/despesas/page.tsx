@@ -62,7 +62,7 @@ export default async function ExpensesPage({
         </div>
       </div>
 
-      <form className="grid gap-3 sm:flex sm:flex-wrap sm:items-end" method="get">
+      <form className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end" method="get">
         <label className="grid min-w-0 gap-1.5 text-sm font-semibold">
           Mês
           <input className="ui-input w-full min-w-0" defaultValue={month} name="mes" type="month" />
@@ -74,7 +74,7 @@ export default async function ExpensesPage({
             {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </label>
-        <div className="flex gap-3">
+        <div className="col-span-2 flex gap-3">
           <button className="ui-button ui-button-secondary flex-1 sm:flex-none" type="submit">Filtrar</button>
           {month || categoria ? <Link className="ui-button ui-button-quiet flex-1 sm:flex-none" href={`/obras/${work.id}/despesas`}>Limpar</Link> : null}
         </div>
@@ -85,7 +85,7 @@ export default async function ExpensesPage({
       </p>
 
       {expenses.length ? (
-        <Table caption="Despesas da obra">
+        <Table caption="Despesas da obra" className="data-table-expenses">
           <TableHead>
             <TableRow>
               <TableHeader>Data</TableHeader>

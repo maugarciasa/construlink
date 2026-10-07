@@ -50,7 +50,7 @@ export default async function WorkSummaryPage({ params }: { params: Promise<{ wo
         </Card>
       </div>
 
-      <Table caption="Previsto e gasto por categoria">
+      <Table caption="Previsto e gasto por categoria" className="data-table-stack">
         <TableHead>
           <TableRow>
             <TableHeader>Categoria</TableHeader>
@@ -70,7 +70,7 @@ export default async function WorkSummaryPage({ params }: { params: Promise<{ wo
                 <TableCell label="Categoria">{category.name}</TableCell>
                 <TableCell label="Previsto" numeric>{formatBRL(planned)}</TableCell>
                 <TableCell label="Gasto" numeric>{formatBRL(spent)}</TableCell>
-                <TableCell label="Progresso">
+                <TableCell label="Progresso" wide>
                   {planned > 0 ? (
                     <progress aria-label={`${category.name}: ${percent}% do previsto`} className={over ? "text-[var(--danger)]" : undefined} max={100} value={percent} />
                   ) : (
@@ -83,7 +83,7 @@ export default async function WorkSummaryPage({ params }: { params: Promise<{ wo
         </TableBody>
       </Table>
 
-      <Table caption="Gasto por mês, últimos 12 meses">
+      <Table caption="Gasto por mês, últimos 12 meses" className="data-table-stack">
         <TableHead>
           <TableRow>
             <TableHeader>Mês</TableHeader>
