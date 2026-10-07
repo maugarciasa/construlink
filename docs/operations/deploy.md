@@ -23,6 +23,10 @@ Para `npm run dev` diretamente no host, deixe `CONSTRULINK_SUPABASE_INTERNAL_URL
 
 Defina `APP_PORT` para escolher outra porta local. Defina `APP_RELEASE_SHA` com o commit de release; o endpoint `/api/health/release` aceita somente um SHA hexadecimal de 7 a 64 caracteres e retorna `unknown` se ausente ou inválido. O padrão `local` do Compose é apenas para desenvolvimento.
 
+## Versão e releases
+
+A versão fica em `package.json` (semver). Para publicar: atualize a versão (`npm version <x.y.z> --no-git-tag-version`) e o `CHANGELOG.md` na PR, faça o merge, depois crie a tag e a release no commit da `main` (`git tag vX.Y.Z && git push origin vX.Y.Z && gh release create vX.Y.Z --notes-from-tag` ou `--generate-notes`). O SHA em produção é conferido em `/api/health/release`.
+
 ## Cabeçalhos de segurança e autenticação
 
 O servidor Next.js emite cabeçalhos de segurança estritos em todas as rotas (`next.config.ts`):
