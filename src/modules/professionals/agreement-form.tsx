@@ -1,0 +1,43 @@
+"use client";
+
+import { useActionState } from "react";
+import { Button, Card, CardContent, CardHeader, CardTitle, FieldError, FieldLabel, Input } from "@/components/ui";
+import type { ActionState } from "@/modules/shared/result";
+import { saveAgreementAction } from "./actions";
+
+export function AgreementForm({ workId, names }: { workId: string; names: string[] }) {
+  const [state, save, pending] = useActionState<ActionState, FormData>(saveAgreementAction, {});
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Combinar valor</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <form action={save} className="grid gap-3" key={state.success ? (state.id ?? "ok") : "new"}>
+          <input name="workId" type="hidden" value={workId} />
+          <div className="grid gap-1.5">
+            <FieldLabel htmlFor="agreement-name">Profissional</FieldLabel>
+            <Input autoComplete="off" id="agreement-name" list="agreement-names" maxLength={150} name="name" required />
+            <datalist id="agreement-names">
+              {names.map((name) => <option key={name} value={name} />)}
+            </datalist>
+          </div>
+          <div className="grid gap-1.5">
+            <FieldLabel htmlFor="agreement-kind">Tipo</FieldLabel>
+            <select defaultValue="empreitada" id="agreement-kind" name="kind">
+              <option value="diaria">Diária</option>
+              <option value="empreitada">Empreitada</option>
+            </select>
+          </div>
+          <div className="grid gap-1.5">
+            <FieldLabel htmlFor="agreement-value">Valor combinado (R$)</FieldLabel>
+            <Input id="agreement-value" inputMode="decimal" name="agreed" placeholder="0,00" required />
+          </div>
+          {state.error ? <FieldError id="agreement-error">{state.error}</FieldError> : null}
+          {state.success ? <p className="text-sm text-[var(--muted)]" role="status">{state.success}</p> : null}
+          <Button disabled={pending} type="submit" variant="primary">Salvar combinado</Button>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}

@@ -1,0 +1,40 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { brlToCents, formText } from "@/modules/expenses/form-input";
+import { SIGNED_OUT_MESSAGE } from "@/modules/expenses/offline-draft";
+import type { ActionState } from "@/modules/shared/result";
+import { deleteAgreement, saveAgreement } from "./service";
+
+async function session() {
+  const db = await createSupabaseServerClient();
+  const { data } = await db.auth.getUser();
+  return data.user ? { db, userId: data.user.id } : undefined;
+}
+
+export async function saveAgreementAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const s = await session();
+  if (!s) return { error: SIGNED_OUT_MESSAGE };
+  const workId = formText(formData, "workId");
+  const result = await saveAgreement(s.db, s.userId, {
+    workId,
+    name: formText(formData, "name"),
+    kind: formText(formData, "kind"),
+    agreedCents: brlToCents(formText(formData, "agreed")),
+  });
+  if (!result.ok) return { error: result.error };
+  revalidatePath(`/obras/${workId}`, "layout");
+  return { success: "Combinado salvo", id: result.data.id };
+}
+
+export async function deleteAgreementAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const s = await session();
+  if (!s) return { error: SIGNED_OUT_MESSAGE };
+  const id = formText(formData, "id");
+  if (!id) return { error: "Combinado não encontrado" };
+  const result = await deleteAgreement(s.db, id);
+  if (!result.ok) return { error: result.error };
+  revalidatePath(`/obras/${formText(formData, "workId")}`, "layout");
+  return { success: "Combinado excluído" };
+}

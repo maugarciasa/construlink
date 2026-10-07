@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeft, Calculator, LayoutDashboard, Receipt, Tags, House } from "lucide-react";
+import { ArrowLeft, Calculator, LayoutDashboard, Receipt, Tags, House, HardHat } from "lucide-react";
 
 export type NavigationWork = { id: string; name: string };
 
@@ -24,6 +24,7 @@ export function NavigationLinks({
       { href: base, label: "Resumo", icon: LayoutDashboard, active: pathname === base },
       { href: `${base}/despesas`, label: "Despesas", icon: Receipt, active: pathname.startsWith(`${base}/despesas`) },
       { href: `${base}/orcamento`, label: "Orçamento", icon: Calculator, active: pathname.startsWith(`${base}/orcamento`) },
+      { href: `${base}/profissionais`, label: "Profissionais", icon: HardHat, active: pathname.startsWith(`${base}/profissionais`) },
       { href: `${base}/categorias`, label: "Categorias", icon: Tags, active: pathname.startsWith(`${base}/categorias`) },
     ];
     return (
