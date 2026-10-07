@@ -36,12 +36,12 @@ export default async function BudgetPage({ params }: { params: Promise<{ workId:
             const diff = planned - spent;
             return (
               <TableRow key={row.category_id}>
-                <TableCell>{row.name}</TableCell>
-                <TableCell>
+                <TableCell label="Categoria">{row.name}</TableCell>
+                <TableCell label="Previsto (R$)">
                   <BudgetRow categoryId={row.category_id ?? ""} name={row.name ?? ""} planned={planned ? centsToInput(planned) : ""} workId={work.id} />
                 </TableCell>
-                <TableCell numeric>{formatBRL(spent)}</TableCell>
-                <TableCell numeric>
+                <TableCell label="Gasto" numeric>{formatBRL(spent)}</TableCell>
+                <TableCell label="Diferença" numeric>
                   <NumericText className={planned > 0 && diff < 0 ? "text-[var(--danger)]" : undefined}>{planned > 0 ? formatBRL(diff) : "—"}</NumericText>
                 </TableCell>
               </TableRow>

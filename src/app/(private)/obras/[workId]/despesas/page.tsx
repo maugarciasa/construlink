@@ -96,13 +96,13 @@ export default async function ExpensesPage({
           <TableBody>
             {expenses.map((e) => (
               <TableRow key={e.id}>
-                <TableCell>{formatDateBR(e.occurred_on)}</TableCell>
-                <TableCell>
+                <TableCell label="Data">{formatDateBR(e.occurred_on)}</TableCell>
+                <TableCell label="Descrição">
                   <Link className="font-semibold text-[var(--action)]" href={`/obras/${work.id}/despesas/${e.id}`}>{e.description}</Link>
                 </TableCell>
-                <TableCell>{categoryName.get(e.category_id) ?? ""}</TableCell>
-                <TableCell>{e.counterparty ?? ""}</TableCell>
-                <TableCell numeric>{formatBRL(e.amount_cents)}</TableCell>
+                <TableCell label="Categoria">{categoryName.get(e.category_id) ?? ""}</TableCell>
+                <TableCell label="Fornecedor">{e.counterparty ?? ""}</TableCell>
+                <TableCell label="Valor" numeric>{formatBRL(e.amount_cents)}</TableCell>
               </TableRow>
             ))}
           </TableBody>

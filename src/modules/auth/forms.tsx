@@ -184,7 +184,7 @@ export function SignUpForm({ onSwitchToLogin }: { onSwitchToLogin?: () => void }
       </div>
 
       <div className="grid gap-1.5">
-        <FieldLabel htmlFor="signup-confirmation">Confirmar nova senha</FieldLabel>
+        <FieldLabel htmlFor="signup-confirmation">Confirmar senha</FieldLabel>
         <Input
           autoComplete="new-password"
           id="signup-confirmation"
