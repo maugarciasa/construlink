@@ -10,6 +10,8 @@ import type { ActionState } from "@/modules/shared/result";
 import { deleteExpenseAction, saveExpenseAction } from "./actions";
 import { CategoryPicker, LaborCalculator, type CategoryOption } from "./category-picker";
 import { MAX_REQUEST_PHOTO_BYTES } from "./form-helpers";
+import type { NfeKey } from "./nfe-key";
+import { NFE_VALUE_NOTICE, NfeKeyField } from "./nfe-key-field";
 import { useDraftUser } from "./draft-user";
 import { draftFromFormData, EDIT_OFFLINE_MESSAGE, isNetworkFailure, offlineDecision, PHOTOS_OFFLINE_MESSAGE, QUEUED_MESSAGE } from "./offline-draft";
 import { enqueueDraft } from "./offline-queue";
@@ -96,6 +98,8 @@ export function ExpenseForm({
   const [transcript, setTranscript] = useState("");
   const [aiFilled, setAiFilled] = useState<string[]>([]);
   const [scanError, setScanError] = useState("");
+  const [nfeText, setNfeText] = useState("");
+  const [nfeNotice, setNfeNotice] = useState("");
   const [scanning, startScan] = useTransition();
   const fileRef = useRef<HTMLInputElement>(null);
   const [fileNames, setFileNames] = useState<string[]>([]);
@@ -128,6 +132,8 @@ export function ExpenseForm({
       setTranscript("");
       setAiFilled([]);
       setScanError("");
+      setNfeText("");
+      setNfeNotice("");
       setFileNames([]);
       setPhotoError("");
     }
@@ -186,6 +192,14 @@ export function ExpenseForm({
     setAiFilled(filled);
   }
 
+  function fillFromNfeKey(nfe: NfeKey) {
+    setNfeText(nfe.key);
+    const line = `NF-e ${nfe.key}`;
+    setNotes((current) => (!current.trim() || current.startsWith("NF-e ") ? line : `${current} · ${line}`));
+    if (occurredOn === values.occurredOn) setOccurredOn(`${nfe.issueMonth}-01`);
+    setNfeNotice(NFE_VALUE_NOTICE);
+  }
+
   const hint = (field: string) => (aiFilled.includes(field) ? <p className="text-xs text-[var(--muted)]">Preenchido pela leitura da nota. Confira.</p> : null);
   const photoLabel = fileNames.length > 1 ? `${fileNames.length} fotos: ${fileNames.join(", ")}` : fileNames[0];
 
@@ -229,6 +243,8 @@ export function ExpenseForm({
           <p className="text-sm font-semibold">Preencher com foto ou voz</p>
           <VoiceRecorder onResult={fillFromVoice} workId={workId} />
           {transcript ? <p className="text-sm text-[var(--muted)]">Entendi: “{transcript}”. Confira os campos antes de salvar.</p> : null}
+
+          <NfeKeyField notice={nfeNotice} onKey={fillFromNfeKey} onValueChange={(value) => { setNfeText(value); setNfeNotice(""); }} value={nfeText} />
 
           <div className="grid gap-2">
             <FieldLabel htmlFor="receipt">Foto da nota (opcional)</FieldLabel>

@@ -1,0 +1,133 @@
+"use client";
+
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { QrCode, X } from "lucide-react";
+import { Button, FieldError, FieldLabel, Input } from "@/components/ui";
+import { parseNfeKey, type NfeKey } from "./nfe-key";
+
+// BarcodeDetector é experimental e não está nos tipos do TypeScript.
+interface QrDetector {
+  detect(source: HTMLVideoElement): Promise<{ rawValue: string }[]>;
+}
+type QrDetectorConstructor = new (options: { formats: string[] }) => QrDetector;
+
+function detectorConstructor(): QrDetectorConstructor | null {
+  if (typeof window === "undefined") return null;
+  return (window as unknown as { BarcodeDetector?: QrDetectorConstructor }).BarcodeDetector ?? null;
+}
+
+const subscribeNever = () => () => undefined;
+const cameraReaderSupported = () => detectorConstructor() !== null && Boolean(navigator.mediaDevices?.getUserMedia);
+
+export const NFE_VALUE_NOTICE = "A chave não traz o valor; confira os campos.";
+
+/** Campo "Chave da nota": digite, cole ou leia o QR. Só valida a chave no aparelho; nunca consulta a SEFAZ. */
+export function NfeKeyField({
+  value,
+  onValueChange,
+  onKey,
+  notice,
+}: {
+  value: string;
+  onValueChange: (value: string) => void;
+  onKey: (key: NfeKey) => void;
+  notice: string;
+}) {
+  const supported = useSyncExternalStore(subscribeNever, cameraReaderSupported, () => false);
+  const [scanning, setScanning] = useState(false);
+  const [error, setError] = useState("");
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const onKeyRef = useRef(onKey);
+
+  useEffect(() => {
+    onKeyRef.current = onKey;
+  });
+
+  function stopCamera() {
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+    setScanning(false);
+  }
+  useEffect(() => stopCamera, []);
+
+  // Com a câmera aberta, tenta ler um QR a cada 300 ms até achar uma chave válida.
+  useEffect(() => {
+    if (!scanning) return;
+    const Detector = detectorConstructor();
+    const video = videoRef.current;
+    const stream = streamRef.current;
+    if (!Detector || !video || !stream) return;
+    const detector = new Detector({ formats: ["qr_code"] });
+    video.srcObject = stream;
+    void video.play().catch(() => undefined);
+    let busy = false;
+    const timer = setInterval(async () => {
+      if (busy || video.readyState < 2) return;
+      busy = true;
+      try {
+        const codes = await detector.detect(video);
+        for (const code of codes) {
+          const parsed = parseNfeKey(code.rawValue);
+          if (parsed.ok) {
+            stopCamera();
+            setError("");
+            onKeyRef.current(parsed.data);
+            return;
+          }
+        }
+        if (codes.length) setError("Esse QR não é de uma nota fiscal. Aponte para o QR da nota.");
+      } catch {
+        // frame ilegível: tenta de novo no próximo ciclo
+      } finally {
+        busy = false;
+      }
+    }, 300);
+    return () => clearInterval(timer);
+  }, [scanning]);
+
+  async function openCamera() {
+    setError("");
+    try {
+      streamRef.current = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+      setScanning(true);
+    } catch {
+      setError("Sem acesso à câmera. Libere a permissão ou digite a chave.");
+    }
+  }
+
+  function change(next: string) {
+    onValueChange(next);
+    const parsed = parseNfeKey(next);
+    setError("");
+    if (parsed.ok) onKey(parsed.data);
+  }
+
+  function check() {
+    if (value.trim() && !parseNfeKey(value).ok) setError("Chave inválida. Confira os 44 números.");
+  }
+
+  return (
+    <div className="grid gap-2">
+      <FieldLabel htmlFor="nfe-key">Chave da nota (opcional)</FieldLabel>
+      <Input
+        autoComplete="off"
+        id="nfe-key"
+        inputMode="numeric"
+        onBlur={check}
+        onChange={(event) => change(event.target.value)}
+        placeholder="44 números ou link do QR"
+        value={value}
+      />
+      {supported ? (
+        <Button onClick={scanning ? stopCamera : openCamera} type="button" variant="secondary">
+          {scanning ? <X aria-hidden="true" size={18} /> : <QrCode aria-hidden="true" size={18} />}
+          <span>{scanning ? "Fechar câmera" : "Ler QR"}</span>
+        </Button>
+      ) : null}
+      {scanning ? <video aria-label="Câmera para ler o QR da nota" className="aspect-square w-full rounded-lg bg-black object-cover" muted playsInline ref={videoRef} /> : null}
+      {error ? <FieldError id="nfe-key-error">{error}</FieldError> : null}
+      {notice ? <p className="text-xs text-[var(--muted)]" role="status">{notice}</p> : null}
+    </div>
+  );
+}
