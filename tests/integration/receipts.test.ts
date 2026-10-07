@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createScenario, type Scenario } from "../helpers/scenario";
 import { deleteExpense, saveExpense } from "@/modules/expenses/service";
-import { attachReceipt, countReceipts, listReceipts, removeReceipt, removeReceiptObjects } from "@/modules/expenses/receipts";
+import { attachReceipt, attachReceipts, countReceipts, listReceipts, removeReceipt, removeReceiptObjects } from "@/modules/expenses/receipts";
 
 const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
 
@@ -55,6 +55,23 @@ describe("receipts", () => {
     expect((await removeReceipt(s.userA.client, second.data.id)).ok).toBe(true);
     expect(await countReceipts(s.userA.client, expenseId)).toBe(1);
     expect((await s.userA.client.storage.from("receipts").download(path)).error).not.toBeNull();
+  });
+
+  it("attachReceipts is all or nothing: a bad 2nd file leaves no new receipt", async () => {
+    const before = await countReceipts(s.userA.client, expenseId);
+    const res = await attachReceipts(s.userA.client, s.userA.id, expenseId, [
+      { bytes: png, mimeType: "image/png" },
+      { bytes: png, mimeType: "text/html" },
+    ]);
+    expect(res.ok).toBe(false);
+    if (!res.ok) expect(res.error).toMatch(/^foto 2:/);
+    expect(await countReceipts(s.userA.client, expenseId)).toBe(before);
+    const objects = await s.userA.client.storage.from("receipts").list(`${s.userA.id}/${expenseId}`);
+    expect(objects.data).toHaveLength(before);
+
+    const ok = await attachReceipts(s.userA.client, s.userA.id, expenseId, [{ bytes: png, mimeType: "image/png" }]);
+    expect(ok.ok && ok.data.ids).toHaveLength(1);
+    if (ok.ok) await removeReceipt(s.userA.client, ok.data.ids[0]);
   });
 
   it("removeReceiptObjects clears storage before the expense is deleted", async () => {

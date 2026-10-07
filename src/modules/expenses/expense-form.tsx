@@ -118,6 +118,8 @@ export function ExpenseForm({
     // FormData built here (not via `action`) so React does not reset the form: the photos survive an error.
     const submitter = (event.nativeEvent as SubmitEvent).submitter;
     const body = new FormData(event.currentTarget, submitter);
+    // Safari < 16.4 / Chrome < 112 ignore the submitter argument.
+    if (submitter instanceof HTMLButtonElement && submitter.name) body.set(submitter.name, submitter.value);
     // "Salvar mesmo assim" repeats the intent of the submit that hit the duplicate warning.
     if (body.get("confirmDuplicate") === "1") body.set("intent", intent);
     else setIntent(body.get("intent") === "another" ? "another" : "save");

@@ -37,6 +37,20 @@ export async function attachReceipt(db: Db, ownerId: string, expenseId: string, 
   return { ok: true, data: { id: row.data.id } };
 }
 
+/** All or nothing: if one file fails, the ones attached in this call are removed, so a retry never duplicates. */
+export async function attachReceipts(db: Db, ownerId: string, expenseId: string, files: ReceiptFileInput[]): Promise<ServiceResult<{ ids: string[] }>> {
+  const ids: string[] = [];
+  for (const [index, file] of files.entries()) {
+    const attached = await attachReceipt(db, ownerId, expenseId, file);
+    if (!attached.ok) {
+      for (const id of ids) await removeReceipt(db, id);
+      return fail(files.length > 1 ? `foto ${index + 1}: ${attached.error}` : attached.error);
+    }
+    ids.push(attached.data.id);
+  }
+  return { ok: true, data: { ids } };
+}
+
 /** Checks the whole batch before anything is saved, so a bad batch never half-saves. */
 export function receiptFilesError(sizes: number[], existing = 0): string | null {
   if (existing + sizes.length > MAX_RECEIPT_FILES) return `Envie no máximo ${MAX_RECEIPT_FILES} fotos por despesa.`;

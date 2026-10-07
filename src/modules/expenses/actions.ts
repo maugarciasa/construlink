@@ -6,7 +6,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { ActionState, ServiceResult } from "@/modules/shared/result";
 import { brlToCents, expenseFormToInput, formText } from "./form-input";
 import { z } from "zod";
-import { attachReceipt, countReceipts, receiptFilesError, removeReceipt, removeReceiptObjects } from "./receipts";
+import { attachReceipts, countReceipts, receiptFilesError, removeReceipt, removeReceiptObjects } from "./receipts";
 import { normalizeScanMimeType } from "@/modules/assistant/receipt-workflow";
 import { expenseInputSchema } from "./schema";
 import { deleteCategory, deleteExpense, findPossibleDuplicate, saveBudgetItem, saveCategory, saveExpense } from "./service";
@@ -46,17 +46,15 @@ export async function saveExpenseAction(_prev: ActionState, formData: FormData):
     if (filesError) return { error: filesError };
   }
   const saved = await saveExpense(s.db, s.userId, input);
-  if (saved.ok) {
-    for (const [index, file] of files.entries()) {
-      const attached = await attachReceipt(s.db, s.userId, saved.data.id, {
-        bytes: new Uint8Array(await file.arrayBuffer()),
-        mimeType: normalizeScanMimeType(file.name, file.type),
-      });
-      if (!attached.ok) {
-        revalidatePath(`/obras/${String(input.workId)}`, "layout");
-        const which = files.length > 1 ? `a foto ${index + 1} não subiu` : "a foto não subiu";
-        return { error: `Despesa salva, mas ${which}: ${attached.error}`, id: saved.data.id };
-      }
+  if (saved.ok && files.length) {
+    const batch = await Promise.all(
+      files.map(async (file) => ({ bytes: new Uint8Array(await file.arrayBuffer()), mimeType: normalizeScanMimeType(file.name, file.type) })),
+    );
+    const attached = await attachReceipts(s.db, s.userId, saved.data.id, batch);
+    if (!attached.ok) {
+      revalidatePath(`/obras/${String(input.workId)}`, "layout");
+      const what = files.length > 1 ? "as fotos não subiram" : "a foto não subiu";
+      return { error: `Despesa salva, mas ${what}: ${attached.error}`, id: saved.data.id };
     }
   }
   if (formText(formData, "intent") === "another" && saved.ok) {
