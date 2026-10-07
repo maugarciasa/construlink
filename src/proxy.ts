@@ -3,6 +3,9 @@ import { NextResponse, type NextRequest } from "next/server";
 import { readPublicEnvironment } from "@/lib/environment";
 import { getSupabaseCookieOptions } from "@/lib/supabase/cookie-options";
 
+// Quem já tem sessão válida não precisa ver a landing nem o login.
+const ENTRY_PATHS = new Set(["/", "/entrar", "/cadastrar"]);
+
 export async function proxy(request: NextRequest) {
   const environment = readPublicEnvironment({
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -32,10 +35,15 @@ export async function proxy(request: NextRequest) {
     },
   );
 
-  await supabase.auth.getClaims();
+  const { data } = await supabase.auth.getClaims();
+  if (data?.claims && ENTRY_PATHS.has(request.nextUrl.pathname)) {
+    const redirect = NextResponse.redirect(new URL("/obras", request.url));
+    for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
+    return redirect;
+  }
   return response;
 }
 
 export const config = {
-  matcher: ["/obras/:path*", "/api/obras/:path*", "/configuracoes/:path*", "/atualizar-senha"],
+  matcher: ["/", "/entrar", "/cadastrar", "/obras/:path*", "/api/obras/:path*", "/configuracoes/:path*", "/atualizar-senha"],
 };
