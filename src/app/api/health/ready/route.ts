@@ -42,20 +42,27 @@ export async function GET(): Promise<Response> {
   const config = getSupabaseConfig();
   if (!config) return notReady();
 
-  const probeUrl = new URL("/rest/v1/", config.url);
   try {
-    const response = await fetch(probeUrl, {
-      headers: {
-        Accept: "application/openapi+json",
-        apikey: config.key,
-      },
-      cache: "no-store",
-      signal: AbortSignal.timeout(probeTimeoutMs),
+    const response = await probe(new URL("/rest/v1/", config.url), config.key, {
+      Accept: "application/openapi+json",
     });
-    return response.ok ? ready() : notReady();
+    if (response.ok) return ready();
+    // O Supabase hospedado restringe a raiz OpenAPI a chaves secretas (401); o Auth
+    // valida a mesma chave publicável sem expor nenhum dado.
+    if (response.status !== 401) return notReady();
+    const auth = await probe(new URL("/auth/v1/health", config.url), config.key);
+    return auth.ok ? ready() : notReady();
   } catch {
     return notReady();
   }
+}
+
+function probe(url: URL, key: string, headers: Record<string, string> = {}): Promise<Response> {
+  return fetch(url, {
+    headers: { ...headers, apikey: key },
+    cache: "no-store",
+    signal: AbortSignal.timeout(probeTimeoutMs),
+  });
 }
 
 function ready(): Response {
