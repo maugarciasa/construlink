@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, Building2, HardHat, House, Plus, Settings2 } from "lucide-react";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { Badge, Card } from "@/components/ui";
+import { ReactivateWorkButton } from "@/modules/works/work-lifecycle";
 
 export default async function WorksPage() {
   const supabase = await createSupabaseServerClient();
@@ -9,6 +10,8 @@ export default async function WorksPage() {
     .from("works")
     .select("id, name, status, characteristics, updated_at")
     .order("created_at", { ascending: false });
+  const activeWorks = (works ?? []).filter((work) => work.status !== "archived");
+  const archivedWorks = (works ?? []).filter((work) => work.status === "archived");
 
   return (
     <div className="grid gap-8">
@@ -41,9 +44,9 @@ export default async function WorksPage() {
         </div>
       ) : null}
 
-      {works?.length ? (
+      {activeWorks.length ? (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {works.map((work) => {
+          {activeWorks.map((work) => {
             const characteristics = (work.characteristics && typeof work.characteristics === "object"
               ? work.characteristics
               : {}) as Record<string, unknown>;
@@ -147,6 +150,20 @@ export default async function WorksPage() {
           </Link>
         </div>
       )}
+
+      {archivedWorks.length ? (
+        <details className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4">
+          <summary className="cursor-pointer select-none text-sm font-semibold text-[var(--muted)]">Obras arquivadas ({archivedWorks.length})</summary>
+          <ul className="mt-3 grid gap-2">
+            {archivedWorks.map((work) => (
+              <li className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--line)] px-3 py-2" key={work.id}>
+                <Link className="text-sm font-semibold text-[var(--text)] hover:text-[var(--accent)]" href={`/obras/${work.id}`}>{work.name}</Link>
+                <ReactivateWorkButton workId={work.id} />
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
     </div>
   );
 }

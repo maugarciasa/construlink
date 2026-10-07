@@ -2,6 +2,15 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/). A versão vive em `package.json`; o SHA do commit publicado aparece em `/api/health/release`.
 
+## [0.4.0] - 2026-10-07
+
+### Adicionado
+- Arquivar e reativar obra (`works.status = 'archived'`): sai da lista e do menu, preserva todo o histórico. Obras arquivadas aparecem em "Obras arquivadas" na lista de obras.
+- Excluir obra, somente enquanto ela não tem registro algum além da configuração inicial (`delete_empty_work`, migration `20261007160000`). A verificação percorre o catálogo, então tabelas novas ligadas a `works` passam a bloquear a exclusão sem mudar a função. Nenhum trigger de imutabilidade ou auditoria é desligado.
+
+### Corrigido
+- Profissionais: o limite de 500 registros por lista, aplicado à obra inteira, ocultava medições, adiantamentos, créditos e parcelas e deixava os totais parciais. Agora o limite é por contrato (25, 50 ou 100, com "Mostrar mais") e os totais vêm do banco (migration `20261007150000`).
+
 ## [0.3.0] - 2026-10-07
 
 ### Corrigido

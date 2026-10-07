@@ -14,7 +14,7 @@ export default async function PrivateLayout({ children }: Readonly<{ children: R
   const supabase = await createSupabaseServerClient();
   const { data: { user }, error } = await supabase.auth.getUser();
   if (error || !user) redirect("/entrar");
-  const { data: sourceWorks } = await supabase.from("works").select("id, name").order("created_at", { ascending: false });
+  const { data: sourceWorks } = await supabase.from("works").select("id, name").neq("status", "archived").order("created_at", { ascending: false });
   const works: NavigationWork[] = (sourceWorks ?? []).map(({ id, name }) => ({ id, name }));
 
   return (
