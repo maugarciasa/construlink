@@ -1,13 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { parseBRL, splitInstallments } from "../../src/lib/money";
-import {
-  decimalUnitPriceSchema,
-  financialCommandEnvelopeSchema,
-  moneySchema,
-  nonNegativeMoneySchema,
-  positiveMoneySchema,
-  quantitySchema,
-} from "../../src/modules/finance/schemas";
 
 describe("parseBRL", () => {
   it("parses Brazilian decimal and grouping separators exactly", () => {
@@ -73,44 +65,5 @@ describe("splitInstallments", () => {
       BigInt("9223372036854775807"),
     ]);
     expect(() => splitInstallments(BigInt("9223372036854775808"), 1)).toThrow(/int64/i);
-  });
-});
-
-describe("financial money schemas", () => {
-  it("accepts exact cent strings within PostgreSQL bigint range", () => {
-    expect(moneySchema.parse("9223372036854775807")).toBe("9223372036854775807");
-    expect(moneySchema.parse("-9223372036854775808")).toBe("-9223372036854775808");
-    expect(positiveMoneySchema.parse("1")).toBe("1");
-    expect(nonNegativeMoneySchema.parse("0")).toBe("0");
-    expect(nonNegativeMoneySchema.safeParse("-1").success).toBe(false);
-    expect(moneySchema.safeParse("01").success).toBe(false);
-    expect(moneySchema.safeParse("1.00").success).toBe(false);
-    expect(moneySchema.safeParse("9223372036854775808").success).toBe(false);
-    expect(moneySchema.safeParse("-9223372036854775809").success).toBe(false);
-    expect(moneySchema.safeParse("1".repeat(21)).success).toBe(false);
-  });
-
-  it("validates decimal unit prices separately at six fractional places", () => {
-    expect(decimalUnitPriceSchema.parse("0.000001")).toBe("0.000001");
-    expect(decimalUnitPriceSchema.parse("999999999999.999999")).toBe("999999999999.999999");
-    expect(decimalUnitPriceSchema.safeParse("0.0000001").success).toBe(false);
-    expect(decimalUnitPriceSchema.safeParse("1000000000000.000000").success).toBe(false);
-  });
-
-  it("validates positive quantities within numeric(18,6)", () => {
-    expect(quantitySchema.parse("0.000001")).toBe("0.000001");
-    expect(quantitySchema.parse("999999999999.999999")).toBe("999999999999.999999");
-    for (const value of ["0", "0.000000", "-1", "1.0000001", "1000000000000"]) {
-      expect(quantitySchema.safeParse(value).success, value).toBe(false);
-    }
-  });
-
-  it("validates versioned financial command envelopes", () => {
-    expect(financialCommandEnvelopeSchema.parse({ type: "pay", version: 1 })).toEqual({
-      type: "pay",
-      version: 1,
-    });
-    expect(financialCommandEnvelopeSchema.safeParse({ type: "pay", version: 2 }).success).toBe(false);
-    expect(financialCommandEnvelopeSchema.safeParse({ type: "made_up", version: 1 }).success).toBe(false);
   });
 });

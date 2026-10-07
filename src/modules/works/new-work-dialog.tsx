@@ -27,7 +27,7 @@ export function NewWorkDialog() {
       </Button>
       <dialog
         aria-labelledby="new-work-title"
-        className="mobile-drawer"
+        className="app-dialog"
         onClick={(event) => {
           if (event.target === dialogRef.current) dialogRef.current.close();
         }}

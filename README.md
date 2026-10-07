@@ -1,14 +1,22 @@
 # Construlink
 
-Aplicação web privada para organizar orçamento e construção residencial. Este repositório é independente; não reutiliza banco, credenciais ou infraestrutura de outros projetos.
+Controle pessoal de gastos de obra: registre as compras da sua obra e veja quanto gastou, por categoria e por mês. Aplicação web privada, de uso individual. Este repositório é independente; não reutiliza banco, credenciais ou infraestrutura de outros projetos.
+
+## O que faz
+
+- **Obras:** criar, renomear, arquivar, reativar e excluir (só sem despesas).
+- **Despesas:** lançamento em um formulário (data, valor, descrição, categoria, fornecedor ou profissional, observação), lista com filtro por mês e categoria, edição e exclusão.
+- **Resumo:** gasto total, gasto do mês, previsto contra gasto por categoria e gasto dos últimos 12 meses.
+- **Orçamento:** valor previsto por categoria.
+- **Mão de obra:** pagamento a profissional é uma despesa em categoria do tipo "mão de obra".
+- **Nota:** foto anexada à despesa; o botão "Ler nota" preenche o formulário por IA (opcional, exige `OPENAI_API_KEY` e `CONSTRULINK_AI_MODEL`). Falha na leitura não impede o lançamento.
+- Autenticação Supabase, PWA e layout para celular.
 
 ## Stack e versões
 
-- Node.js 24.x para desenvolvimento, CI e container.
-- Next.js 16.3.6, React 19.3.0, Tailwind CSS 4.3.3 e TypeScript strict.
-- Supabase CLI 2.118.0; PostgreSQL/Auth/Storage locais usam o projeto `construlink-local-20260928-a83d` e portas próprias.
-- Vitest 5.0.2 e Playwright 1.63.0. Versões resolvidas estão no `package-lock.json`.
-- Docker é necessário para o Supabase local e testes de banco/integração.
+- Node.js 24.x, Next.js 16.3.6, React 19.3.0, Tailwind CSS 4.3.3 e TypeScript strict.
+- Supabase CLI 2.118.0; Postgres, Auth e Storage locais usam o projeto `construlink-local-20260928-a83d` e portas próprias.
+- Vitest 5.0.2 e Playwright 1.63.0. Docker é necessário para o Supabase local e para os testes de banco, integração e E2E.
 
 ## Executar localmente
 
@@ -21,17 +29,19 @@ npx supabase status --workdir .
 Copy-Item .env.example .env.local
 ```
 
-Confirme que o status aponta para o projeto local e copie a URL da API e a chave publicável local para `.env.local`. A aplicação usa `http://127.0.0.1:56321`; o Studio local fica em `http://127.0.0.1:56323` e o capturador de e-mail em `http://127.0.0.1:56324`. Signup público fica desativado; para uso local, crie um usuário de teste pelo Studio.
+Copie a URL da API e a chave publicável local do `status` para `.env.local`. O Studio local fica em `http://127.0.0.1:56323`. Signup público fica desativado.
 
-Depois, em outro terminal:
+`npm run db:reset:local` recria o banco local aplicando a baseline e o `supabase/seed.sql`, que cria o usuário `dev@construlink.test` (senha no próprio seed, só para desenvolvimento local) e uma obra de exemplo. Antes de executar, confira o `project_id` em `supabase/config.toml`. Nunca aponte este comando para um projeto remoto.
 
 ```powershell
 npm run dev
 ```
 
-Abra `http://localhost:3000`. `NEXT_PUBLIC_*` é público e entra no bundle. Nunca use senha de banco, secret key ou service role nessas variáveis. O app não precisa de uma chave administrativa para operações autenticadas.
+Abra `http://localhost:3000`. `NEXT_PUBLIC_*` é público e entra no bundle; segredos nunca recebem esse prefixo.
 
-`npm run db:reset:local` recria o banco local e remove os dados nele. Antes de executar, confira `supabase/config.toml`, o `project_id` local e os destinos exibidos por `supabase status`. Não aponte estes comandos para um projeto remoto.
+## Banco
+
+Uma única migração, `supabase/migrations/20261007000000_baseline_simples.sql`: tabelas `works`, `categories`, `expenses`, `budget_items` e `receipts`, todas com RLS por `owner_id`, FKs compostas que impedem referência entre donos ou obras diferentes, views de totais (`security_invoker`) e o bucket privado `receipts`. Valores em centavos.
 
 ## Verificação
 
@@ -45,21 +55,17 @@ $env:CONSTRULINK_E2E_CONFIG = 'valid'; npm run test:e2e
 npm run build
 ```
 
-O E2E sem `CONSTRULINK_E2E_CONFIG=valid` roda apenas o smoke sem configuração e pula os cenários autenticados. A configuração `valid` é apenas para os testes locais controlados; ela não configura uma instalação ou produção.
+O E2E sem `CONSTRULINK_E2E_CONFIG=valid` roda só o smoke e pula os cenários autenticados.
 
 ## Branch, PR e merge (sem GitHub Actions)
 
 O GitHub Actions não é portão: `.github/workflows/ci.yml` só roda por disparo manual. O fluxo é:
 
-1. `git switch -c <prefixo>/descricao` (`feat/`, `fix/`, `chore/`, `docs/`). Commit e push direto na `main` são bloqueados pelos hooks em `.githooks/`, ativados pelo `npm install`/`npm ci` via script `prepare`.
+1. `git switch -c <prefixo>/descricao` (`feat/`, `fix/`, `chore/`, `docs/`). Commit e push direto na `main` são bloqueados pelos hooks em `.githooks/`, ativados pelo `npm ci` via script `prepare`.
 2. `git push -u origin <prefixo>/descricao`; o `pre-push` roda o typecheck quando a árvore está limpa.
 3. `gh pr create --fill --base main`.
-4. `bash scripts/merge-sem-actions.sh <numero-da-pr>`: roda audit, lint, typecheck, testes unitários e build num worktree isolado no commit exato da PR, passa o gitleaks no intervalo da PR e faz squash merge preso a esse commit. PR que toca `supabase/` exige antes `npm run test:db`, `npm run test:integration` e o E2E autenticado com o Supabase local, e então `--banco-conferido`.
+4. `bash scripts/merge-sem-actions.sh <numero-da-pr>`: roda audit, lint, typecheck, testes unitários e build num worktree isolado no commit exato da PR, passa o gitleaks e faz squash merge preso a esse commit. PR que toca `supabase/` exige antes `npm run test:db`, `npm run test:integration` e o E2E autenticado, e então `--banco-conferido`.
 
-`git commit --no-verify` e `git push --no-verify` existem como escape; o script de merge continua cobrando o portão.
+## Produção
 
-## Estado de implementação
-
-A aplicação local cobre as fases 0–5 descritas no plano, incluindo controle financeiro diário, compras, profissionais, progresso, documentos privados, relatórios, PWA, importação manual de referências e assistente opcional. Testes unitários, SQL, integração e E2E passaram no ambiente local isolado. Ela não foi publicada; staging, release remoto e restore integral continuam sem comprovação.
-
-O plano, decisões, invariantes, critérios e limitações estão em [plano de implementação](docs/superpowers/plans/2026-09-28-construlink-implementation.md), [especificação](docs/superpowers/specs/2026-09-28-construlink-design.md) e [política financeira](docs/finance/policy.md). Consulte também [registro de validação e implantação](docs/validation/release.md), [matriz de aceitação](docs/validation/acceptance.md), [backlog residual priorizado](docs/validation/backlog.md), [runbook de implantação](docs/operations/construlink-deployment.md), [backup e restauração](docs/operations/backup.md), [importação SINAPI/CUB](docs/references/imports.md) e [política da assistente](docs/assistant/policy.md).
+A versão 1.0.0 recria o banco do zero: não há migração dos dados antigos. Antes do deploy, faça backup do banco atual (`supabase db dump`) se quiser guardá-lo, aplique a baseline no banco recriado e só então publique. Runbooks em [implantação](docs/operations/construlink-deployment.md), [deploy](docs/operations/deploy.md), [backup](docs/operations/backup.md) e [PWA](docs/operations/pwa.md). O design desta versão está em [docs/superpowers/specs/2026-10-07-simplificacao-uso-pessoal-design.md](docs/superpowers/specs/2026-10-07-simplificacao-uso-pessoal-design.md).

@@ -2,6 +2,20 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/). A versão vive em `package.json`; o SHA do commit publicado aparece em `/api/health/release`.
 
+## [1.0.0] - 2026-10-07
+
+Versão simplificada para uso pessoal: registrar as compras da obra e saber quanto foi gasto. Design em `docs/superpowers/specs/2026-10-07-simplificacao-uso-pessoal-design.md`.
+
+### Mudado
+- Esquema SQL recriado do zero em uma única migração baseline (`20261007000000_baseline_simples.sql`): obras, categorias, despesas, orçamento por categoria e comprovantes, com RLS por dono, FKs compostas, views de totais e bucket privado `receipts`. **Não há migração dos dados antigos**: faça backup (`supabase db dump`) antes de recriar o banco de produção.
+- Despesa agora é um único formulário (data, valor, descrição, categoria, fornecedor ou profissional, observação, foto da nota). Pagamento a profissional é uma despesa na categoria "Mão de obra".
+- Navegação reduzida a Resumo, Despesas, Orçamento e Categorias; barra inferior móvel com "Nova despesa".
+- Scanner de nota ("Ler nota") devolve só fornecedor, data, valor e descrição, e preenche o formulário para conferência. Sem orçamento mensal de IA nem registro de uso no banco: apenas limite de 10 leituras por minuto. `SUPABASE_SECRET_KEY`, `CONSTRULINK_DOCUMENT_VERIFIER_SECRET` e as variáveis `CONSTRULINK_AI_*` de custo e entrada não são mais usadas.
+
+### Removido
+- Módulos de orçamento versionado, financeiro contábil (parcelas, contas, eventos), compras, profissionais com contratos e medições, evolução da obra, referências de custo, relatórios, exportações, biblioteca de documentos, painel e assistente de orçamento por IA, com suas páginas, testes e dependências (`exceljs`, `pdfkit`, `archiver`, `recharts`, `saxes`, `react-hook-form`).
+- Tela de configurações e cadastro de obra com tipo, lote, ambientes e etapas.
+
 ## [0.4.0] - 2026-10-07
 
 ### Adicionado

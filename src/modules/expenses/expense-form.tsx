@@ -51,8 +51,8 @@ export function ExpenseForm({
   const expenseId = values.id ?? state.id;
 
   useEffect(() => {
-    if (state.success || deleteState.success) router.push(listHref);
-  }, [state, deleteState, router, listHref]);
+    if (state.success) router.push(listHref);
+  }, [state, router, listHref]);
 
   function readReceipt() {
     const file = fileRef.current?.files?.[0];

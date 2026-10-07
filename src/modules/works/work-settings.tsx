@@ -1,25 +1,18 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useActionState } from "react";
 import { Archive, RotateCcw, Trash2 } from "lucide-react";
 import { Button, Card, FieldError, FieldLabel, Input } from "@/components/ui";
 import type { ActionState } from "@/modules/shared/result";
 import { archiveWorkAction, deleteWorkAction, unarchiveWorkAction, updateWorkAction } from "./actions";
 
 export function WorkSettings({ workId, name, archived }: { workId: string; name: string; archived: boolean }) {
-  const router = useRouter();
   const [renameState, rename, renaming] = useActionState<ActionState, FormData>(updateWorkAction, {});
   const [statusState, setStatus, changing] = useActionState<ActionState, FormData>(
     archived ? unarchiveWorkAction : archiveWorkAction,
     {},
   );
   const [deleteState, remove, deleting] = useActionState<ActionState, FormData>(deleteWorkAction, {});
-
-  useEffect(() => {
-    if (deleteState.success) router.push("/obras");
-    if (statusState.success && !archived) router.push("/obras");
-  }, [deleteState, statusState, archived, router]);
 
   return (
     <Card className="grid gap-5">

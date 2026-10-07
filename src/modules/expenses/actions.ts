@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { ActionState, ServiceResult } from "@/modules/shared/result";
 import { brlToCents, expenseFormToInput, formText } from "./form-input";
@@ -46,7 +47,12 @@ export async function deleteExpenseAction(_prev: ActionState, formData: FormData
   if (!s) return NOT_SIGNED_IN;
   const expenseId = formText(formData, "expenseId");
   await removeReceiptObjects(s.db, expenseId);
-  return done(await deleteExpense(s.db, expenseId), formText(formData, "workId"), "Despesa excluída");
+  const workId = formText(formData, "workId");
+  const result = await deleteExpense(s.db, expenseId);
+  if (!result.ok) return { error: result.error };
+  // redirect on the server: the revalidated edit page for a deleted expense is a 404
+  revalidatePath(`/obras/${workId}`, "layout");
+  redirect(`/obras/${workId}/despesas`);
 }
 
 export async function saveCategoryAction(_prev: ActionState, formData: FormData): Promise<ActionState> {

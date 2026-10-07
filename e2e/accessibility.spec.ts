@@ -2,19 +2,13 @@ import { expect, test } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { createLocalE2EUser } from "./local-supabase";
+import { createWork, signIn } from "./helpers";
 
 const widths = [360, 390, 768, 1024, 1280, 1440] as const;
 const screenshotDirectory = join(
   process.cwd(),
   ".superpowers/sdd/2026-09-28-construlink-implementation/design-review",
 );
-
-async function signIn(page: import("@playwright/test").Page, email: string, password: string) {
-  await page.goto("/entrar");
-  await page.getByLabel("E-mail").fill(email);
-  await page.getByLabel("Senha").fill(password);
-  await page.getByRole("button", { name: "Entrar" }).click();
-}
 
 async function readThemeContrast(page: import("@playwright/test").Page) {
   return page.evaluate(() => {
@@ -62,11 +56,7 @@ test.describe("design system responsivo e acessível", () => {
     try {
       mkdirSync(screenshotDirectory, { recursive: true });
       await signIn(page, owner.email, owner.password);
-      await expect(page.getByRole("heading", { name: /Cadastrar Nova Obra|Sua primeira obra/ })).toBeVisible();
-      await page.getByLabel("Nome da obra").fill("Obra visual local");
-      await page.getByRole("button", { name: "Criar obra" }).click();
-      await expect(page.getByRole("heading", { name: "Obra visual local" })).toBeVisible();
-      const workId = new URL(page.url()).pathname.split("/").at(-1)!;
+      await createWork(page, "Obra visual local");
 
       await page.goto("/obras");
       await page.keyboard.press("Tab");
@@ -98,34 +88,6 @@ test.describe("design system responsivo e acessível", () => {
             animations: "disabled",
           });
         }
-      }
-
-      await page.goto(`/configuracoes?workId=${workId}`);
-      const stagesSection = page.locator(".ui-card").filter({ has: page.getByRole("heading", { name: "Etapas" }) }).last();
-      await stagesSection.getByRole("button", { name: "Arquivar", exact: true }).first().click();
-      const archivedDetails = stagesSection.locator("details");
-      await expect(archivedDetails).toBeVisible();
-      await archivedDetails.locator("summary").click();
-      const archivedLabel = archivedDetails.getByText("arquivado", { exact: true }).first();
-      await expect(archivedLabel).toContainText("arquivado");
-      for (const theme of ["light", "dark"] as const) {
-        const themeSwitch = page.getByRole("switch", { name: "Tema escuro" });
-        if ((await themeSwitch.getAttribute("aria-checked")) !== String(theme === "dark")) {
-          await themeSwitch.click();
-        }
-        const archivedColors = await archivedLabel.evaluate((node) => {
-          function tokenColor(name: string): string {
-            const token = document.createElement("span");
-            token.style.color = `var(--${name})`;
-            document.body.append(token);
-            const value = getComputedStyle(token).color;
-            token.remove();
-            return value;
-          }
-          return { foreground: getComputedStyle(node).color, muted: tokenColor("muted") };
-        });
-        expect(archivedColors.foreground, `${theme} archived classification text`).toBe(archivedColors.muted);
-        expect((await readThemeContrast(page)).mutedOnSurface).toBeGreaterThanOrEqual(4.5);
       }
 
       // Playwright controls CSS viewport, not the browser chrome zoom control.

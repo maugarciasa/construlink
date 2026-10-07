@@ -1,42 +1,45 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { createLocalE2EUser } from "./local-supabase";
-import { deleteLocalFinancialFixtures } from "../tests/helpers/local-cleanup";
+import { createWork, signIn } from "./helpers";
 
-async function signIn(page: Page, email: string, password: string) {
-  await page.goto("/entrar");
-  await page.getByLabel("E-mail").fill(email);
-  await page.getByLabel("Senha").fill(password);
-  await page.getByRole("button", { name: "Entrar" }).click();
-}
-
-test.describe("reconhecimento de comprovantes na nova despesa", () => {
+test.describe("foto da nota na despesa", () => {
   test.skip(process.env.CONSTRULINK_E2E_CONFIG !== "valid", "requer Supabase local e sessão Auth real");
 
-  test("exibe o botão de escaneamento com atributos corretos de câmera e galeria", async ({ page }) => {
+  test("campo de foto usa câmera e o botão Ler nota só habilita com arquivo", async ({ page }) => {
     const owner = await createLocalE2EUser();
-    let workId: string | undefined;
     try {
       await signIn(page, owner.email, owner.password);
-      await page.getByLabel("Nome da obra").fill(`Obra Scanner ${randomUUID()}`);
-      await page.getByRole("button", { name: "Criar obra" }).click();
-      await expect(page.getByRole("heading", { name: /Obra Scanner/ })).toBeVisible();
-      workId = new URL(page.url()).pathname.split("/").at(-1);
+      const workId = await createWork(page, `Obra Scanner ${randomUUID()}`);
+      await page.goto(`/obras/${workId}/despesas/nova`);
 
-      await page.goto(`/obras/${workId}/financeiro/novo`);
-      
-      // Verifica presença do botão de escaneamento com IA
-      const scanButton = page.getByRole("button", { name: /Escanear comprovante com IA/i });
-      await expect(scanButton).toBeVisible();
-
-      // Verifica input de arquivo acessível com capture="environment"
-      const fileInput = page.locator('input[type="file"][accept*="image/jpeg"]');
+      const fileInput = page.getByLabel("Foto da nota (opcional)");
       await expect(fileInput).toHaveAttribute("capture", "environment");
       await expect(fileInput).toHaveAttribute("accept", "image/jpeg,image/png,image/webp,application/pdf");
+
+      const scan = page.getByRole("button", { name: "Ler nota" });
+      await expect(scan).toBeDisabled();
+      await fileInput.setInputFiles({ name: "nota.png", mimeType: "image/png", buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47]) });
+      await expect(scan).toBeEnabled();
     } finally {
-      if (workId) {
-        deleteLocalFinancialFixtures([workId]);
-      }
+      await owner.dispose();
+    }
+  });
+
+  test("despesa salva com foto mostra o link da nota na edição", async ({ page }) => {
+    const owner = await createLocalE2EUser();
+    try {
+      await signIn(page, owner.email, owner.password);
+      const workId = await createWork(page, `Obra Foto ${randomUUID()}`);
+      await page.goto(`/obras/${workId}/despesas/nova`);
+      await page.getByLabel("Valor (R$)").fill("50,00");
+      await page.getByLabel("Descrição").fill("Compra com nota");
+      await page.getByLabel("Foto da nota (opcional)").setInputFiles({ name: "nota.png", mimeType: "image/png", buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]) });
+      await page.getByRole("button", { name: "Salvar despesa" }).click();
+      await expect(page).toHaveURL(new RegExp(`/obras/${workId}/despesas$`));
+      await page.getByRole("link", { name: "Compra com nota" }).click();
+      await expect(page.getByRole("link", { name: "Ver nota 1" })).toBeVisible();
+    } finally {
       await owner.dispose();
     }
   });

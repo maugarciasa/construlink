@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formText } from "@/modules/expenses/form-input";
 import type { ActionState, ServiceResult } from "@/modules/shared/result";
@@ -35,7 +36,10 @@ export async function updateWorkAction(_prev: ActionState, formData: FormData): 
 export async function archiveWorkAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const s = await session();
   if (!s) return NOT_SIGNED_IN;
-  return done(await archiveWork(s.db, formText(formData, "workId")), "Obra arquivada");
+  const result = await archiveWork(s.db, formText(formData, "workId"));
+  if (!result.ok) return { error: result.error };
+  revalidatePath("/obras", "layout");
+  redirect("/obras");
 }
 
 export async function unarchiveWorkAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -47,5 +51,8 @@ export async function unarchiveWorkAction(_prev: ActionState, formData: FormData
 export async function deleteWorkAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const s = await session();
   if (!s) return NOT_SIGNED_IN;
-  return done(await deleteWork(s.db, formText(formData, "workId")), "Obra excluída");
+  const result = await deleteWork(s.db, formText(formData, "workId"));
+  if (!result.ok) return { error: result.error };
+  revalidatePath("/obras", "layout");
+  redirect("/obras");
 }

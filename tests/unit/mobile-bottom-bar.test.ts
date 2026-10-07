@@ -3,47 +3,42 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MobileBottomBar } from "@/components/layout/mobile-bottom-bar";
 
-let currentPath = "/obras/obra-123/financeiro";
+let currentPath = "/obras/obra-123/despesas";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => currentPath,
 }));
 
 describe("MobileBottomBar", () => {
-  it("renders contextual work bottom navigation with 5 actions", () => {
-    currentPath = "/obras/obra-123/financeiro";
-    const works = [{ id: "obra-123", name: "Casa Alphaville" }];
-    const html = renderToStaticMarkup(
-      React.createElement(MobileBottomBar, {
-        works,
-      })
-    );
+  it("renders the work bar: summary, expenses, new expense, budget, more", () => {
+    currentPath = "/obras/obra-123/despesas";
+    const html = renderToStaticMarkup(React.createElement(MobileBottomBar, {}));
 
     expect(html).toContain('aria-label="Navegação inferior móvel"');
     expect(html).toContain('href="/obras/obra-123"');
-    expect(html).toContain("Início");
-    expect(html).toContain('href="/obras/obra-123/financeiro"');
-    expect(html).toContain("Financeiro");
-    expect(html).toContain("Ação rápida");
-    expect(html).toContain('href="/obras/obra-123/evolucao"');
-    expect(html).toContain("Evolução");
+    expect(html).toContain("Resumo");
+    expect(html).toContain('href="/obras/obra-123/despesas"');
+    expect(html).toContain("Despesas");
+    expect(html).toContain('href="/obras/obra-123/despesas/nova"');
+    expect(html).toContain("Nova despesa");
+    expect(html).toContain('href="/obras/obra-123/orcamento"');
+    expect(html).toContain("Orçamento");
     expect(html).toContain("Mais");
   });
 
-  it("renders global bottom navigation with 3 actions on root pages", () => {
-    currentPath = "/obras";
-    const html = renderToStaticMarkup(
-      React.createElement(MobileBottomBar, {
-        works: [],
-      })
-    );
+  it("marks the expenses tab current on the list but not on the new-expense page", () => {
+    currentPath = "/obras/obra-123/despesas";
+    expect(renderToStaticMarkup(React.createElement(MobileBottomBar, {}))).toContain('aria-current="page"');
+    currentPath = "/obras/obra-123/despesas/nova";
+    expect(renderToStaticMarkup(React.createElement(MobileBottomBar, {}))).not.toContain('aria-current="page"');
+  });
 
-    expect(html).toContain('aria-label="Navegação inferior móvel"');
+  it("renders only the works link outside a work", () => {
+    currentPath = "/obras";
+    const html = renderToStaticMarkup(React.createElement(MobileBottomBar, { works: [] }));
     expect(html).toContain('href="/obras"');
     expect(html).toContain("Obras");
-    expect(html).toContain('href="/obras/nova"');
-    expect(html).toContain("Nova Obra");
-    expect(html).toContain('href="/configuracoes"');
-    expect(html).toContain("Ajustes");
+    expect(html).not.toContain("/obras/nova");
+    expect(html).not.toContain("/configuracoes");
   });
 });

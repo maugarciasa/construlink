@@ -2,7 +2,7 @@
 
 # Construlink — Instruções e Convenções para IA
 
-Aplicação web privada para gestão e acompanhamento de obras residenciais.
+Controle pessoal de gastos de obra (versão 1.0 simplificada): obras, despesas, orçamento por categoria e foto da nota.
 
 ## Stack & Versões
 - **Node.js**: 24.x
@@ -24,7 +24,7 @@ npm run build         # Next.js build
 
 ## Arquitetura & Convenções
 1. **Estrutura Modular**:
-   - `src/modules/<dominio>/`: Lógica de domínio segregada (finance, budget, purchasing, professionals, documents, etc.).
+   - `src/modules/<dominio>/`: Lógica de domínio segregada (works, expenses, assistant, auth, pwa). Regras de negócio em `service.ts` (funções sobre um `SupabaseClient`); `actions.ts` só valida o formulário e chama o serviço.
    - `actions.ts`: Server Actions (`"use server"`). Toda entrada DEVE ser validada com Zod antes de qualquer query ou mutação.
    - Componentes interativos recebem `"use client"` estrito e ficam isolados dos Server Components que realizam data fetching.
 2. **Banco & RLS**:

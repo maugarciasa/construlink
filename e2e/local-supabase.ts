@@ -1,6 +1,5 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { deleteLocalWorkFixtures } from "../tests/helpers/local-cleanup";
 
 function getCredentials() {
   const url = process.env.CONSTRULINK_E2E_SUPABASE_URL;
@@ -23,12 +22,6 @@ export interface LocalE2EUser {
   password: string;
   client: SupabaseClient;
   dispose(): Promise<void>;
-}
-
-export async function getWorkToday(client: SupabaseClient, workId: string): Promise<string> {
-  const { data, error } = await client.from("works").select("timezone").eq("id", workId).single();
-  if (error || !data) throw error ?? new Error("Could not read work timezone for E2E date assertion.");
-  return new Intl.DateTimeFormat("sv-SE", { timeZone: data.timezone }).format(new Date());
 }
 
 export async function createLocalE2EUser(): Promise<LocalE2EUser> {
@@ -57,23 +50,7 @@ export async function createLocalE2EUser(): Promise<LocalE2EUser> {
     client,
     async dispose() {
       await client.auth.signOut();
-      const { data: works } = await admin.from("works").select("id").eq("owner_id", created.data.user.id);
-      const workIds = works?.map(({ id }) => id) ?? [];
-      if (workIds.length) {
-        for (const workId of workIds) {
-          const prefix = `${created.data.user.id}/${workId}`;
-          const { data: objects, error: listError } = await admin.storage
-            .from("cost-reference-files")
-            .list(prefix, { limit: 1000 });
-          if (listError) throw new Error("Could not list local reference fixture files.");
-          const paths = (objects ?? []).map(({ name }) => `${prefix}/${name}`);
-          if (paths.length) {
-            const { error: removeError } = await admin.storage.from("cost-reference-files").remove(paths);
-            if (removeError) throw new Error("Could not remove local reference fixture files.");
-          }
-        }
-        deleteLocalWorkFixtures(workIds);
-      }
+      // cascade em auth.users apaga obras, despesas e comprovantes
       const deleted = await admin.auth.admin.deleteUser(created.data.user.id);
       if (deleted.error) throw new Error("Could not remove local E2E Auth user.");
     },

@@ -1,6 +1,6 @@
 {
   "name": "construlink",
-  "version": "0.4.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -22,28 +22,19 @@
   },
   "dependencies": {
     "@fontsource-variable/manrope": "5.3.0",
-    "@hookform/resolvers": "5.9.1",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.117.2",
-    "archiver": "5.3.2",
-    "exceljs": "4.4.0",
     "lucide-react": "1.48.0",
     "next": "16.3.6",
-    "pdfkit": "0.20.2",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "react-hook-form": "7.89.0",
-    "recharts": "3.10.1",
-    "saxes": "5.0.1",
     "server-only": "0.0.1",
     "zod": "4.6.5"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",
     "@tailwindcss/postcss": "4.3.3",
-    "@types/archiver": "5.3.2",
     "@types/node": "24.13.0",
-    "@types/pdfkit": "0.17.6",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "eslint": "9.39.5",

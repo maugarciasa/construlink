@@ -1,54 +1,51 @@
 import { expect, test } from "@playwright/test";
-import { deleteLocalFinancialFixtures } from "../tests/helpers/local-cleanup";
+import { randomUUID } from "node:crypto";
 import { createLocalE2EUser } from "./local-supabase";
+import { createWork, signIn } from "./helpers";
 
-test.describe("arquivar e excluir obra", () => {
-  test.skip(process.env.CONSTRULINK_E2E_CONFIG !== "valid", "requer Supabase local e Auth real");
+test.describe("ciclo de vida da obra", () => {
+  test.skip(process.env.CONSTRULINK_E2E_CONFIG !== "valid", "requer Supabase local e sessão Auth real");
 
-  test("exclui obra vazia, recusa obra com histórico e arquiva e reativa", async ({ page }) => {
+  test("arquivar move para a seção de arquivadas e reativar volta; excluir obra vazia", async ({ page }) => {
     const owner = await createLocalE2EUser();
-    let historyId: string | null = null;
     try {
-      await page.goto("/entrar");
-      await page.getByLabel("E-mail").fill(owner.email);
-      await page.getByLabel("Senha").fill(owner.password);
-      await page.getByRole("button", { name: "Entrar" }).click();
-      await expect(page).toHaveURL(/\/obras/);
+      await signIn(page, owner.email, owner.password);
+      const name = `Obra Ciclo ${randomUUID()}`;
+      const workId = await createWork(page, name);
 
-      async function createWork(name: string) {
-        await page.goto("/obras/nova");
-        await page.getByLabel("Nome da obra").fill(name);
-        await page.getByRole("button", { name: "Criar obra" }).click();
-        await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
-        return new URL(page.url()).pathname.split("/").at(-1)!;
-      }
-
-      const emptyId = await createWork("Obra efêmera");
-      await page.goto(`/configuracoes?workId=${emptyId}`);
-      const deleteButton = page.getByRole("button", { name: "Excluir obra" });
-      await expect(deleteButton).toBeDisabled();
-      await page.getByLabel(/Para confirmar, digite/).fill("Obra efêmera");
-      await deleteButton.click();
+      await page.getByRole("button", { name: "Arquivar" }).click();
       await expect(page).toHaveURL(/\/obras$/);
-      expect((await owner.client.from("works").select("id").eq("id", emptyId)).data).toEqual([]);
+      await expect(page.getByText("Obras arquivadas (1)")).toBeVisible();
 
-      historyId = await createWork("Obra com histórico");
-      const record = await owner.client.from("counterparties").insert({ work_id: historyId, name: "Fornecedor" });
-      expect(record.error).toBeNull();
-      await page.goto(`/configuracoes?workId=${historyId}`);
-      await page.getByLabel(/Para confirmar, digite/).fill("Obra com histórico");
-      await page.getByRole("button", { name: "Excluir obra" }).click();
-      await expect(page.getByRole("alert").filter({ hasText: "já tem registros" })).toBeVisible();
-      expect((await owner.client.from("works").select("id").eq("id", historyId)).data).toHaveLength(1);
-
-      await page.getByRole("button", { name: "Arquivar obra" }).click();
-      await expect(page).toHaveURL(/\/obras$/);
-      await expect(page.getByRole("heading", { name: "Obra com histórico", exact: true })).toHaveCount(0);
-      await page.getByText(/Obras arquivadas \(1\)/).click();
+      await page.goto(`/obras/${workId}`);
       await page.getByRole("button", { name: "Reativar" }).click();
-      await expect(page.getByRole("heading", { name: "Obra com histórico", exact: true })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Arquivar" })).toBeVisible();
+
+      page.once("dialog", (dialog) => dialog.accept());
+      await page.getByRole("button", { name: "Excluir" }).click();
+      await expect(page).toHaveURL(/\/obras$/);
+      await expect(page.getByRole("link", { name })).toHaveCount(0);
     } finally {
-      if (historyId) deleteLocalFinancialFixtures([historyId]);
+      await owner.dispose();
+    }
+  });
+
+  test("obra com despesa não pode ser excluída", async ({ page }) => {
+    const owner = await createLocalE2EUser();
+    try {
+      await signIn(page, owner.email, owner.password);
+      const workId = await createWork(page, `Obra Protegida ${randomUUID()}`);
+      await page.goto(`/obras/${workId}/despesas/nova`);
+      await page.getByLabel("Valor (R$)").fill("10,00");
+      await page.getByLabel("Descrição").fill("Prego");
+      await page.getByRole("button", { name: "Salvar despesa" }).click();
+      await expect(page).toHaveURL(new RegExp(`/obras/${workId}/despesas$`));
+
+      await page.goto(`/obras/${workId}`);
+      page.once("dialog", (dialog) => dialog.accept());
+      await page.getByRole("button", { name: "Excluir" }).click();
+      await expect(page.locator("#delete-error")).toContainText("tem despesas");
+    } finally {
       await owner.dispose();
     }
   });
