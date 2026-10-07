@@ -13,3 +13,9 @@ export function dbError(error: { code?: string; message: string }) {
   if (error.code === "23503") return fail("Categoria tem despesas");
   return fail(GENERIC_ERROR);
 }
+
+export interface ActionState {
+  error?: string;
+  success?: string;
+  id?: string;
+}

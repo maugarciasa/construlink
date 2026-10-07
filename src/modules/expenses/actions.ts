@@ -2,15 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import type { ServiceResult } from "@/modules/shared/result";
+import type { ActionState, ServiceResult } from "@/modules/shared/result";
 import { brlToCents, expenseFormToInput, formText } from "./form-input";
+import { attachReceipt, removeReceiptObjects } from "./receipts";
+import { normalizeScanMimeType } from "@/modules/assistant/receipt-workflow";
 import { deleteCategory, deleteExpense, saveBudgetItem, saveCategory, saveExpense } from "./service";
-
-export interface ActionState {
-  error?: string;
-  success?: string;
-  id?: string;
-}
 
 async function session() {
   const db = await createSupabaseServerClient();
@@ -30,13 +26,27 @@ export async function saveExpenseAction(_prev: ActionState, formData: FormData):
   const s = await session();
   if (!s) return NOT_SIGNED_IN;
   const input = expenseFormToInput(formData);
-  return done(await saveExpense(s.db, s.userId, input), String(input.workId), "Despesa salva");
+  const saved = await saveExpense(s.db, s.userId, input);
+  const file = formData.get("receipt");
+  if (saved.ok && file instanceof File && file.size > 0) {
+    const attached = await attachReceipt(s.db, s.userId, saved.data.id, {
+      bytes: new Uint8Array(await file.arrayBuffer()),
+      mimeType: normalizeScanMimeType(file.name, file.type),
+    });
+    if (!attached.ok) {
+      revalidatePath(`/obras/${String(input.workId)}`, "layout");
+      return { error: `Despesa salva, mas a foto não subiu: ${attached.error}`, id: saved.data.id };
+    }
+  }
+  return done(saved, String(input.workId), "Despesa salva");
 }
 
 export async function deleteExpenseAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const s = await session();
   if (!s) return NOT_SIGNED_IN;
-  return done(await deleteExpense(s.db, formText(formData, "expenseId")), formText(formData, "workId"), "Despesa excluída");
+  const expenseId = formText(formData, "expenseId");
+  await removeReceiptObjects(s.db, expenseId);
+  return done(await deleteExpense(s.db, expenseId), formText(formData, "workId"), "Despesa excluída");
 }
 
 export async function saveCategoryAction(_prev: ActionState, formData: FormData): Promise<ActionState> {

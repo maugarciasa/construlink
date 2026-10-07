@@ -1,7 +1,7 @@
 import "server-only";
 export {
   AssistantProviderError,
-  createOpenAiAssistantProvider,
+  createOpenAiProvider,
   type AssistantProvider,
   type AssistantProviderResult,
   type MultimodalGenerateInput,

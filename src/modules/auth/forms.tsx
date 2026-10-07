@@ -30,7 +30,7 @@ export function LoginForm({ onSwitchToSignUp }: { onSwitchToSignUp?: () => void 
     }
     const { data: works } = await supabase.from("works").select("id").limit(1);
     // Full navigation clears cached private RSC data at an authentication boundary.
-    window.location.assign(works?.[0] ? "/obras" : "/obras/nova");
+    window.location.assign(works?.[0] ? "/obras" : "/obras");
   }
 
   return (
@@ -147,7 +147,7 @@ export function SignUpForm({ onSwitchToLogin }: { onSwitchToLogin?: () => void }
     if (data.session) {
       // Full navigation clears cached private RSC data at an authentication boundary.
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-      window.location.assign("/obras/nova");
+      window.location.assign("/obras");
       return;
     }
 
