@@ -2,23 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  Activity,
-  ArrowLeft,
-  BarChart3,
-  Calculator,
-  Database,
-  FileText,
-  HardHat,
-  House,
-  Landmark,
-  LayoutDashboard,
-  Plus,
-  Receipt,
-  Settings,
-  Settings2,
-  ShoppingBag,
-} from "lucide-react";
+import { ArrowLeft, Calculator, LayoutDashboard, Receipt, Tags, House } from "lucide-react";
 
 export type NavigationWork = { id: string; name: string };
 
@@ -31,10 +15,17 @@ export function NavigationLinks({
 }) {
   const pathname = usePathname();
   const match = pathname.match(/^\/obras\/([^/]+)/);
-  const activeWorkId = match && match[1] !== "nova" ? match[1] : null;
+  const activeWorkId = match ? match[1] : null;
   const activeWork = activeWorkId ? works.find((w) => w.id === activeWorkId) : null;
 
   if (activeWorkId) {
+    const base = `/obras/${activeWorkId}`;
+    const links = [
+      { href: base, label: "Resumo", icon: LayoutDashboard, active: pathname === base },
+      { href: `${base}/despesas`, label: "Despesas", icon: Receipt, active: pathname.startsWith(`${base}/despesas`) },
+      { href: `${base}/orcamento`, label: "Orçamento", icon: Calculator, active: pathname.startsWith(`${base}/orcamento`) },
+      { href: `${base}/categorias`, label: "Categorias", icon: Tags, active: pathname.startsWith(`${base}/categorias`) },
+    ];
     return (
       <nav aria-label="Navegação da obra" className="app-navigation">
         <div className="app-obra-context">
@@ -43,191 +34,43 @@ export function NavigationLinks({
             <span>Todas as obras</span>
           </Link>
           <div className="app-active-obra-card">
-            <span className="app-active-obra-tag">Obra ativa</span>
+            <span className="app-active-obra-tag">Obra</span>
             <span className="app-active-obra-name" title={activeWork?.name ?? "Obra"}>
-              {activeWork?.name ?? "Obra em gestão"}
+              {activeWork?.name ?? "Obra arquivada"}
             </span>
           </div>
         </div>
-
         <div className="app-nav-group">
-          <p className="app-navigation-label">Gestão da Obra</p>
-          <Link
-            aria-current={pathname === `/obras/${activeWorkId}` ? "page" : undefined}
-            className="app-navigation-link"
-            href={`/obras/${activeWorkId}`}
-            onClick={onNavigate}
-          >
-            <LayoutDashboard aria-hidden="true" size={18} />
-            <span>Visão Geral</span>
-          </Link>
-          <Link
-            aria-current={pathname.startsWith(`/obras/${activeWorkId}/evolucao`) ? "page" : undefined}
-            className="app-navigation-link"
-            href={`/obras/${activeWorkId}/evolucao`}
-            onClick={onNavigate}
-          >
-            <Activity aria-hidden="true" size={18} />
-            <span>Evolução</span>
-          </Link>
-        </div>
-
-        <div className="app-nav-group">
-          <p className="app-navigation-label">Finanças</p>
-          <Link
-            aria-current={pathname.startsWith(`/obras/${activeWorkId}/financeiro`) ? "page" : undefined}
-            className="app-navigation-link"
-            href={`/obras/${activeWorkId}/financeiro`}
-            onClick={onNavigate}
-          >
-            <Landmark aria-hidden="true" size={18} />
-            <span>Financeiro</span>
-          </Link>
-          <Link
-            aria-current={pathname.startsWith(`/obras/${activeWorkId}/orcamento`) ? "page" : undefined}
-            className="app-navigation-link"
-            href={`/obras/${activeWorkId}/orcamento`}
-            onClick={onNavigate}
-          >
-            <Calculator aria-hidden="true" size={18} />
-            <span>Orçamento</span>
-          </Link>
-          <Link
-            aria-current={pathname.startsWith(`/obras/${activeWorkId}/compras`) ? "page" : undefined}
-            className="app-navigation-link"
-            href={`/obras/${activeWorkId}/compras`}
-            onClick={onNavigate}
-          >
-            <ShoppingBag aria-hidden="true" size={18} />
-            <span>Compras</span>
-          </Link>
-        </div>
-
-        <div className="app-nav-group">
-          <p className="app-navigation-label">Execução & Controle</p>
-          <Link
-            aria-current={pathname.startsWith(`/obras/${activeWorkId}/profissionais`) ? "page" : undefined}
-            className="app-navigation-link"
-            href={`/obras/${activeWorkId}/profissionais`}
-            onClick={onNavigate}
-          >
-            <HardHat aria-hidden="true" size={18} />
-            <span>Profissionais</span>
-          </Link>
-          <Link
-            aria-current={pathname.startsWith(`/obras/${activeWorkId}/documentos`) ? "page" : undefined}
-            className="app-navigation-link"
-            href={`/obras/${activeWorkId}/documentos`}
-            onClick={onNavigate}
-          >
-            <FileText aria-hidden="true" size={18} />
-            <span>Documentos</span>
-          </Link>
-          <Link
-            aria-current={pathname.startsWith(`/obras/${activeWorkId}/comprovantes`) ? "page" : undefined}
-            className="app-navigation-link"
-            href={`/obras/${activeWorkId}/comprovantes`}
-            onClick={onNavigate}
-          >
-            <Receipt aria-hidden="true" size={18} />
-            <span>Comprovantes</span>
-          </Link>
-          <Link
-            aria-current={pathname.startsWith(`/obras/${activeWorkId}/referencias`) ? "page" : undefined}
-            className="app-navigation-link"
-            href={`/obras/${activeWorkId}/referencias`}
-            onClick={onNavigate}
-          >
-            <Database aria-hidden="true" size={18} />
-            <span>Referências</span>
-          </Link>
-          <Link
-            aria-current={pathname.startsWith(`/obras/${activeWorkId}/relatorios`) ? "page" : undefined}
-            className="app-navigation-link"
-            href={`/obras/${activeWorkId}/relatorios`}
-            onClick={onNavigate}
-          >
-            <BarChart3 aria-hidden="true" size={18} />
-            <span>Relatórios</span>
-          </Link>
-        </div>
-
-        <div className="app-nav-group">
-          <p className="app-navigation-label">Ajustes</p>
-          <Link
-            aria-current={pathname.startsWith("/configuracoes") ? "page" : undefined}
-            className="app-navigation-link"
-            href={`/configuracoes?workId=${activeWorkId}`}
-            onClick={onNavigate}
-          >
-            <Settings aria-hidden="true" size={18} />
-            <span>Configurar Obra</span>
-          </Link>
+          {links.map(({ href, label, icon: Icon, active }) => (
+            <Link aria-current={active ? "page" : undefined} className="app-navigation-link" href={href} key={href} onClick={onNavigate}>
+              <Icon aria-hidden="true" size={18} />
+              <span>{label}</span>
+            </Link>
+          ))}
         </div>
       </nav>
     );
   }
 
-  const isWorkPage = pathname === "/obras" || (pathname !== "/obras/nova" && /^\/obras\/[^/]+$/.test(pathname));
-
   return (
     <nav aria-label="Navegação principal" className="app-navigation">
       <div className="app-nav-group">
-        <p className="app-navigation-label">Espaço pessoal</p>
-        <Link
-          aria-current={isWorkPage ? "page" : undefined}
-          className="app-navigation-link"
-          href="/obras"
-          onClick={onNavigate}
-        >
+        <Link aria-current={pathname === "/obras" ? "page" : undefined} className="app-navigation-link" href="/obras" onClick={onNavigate}>
           <House aria-hidden="true" size={18} />
           <span>Obras</span>
         </Link>
-        <Link
-          aria-current={pathname === "/obras/nova" ? "page" : undefined}
-          className="app-navigation-link"
-          href="/obras/nova"
-          onClick={onNavigate}
-        >
-          <Plus aria-hidden="true" size={18} />
-          <span>Nova obra</span>
-        </Link>
       </div>
-
       {works.length > 0 ? (
         <div className="app-work-links">
           <p className="app-navigation-label">Suas obras</p>
-          {works.map((work) => {
-            const href = `/obras/${work.id}`;
-            return (
-              <Link
-                aria-current={pathname === href ? "page" : undefined}
-                className="app-navigation-link app-work-link"
-                href={href}
-                key={work.id}
-                onClick={onNavigate}
-                title={work.name}
-              >
-                <span aria-hidden="true" className="app-work-indicator" />
-                <span className="app-work-name">{work.name}</span>
-              </Link>
-            );
-          })}
+          {works.map((work) => (
+            <Link className="app-navigation-link app-work-link" href={`/obras/${work.id}`} key={work.id} onClick={onNavigate} title={work.name}>
+              <span aria-hidden="true" className="app-work-indicator" />
+              <span className="app-work-name">{work.name}</span>
+            </Link>
+          ))}
         </div>
       ) : null}
-
-      <div className="app-nav-group mt-2">
-        <p className="app-navigation-label">Sistema</p>
-        <Link
-          aria-current={pathname.startsWith("/configuracoes") ? "page" : undefined}
-          className="app-navigation-link"
-          href="/configuracoes"
-          onClick={onNavigate}
-        >
-          <Settings2 aria-hidden="true" size={18} />
-          <span>Configurações</span>
-        </Link>
-      </div>
     </nav>
   );
 }

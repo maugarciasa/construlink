@@ -1,0 +1,85 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import type { ActionState, ServiceResult } from "@/modules/shared/result";
+import { brlToCents, expenseFormToInput, formText } from "./form-input";
+import { attachReceipt, removeReceiptObjects } from "./receipts";
+import { normalizeScanMimeType } from "@/modules/assistant/receipt-workflow";
+import { deleteCategory, deleteExpense, saveBudgetItem, saveCategory, saveExpense } from "./service";
+
+async function session() {
+  const db = await createSupabaseServerClient();
+  const { data } = await db.auth.getUser();
+  return data.user ? { db, userId: data.user.id } : undefined;
+}
+
+function done(result: ServiceResult<{ id: string } | undefined>, workId: string, success: string): ActionState {
+  if (!result.ok) return { error: result.error };
+  revalidatePath(`/obras/${workId}`, "layout");
+  return { success, id: result.data?.id };
+}
+
+const NOT_SIGNED_IN: ActionState = { error: "Entre novamente para continuar." };
+
+export async function saveExpenseAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const s = await session();
+  if (!s) return NOT_SIGNED_IN;
+  const input = expenseFormToInput(formData);
+  const saved = await saveExpense(s.db, s.userId, input);
+  const file = formData.get("receipt");
+  if (saved.ok && file instanceof File && file.size > 0) {
+    const attached = await attachReceipt(s.db, s.userId, saved.data.id, {
+      bytes: new Uint8Array(await file.arrayBuffer()),
+      mimeType: normalizeScanMimeType(file.name, file.type),
+    });
+    if (!attached.ok) {
+      revalidatePath(`/obras/${String(input.workId)}`, "layout");
+      return { error: `Despesa salva, mas a foto não subiu: ${attached.error}`, id: saved.data.id };
+    }
+  }
+  return done(saved, String(input.workId), "Despesa salva");
+}
+
+export async function deleteExpenseAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const s = await session();
+  if (!s) return NOT_SIGNED_IN;
+  const expenseId = formText(formData, "expenseId");
+  await removeReceiptObjects(s.db, expenseId);
+  const workId = formText(formData, "workId");
+  const result = await deleteExpense(s.db, expenseId);
+  if (!result.ok) return { error: result.error };
+  // redirect on the server: the revalidated edit page for a deleted expense is a 404
+  revalidatePath(`/obras/${workId}`, "layout");
+  redirect(`/obras/${workId}/despesas`);
+}
+
+export async function saveCategoryAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const s = await session();
+  if (!s) return NOT_SIGNED_IN;
+  const input = {
+    id: formText(formData, "id") || undefined,
+    workId: formText(formData, "workId"),
+    name: formText(formData, "name"),
+    kind: formText(formData, "kind"),
+  };
+  return done(await saveCategory(s.db, s.userId, input), input.workId, "Categoria salva");
+}
+
+export async function deleteCategoryAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const s = await session();
+  if (!s) return NOT_SIGNED_IN;
+  return done(await deleteCategory(s.db, formText(formData, "categoryId")), formText(formData, "workId"), "Categoria excluída");
+}
+
+export async function saveBudgetItemAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const s = await session();
+  if (!s) return NOT_SIGNED_IN;
+  const input = {
+    workId: formText(formData, "workId"),
+    categoryId: formText(formData, "categoryId"),
+    plannedCents: brlToCents(formText(formData, "planned")),
+  };
+  return done(await saveBudgetItem(s.db, s.userId, input), input.workId, "Orçamento salvo");
+}

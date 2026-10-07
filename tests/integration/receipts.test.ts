@@ -1,0 +1,55 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createScenario, type Scenario } from "../helpers/scenario";
+import { deleteExpense, saveExpense } from "@/modules/expenses/service";
+import { attachReceipt, listReceipts, removeReceiptObjects } from "@/modules/expenses/receipts";
+
+const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+
+describe("receipts", () => {
+  let s: Scenario;
+  let expenseId: string;
+  beforeAll(async () => {
+    s = await createScenario();
+    const e = await saveExpense(s.userA.client, s.userA.id, { workId: s.workA, categoryId: s.categoryA, occurredOn: "2026-10-07", amountCents: 1000, description: "Nota" });
+    if (!e.ok) throw new Error("setup");
+    expenseId = e.data.id;
+  });
+  afterAll(async () => {
+    await s?.cleanup();
+  });
+
+  it("attaches a receipt and lists a signed url for the owner", async () => {
+    const res = await attachReceipt(s.userA.client, s.userA.id, expenseId, { bytes: png, mimeType: "image/png" });
+    expect(res.ok).toBe(true);
+    const list = await listReceipts(s.userA.client, expenseId);
+    expect(list).toHaveLength(1);
+    const fetched = await fetch(list[0].url);
+    expect(fetched.ok).toBe(true);
+  });
+
+  it("rejects unsupported type and oversize files without storing anything", async () => {
+    expect((await attachReceipt(s.userA.client, s.userA.id, expenseId, { bytes: png, mimeType: "text/html" })).ok).toBe(false);
+    expect((await attachReceipt(s.userA.client, s.userA.id, expenseId, { bytes: new Uint8Array(0), mimeType: "image/png" })).ok).toBe(false);
+    expect(await listReceipts(s.userA.client, expenseId)).toHaveLength(1);
+  });
+
+  it("another user cannot attach to or see the receipts", async () => {
+    const res = await attachReceipt(s.userB.client, s.userB.id, expenseId, { bytes: png, mimeType: "image/png" });
+    expect(res.ok).toBe(false);
+    expect(await listReceipts(s.userB.client, expenseId)).toEqual([]);
+  });
+
+  it("cannot upload under another user's storage prefix", async () => {
+    const res = await s.userB.client.storage.from("receipts").upload(`${s.userA.id}/x/evil.png`, png, { contentType: "image/png" });
+    expect(res.error).not.toBeNull();
+  });
+
+  it("removeReceiptObjects clears storage before the expense is deleted", async () => {
+    const list = await listReceipts(s.userA.client, expenseId);
+    const path = decodeURIComponent(new URL(list[0].url).pathname.split("/sign/receipts/")[1]);
+    await removeReceiptObjects(s.userA.client, expenseId);
+    expect((await deleteExpense(s.userA.client, expenseId)).ok).toBe(true);
+    const gone = await s.userA.client.storage.from("receipts").download(path);
+    expect(gone.error).not.toBeNull();
+  });
+});

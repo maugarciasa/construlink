@@ -1,13 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { createLocalE2EUser } from "./local-supabase";
-
-async function signIn(page: Page, email: string, password: string) {
-  await page.goto("/entrar");
-  await page.getByLabel("E-mail").fill(email);
-  await page.getByLabel("Senha").fill(password);
-  await page.getByRole("button", { name: "Entrar" }).click();
-}
+import { createWork, signIn } from "./helpers";
 
 test.describe("PWA privacy boundary", () => {
   test("shows install action only after browser offers its native prompt", async ({ page }) => {
@@ -65,15 +59,11 @@ test.describe("PWA privacy boundary", () => {
       await page.goto("/");
       await expect.poll(() => page.evaluate(async () => Boolean((await navigator.serviceWorker.getRegistration("/"))?.active))).toBe(true);
       await signIn(page, owner.email, owner.password);
-      await page.getByLabel("Nome da obra").fill(`PWA privada ${randomUUID()}`);
-      await page.getByRole("button", { name: "Criar obra" }).click();
-      await expect(page.getByRole("heading", { name: /PWA privada/ })).toBeVisible();
-      await expect(page).toHaveURL(/\/obras\/[0-9a-f-]{36}$/i);
-      const workId = new URL(page.url()).pathname.split("/").at(-1);
+      const workId = await createWork(page, `PWA privada ${randomUUID()}`);
       expect(workId).toMatch(/^[0-9a-f-]{36}$/i);
 
-      await page.goto(`/obras/${workId}/financeiro`);
-      await expect(page.getByRole("heading", { name: "Financeiro", exact: true })).toBeVisible();
+      await page.goto(`/obras/${workId}/despesas`);
+      await expect(page.getByRole("heading", { name: "Despesas", exact: true })).toBeVisible();
       await expect.poll(() => page.evaluate(async () => {
         const registration = await navigator.serviceWorker.getRegistration("/");
         return Boolean(registration?.active && navigator.serviceWorker.controller);
@@ -102,7 +92,7 @@ test.describe("PWA privacy boundary", () => {
         return paths;
       });
       expect(cachedPaths).toEqual(expect.arrayContaining(["/offline.html", "/icons/icon-192.png", "/icons/icon-512.png"]));
-      expect(cachedPaths.some((path) => path.includes("financeiro") || path.includes("documentos"))).toBe(false);
+      expect(cachedPaths.some((path) => path.includes("despesas") || path.includes("orcamento"))).toBe(false);
 
       await page.context().setOffline(false);
       await page.goto(privateUrl);
@@ -113,7 +103,7 @@ test.describe("PWA privacy boundary", () => {
         for (const name of (await caches.keys()).filter((key) => key.startsWith("construlink-shell-"))) {
           paths.push(...(await (await caches.open(name)).keys()).map((request) => new URL(request.url).pathname));
         }
-        return paths.some((path) => /obras|financeiro|documentos/.test(path));
+        return paths.some((path) => /obras|despesas|orcamento/.test(path));
       })).toBe(false);
       await expect.poll(() => page.evaluate(async () => (await (await caches.open("construlink-shell-v2")).match("/offline.html")) !== undefined)).toBe(true);
     } finally {

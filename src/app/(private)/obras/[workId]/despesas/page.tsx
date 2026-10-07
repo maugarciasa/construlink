@@ -1,0 +1,119 @@
+import Link from "next/link";
+import { Plus } from "lucide-react";
+import { EmptyState, NumericText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
+import { formatBRL, formatDateBR } from "@/lib/format";
+import { loadWork } from "@/modules/works/queries";
+
+const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+function monthRange(month: string) {
+  const [year, m] = month.split("-").map(Number);
+  const next = m === 12 ? `${year + 1}-01-01` : `${year}-${String(m + 1).padStart(2, "0")}-01`;
+  return { from: `${month}-01`, to: next };
+}
+
+export default async function ExpensesPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ workId: string }>;
+  searchParams: Promise<{ mes?: string; categoria?: string }>;
+}) {
+  const { workId } = await params;
+  const { mes, categoria } = await searchParams;
+  const { db, work } = await loadWork(workId);
+  const month = mes && MONTH.test(mes) ? mes : "";
+
+  let query = db
+    .from("expenses")
+    .select("id, occurred_on, amount_cents, description, counterparty, category_id")
+    .eq("work_id", work.id)
+    .order("occurred_on", { ascending: false })
+    .order("created_at", { ascending: false })
+    .limit(500);
+  if (month) {
+    const range = monthRange(month);
+    query = query.gte("occurred_on", range.from).lt("occurred_on", range.to);
+  }
+  if (categoria) query = query.eq("category_id", categoria);
+
+  const [expensesResult, categoriesResult] = await Promise.all([
+    query,
+    db.from("categories").select("id, name").eq("work_id", work.id).order("position"),
+  ]);
+  const expenses = expensesResult.data ?? [];
+  const categories = categoriesResult.data ?? [];
+  const categoryName = new Map(categories.map((c) => [c.id, c.name]));
+  const total = expenses.reduce((sum, e) => sum + e.amount_cents, 0);
+  const newHref = `/obras/${work.id}/despesas/nova`;
+
+  return (
+    <div className="grid gap-6">
+      <div className="ui-page-header">
+        <div>
+          <p className="ui-page-eyebrow">{work.name}</p>
+          <h1 className="ui-page-title">Despesas</h1>
+        </div>
+        <div className="ui-page-actions">
+          <Link className="ui-button ui-button-primary" href={newHref}>
+            <Plus aria-hidden="true" size={18} />
+            <span>Nova despesa</span>
+          </Link>
+        </div>
+      </div>
+
+      <form className="flex flex-wrap items-end gap-3" method="get">
+        <label className="grid gap-1.5 text-sm font-semibold">
+          Mês
+          <input className="ui-input" defaultValue={month} name="mes" type="month" />
+        </label>
+        <label className="grid gap-1.5 text-sm font-semibold">
+          Categoria
+          <select defaultValue={categoria ?? ""} name="categoria">
+            <option value="">Todas</option>
+            {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </label>
+        <button className="ui-button ui-button-secondary" type="submit">Filtrar</button>
+        {month || categoria ? <Link className="ui-button ui-button-quiet" href={`/obras/${work.id}/despesas`}>Limpar</Link> : null}
+      </form>
+
+      <p className="text-sm text-[var(--muted)]">
+        {expenses.length} {expenses.length === 1 ? "despesa" : "despesas"} · Total: <strong><NumericText>{formatBRL(total)}</NumericText></strong>
+      </p>
+
+      {expenses.length ? (
+        <Table caption="Despesas da obra">
+          <TableHead>
+            <TableRow>
+              <TableHeader>Data</TableHeader>
+              <TableHeader>Descrição</TableHeader>
+              <TableHeader>Categoria</TableHeader>
+              <TableHeader>Fornecedor</TableHeader>
+              <TableHeader numeric>Valor</TableHeader>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {expenses.map((e) => (
+              <TableRow key={e.id}>
+                <TableCell>{formatDateBR(e.occurred_on)}</TableCell>
+                <TableCell>
+                  <Link className="font-semibold text-[var(--action)]" href={`/obras/${work.id}/despesas/${e.id}`}>{e.description}</Link>
+                </TableCell>
+                <TableCell>{categoryName.get(e.category_id) ?? ""}</TableCell>
+                <TableCell>{e.counterparty ?? ""}</TableCell>
+                <TableCell numeric>{formatBRL(e.amount_cents)}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      ) : (
+        <EmptyState
+          action={<Link className="ui-button ui-button-primary" href={newHref}>Lançar despesa</Link>}
+          description="Nenhuma despesa encontrada para este filtro."
+          title="Sem despesas"
+        />
+      )}
+    </div>
+  );
+}

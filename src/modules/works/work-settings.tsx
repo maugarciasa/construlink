@@ -1,0 +1,61 @@
+"use client";
+
+import { useActionState } from "react";
+import { Archive, RotateCcw, Trash2 } from "lucide-react";
+import { Button, Card, FieldError, FieldLabel, Input } from "@/components/ui";
+import type { ActionState } from "@/modules/shared/result";
+import { archiveWorkAction, deleteWorkAction, unarchiveWorkAction, updateWorkAction } from "./actions";
+
+export function WorkSettings({ workId, name, archived }: { workId: string; name: string; archived: boolean }) {
+  const [renameState, rename, renaming] = useActionState<ActionState, FormData>(updateWorkAction, {});
+  const [statusState, setStatus, changing] = useActionState<ActionState, FormData>(
+    archived ? unarchiveWorkAction : archiveWorkAction,
+    {},
+  );
+  const [deleteState, remove, deleting] = useActionState<ActionState, FormData>(deleteWorkAction, {});
+
+  return (
+    <Card className="grid gap-5">
+      <h2 className="text-base font-bold">Ajustes da obra</h2>
+
+      <form action={rename} className="grid gap-2">
+        <input name="workId" type="hidden" value={workId} />
+        <FieldLabel htmlFor="work-name">Nome</FieldLabel>
+        <div className="flex gap-2">
+          <Input defaultValue={name} id="work-name" maxLength={120} name="name" required />
+          <Button disabled={renaming} type="submit" variant="secondary">Salvar</Button>
+        </div>
+        {renameState.error ? <FieldError id="rename-error">{renameState.error}</FieldError> : null}
+        {renameState.success ? <p className="text-xs text-[var(--muted)]">{renameState.success}</p> : null}
+      </form>
+
+      <form action={setStatus} className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] pt-4">
+        <input name="workId" type="hidden" value={workId} />
+        <p className="text-sm text-[var(--muted)]">
+          {archived ? "Obra arquivada. Reative para lançar despesas de novo." : "Arquivar esconde a obra da lista ativa e preserva as despesas."}
+        </p>
+        <Button disabled={changing} type="submit" variant="secondary">
+          {archived ? <RotateCcw aria-hidden="true" size={15} /> : <Archive aria-hidden="true" size={15} />}
+          <span>{archived ? "Reativar" : "Arquivar"}</span>
+        </Button>
+        {statusState.error ? <FieldError id="status-error">{statusState.error}</FieldError> : null}
+      </form>
+
+      <form
+        action={remove}
+        className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] pt-4"
+        onSubmit={(event) => {
+          if (!window.confirm("Excluir esta obra? Não dá para desfazer.")) event.preventDefault();
+        }}
+      >
+        <input name="workId" type="hidden" value={workId} />
+        <p className="text-sm text-[var(--muted)]">Só é possível excluir obra sem despesas.</p>
+        <Button disabled={deleting} type="submit" variant="danger">
+          <Trash2 aria-hidden="true" size={15} />
+          <span>Excluir</span>
+        </Button>
+        {deleteState.error ? <FieldError id="delete-error">{deleteState.error}</FieldError> : null}
+      </form>
+    </Card>
+  );
+}

@@ -1680,3 +1680,18 @@ textarea[aria-invalid="true"] {
     transform: none !important;
   }
 }
+
+/* Centered modal dialog (nova obra) */
+.app-dialog {
+  width: min(92vw, 26rem);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.app-dialog::backdrop {
+  background: rgb(40 58 73 / 55%);
+}

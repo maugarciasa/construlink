@@ -7,9 +7,21 @@ const probeTimeoutMs = 2_000;
 
 function isLocalHost(hostname: string): boolean {
   const host = hostname.toLowerCase().replace(/^\[|\]$/g, "");
-  if (host === "localhost" || host === "host.docker.internal") return true;
+  if (
+    host === "localhost" ||
+    host === "host.docker.internal" ||
+    !host.includes(".") ||
+    host.endsWith(".internal") ||
+    host.endsWith(".local") ||
+    host.endsWith(".cluster.local")
+  ) {
+    return true;
+  }
   const addressType = isIP(host);
-  if (addressType === 4) return Number(host.split(".")[0]) === 127;
+  if (addressType === 4) {
+    const [a, b] = host.split(".").map(Number);
+    return a === 127 || a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
+  }
   return addressType === 6 && host === "::1";
 }
 

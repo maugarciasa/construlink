@@ -1,38 +1,50 @@
 "use server";
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { createAssistantAdminClient } from "./admin-client";
-import { readAssistantConfig } from "./config";
-import { createOpenAiAssistantProvider } from "./provider";
-import { AssistantWorkflowError, createAssistantDraft } from "./workflows";
+import { createRateLimiter } from "@/lib/rate-limit";
+import { logActionError } from "@/lib/log";
+import { readScanConfig } from "./config";
+import { createOpenAiProvider } from "./provider";
+import {
+  MAX_SCAN_RECEIPT_BYTES,
+  normalizeScanMimeType,
+  SCAN_MIME_TYPES,
+  scanReceiptImage,
+} from "./receipt-workflow";
+import type { ReceiptExtractionOutput } from "./schemas";
 
-function textValue(formData: FormData, name: string): string {
-  const value = formData.get(name);
-  return typeof value === "string" ? value : "";
-}
+const limiter = createRateLimiter({ windowMs: 60_000, maxRequests: 10 });
 
-export async function requestAssistantDraftAction(formData: FormData) {
-  const config = readAssistantConfig();
-  if (!config) return { ok: false as const, error: "Assistente offline. Provedor, retenção e orçamento ainda não foram configurados." };
-  if (Array.from(formData.values()).some((value) => value instanceof File)) {
-    return { ok: false as const, error: "O assistente aceita somente uma descrição curta, sem anexos." };
+export type ScanReceiptResult = { ok: true; data: ReceiptExtractionOutput } | { ok: false; error: string };
+
+const FALLBACK = "Não consegui ler a nota, preencha à mão";
+
+export async function scanReceiptAction(formData: FormData): Promise<ScanReceiptResult> {
+  const db = await createSupabaseServerClient();
+  const { data: { user } } = await db.auth.getUser();
+  if (!user) return { ok: false, error: "Entre novamente para ler a nota." };
+
+  if (!limiter.check(user.id).success) {
+    return { ok: false, error: "Muitas leituras seguidas. Aguarde um minuto ou preencha à mão." };
   }
 
+  const file = formData.get("file");
+  if (!(file instanceof File)) return { ok: false, error: "Escolha o arquivo da nota." };
+  if (file.size < 1 || file.size > MAX_SCAN_RECEIPT_BYTES) return { ok: false, error: "O arquivo deve ter entre 1 byte e 15 MiB." };
+  const mimeType = normalizeScanMimeType(file.name, file.type);
+  if (!(SCAN_MIME_TYPES as readonly string[]).includes(mimeType)) {
+    return { ok: false, error: "Formato não suportado. Envie PDF, JPEG, PNG ou WebP." };
+  }
+
+  const config = readScanConfig();
+  if (!config) return { ok: false, error: "Leitura de nota offline. Preencha à mão." };
+
   try {
-    const client = await createSupabaseServerClient();
-    const adminClient = createAssistantAdminClient();
-    const draft = await createAssistantDraft(client, {
-      workId: textValue(formData, "workId"),
-      description: textValue(formData, "description"),
-      consent: formData.get("consent") === "on",
-    }, {
-      config,
-      provider: createOpenAiAssistantProvider(config),
-      adminClient,
-    });
-    return { ok: true as const, draft };
+    const imageBase64 = Buffer.from(await file.arrayBuffer()).toString("base64");
+    const data = await scanReceiptImage(createOpenAiProvider(config), { imageBase64, mimeType });
+    return { ok: true, data };
   } catch (error) {
-    if (error instanceof AssistantWorkflowError) return { ok: false as const, error: error.message };
-    return { ok: false as const, error: "Não foi possível gerar o rascunho. Confira sua conexão e o orçamento do assistente." };
+    logActionError("scanReceiptAction", error);
+    return { ok: false, error: FALLBACK };
   }
 }

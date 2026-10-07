@@ -1,14 +1,8 @@
 import "server-only";
-import { readAssistantConfigValues } from "./config-values";
+import { readScanConfigValues } from "./config-values";
 
-export {
-  calculateCostMicrosUsd,
-  estimateInputTokens,
-  usdMicrosToDecimal,
-  type AssistantRuntimeConfig,
-  type ConfiguredAssistantRuntime,
-} from "./config-values";
+export type { ScanConfig } from "./config-values";
 
-export function readAssistantConfig() {
-  return readAssistantConfigValues(process.env);
+export function readScanConfig() {
+  return readScanConfigValues(process.env);
 }

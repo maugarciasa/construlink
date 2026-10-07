@@ -1,0 +1,28 @@
+import { todayISO } from "@/lib/format";
+import { ExpenseForm } from "@/modules/expenses/expense-form";
+import { listCounterparties } from "@/modules/expenses/service";
+import { loadWork } from "@/modules/works/queries";
+
+export default async function NewExpensePage({ params }: { params: Promise<{ workId: string }> }) {
+  const { workId } = await params;
+  const { db, work } = await loadWork(workId);
+  const [categories, counterparties] = await Promise.all([
+    db.from("categories").select("id, name").eq("work_id", work.id).order("position"),
+    listCounterparties(db, work.id),
+  ]);
+
+  return (
+    <div className="grid max-w-2xl gap-6">
+      <div>
+        <p className="ui-page-eyebrow">{work.name}</p>
+        <h1 className="ui-page-title">Nova despesa</h1>
+      </div>
+      <ExpenseForm
+        categories={categories.data ?? []}
+        counterparties={counterparties}
+        values={{ amount: "", counterparty: "", description: "", notes: "", occurredOn: todayISO() }}
+        workId={work.id}
+      />
+    </div>
+  );
+}
