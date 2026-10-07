@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useRef } from "react";
 import { Archive, RotateCcw, Trash2 } from "lucide-react";
-import { Button, Card, FieldError, FieldLabel, Input } from "@/components/ui";
+import { Button, Card, ConfirmDialog, FieldError, FieldLabel, Input } from "@/components/ui";
 import type { ActionState } from "@/modules/shared/result";
 import { archiveWorkAction, deleteWorkAction, unarchiveWorkAction, updateWorkAction } from "./actions";
 
@@ -13,6 +13,7 @@ export function WorkSettings({ workId, name, archived }: { workId: string; name:
     {},
   );
   const [deleteState, remove, deleting] = useActionState<ActionState, FormData>(deleteWorkAction, {});
+  const deleteForm = useRef<HTMLFormElement>(null);
 
   return (
     <Card className="grid gap-5">
@@ -44,16 +45,23 @@ export function WorkSettings({ workId, name, archived }: { workId: string; name:
       <form
         action={remove}
         className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] pt-4"
-        onSubmit={(event) => {
-          if (!window.confirm("Excluir esta obra? Não dá para desfazer.")) event.preventDefault();
-        }}
+        ref={deleteForm}
       >
         <input name="workId" type="hidden" value={workId} />
         <p className="text-sm text-[var(--muted)]">Só é possível excluir obra sem despesas.</p>
-        <Button disabled={deleting} type="submit" variant="danger">
-          <Trash2 aria-hidden="true" size={15} />
-          <span>Excluir</span>
-        </Button>
+        <ConfirmDialog
+          confirmLabel="Excluir obra"
+          description="Não dá para desfazer."
+          onConfirm={() => deleteForm.current?.requestSubmit()}
+          title="Excluir esta obra?"
+          tone="danger"
+          trigger={(open) => (
+            <Button disabled={deleting} onClick={open} type="button" variant="danger">
+              <Trash2 aria-hidden="true" size={15} />
+              <span>Excluir</span>
+            </Button>
+          )}
+        />
         {deleteState.error ? <FieldError id="delete-error">{deleteState.error}</FieldError> : null}
       </form>
     </Card>

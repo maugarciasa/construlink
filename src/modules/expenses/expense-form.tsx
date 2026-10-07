@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Camera, ScanLine, Trash2 } from "lucide-react";
-import { Button, Card, FieldError, FieldLabel, Input } from "@/components/ui";
+import { Button, Card, ConfirmDialog, FieldError, FieldLabel, Input } from "@/components/ui";
 import { centsToInput } from "@/lib/format";
 import { scanReceiptAction, type VoiceExpenseData } from "@/modules/assistant/actions";
 import type { ActionState } from "@/modules/shared/result";
@@ -37,6 +37,7 @@ export function ExpenseForm({
   const listHref = `/obras/${workId}/despesas`;
   const [state, save, saving] = useActionState<ActionState, FormData>(saveExpenseAction, {});
   const [deleteState, remove, deleting] = useActionState<ActionState, FormData>(deleteExpenseAction, {});
+  const deleteForm = useRef<HTMLFormElement>(null);
 
   const [amount, setAmount] = useState(values.amount);
   const [occurredOn, setOccurredOn] = useState(values.occurredOn);
@@ -198,16 +199,23 @@ export function ExpenseForm({
         <form
           action={remove}
           className="border-t border-[var(--line)] pt-4"
-          onSubmit={(event) => {
-            if (!window.confirm("Excluir esta despesa?")) event.preventDefault();
-          }}
+          ref={deleteForm}
         >
           <input name="workId" type="hidden" value={workId} />
           <input name="expenseId" type="hidden" value={values.id} />
-          <Button disabled={deleting} type="submit" variant="danger">
-            <Trash2 aria-hidden="true" size={15} />
-            <span>Excluir despesa</span>
-          </Button>
+          <ConfirmDialog
+            confirmLabel="Excluir despesa"
+            description="Não dá para desfazer."
+            onConfirm={() => deleteForm.current?.requestSubmit()}
+            title="Excluir esta despesa?"
+            tone="danger"
+            trigger={(open) => (
+              <Button disabled={deleting} onClick={open} type="button" variant="danger">
+                <Trash2 aria-hidden="true" size={15} />
+                <span>Excluir despesa</span>
+              </Button>
+            )}
+          />
           {deleteState.error ? <FieldError id="expense-delete-error">{deleteState.error}</FieldError> : null}
         </form>
       ) : null}

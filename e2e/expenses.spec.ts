@@ -31,8 +31,8 @@ test.describe("despesas da obra", () => {
       await expect(page.getByText(/R\$\s*2\.000,00/).first()).toBeVisible();
 
       await page.getByRole("link", { name: "Cimento CP-II" }).click();
-      page.once("dialog", (dialog) => dialog.accept());
       await page.getByRole("button", { name: "Excluir despesa" }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "Excluir despesa" }).click();
       await expect(page).toHaveURL(new RegExp(`/obras/${workId}/despesas$`));
       await expect(page.getByRole("link", { name: "Cimento CP-II" })).toHaveCount(0);
     } finally {
