@@ -9,8 +9,22 @@ Controle pessoal de gastos de obra: registre as compras da sua obra e veja quant
 - **Resumo:** gasto total, gasto do mês, previsto contra gasto por categoria e gasto dos últimos 12 meses.
 - **Orçamento:** valor previsto por categoria.
 - **Mão de obra:** pagamento a profissional é uma despesa em categoria do tipo "mão de obra".
-- **Nota:** foto anexada à despesa; o botão "Ler nota" preenche o formulário por IA (opcional, exige `OPENAI_API_KEY` e `CONSTRULINK_AI_MODEL`). Falha na leitura não impede o lançamento.
+- **Nota:** foto anexada à despesa; o botão "Ler nota" preenche o formulário por IA (opcional). Falha na leitura não impede o lançamento.
+- **Áudio:** o botão "Gravar áudio" no formulário entende uma frase falada ("comprei 3 sacos de cimento por 150 reais no Depósito Central, ontem") e preenche valor, descrição, fornecedor, categoria e data para você conferir e salvar. Opcional; a transcrição usa a OpenAI.
 - Autenticação Supabase, PWA e layout para celular.
+
+## IA opcional
+
+Sem chaves, "Ler nota" e "Gravar áudio" ficam desligados e o formulário funciona à mão. Variáveis (servidor, nunca `NEXT_PUBLIC_`):
+
+| Variável | Para quê |
+| --- | --- |
+| `OPENAI_API_KEY` e `CONSTRULINK_AI_MODEL` | Provedor principal (imagem e texto). Modelo com visão e saída JSON estruturada. |
+| `OPENROUTER_API_KEY` e `CONSTRULINK_OPENROUTER_MODEL` | Provedor reserva: se o principal falhar ou responder algo ilegível, tenta este. Funciona sozinho também. |
+| `CONSTRULINK_TRANSCRIBE_MODEL` | Modelo de transcrição de voz (padrão `gpt-4o-mini-transcribe`). O áudio exige `OPENAI_API_KEY`. |
+| `CONSTRULINK_AI_MAX_OUTPUT_TOKENS` | Limite de saída, 1 a 4096 (padrão 1024). |
+
+Limite de 10 leituras por minuto por usuário.
 
 ## Stack e versões
 

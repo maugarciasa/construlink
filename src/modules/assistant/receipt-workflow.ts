@@ -17,16 +17,22 @@ export function normalizeScanMimeType(filename: string, mimeType?: string): stri
   return normalized;
 }
 
-/** Sends the receipt to the provider and returns validated fields. Throws ReceiptScanError on any failure. */
+/**
+ * Tries each provider in order and returns the first validated extraction.
+ * A provider that errors or returns unreadable output hands over to the next one;
+ * ReceiptScanError is thrown only when all of them fail.
+ */
 export async function scanReceiptImage(
-  provider: AssistantProvider,
+  providers: AssistantProvider[],
   input: { imageBase64: string; mimeType: string },
 ): Promise<ReceiptExtractionOutput> {
-  let result;
-  try {
-    result = await provider.generateMultimodal(input);
-  } catch {
-    throw new ReceiptScanError();
+  for (const provider of providers) {
+    try {
+      const result = await provider.generateMultimodal(input);
+      return parseReceiptExtraction(result.outputText);
+    } catch {
+      // next provider
+    }
   }
-  return parseReceiptExtraction(result.outputText);
+  throw new ReceiptScanError();
 }

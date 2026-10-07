@@ -17,6 +17,8 @@ test.describe("foto da nota na despesa", () => {
       await expect(fileInput).toHaveAttribute("capture", "environment");
       await expect(fileInput).toHaveAttribute("accept", "image/jpeg,image/png,image/webp,application/pdf");
 
+      await expect(page.getByRole("button", { name: "Gravar áudio" })).toBeVisible();
+
       const scan = page.getByRole("button", { name: "Ler nota" });
       await expect(scan).toBeDisabled();
       await fileInput.setInputFiles({ name: "nota.png", mimeType: "image/png", buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47]) });

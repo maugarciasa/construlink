@@ -15,7 +15,7 @@ describe("next.config headers", () => {
     expect(headerMap["x-content-type-options"]).toBe("nosniff");
     expect(headerMap["referrer-policy"]).toBe("strict-origin-when-cross-origin");
     expect(headerMap["x-frame-options"]).toBe("DENY");
-    expect(headerMap["permissions-policy"]).toBe("camera=(self), microphone=(), geolocation=()");
+    expect(headerMap["permissions-policy"]).toBe("camera=(self), microphone=(self), geolocation=()");
     expect(headerMap["content-security-policy-report-only"]).toBeDefined();
     expect(headerMap["content-security-policy-report-only"]).toContain("default-src 'self'");
     expect(headerMap["content-security-policy-report-only"]).toContain("frame-ancestors 'none'");
