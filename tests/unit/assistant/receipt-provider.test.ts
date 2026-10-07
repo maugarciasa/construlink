@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { AssistantProviderError, createOpenAiProvider } from "@/modules/assistant/provider-transport";
+import { AssistantProviderError, createOpenAiProvider, createOpenRouterProvider } from "@/modules/assistant/provider-transport";
 
 const config = { apiKey: "sk-test", model: "gpt-test", maxOutputTokens: 512 };
 const envelope = (text: string) => ({ model: "gpt-test", output: [{ type: "message", content: [{ type: "output_text", text }] }] });
@@ -33,5 +33,62 @@ describe("createOpenAiProvider", () => {
   it("throws on HTTP errors and malformed envelopes", async () => {
     await expect(createOpenAiProvider(config, respond({}, 500) as unknown as typeof fetch).generateMultimodal({ imageBase64: "A", mimeType: "image/png" })).rejects.toBeInstanceOf(AssistantProviderError);
     await expect(createOpenAiProvider(config, respond({ nope: 1 }) as unknown as typeof fetch).generateMultimodal({ imageBase64: "A", mimeType: "image/png" })).rejects.toBeInstanceOf(AssistantProviderError);
+  });
+});
+
+describe("createOpenRouterProvider", () => {
+  const orEnvelope = (content: string | null) => ({ model: "or/model", choices: [{ message: { content } }] });
+  const call = (fetcher: ReturnType<typeof respond>, mimeType = "image/png") =>
+    createOpenRouterProvider(config, fetcher as unknown as typeof fetch).generateMultimodal({ imageBase64: "AAAA", mimeType });
+
+  it("posts chat-completions with strict json_schema and the image, and returns the message content", async () => {
+    const fetcher = respond(orEnvelope("{}"));
+    expect(await call(fetcher)).toEqual({ outputText: "{}", model: "or/model" });
+    const [url, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("https://openrouter.ai/api/v1/chat/completions");
+    expect((init.headers as Record<string, string>).authorization).toBe("Bearer sk-test");
+    const body = JSON.parse(String(init.body));
+    expect(body.model).toBe("gpt-test");
+    expect(body.max_tokens).toBe(512);
+    expect(body.response_format.json_schema.strict).toBe(true);
+    expect(body.messages[1].content[1]).toEqual({ type: "image_url", image_url: { url: "data:image/png;base64,AAAA" } });
+  });
+  it("sends PDFs as a file part", async () => {
+    const fetcher = respond(orEnvelope("{}"));
+    await call(fetcher, "application/pdf");
+    const body = JSON.parse(String((fetcher.mock.calls[0] as unknown as [string, RequestInit])[1].body));
+    expect(body.messages[1].content[1].type).toBe("file");
+  });
+  it("treats null content as empty text, rejects bad mime, HTTP errors and malformed bodies", async () => {
+    expect((await call(respond(orEnvelope(null)))).outputText).toBe("");
+    await expect(call(respond(orEnvelope("{}")), "text/html")).rejects.toBeInstanceOf(AssistantProviderError);
+    await expect(call(respond({}, 429))).rejects.toBeInstanceOf(AssistantProviderError);
+    await expect(call(respond({ choices: [] }))).rejects.toBeInstanceOf(AssistantProviderError);
+  });
+});
+
+describe("generateStructured", () => {
+  const args = { instructions: "regras", text: "olá", schemaName: "x", schema: { type: "object" } };
+
+  it("OpenAI: sends instructions, text and a strict schema", async () => {
+    const fetcher = respond(envelope("{}"));
+    const out = await createOpenAiProvider(config, fetcher as unknown as typeof fetch).generateStructured(args);
+    expect(out.outputText).toBe("{}");
+    const body = JSON.parse(String((fetcher.mock.calls[0] as unknown as [string, RequestInit])[1].body));
+    expect(body.instructions).toBe("regras");
+    expect(body.input[0].content[0]).toEqual({ type: "input_text", text: "olá" });
+    expect(body.text.format).toMatchObject({ name: "x", strict: true });
+  });
+  it("OpenRouter: sends system + user messages and a strict schema", async () => {
+    const fetcher = respond({ model: "or/m", choices: [{ message: { content: "{}" } }] });
+    const out = await createOpenRouterProvider(config, fetcher as unknown as typeof fetch).generateStructured(args);
+    expect(out.outputText).toBe("{}");
+    const body = JSON.parse(String((fetcher.mock.calls[0] as unknown as [string, RequestInit])[1].body));
+    expect(body.messages).toEqual([{ role: "system", content: "regras" }, { role: "user", content: "olá" }]);
+    expect(body.response_format.json_schema).toMatchObject({ name: "x", strict: true });
+  });
+  it("both throw AssistantProviderError on HTTP failure", async () => {
+    await expect(createOpenAiProvider(config, respond({}, 500) as unknown as typeof fetch).generateStructured(args)).rejects.toBeInstanceOf(AssistantProviderError);
+    await expect(createOpenRouterProvider(config, respond({}, 500) as unknown as typeof fetch).generateStructured(args)).rejects.toBeInstanceOf(AssistantProviderError);
   });
 });

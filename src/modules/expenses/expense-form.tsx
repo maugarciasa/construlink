@@ -5,9 +5,10 @@ import { useRouter } from "next/navigation";
 import { ScanLine, Trash2 } from "lucide-react";
 import { Button, Card, FieldError, FieldLabel, Input } from "@/components/ui";
 import { centsToInput } from "@/lib/format";
-import { scanReceiptAction } from "@/modules/assistant/actions";
+import { scanReceiptAction, type VoiceExpenseData } from "@/modules/assistant/actions";
 import type { ActionState } from "@/modules/shared/result";
 import { deleteExpenseAction, saveExpenseAction } from "./actions";
+import { VoiceRecorder } from "./voice-recorder";
 
 export interface ExpenseFormValues {
   id?: string;
@@ -41,6 +42,8 @@ export function ExpenseForm({
   const [occurredOn, setOccurredOn] = useState(values.occurredOn);
   const [description, setDescription] = useState(values.description);
   const [counterparty, setCounterparty] = useState(values.counterparty);
+  const [categoryId, setCategoryId] = useState(values.categoryId ?? categories[0]?.id ?? "");
+  const [transcript, setTranscript] = useState("");
   const [aiFilled, setAiFilled] = useState<string[]>([]);
   const [scanError, setScanError] = useState("");
   const [scanning, startScan] = useTransition();
@@ -76,6 +79,17 @@ export function ExpenseForm({
     });
   }
 
+  function fillFromVoice(data: VoiceExpenseData) {
+    const filled: string[] = [];
+    setTranscript(data.transcript);
+    if (data.amountCents && !amount.trim()) { setAmount(centsToInput(data.amountCents)); filled.push("amount"); }
+    if (data.occurredOn && occurredOn === values.occurredOn) { setOccurredOn(data.occurredOn); filled.push("occurredOn"); }
+    if (data.description && !description.trim()) { setDescription(data.description); filled.push("description"); }
+    if (data.counterparty && !counterparty.trim()) { setCounterparty(data.counterparty); filled.push("counterparty"); }
+    if (data.categoryId) { setCategoryId(data.categoryId); filled.push("categoryId"); }
+    setAiFilled(filled);
+  }
+
   const hint = (field: string) => (aiFilled.includes(field) ? <p className="text-xs text-[var(--muted)]">Preenchido pela leitura da nota. Confira.</p> : null);
 
   return (
@@ -83,6 +97,9 @@ export function ExpenseForm({
       <form action={save} className="grid gap-4">
         <input name="workId" type="hidden" value={workId} />
         {expenseId ? <input name="id" type="hidden" value={expenseId} /> : null}
+
+        <VoiceRecorder onResult={fillFromVoice} workId={workId} />
+        {transcript ? <p className="text-sm text-[var(--muted)]">Entendi: “{transcript}”. Confira os campos antes de salvar.</p> : null}
 
         <div className="grid gap-2 rounded-xl border border-[var(--line)] p-3">
           <FieldLabel htmlFor="receipt">Foto da nota (opcional)</FieldLabel>
@@ -137,11 +154,12 @@ export function ExpenseForm({
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="grid gap-1.5">
             <FieldLabel htmlFor="categoryId">Categoria</FieldLabel>
-            <select defaultValue={values.categoryId ?? categories[0]?.id} id="categoryId" name="categoryId" required>
+            <select id="categoryId" name="categoryId" onChange={(e) => setCategoryId(e.target.value)} required value={categoryId}>
               {categories.map((category) => (
                 <option key={category.id} value={category.id}>{category.name}</option>
               ))}
             </select>
+            {hint("categoryId")}
           </div>
           <div className="grid gap-1.5">
             <FieldLabel htmlFor="counterparty">Fornecedor ou profissional</FieldLabel>

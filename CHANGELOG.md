@@ -2,6 +2,15 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/). A versão vive em `package.json`; o SHA do commit publicado aparece em `/api/health/release`.
 
+## [1.1.0] - 2026-10-07
+
+### Adicionado
+- Despesa por áudio: o botão "Gravar áudio" transcreve a fala (OpenAI) e extrai valor, descrição, fornecedor, categoria e data, preenchendo o formulário para conferência antes de salvar. Datas relativas ("ontem") usam a data de hoje; categoria só é escolhida se o nome bater exatamente com uma da obra.
+- Provedor reserva OpenRouter para a leitura de nota e para o áudio: `OPENROUTER_API_KEY` e `CONSTRULINK_OPENROUTER_MODEL`. Se o principal falhar ou responder algo ilegível, o próximo é tentado.
+
+### Mudado
+- `Permissions-Policy` passa a liberar o microfone na própria origem (`microphone=(self)`).
+
 ## [1.0.0] - 2026-10-07
 
 Versão simplificada para uso pessoal: registrar as compras da obra e saber quanto foi gasto. Design em `docs/superpowers/specs/2026-10-07-simplificacao-uso-pessoal-design.md`.

@@ -1,0 +1,90 @@
+"use client";
+
+import { useEffect, useRef, useState, useTransition } from "react";
+import { Mic, Square } from "lucide-react";
+import { Button, FieldError } from "@/components/ui";
+import { transcribeExpenseAction, type VoiceExpenseData } from "@/modules/assistant/actions";
+
+const MAX_SECONDS = 90;
+
+function pickMimeType() {
+  for (const type of ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"]) {
+    if (typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(type)) return type;
+  }
+  return "";
+}
+
+export function VoiceRecorder({ workId, onResult }: { workId: string; onResult: (data: VoiceExpenseData) => void }) {
+  const [recording, setRecording] = useState(false);
+  const [processing, startProcessing] = useTransition();
+  const [error, setError] = useState("");
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    recorderRef.current?.stream.getTracks().forEach((track) => track.stop());
+  }, []);
+
+  async function start() {
+    setError("");
+    if (typeof MediaRecorder === "undefined" || !navigator.mediaDevices?.getUserMedia) {
+      setError("Este navegador não grava áudio. Preencha à mão.");
+      return;
+    }
+    let stream: MediaStream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch {
+      setError("Sem acesso ao microfone. Libere a permissão no navegador.");
+      return;
+    }
+    const mimeType = pickMimeType();
+    const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+    const chunks: Blob[] = [];
+    recorder.ondataavailable = (event) => { if (event.data.size) chunks.push(event.data); };
+    recorder.onstop = () => {
+      stream.getTracks().forEach((track) => track.stop());
+      if (timerRef.current) clearTimeout(timerRef.current);
+      setRecording(false);
+      const type = recorder.mimeType || mimeType || "audio/webm";
+      const body = new FormData();
+      body.set("file", new Blob(chunks, { type }), "voz");
+      body.set("workId", workId);
+      startProcessing(async () => {
+        const result = await transcribeExpenseAction(body);
+        if (result.ok) onResult(result.data);
+        else setError(result.error);
+      });
+    };
+    recorderRef.current = recorder;
+    recorder.start();
+    setRecording(true);
+    timerRef.current = setTimeout(() => recorder.state === "recording" && recorder.stop(), MAX_SECONDS * 1000);
+  }
+
+  function stop() {
+    if (recorderRef.current?.state === "recording") recorderRef.current.stop();
+  }
+
+  return (
+    <div className="grid gap-2 rounded-xl border border-[var(--line)] p-3">
+      <p className="text-sm font-semibold">Falar a despesa</p>
+      <p className="text-xs text-[var(--muted)]">Ex.: “Comprei 3 sacos de cimento por 150 reais no Depósito Central, ontem.”</p>
+      <div>
+        {recording ? (
+          <Button onClick={stop} type="button" variant="danger">
+            <Square aria-hidden="true" size={16} />
+            <span>Parar e enviar</span>
+          </Button>
+        ) : (
+          <Button disabled={processing} onClick={start} type="button" variant="secondary">
+            <Mic aria-hidden="true" size={16} />
+            <span>{processing ? "Entendendo…" : "Gravar áudio"}</span>
+          </Button>
+        )}
+      </div>
+      {error ? <FieldError id="voice-error">{error}</FieldError> : null}
+    </div>
+  );
+}
