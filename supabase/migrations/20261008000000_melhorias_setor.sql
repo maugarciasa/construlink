@@ -50,7 +50,8 @@ create table public.work_invites (
   owner_id uuid not null default auth.uid(),
   role text not null default 'viewer' check (role = 'viewer'),
   expires_at timestamptz not null default now() + interval '7 days',
-  accepted_by uuid references auth.users (id) on delete set null,
+  -- Sem FK: com "on delete set null" um convite usado voltaria a valer se a conta fosse apagada.
+  accepted_by uuid,
   created_at timestamptz not null default now(),
   foreign key (work_id, owner_id) references public.works (id, owner_id) on delete cascade
 );
