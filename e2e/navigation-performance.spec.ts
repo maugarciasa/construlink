@@ -5,6 +5,7 @@ import { createWork, signIn } from "./helpers";
 test("navigation latency benchmark", async ({ page }, testInfo) => {
   test.skip(process.env.CONSTRULINK_NAVIGATION_BENCHMARK !== "1", "opt-in measurement, not a CI timing assertion");
   test.setTimeout(600_000);
+  page.setDefaultTimeout(10_000);
   const owner = await createLocalE2EUser();
   const measurements: Record<string, { content: number[]; feedback: number[] }> = {};
   try {
@@ -14,7 +15,7 @@ test("navigation latency benchmark", async ({ page }, testInfo) => {
       measurements[label] = { content: [], feedback: [] };
       for (let i = 0; i < 35; i++) {
         await page.goto(label === "Resumo" ? "/obras" : `/obras/${workId}`);
-        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        await expect(page.getByRole("heading", { level: 1, name: label === "Resumo" ? "Suas obras" : "Obra benchmark", exact: true })).toBeVisible();
         // Benchmark only: allow automatic prefetch to settle before measuring.
         await page.waitForLoadState("networkidle");
         await page.evaluate((heading) => {

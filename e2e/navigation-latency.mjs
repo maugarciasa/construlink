@@ -2,7 +2,8 @@
 import { setTimeout } from "node:timers/promises";
 
 const supabase = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL);
-if (supabase.origin !== "http://127.0.0.1:56321") {
+const port = process.env.CONSTRULINK_E2E_NAVIGATION_ISOLATED === "1" ? "57421" : "56321";
+if (supabase.origin !== `http://127.0.0.1:${port}`) {
   throw new Error("Latency harness only supports the isolated local Supabase.");
 }
 const delay = Number(process.env.CONSTRULINK_TEST_LATENCY_MS ?? "220");
