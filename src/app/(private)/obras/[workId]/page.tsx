@@ -23,16 +23,15 @@ export default async function WorkSummaryPage({
   const { workId } = await params;
   const { convite } = await searchParams;
   const today = todayISO();
-  const { db, work, role, data: [categoriesResult, monthsResult, payables] } = await loadWorkData(workId, (db) => Promise.all([
+  const { work, role, data: [categoriesResult, monthsResult, payables, members, invites] } = await loadWorkData(workId, (db) => Promise.all([
     db.from("work_category_totals").select("category_id, name, spent_cents, planned_cents, position").eq("work_id", workId).order("position"),
     db.from("work_month_totals").select("month, spent_cents, paid_cents, pending_cents").eq("work_id", workId),
     loadPayables(db, workId, today),
+    // RLS: convites só do dono; membros, só a própria linha para convidado. Resultado usado só se isOwner.
+    listMembers(db, workId),
+    listPendingInvites(db, workId),
   ]));
   const isOwner = role === "owner";
-  // membros e convites só para o dono: leitura depois do papel conhecido, nunca em paralelo
-  const [members, invites] = isOwner
-    ? await Promise.all([listMembers(db, work.id), listPendingInvites(db, work.id)])
-    : [null, null];
   const categories = categoriesResult.data ?? [];
   const monthRows = monthsResult.data ?? [];
   const history = monthRows.flatMap((row) => (row.month ? [{ month: row.month, spent_cents: row.spent_cents ?? 0 }] : []));
