@@ -54,7 +54,25 @@ O EasyPanel deve executar a imagem aprovada por digest, fornecer as duas variáv
 
 ## Verificações locais e gate de qualidade
 
-`docker compose config --quiet` valida a configuração interpolada sem imprimir valores. `docker compose build app` exercita o Dockerfile e o build standalone. O CI no GitHub Actions está desativado (`.github/workflows/ci.yml` contém `# DISABLED`); o portão oficial de qualidade antes de qualquer merge é o script local `scripts/merge-sem-actions.sh`. Ele executa em worktree isolado: `npm ci`, `npm audit`, lint, typecheck, testes unitários, build de produção, build da imagem Docker (quando arquivos de build/container mudam) e `gitleaks` sobre o range de commits da PR. Testes de banco (`test:db`), integração (`test:integration`) e E2E (`test:e2e`) devem ser comprovados antes de informar a flag `--banco-conferido`.
+`docker compose config --quiet` valida a configuração interpolada sem imprimir valores. `docker compose build app` exercita o Dockerfile e o build standalone. O CI no GitHub Actions é exclusivamente manual (`workflow_dispatch`); o portão oficial de qualidade antes de qualquer merge é o script local `scripts/merge-sem-actions.sh`. Ele executa em worktree isolado: `npm ci`, `npm audit`, lint, typecheck, testes unitários, build de produção, build da imagem Docker (quando arquivos de build/container mudam), gate de navegação e `gitleaks` sobre o range de commits da PR. Testes de banco (`test:db`), integração (`test:integration`) e E2E (`test:e2e`) devem ser comprovados antes de informar a flag `--banco-conferido`.
 
 Antes de publicar, valide a imagem em staging isolado: cabeçalhos de segurança (CSP ativa e Permissions-Policy com `camera=(self)`), teste de readiness (`/api/health/ready`), login, redirects, migrations, RLS, documentos privados, fluxo financeiro e restauração. Registre o digest, o SHA e os resultados no registro de ambiente. Esta configuração não autoriza publicação em VPS/EasyPanel existente.
+
+## Proteção contra regressões de navegação
+
+`scripts/merge-sem-actions.sh` exige `npm run test:navigation` antes de qualquer merge. O comando inicia e reinicializa somente o projeto Docker exclusivo `construlink-navigation-gate` (API 57421, aplicação 3107), instala Chromium se necessário e compila a aplicação com a configuração local. Docker deve estar disponível. Nunca usa o domínio publicado para criar fixtures e não reinicializa o projeto local compartilhado. Um lock no diretório temporário impede gates simultâneos na mesma máquina.
+
+O gate executa quatro testes no build de produção: loading nas cinco rotas, interrupção/mobile/filtros, logout/isolamento entre contas e benchmark. Qualquer teste ausente, skip, falha, retry ou resultado incompleto bloqueia o merge. O benchmark usa 220 ms de latência mínima por fetch local, cinco aquecimentos e 30 amostras por rota. Mediana e p95 do conteúdo não podem superar 135% da referência `docs/validation/navigation-benchmark.json` (`after`); feedback exige 30/30 amostras por rota e p95 de até 100 ms. A margem de 35% é um orçamento inicial para este ambiente, não um SLA de produção. Alterar a referência exige evidência comparável e revisão; não aumente limites automaticamente para passar.
+
+O relatório JSON, medições e traces ficam em `.superpowers/navigation-gate/`, ignorados pelo Git. O stack é parado ao terminar, preservando backup. Em interrupção forçada, confira os processos antes de remover o lock `construlink-navigation-gate.lock` no diretório temporário; pare apenas esse projeto. Não execute dois benchmarks concorrentes.
+
+Novas páginas devem manter loading acessível, consultas independentes paralelas e validação de acesso antes de renderizar conteúdo. Amplie os casos do gate ao adicionar destinos; o validador exige o conjunto atual e deve ser ajustado explicitamente junto aos testes.
+
+O workflow de Actions é exclusivamente manual (`workflow_dispatch`); PRs e merges não o disparam. O gate não despacha workflows. Para conferir uma publicação manual:
+
+```powershell
+node scripts/verify-release.mjs https://construlink.nallon.com.br <SHA-completo-da-main-publicada>
+```
+
+Antes da troca, registre digest anterior e novo, preserve imagem e configuração anteriores e homologue o mesmo digest em container sem proxy público. Compare a árvore do commit testado com a do merge. Depois da troca, confira digest efetivo, execute o comando acima e navegue autenticado por Abrir, Despesas, Orçamento, Categorias e Nova despesa, sem alterar dados. Se a saúde ou a versão estiver incorreta, restaure a imagem e configuração anteriores e repita a verificação. O comando público não comprova sessão autenticada nem desempenho real; essa conferência continua obrigatória.
 

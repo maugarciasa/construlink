@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { writeFileSync } from "node:fs";
 import { createLocalE2EUser } from "./local-supabase";
 import { createWork, signIn } from "./helpers";
 
@@ -58,6 +59,9 @@ test("navigation latency benchmark", async ({ page }, testInfo) => {
     };
     const summary = Object.fromEntries(Object.entries(measurements).map(([route, values]) => [route, { content: stats(values.content), feedback: stats(values.feedback) }]));
     console.log(JSON.stringify(summary));
+    if (process.env.CONSTRULINK_NAVIGATION_MEASUREMENTS) {
+      writeFileSync(process.env.CONSTRULINK_NAVIGATION_MEASUREMENTS, JSON.stringify({ summary, measurements }, null, 2));
+    }
     await testInfo.attach("navigation-measurements", { body: JSON.stringify({ summary, measurements }, null, 2), contentType: "application/json" });
   } finally {
     await owner.dispose();

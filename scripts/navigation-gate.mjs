@@ -1,0 +1,59 @@
+import { execFileSync } from "node:child_process";
+import { mkdirSync, readFileSync, writeFileSync, openSync, closeSync, rmSync, rmdirSync, readdirSync } from "node:fs";
+import { resolve, join } from "node:path";
+import { tmpdir } from "node:os";
+import { validateNavigationGate } from "./navigation-gate-validation.ts";
+
+const root = process.cwd();
+const scratch = resolve(root, ".superpowers/navigation-gate");
+const project = "construlink-navigation-gate";
+const lock = join(tmpdir(), `${project}.lock`);
+const supabase = resolve(root, "node_modules/supabase/dist/supabase.js");
+const playwright = resolve(root, "node_modules/@playwright/test/cli.js");
+const run = (bin, args, options = {}) => execFileSync(bin, args, { cwd: root, windowsHide: true, stdio: "inherit", ...options });
+mkdirSync(scratch, { recursive: true });
+// Same fixed loopback ports across checkouts: reject concurrent gate runs.
+try { mkdirSync(lock); } catch { throw new Error(`Another navigation gate owns ${lock}. Do not run gates concurrently.`); }
+let started = false;
+const log = openSync(join(scratch, "supabase.log"), "w", 0o600);
+try {
+  const running = run("docker", ["ps", "--format", "{{.Names}}"], { encoding: "utf8", stdio: "pipe" });
+  if (running.split(/\r?\n/).some((name) => name.endsWith(`_${project}`))) throw new Error("Navigation stack already running; refusing to adopt another process's stack");
+  const dbRoot = join(scratch, "supabase");
+  mkdirSync(join(dbRoot, "migrations"), { recursive: true });
+  const originalConfig = readFileSync(resolve(root, "supabase/config.toml"), "utf8");
+  if (originalConfig.match(/^project_id\s*=\s*"([^"]+)"/m)?.[1] !== "construlink-local-20260928-a83d") {
+    throw new Error("Unexpected source project ID; refusing to prepare or reset a database");
+  }
+  const config = originalConfig
+    .replace('project_id = "construlink-local-20260928-a83d"', `project_id = "${project}"`)
+    .replace(/563(\d{2})/g, "574$1");
+  writeFileSync(join(dbRoot, "config.toml"), config);
+  writeFileSync(join(dbRoot, "seed.sql"), readFileSync(resolve(root, "supabase/seed.sql")));
+  for (const file of readdirSync(join(dbRoot, "migrations"))) {
+    if (file.endsWith(".sql")) rmSync(join(dbRoot, "migrations", file));
+  }
+  for (const file of readdirSync(resolve(root, "supabase/migrations"))) {
+    if (file.endsWith(".sql")) writeFileSync(join(dbRoot, "migrations", file), readFileSync(resolve(root, "supabase/migrations", file)));
+  }
+  console.log("Starting exclusive navigation stack (local ports 574xx)...");
+  run(process.execPath, [supabase, "start", "--workdir", scratch, "--exclude", "realtime,studio,postgres-meta,logflare,vector,supavisor,imgproxy,mailpit"], { stdio: ["ignore", log, log] });
+  started = true;
+  // Reset only the stack created above, never the shared local project.
+  run(process.execPath, [supabase, "db", "reset", "--local", "--workdir", scratch], { stdio: ["ignore", log, log] });
+  const reportPath = join(scratch, "report.json");
+  const measurementsPath = join(scratch, "measurements.json");
+  for (const path of [reportPath, measurementsPath]) rmSync(path, { force: true });
+  const env = { ...process.env, CONSTRULINK_E2E_CONFIG: "valid", CONSTRULINK_E2E_NAVIGATION_ISOLATED: "1", CONSTRULINK_E2E_PORT: "3107", CONSTRULINK_E2E_REUSE_BUILD: "0", CONSTRULINK_NAVIGATION_BENCHMARK: "1", CONSTRULINK_TEST_LATENCY_MS: "220", CONSTRULINK_NAVIGATION_MEASUREMENTS: measurementsPath, PLAYWRIGHT_JSON_OUTPUT_NAME: reportPath };
+  run(process.execPath, [playwright, "install", "chromium"], { env });
+  run(process.execPath, [playwright, "test", "-c", "playwright.performance.config.ts", "--reporter=line,json", "--retries=0", `--output=${join(scratch, "artifacts")}`], { env });
+  validateNavigationGate(JSON.parse(readFileSync(reportPath, "utf8")), JSON.parse(readFileSync(measurementsPath, "utf8")), JSON.parse(readFileSync(resolve(root, "docs/validation/navigation-benchmark.json"), "utf8")).after);
+  console.log("Navigation gate passed: four tests, no skips/retries, all five routes within budgets.");
+} finally {
+  try {
+    if (started) run(process.execPath, [supabase, "stop", "--project-id", project], { stdio: ["ignore", log, log] });
+  } finally {
+    closeSync(log);
+    rmdirSync(lock);
+  }
+}

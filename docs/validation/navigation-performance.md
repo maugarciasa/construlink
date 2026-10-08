@@ -71,20 +71,20 @@ npx playwright test -c playwright.performance.config.ts navigation-performance -
 
 O runner exige Supabase local. `CONSTRULINK_E2E_REUSE_BUILD=1` só pode ser usado depois de build das mesmas fontes e mesmas variáveis públicas. Remova-o ao mudar fontes. O harness de latência só existe no processo de teste. O runner usa `next start`; o Next emite aviso por `output: standalone`. Homologação final de imagem deve usar `server.js`, conforme Dockerfile.
 
-Para reproduzir a instância exclusiva usada na comparação, antes do runner:
+O gate atual prepara automaticamente uma instância exclusiva com `npm run test:navigation`. Para execução manual equivalente, antes do runner:
 
 ```powershell
-$isolated = '.superpowers/sdd/2026-10-07-correcao-lentidao-navegacao/isolated'
+$isolated = '.superpowers/navigation-gate'
 New-Item -ItemType Directory -Force "$isolated/supabase/migrations" | Out-Null
 Copy-Item supabase/seed.sql "$isolated/supabase/seed.sql"
 Copy-Item supabase/migrations/20261007000000_baseline_simples.sql "$isolated/supabase/migrations/"
-$config = (Get-Content supabase/config.toml -Raw).Replace('construlink-local-20260928-a83d', 'construlink-navigation-20261007') -replace '563([0-9]{2})', '574$1'
+$config = (Get-Content supabase/config.toml -Raw).Replace('construlink-local-20260928-a83d', 'construlink-navigation-gate') -replace '563([0-9]{2})', '574$1'
 Set-Content "$isolated/supabase/config.toml" $config
 node node_modules/supabase/dist/supabase.js start --workdir $isolated --exclude realtime,studio,postgres-meta,logflare,vector,supavisor,imgproxy,mailpit
 $env:CONSTRULINK_E2E_NAVIGATION_ISOLATED='1'
 Remove-Item Env:CONSTRULINK_E2E_REUSE_BUILD -ErrorAction SilentlyContinue
 # Executar runner acima. Ao terminar, parar somente esta instância:
-node node_modules/supabase/dist/supabase.js stop --project-id construlink-navigation-20261007
+node node_modules/supabase/dist/supabase.js stop --project-id construlink-navigation-gate
 ```
 
 O modo padrão continua na porta 56321. O modo exclusivo valida projeto e porta próprios e nunca aceita domínio remoto para criar usuários de teste. Não executar reset no banco compartilhado.

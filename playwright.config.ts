@@ -18,9 +18,9 @@ function localSupabaseEnvironment(): Record<string, string> {
   const root = process.cwd();
   const navigationIsolated = process.env.CONSTRULINK_E2E_NAVIGATION_ISOLATED === "1";
   const workdir = navigationIsolated
-    ? resolve(root, ".superpowers/sdd/2026-10-07-correcao-lentidao-navegacao/isolated")
+    ? resolve(root, ".superpowers/navigation-gate")
     : root;
-  const projectId = navigationIsolated ? "construlink-navigation-20261007" : "construlink-local-20260928-a83d";
+  const projectId = navigationIsolated ? "construlink-navigation-gate" : "construlink-local-20260928-a83d";
   const port = navigationIsolated ? "57421" : "56321";
   loadEnvConfig(root);
   const config = readFileSync(resolve(workdir, "supabase/config.toml"), "utf8");
