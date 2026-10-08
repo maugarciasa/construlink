@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { todayISO } from "@/lib/format";
 import { ExpenseForm } from "@/modules/expenses/expense-form";
 import { listCounterparties } from "@/modules/expenses/service";
@@ -5,10 +6,11 @@ import { loadWorkData } from "@/modules/works/queries";
 
 export default async function NewExpensePage({ params }: { params: Promise<{ workId: string }> }) {
   const { workId } = await params;
-  const { work, data: [categories, counterparties] } = await loadWorkData(workId, (db) => Promise.all([
-    db.from("categories").select("id, name").eq("work_id", workId).order("position"),
+  const { work, role, data: [categories, counterparties] } = await loadWorkData(workId, (db) => Promise.all([
+    db.from("categories").select("id, name, kind").eq("work_id", workId).order("position"),
     listCounterparties(db, workId),
   ]));
+  if (role !== "owner") redirect(`/obras/${work.id}/despesas`);
 
   return (
     <div className="grid max-w-2xl gap-6">

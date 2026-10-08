@@ -1,0 +1,36 @@
+import { describe, expect, it } from "vitest";
+import { addDaysISO, paymentBadge, summarizePayables } from "@/modules/dashboard/payables";
+
+const row = (id: string, amount_cents: number, due_on: string | null) => ({ id, description: id, amount_cents, due_on });
+
+describe("summarizePayables", () => {
+  const today = "2026-10-07";
+
+  it("empty list", () => {
+    expect(summarizePayables([], today)).toEqual({ totalCents: 0, count: 0, overdueCount: 0, upcoming: [] });
+  });
+
+  it("sums all pending, counts overdue and lists the next 7 days in order", () => {
+    const s = summarizePayables(
+      [row("sem-data", 100, null), row("vencida", 200, "2026-10-06"), row("dia-14", 300, "2026-10-14"), row("hoje", 400, today), row("dia-15", 500, "2026-10-15")],
+      today,
+    );
+    expect(s.totalCents).toBe(1500);
+    expect(s.count).toBe(5);
+    expect(s.overdueCount).toBe(1);
+    expect(s.upcoming.map((r) => r.id)).toEqual(["hoje", "dia-14"]);
+  });
+
+  it("addDaysISO crosses months and years", () => {
+    expect(addDaysISO("2026-12-28", 7)).toBe("2027-01-04");
+    expect(addDaysISO("2028-02-25", 7)).toBe("2028-03-03");
+  });
+
+  it("paymentBadge: paid, no due date, overdue, due today and later", () => {
+    expect(paymentBadge(true, "2026-10-01", today)).toBeNull();
+    expect(paymentBadge(false, null, today)).toEqual({ label: "A pagar", variant: "warning" });
+    expect(paymentBadge(false, "2026-10-06", today)).toEqual({ label: "Vencida", variant: "danger" });
+    expect(paymentBadge(false, today, today)).toEqual({ label: "A pagar · vence 07/10", variant: "warning" });
+    expect(paymentBadge(false, "2027-01-02", today)?.label).toBe("A pagar · vence 02/01");
+  });
+});

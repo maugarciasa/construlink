@@ -8,10 +8,12 @@ import type { NavigationWork } from "./navigation-links";
 
 export interface MobileBottomBarProps {
   works?: NavigationWork[];
+  /** Obras compartilhadas comigo: sem atalho de "Nova despesa". */
+  readOnlyWorkIds?: string[];
   onOpenMore?: () => void;
 }
 
-export function MobileBottomBar({ onOpenMore }: MobileBottomBarProps) {
+export function MobileBottomBar({ onOpenMore, readOnlyWorkIds = [] }: MobileBottomBarProps) {
   const pathname = usePathname();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
@@ -19,27 +21,36 @@ export function MobileBottomBar({ onOpenMore }: MobileBottomBarProps) {
     const dialog = document.querySelector<HTMLDialogElement>("#mobile-navigation-dialog");
     if (!dialog) return;
     const updateState = () => setIsDrawerOpen(dialog.open);
-    dialog.addEventListener("close", updateState);
-    window.addEventListener("open-mobile-drawer", updateState);
-    return () => {
-      dialog.removeEventListener("close", updateState);
-      window.removeEventListener("open-mobile-drawer", updateState);
-    };
+    const observer = new MutationObserver(updateState);
+    observer.observe(dialog, { attributes: true, attributeFilter: ["open"] });
+    return () => observer.disconnect();
   }, []);
 
   const match = pathname.match(/^\/obras\/([^/]+)/);
   const activeWorkId = match ? match[1] : null;
 
-  function handleOpenMore() {
-    setIsDrawerOpen(true);
+  function handleOpenMore(event: React.MouseEvent<HTMLButtonElement>) {
     if (onOpenMore) {
       onOpenMore();
       return;
     }
-    window.dispatchEvent(new CustomEvent("open-mobile-drawer"));
-    const dialog = document.querySelector<HTMLDialogElement>("#mobile-navigation-dialog");
-    if (dialog && !dialog.open) dialog.showModal();
+    window.dispatchEvent(new CustomEvent("open-mobile-drawer", { detail: { trigger: event.currentTarget } }));
   }
+
+  const moreButton = (
+    <button
+      aria-controls="mobile-navigation-dialog"
+      aria-expanded={isDrawerOpen}
+      aria-haspopup="dialog"
+      aria-label={activeWorkId ? "Mais seções da obra" : "Mais opções de navegação"}
+      className="mobile-bottom-item mobile-bottom-button"
+      onClick={handleOpenMore}
+      type="button"
+    >
+      <Menu aria-hidden="true" size={20} />
+      <span className="mobile-bottom-label">Mais</span>
+    </button>
+  );
 
   if (activeWorkId) {
     const base = `/obras/${activeWorkId}`;
@@ -57,30 +68,21 @@ export function MobileBottomBar({ onOpenMore }: MobileBottomBarProps) {
           <Receipt aria-hidden="true" size={20} />
           <span className="mobile-bottom-label">Despesas</span>
         </Link>
-        <div className="mobile-bottom-fab-wrap">
-          <Link aria-label="Nova despesa" className="mobile-bottom-fab-trigger" href={`${base}/despesas/nova`}>
-            <span className="mobile-bottom-fab">
-              <Plus aria-hidden="true" size={26} strokeWidth={2.5} />
-            </span>
-            <span className="mobile-bottom-fab-label">Nova despesa</span>
-          </Link>
-        </div>
+        {readOnlyWorkIds.includes(activeWorkId) ? null : (
+          <div className="mobile-bottom-fab-wrap">
+            <Link aria-label="Nova despesa" className="mobile-bottom-fab-trigger" href={`${base}/despesas/nova`}>
+              <span className="mobile-bottom-fab">
+                <Plus aria-hidden="true" size={26} strokeWidth={2.5} />
+              </span>
+              <span className="mobile-bottom-fab-label">Nova despesa</span>
+            </Link>
+          </div>
+        )}
         <Link aria-current={isBudget ? "page" : undefined} className={`mobile-bottom-item ${isBudget ? "mobile-bottom-active" : ""}`} href={`${base}/orcamento`}>
           <Calculator aria-hidden="true" size={20} />
           <span className="mobile-bottom-label">Orçamento</span>
         </Link>
-        <button
-          aria-controls="mobile-navigation-dialog"
-          aria-expanded={isDrawerOpen}
-          aria-haspopup="dialog"
-          aria-label="Mais seções da obra"
-          className="mobile-bottom-item mobile-bottom-button"
-          onClick={handleOpenMore}
-          type="button"
-        >
-          <Menu aria-hidden="true" size={20} />
-          <span className="mobile-bottom-label">Mais</span>
-        </button>
+        {moreButton}
       </nav>
     );
   }
@@ -92,6 +94,7 @@ export function MobileBottomBar({ onOpenMore }: MobileBottomBarProps) {
         <House aria-hidden="true" size={20} />
         <span className="mobile-bottom-label">Obras</span>
       </Link>
+      {moreButton}
     </nav>
   );
 }

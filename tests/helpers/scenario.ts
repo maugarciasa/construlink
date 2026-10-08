@@ -100,6 +100,8 @@ export interface Scenario {
   workB: string;
   categoryA: string;
   categoryB: string;
+  /** Usuário extra, apagado no cleanup. */
+  addUser: () => Promise<TestUser>;
   cleanup: () => Promise<void>;
 }
 
@@ -140,6 +142,11 @@ export async function createScenario(): Promise<Scenario> {
       workB: b.workId,
       categoryA: a.categoryId,
       categoryB: b.categoryId,
+      addUser: async () => {
+        const user = await createAuthenticatedUser(admin, credentials.url, credentials.publishableKey);
+        userIds.push(user.id);
+        return user;
+      },
       // cascade em auth.users apaga obras e filhos
       cleanup: async () => {
         for (const id of userIds) await admin.auth.admin.deleteUser(id);

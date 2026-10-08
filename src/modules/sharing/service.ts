@@ -1,0 +1,78 @@
+import { z } from "zod";
+import { fail, GENERIC_ERROR, type Db, type ServiceResult } from "@/modules/shared/result";
+import { acceptInviteErrorMessage, invitePath, READ_ONLY_ERROR } from "./invite";
+
+const workIdSchema = z.uuid();
+const tokenSchema = z.uuid();
+const memberSchema = z.object({ workId: z.uuid(), userId: z.uuid() });
+
+const INVALID_WORK = "Obra inválida.";
+const INVALID_LINK = "Link de convite inválido. Confira se copiou o endereço inteiro.";
+
+export interface PendingInvite { token: string; expiresAt: string }
+export interface WorkMember { userId: string; joinedAt: string }
+
+/** true quando a obra é visível (membro) mas não é do usuário: escrita deve falhar com aviso de leitura. */
+export async function isReadOnlyWork(db: Db, userId: string, workId: string): Promise<boolean> {
+  if (!workIdSchema.safeParse(workId).success) return false;
+  const { data } = await db.from("works").select("owner_id").eq("id", workId).maybeSingle();
+  return Boolean(data && data.owner_id !== userId);
+}
+
+export async function createInvite(db: Db, workId: unknown): Promise<ServiceResult<{ token: string; path: string; expiresAt: string }>> {
+  const parsed = workIdSchema.safeParse(workId);
+  if (!parsed.success) return fail(INVALID_WORK);
+  // owner_id vem de auth.uid(); a FK (work_id, owner_id) recusa obra que não é do usuário.
+  const res = await db.from("work_invites").insert({ work_id: parsed.data }).select("token, expires_at").single();
+  if (res.error) return fail(res.error.code === "23503" || res.error.code === "42501" ? READ_ONLY_ERROR : GENERIC_ERROR);
+  return { ok: true, data: { token: res.data.token, path: invitePath(res.data.token), expiresAt: res.data.expires_at } };
+}
+
+export async function listPendingInvites(db: Db, workId: unknown): Promise<ServiceResult<PendingInvite[]>> {
+  const parsed = workIdSchema.safeParse(workId);
+  if (!parsed.success) return fail(INVALID_WORK);
+  const res = await db
+    .from("work_invites")
+    .select("token, expires_at")
+    .eq("work_id", parsed.data)
+    .is("accepted_by", null)
+    .gt("expires_at", new Date().toISOString())
+    .order("created_at", { ascending: false });
+  if (res.error) return fail("Não foi possível carregar os convites.");
+  return { ok: true, data: res.data.map((row) => ({ token: row.token, expiresAt: row.expires_at })) };
+}
+
+export async function listMembers(db: Db, workId: unknown): Promise<ServiceResult<WorkMember[]>> {
+  const parsed = workIdSchema.safeParse(workId);
+  if (!parsed.success) return fail(INVALID_WORK);
+  const res = await db.from("work_members").select("user_id, created_at").eq("work_id", parsed.data).order("created_at");
+  if (res.error) return fail("Não foi possível carregar quem tem acesso.");
+  return { ok: true, data: res.data.map((row) => ({ userId: row.user_id, joinedAt: row.created_at })) };
+}
+
+export async function removeMember(db: Db, workId: unknown, userId: unknown): Promise<ServiceResult> {
+  const parsed = memberSchema.safeParse({ workId, userId });
+  if (!parsed.success) return fail("Pessoa inválida.");
+  const res = await db.from("work_members").delete().eq("work_id", parsed.data.workId).eq("user_id", parsed.data.userId).select("user_id");
+  if (res.error || res.data.length === 0) return fail("Não foi possível remover o acesso. Tente de novo.");
+  return { ok: true, data: undefined };
+}
+
+export async function revokeInvite(db: Db, token: unknown): Promise<ServiceResult> {
+  const parsed = tokenSchema.safeParse(token);
+  if (!parsed.success) return fail(INVALID_LINK);
+  const res = await db.from("work_invites").delete().eq("token", parsed.data).is("accepted_by", null).select("token");
+  if (res.error || res.data.length === 0) return fail("Não foi possível cancelar o link. Tente de novo.");
+  return { ok: true, data: undefined };
+}
+
+export async function acceptInvite(db: Db, token: unknown): Promise<ServiceResult<{ workId: string }>> {
+  const parsed = tokenSchema.safeParse(token);
+  if (!parsed.success) return fail(INVALID_LINK);
+  // Só o dono enxerga o convite (RLS): abrir o próprio link não deve gastá-lo.
+  const own = await db.from("work_invites").select("token").eq("token", parsed.data).maybeSingle();
+  if (own.data) return fail("Este link é seu. Envie para a pessoa que vai acompanhar a obra.");
+  const res = await db.rpc("accept_work_invite", { p_token: parsed.data });
+  if (res.error || !res.data) return fail(acceptInviteErrorMessage(res.error ?? {}));
+  return { ok: true, data: { workId: res.data } };
+}

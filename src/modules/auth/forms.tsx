@@ -5,11 +5,14 @@ import Link from "next/link";
 import { LogOut } from "lucide-react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { clearPwaShellCache } from "@/modules/pwa/runtime";
-import { Button, FieldError, FieldLabel, Input } from "@/components/ui";
+import { clearDrafts, listDrafts } from "@/modules/expenses/offline-queue";
+import { useDraftUser } from "@/modules/expenses/draft-user";
+import { Button, ConfirmDialog, FieldError, FieldLabel, Input } from "@/components/ui";
 import { requestPasswordRecoveryAction } from "./actions";
 import { signUpSchema } from "./schemas";
 
-export function LoginForm({ onSwitchToSignUp }: { onSwitchToSignUp?: () => void } = {}) {
+/** `next` já chega validado por safeNextPath (página de login). */
+export function LoginForm({ onSwitchToSignUp, next = "/obras" }: { onSwitchToSignUp?: () => void; next?: string } = {}) {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
 
@@ -28,9 +31,8 @@ export function LoginForm({ onSwitchToSignUp }: { onSwitchToSignUp?: () => void 
       setError("E-mail ou senha inválidos. Verifique suas credenciais.");
       return;
     }
-    const { data: works } = await supabase.from("works").select("id").limit(1);
     // Full navigation clears cached private RSC data at an authentication boundary.
-    window.location.assign(works?.[0] ? "/obras" : "/obras");
+    window.location.assign(next);
   }
 
   return (
@@ -99,7 +101,7 @@ export function LoginForm({ onSwitchToSignUp }: { onSwitchToSignUp?: () => void 
   );
 }
 
-export function SignUpForm({ onSwitchToLogin }: { onSwitchToLogin?: () => void } = {}) {
+export function SignUpForm({ onSwitchToLogin, next }: { onSwitchToLogin?: () => void; next?: string } = {}) {
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const [pending, setPending] = useState(false);
@@ -124,7 +126,7 @@ export function SignUpForm({ onSwitchToLogin }: { onSwitchToLogin?: () => void }
     const supabase = createSupabaseBrowserClient();
     const emailRedirectTo =
       typeof window !== "undefined"
-        ? `${window.location.origin}/auth/callback?next=/obras/nova`
+        ? `${window.location.origin}/auth/callback?next=${encodeURIComponent(next ?? "/obras/nova")}`
         : undefined;
 
     const { data, error: signUpError } = await supabase.auth.signUp({
@@ -148,8 +150,7 @@ export function SignUpForm({ onSwitchToLogin }: { onSwitchToLogin?: () => void }
 
     if (data.session) {
       // Full navigation clears cached private RSC data at an authentication boundary.
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-      window.location.assign("/obras");
+      window.location.assign(next ?? "/obras");
       return;
     }
 
@@ -257,7 +258,7 @@ export function SignUpForm({ onSwitchToLogin }: { onSwitchToLogin?: () => void }
   );
 }
 
-export function AuthCard({ initialTab = "login" }: { initialTab?: "login" | "signup" }) {
+export function AuthCard({ initialTab = "login", next }: { initialTab?: "login" | "signup"; next?: string }) {
   const [tab, setTab] = useState<"login" | "signup">(initialTab);
 
   return (
@@ -297,9 +298,9 @@ export function AuthCard({ initialTab = "login" }: { initialTab?: "login" | "sig
       </div>
 
       {tab === "login" ? (
-        <LoginForm onSwitchToSignUp={() => setTab("signup")} />
+        <LoginForm next={next} onSwitchToSignUp={() => setTab("signup")} />
       ) : (
-        <SignUpForm onSwitchToLogin={() => setTab("login")} />
+        <SignUpForm next={next} onSwitchToLogin={() => setTab("login")} />
       )}
     </div>
   );
@@ -431,6 +432,7 @@ export function PasswordUpdateForm() {
 
 export function LogoutButton() {
   const [error, setError] = useState("");
+  const userId = useDraftUser();
 
   async function logout() {
     const { error: logoutError } = await createSupabaseBrowserClient().auth.signOut();
@@ -438,6 +440,8 @@ export function LogoutButton() {
       setError("Não foi possível encerrar a sessão.");
       return;
     }
+    // drafts belong to the user who wrote them: they do not outlive the session
+    if (userId) await clearDrafts(userId).catch(() => undefined);
     await clearPwaShellCache();
     // Full navigation clears cached private RSC data at an authentication boundary.
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
@@ -447,15 +451,28 @@ export function LogoutButton() {
   return (
     <div className="flex items-center gap-2">
       {error ? <span className="text-xs text-[var(--danger)]" role="alert">{error}</span> : null}
-      <button
-        aria-label="Sair"
-        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 text-xs font-semibold text-[var(--muted)] transition hover:bg-[var(--surface-soft)] hover:text-[var(--danger)]"
-        onClick={logout}
-        type="button"
-      >
-        <LogOut size={14} />
-        <span>Sair</span>
-      </button>
+      <ConfirmDialog
+        confirmLabel="Sair e apagar"
+        description="Há despesas guardadas neste aparelho que ainda não foram enviadas. Se sair agora, elas serão apagadas."
+        onConfirm={() => void logout()}
+        title="Sair com despesas sem enviar?"
+        tone="danger"
+        trigger={(open) => (
+          <button
+            aria-label="Sair"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 text-xs font-semibold text-[var(--muted)] transition hover:bg-[var(--surface-soft)] hover:text-[var(--danger)]"
+            onClick={async () => {
+              const pending = userId ? await listDrafts(userId).catch(() => []) : [];
+              if (pending.length) open();
+              else await logout();
+            }}
+            type="button"
+          >
+            <LogOut size={14} />
+            <span>Sair</span>
+          </button>
+        )}
+      />
     </div>
   );
 }

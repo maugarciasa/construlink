@@ -2,6 +2,7 @@
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createRateLimiter } from "@/lib/rate-limit";
+import type { Db } from "@/modules/shared/result";
 import { logActionError } from "@/lib/log";
 import { todayISO } from "@/lib/format";
 import { readScanConfig } from "./config";
@@ -17,6 +18,23 @@ import type { ReceiptExtractionOutput } from "./schemas";
 import { extractExpenseFromText, matchCategoryId } from "./voice-workflow";
 
 const limiter = createRateLimiter({ windowMs: 60_000, maxRequests: 10 });
+
+/** Teto diário de chamadas pagas (leitura de nota e de áudio): por usuário e somado no app. Contado no banco, vale entre instâncias. */
+const AI_CALLS_PER_USER_PER_DAY = 40;
+const AI_CALLS_PER_DAY = 300;
+const AI_DAILY_LIMIT_MESSAGE = "Limite diário de leituras atingido. Preencha à mão ou tente amanhã.";
+const AI_QUOTA_UNAVAILABLE_MESSAGE = "Leitura indisponível agora. Preencha à mão.";
+
+/** Reserva uma chamada paga. Falha do banco fecha a porta: sem confirmação da cota, não há chamada. */
+async function reserveAiCall(db: Db): Promise<"ok" | "limited" | "unavailable"> {
+  const res = await db.rpc("consume_ai_call", { p_user_limit: AI_CALLS_PER_USER_PER_DAY, p_global_limit: AI_CALLS_PER_DAY });
+  if (res.error) return "unavailable";
+  return res.data ? "ok" : "limited";
+}
+
+function quotaError(quota: "limited" | "unavailable") {
+  return quota === "limited" ? AI_DAILY_LIMIT_MESSAGE : AI_QUOTA_UNAVAILABLE_MESSAGE;
+}
 
 export type ScanReceiptResult = { ok: true; data: ReceiptExtractionOutput } | { ok: false; error: string };
 
@@ -41,6 +59,8 @@ export async function scanReceiptAction(formData: FormData): Promise<ScanReceipt
 
   const config = readScanConfig();
   if (!config) return { ok: false, error: "Leitura de nota offline. Preencha à mão." };
+  const quota = await reserveAiCall(db);
+  if (quota !== "ok") return { ok: false, error: quotaError(quota) };
 
   try {
     const imageBase64 = Buffer.from(await file.arrayBuffer()).toString("base64");
@@ -95,6 +115,8 @@ export async function transcribeExpenseAction(formData: FormData): Promise<Trans
 
   const categories = await db.from("categories").select("id, name").eq("work_id", workId).order("position");
   if (categories.error || !categories.data.length) return { ok: false, error: "Obra não encontrada." };
+  const quota = await reserveAiCall(db);
+  if (quota !== "ok") return { ok: false, error: quotaError(quota) };
 
   try {
     const transcript = await transcribeAudio(

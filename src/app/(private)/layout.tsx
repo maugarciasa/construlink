@@ -6,6 +6,8 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { MobileNavigation } from "@/components/layout/mobile-navigation";
 import { MobileBottomBar } from "@/components/layout/mobile-bottom-bar";
 import { NavigationLinks, type NavigationWork } from "@/components/layout/navigation-links";
+import { DraftUserProvider } from "@/modules/expenses/draft-user";
+import { DraftSync } from "@/modules/expenses/draft-sync";
 import { ThemeSwitch } from "@/components/layout/theme-switch";
 
 export const dynamic = "force-dynamic";
@@ -14,10 +16,13 @@ export default async function PrivateLayout({ children }: Readonly<{ children: R
   const supabase = await createSupabaseServerClient();
   const { data: { user }, error } = await supabase.auth.getUser();
   if (error || !user) redirect("/entrar");
-  const { data: sourceWorks } = await supabase.from("works").select("id, name").neq("status", "archived").order("created_at", { ascending: false });
-  const works: NavigationWork[] = (sourceWorks ?? []).map(({ id, name }) => ({ id, name }));
+  const { data: sourceWorks } = await supabase.from("works").select("id, name, status, owner_id").order("created_at", { ascending: false });
+  const works: NavigationWork[] = (sourceWorks ?? []).filter((w) => w.status !== "archived").map(({ id, name }) => ({ id, name }));
+  // obras compartilhadas comigo (convite): navegação sem atalhos de escrita
+  const readOnlyWorkIds = (sourceWorks ?? []).filter((w) => w.owner_id !== user.id).map((w) => w.id);
 
   return (
+    <DraftUserProvider userId={user.id}>
     <div className="app-shell">
       <a className="skip-link" href="#main-content">Ir para conteúdo</a>
       <aside aria-label="Navegação da área pessoal" className="app-sidebar">
@@ -28,7 +33,7 @@ export default async function PrivateLayout({ children }: Readonly<{ children: R
             <span className="app-brand-caption">Acompanhamento pessoal</span>
           </span>
         </Link>
-        <NavigationLinks works={works} />
+        <NavigationLinks readOnlyWorkIds={readOnlyWorkIds} works={works} />
         <div className="app-sidebar-footer">
           <span className="app-sidebar-user" title={user.email ?? undefined}>{user.email ?? "Sessão ativa"}</span>
           <LogoutButton />
@@ -38,7 +43,7 @@ export default async function PrivateLayout({ children }: Readonly<{ children: R
       <div className="app-layout-main">
         <header className="app-header">
           <div className="app-header-leading">
-            <MobileNavigation works={works} />
+            <MobileNavigation readOnlyWorkIds={readOnlyWorkIds} works={works} />
             <Link aria-label="Construlink, início" className="app-brand mobile-brand" href="/obras">
               <span aria-hidden="true" className="app-brand-mark"><House size={18} strokeWidth={2.2} /></span>
               <span className="app-brand-name">Construlink</span>
@@ -51,11 +56,13 @@ export default async function PrivateLayout({ children }: Readonly<{ children: R
             <div className="desktop-logout"><LogoutButton /></div>
           </div>
         </header>
+        <DraftSync />
         <main className="app-content" id="main-content" tabIndex={-1}>
           {children}
         </main>
-        <MobileBottomBar works={works} />
+        <MobileBottomBar readOnlyWorkIds={readOnlyWorkIds} works={works} />
       </div>
     </div>
+    </DraftUserProvider>
   );
 }

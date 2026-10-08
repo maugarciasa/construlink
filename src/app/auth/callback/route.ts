@@ -1,16 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { readPublicEnvironment } from "@/lib/environment";
-
-function safeNextPath(value: string | null, origin: string): string {
-  if (!value || !value.startsWith("/") || value.startsWith("//") || value.includes("\\")) return "/obras";
-  try {
-    const url = new URL(value, origin);
-    return url.origin === origin ? `${url.pathname}${url.search}${url.hash}` : "/obras";
-  } catch {
-    return "/obras";
-  }
-}
+import { getSupabaseCookieOptions } from "@/lib/supabase/cookie-options";
+import { safeNextPath } from "@/lib/safe-next-path";
 
 // Atrás do proxy o servidor escuta em 0.0.0.0, então request.url não traz a origem pública.
 function publicOrigin(requestUrl: URL): string {
@@ -38,6 +30,7 @@ export async function GET(request: NextRequest) {
       environment.NEXT_PUBLIC_SUPABASE_URL,
       environment.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
       {
+        cookieOptions: getSupabaseCookieOptions(),
         cookies: {
           getAll: () => request.cookies.getAll(),
           setAll(cookiesToSet, headers) {

@@ -29,6 +29,23 @@ describe("expenseInputSchema", () => {
     expect(parsed.counterparty).toBeUndefined();
     expect(parsed.notes).toBeUndefined();
   });
+  it("defaults to paid, single installment", () => {
+    const parsed = expenseInputSchema.parse(valid);
+    expect(parsed.paid).toBe(true);
+    expect(parsed.installments).toBe(1);
+    expect(parsed.dueOn).toBeUndefined();
+  });
+  it("requires dueOn when not paid", () => {
+    expect(expenseInputSchema.safeParse({ ...valid, paid: false }).success).toBe(false);
+    expect(expenseInputSchema.safeParse({ ...valid, paid: false, dueOn: "2026-11-01" }).success).toBe(true);
+    expect(expenseInputSchema.safeParse({ ...valid, paid: false, dueOn: "2026-02-30" }).success).toBe(false);
+  });
+  it.each([0, 25, 1.5, -1])("rejects installments %s", (installments) => {
+    expect(expenseInputSchema.safeParse({ ...valid, installments }).success).toBe(false);
+  });
+  it.each([1, 2, 24])("accepts installments %s", (installments) => {
+    expect(expenseInputSchema.safeParse({ ...valid, installments }).success).toBe(true);
+  });
   it("rejects non-uuid ids", () => {
     expect(expenseInputSchema.safeParse({ ...valid, workId: "x" }).success).toBe(false);
   });

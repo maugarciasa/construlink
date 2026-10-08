@@ -2,15 +2,17 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeft, Calculator, LayoutDashboard, Receipt, Tags, House } from "lucide-react";
+import { ArrowLeft, Calculator, FileDown, Images, LayoutDashboard, Receipt, Tags, House, HardHat } from "lucide-react";
 
 export type NavigationWork = { id: string; name: string };
 
 export function NavigationLinks({
   works,
+  readOnlyWorkIds = [],
   onNavigate,
 }: {
   works: NavigationWork[];
+  readOnlyWorkIds?: string[];
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
@@ -24,8 +26,11 @@ export function NavigationLinks({
       { href: base, label: "Resumo", icon: LayoutDashboard, active: pathname === base },
       { href: `${base}/despesas`, label: "Despesas", icon: Receipt, active: pathname.startsWith(`${base}/despesas`) },
       { href: `${base}/orcamento`, label: "Orçamento", icon: Calculator, active: pathname.startsWith(`${base}/orcamento`) },
+      { href: `${base}/profissionais`, label: "Profissionais", icon: HardHat, active: pathname.startsWith(`${base}/profissionais`) },
+      { href: `${base}/notas`, label: "Notas", icon: Images, active: pathname.startsWith(`${base}/notas`) },
+      { href: `${base}/relatorios`, label: "Relatórios", icon: FileDown, active: pathname.startsWith(`${base}/relatorios`) },
       { href: `${base}/categorias`, label: "Categorias", icon: Tags, active: pathname.startsWith(`${base}/categorias`) },
-    ];
+    ].filter((link) => !(link.label === "Categorias" && readOnlyWorkIds.includes(activeWorkId)));
     return (
       <nav aria-label="Navegação da obra" className="app-navigation">
         <div className="app-obra-context">

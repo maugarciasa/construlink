@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createScenario, type Scenario } from "../helpers/scenario";
-import { deleteCategory, deleteExpense, listCounterparties, saveBudgetItem, saveCategory, saveExpense } from "@/modules/expenses/service";
+import { attachReceipts } from "@/modules/expenses/receipts";
+import { deleteCategory, deleteExpense, findPossibleDuplicate, listCounterparties, saveBudgetItem, saveCategory, saveExpense } from "@/modules/expenses/service";
 
 describe("expenses service", () => {
   let s: Scenario;
@@ -83,5 +84,99 @@ describe("expenses service", () => {
     expect(list).toEqual([...new Set(list)].sort((a, b) => a.localeCompare(b, "pt-BR")));
     expect(list).toContain("Ana");
     expect(await listCounterparties(s.userA.client, s.workB)).toEqual([]);
+  });
+
+  describe("pago / a pagar e parcelas", () => {
+    const groupRows = async (group: string) =>
+      (await s.userA.client.from("expenses").select("amount_cents,description,paid,due_on,installment_number,installment_count,installment_group").eq("installment_group", group).order("installment_number")).data ?? [];
+    const groupOf = async (id: string) =>
+      ((await s.userA.client.from("expenses").select("installment_group").eq("id", id).single()).data?.installment_group ?? "") as string;
+
+    it("saves an unpaid expense with due date; rejects unpaid without it", async () => {
+      const ok = await saveExpense(s.userA.client, s.userA.id, { ...base(), description: "Boleto", paid: false, dueOn: "2026-11-10" });
+      if (!ok.ok) throw new Error("setup");
+      const row = await s.userA.client.from("expenses").select("paid,due_on").eq("id", ok.data.id).single();
+      expect(row.data).toEqual({ paid: false, due_on: "2026-11-10" });
+      expect((await saveExpense(s.userA.client, s.userA.id, { ...base(), paid: false })).ok).toBe(false);
+    });
+
+    it("splits installments exactly, with monthly dues and numbered descriptions", async () => {
+      const res = await saveExpense(s.userA.client, s.userA.id, { ...base(), description: "Porta", amountCents: 10000, installments: 3, paid: false, dueOn: "2026-11-30" });
+      if (!res.ok) throw new Error("setup");
+      const rows = await groupRows(await groupOf(res.data.id));
+      expect(rows.map((r) => r.amount_cents)).toEqual([3334, 3333, 3333]);
+      expect(rows.reduce((a, r) => a + r.amount_cents, 0)).toBe(10000);
+      expect(rows.map((r) => r.due_on)).toEqual(["2026-11-30", "2026-12-30", "2027-01-30"]);
+      expect(rows.map((r) => r.description)).toEqual(["Porta (1/3)", "Porta (2/3)", "Porta (3/3)"]);
+      expect(rows.every((r) => r.paid === false && r.installment_count === 3)).toBe(true);
+    });
+
+    it("uses occurredOn for dues when paid installments have no dueOn", async () => {
+      const res = await saveExpense(s.userA.client, s.userA.id, { ...base(), description: "Piso", amountCents: 3000, installments: 2 });
+      if (!res.ok) throw new Error("setup");
+      const rows = await groupRows(await groupOf(res.data.id));
+      expect(rows.map((r) => r.due_on)).toEqual(["2026-10-07", "2026-11-07"]);
+      expect(rows.every((r) => r.paid)).toBe(true);
+    });
+
+    it("is all or nothing when installments fail", async () => {
+      const res = await saveExpense(s.userA.client, s.userA.id, { ...base(), categoryId: s.categoryB, description: "Rollback", installments: 3 });
+      expect(res.ok).toBe(false);
+      const after = await s.userA.client.from("expenses").select("id").like("description", "Rollback (%");
+      expect(after.data).toEqual([]);
+    });
+
+    it("fails cleanly when the amount cannot be split", async () => {
+      expect((await saveExpense(s.userA.client, s.userA.id, { ...base(), amountCents: 2, installments: 3 })).ok).toBe(false);
+    });
+
+    it("editing never recreates installments", async () => {
+      const created = await saveExpense(s.userA.client, s.userA.id, { ...base(), description: "Edit", amountCents: 600, installments: 2 });
+      if (!created.ok) throw new Error("setup");
+      const edited = await saveExpense(s.userA.client, s.userA.id, { ...base(), id: created.data.id, description: "Edit (1/2)", amountCents: 700, installments: 5 });
+      expect(edited.ok).toBe(false);
+      const rows = await s.userA.client.from("expenses").select("id").like("description", "Edit%");
+      expect(rows.data).toHaveLength(2);
+    });
+
+    it("resending the purchase after the photo failed leaves every installment intact", async () => {
+      const purchase = { ...base(), description: "Janela", amountCents: 9000, installments: 3, paid: false, dueOn: "2026-11-15" };
+      const created = await saveExpense(s.userA.client, s.userA.id, purchase);
+      if (!created.ok) throw new Error("setup");
+      const attached = await attachReceipts(s.userA.client, s.userA.id, created.data.id, [{ bytes: new Uint8Array([1]), mimeType: "text/plain" }]);
+      expect(attached.ok).toBe(false);
+      const group = await groupOf(created.data.id);
+      const before = await groupRows(group);
+
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const resent = await saveExpense(s.userA.client, s.userA.id, { ...purchase, id: created.data.id });
+        expect(resent.ok).toBe(false);
+      }
+      expect((await s.userA.client.from("expenses").select("id").like("description", "Janela%")).data).toHaveLength(3);
+      const after = await groupRows(group);
+      expect(after).toEqual(before);
+      expect(after.reduce((sum, r) => sum + r.amount_cents, 0)).toBe(9000);
+      expect(after.map((r) => [r.amount_cents, r.description, r.due_on])).toEqual([
+        [3000, "Janela (1/3)", "2026-11-15"],
+        [3000, "Janela (2/3)", "2026-12-15"],
+        [3000, "Janela (3/3)", "2027-01-15"],
+      ]);
+    });
+  });
+
+  describe("findPossibleDuplicate", () => {
+    it("matches same amount+date (+counterparty case-insensitive), respects ignoreId and isolation", async () => {
+      const made = await saveExpense(s.userA.client, s.userA.id, { ...base(), amountCents: 7777, occurredOn: "2026-09-01", counterparty: "Casa Silva", description: "Tinta" });
+      if (!made.ok) throw new Error("setup");
+      const p = { workId: s.workA, amountCents: 7777, occurredOn: "2026-09-01", counterparty: "Casa Silva" };
+      expect(await findPossibleDuplicate(s.userA.client, p)).toEqual({ id: made.data.id, description: "Tinta" });
+      expect(await findPossibleDuplicate(s.userA.client, { ...p, counterparty: "  casa SILVA " })).toEqual({ id: made.data.id, description: "Tinta" });
+      expect(await findPossibleDuplicate(s.userA.client, { ...p, counterparty: undefined })).not.toBeNull();
+      expect(await findPossibleDuplicate(s.userA.client, { ...p, counterparty: "Outro" })).toBeNull();
+      expect(await findPossibleDuplicate(s.userA.client, { ...p, amountCents: 7778 })).toBeNull();
+      expect(await findPossibleDuplicate(s.userA.client, { ...p, occurredOn: "2026-09-02" })).toBeNull();
+      expect(await findPossibleDuplicate(s.userA.client, { ...p, ignoreId: made.data.id })).toBeNull();
+      expect(await findPossibleDuplicate(s.userB.client, p)).toBeNull();
+    });
   });
 });

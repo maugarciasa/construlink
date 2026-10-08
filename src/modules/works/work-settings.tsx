@@ -1,18 +1,36 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useRef } from "react";
 import { Archive, RotateCcw, Trash2 } from "lucide-react";
-import { Button, Card, FieldError, FieldLabel, Input } from "@/components/ui";
+import { Button, Card, ConfirmDialog, FieldError, FieldLabel, Input } from "@/components/ui";
 import type { ActionState } from "@/modules/shared/result";
-import { archiveWorkAction, deleteWorkAction, unarchiveWorkAction, updateWorkAction } from "./actions";
+import { ShareSettings } from "@/modules/sharing/share-settings";
+import type { PendingInvite, WorkMember } from "@/modules/sharing/service";
+import { archiveWorkAction, deleteWorkAction, unarchiveWorkAction, updateWorkAction, updateWorkExpectedEndAction } from "./actions";
 
-export function WorkSettings({ workId, name, archived }: { workId: string; name: string; archived: boolean }) {
+export function WorkSettings({
+  workId,
+  name,
+  archived,
+  expectedEndOn,
+  members,
+  invites,
+}: {
+  workId: string;
+  name: string;
+  archived: boolean;
+  expectedEndOn: string | null;
+  members: WorkMember[];
+  invites: PendingInvite[];
+}) {
   const [renameState, rename, renaming] = useActionState<ActionState, FormData>(updateWorkAction, {});
+  const [endState, saveEnd, savingEnd] = useActionState<ActionState, FormData>(updateWorkExpectedEndAction, {});
   const [statusState, setStatus, changing] = useActionState<ActionState, FormData>(
     archived ? unarchiveWorkAction : archiveWorkAction,
     {},
   );
   const [deleteState, remove, deleting] = useActionState<ActionState, FormData>(deleteWorkAction, {});
+  const deleteForm = useRef<HTMLFormElement>(null);
 
   return (
     <Card className="grid gap-5">
@@ -29,6 +47,27 @@ export function WorkSettings({ workId, name, archived }: { workId: string; name:
         {renameState.success ? <p className="text-xs text-[var(--muted)]">{renameState.success}</p> : null}
       </form>
 
+      <form action={saveEnd} className="grid gap-2 border-t border-[var(--line)] pt-4">
+        <input name="workId" type="hidden" value={workId} />
+        <FieldLabel htmlFor="work-expected-end">Previsão de término</FieldLabel>
+        <div className="flex gap-2">
+          <Input
+            aria-describedby="work-expected-end-hint"
+            className="min-w-0 flex-1"
+            defaultValue={expectedEndOn ?? ""}
+            id="work-expected-end"
+            name="expectedEndOn"
+            type="date"
+          />
+          <Button disabled={savingEnd} type="submit" variant="secondary">Salvar</Button>
+        </div>
+        <p className="text-xs text-[var(--muted)]" id="work-expected-end-hint">Usada para projetar o custo final. Deixe vazio para remover.</p>
+        {endState.error ? <FieldError id="expected-end-error">{endState.error}</FieldError> : null}
+        {endState.success ? <p className="text-xs text-[var(--muted)]" role="status">{endState.success}</p> : null}
+      </form>
+
+      <ShareSettings invites={invites} members={members} workId={workId} />
+
       <form action={setStatus} className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] pt-4">
         <input name="workId" type="hidden" value={workId} />
         <p className="text-sm text-[var(--muted)]">
@@ -44,16 +83,23 @@ export function WorkSettings({ workId, name, archived }: { workId: string; name:
       <form
         action={remove}
         className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] pt-4"
-        onSubmit={(event) => {
-          if (!window.confirm("Excluir esta obra? Não dá para desfazer.")) event.preventDefault();
-        }}
+        ref={deleteForm}
       >
         <input name="workId" type="hidden" value={workId} />
         <p className="text-sm text-[var(--muted)]">Só é possível excluir obra sem despesas.</p>
-        <Button disabled={deleting} type="submit" variant="danger">
-          <Trash2 aria-hidden="true" size={15} />
-          <span>Excluir</span>
-        </Button>
+        <ConfirmDialog
+          confirmLabel="Excluir obra"
+          description="Não dá para desfazer."
+          onConfirm={() => deleteForm.current?.requestSubmit()}
+          title="Excluir esta obra?"
+          tone="danger"
+          trigger={(open) => (
+            <Button disabled={deleting} onClick={open} type="button" variant="danger">
+              <Trash2 aria-hidden="true" size={15} />
+              <span>Excluir</span>
+            </Button>
+          )}
+        />
         {deleteState.error ? <FieldError id="delete-error">{deleteState.error}</FieldError> : null}
       </form>
     </Card>

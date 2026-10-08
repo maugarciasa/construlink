@@ -11,6 +11,8 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
+const auth = { getClaims: async () => ({ data: { claims: { sub: "other-user" } } }) };
+
 beforeEach(() => vi.clearAllMocks());
 
 it("starts dependent page reads before the work reply and waits for both", async () => {
@@ -18,7 +20,7 @@ it("starts dependent page reads before the work reply and waits for both", async
   const content = deferred<string[]>();
   const workStarted = deferred<void>();
   const contentStarted = deferred<void>();
-  const db = { from: () => ({ select: () => ({ eq: () => ({ maybeSingle: () => { workStarted.resolve(); return work.promise; } }) }) }) };
+  const db = { auth, from: () => ({ select: () => ({ eq: () => ({ maybeSingle: () => { workStarted.resolve(); return work.promise; } }) }) }) };
   createClient.mockResolvedValue(db);
   const result = loadWorkData("work", (client) => {
     expect(client).toBe(db);
@@ -37,11 +39,11 @@ it("starts dependent page reads before the work reply and waits for both", async
 });
 
 it("never returns content for an inaccessible work", async () => {
-  createClient.mockResolvedValue({ from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null }) }) }) }) });
+  createClient.mockResolvedValue({ auth, from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null }) }) }) }) });
   await expect(loadWorkData("foreign", async () => ["must not render"])).rejects.toThrow("NOT_FOUND");
 });
 
 it("propagates a failed content read rather than hanging", async () => {
-  createClient.mockResolvedValue({ from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: "work" } }) }) }) }) });
+  createClient.mockResolvedValue({ auth, from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: "work", owner_id: "other-user" } }) }) }) }) });
   await expect(loadWorkData("work", async () => { throw new Error("network failed"); })).rejects.toThrow("network failed");
 });

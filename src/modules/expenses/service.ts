@@ -1,3 +1,6 @@
+import { monthlyDueDates } from "@/lib/dates";
+import { splitInstallments } from "@/lib/money";
+import { readAllPages } from "@/modules/shared/pagination";
 import { dbError, fail, GENERIC_ERROR, type Db, type ServiceResult } from "@/modules/shared/result";
 import { budgetItemInputSchema, categoryInputSchema, expenseInputSchema } from "./schema";
 
@@ -6,7 +9,7 @@ const firstIssue = (error: { issues: { message: string }[] }) => error.issues[0]
 export async function saveExpense(db: Db, ownerId: string, input: unknown): Promise<ServiceResult<{ id: string }>> {
   const parsed = expenseInputSchema.safeParse(input);
   if (!parsed.success) return fail(firstIssue(parsed.error));
-  const { id, workId, categoryId, occurredOn, amountCents, description, counterparty, notes } = parsed.data;
+  const { id, creationKey, workId, categoryId, occurredOn, amountCents, description, counterparty, notes, paid, dueOn, installments } = parsed.data;
   const row = {
     work_id: workId,
     category_id: categoryId,
@@ -15,8 +18,57 @@ export async function saveExpense(db: Db, ownerId: string, input: unknown): Prom
     description,
     counterparty: counterparty ?? null,
     notes: notes ?? null,
+    paid,
+    due_on: dueOn ?? null,
   };
+  // Parcelas só nascem na criação: reenviar a compra com id (foto que falhou) gravaria o total na parcela 1.
+  if (id && installments > 1) return fail("Esta compra parcelada já foi salva. Para anexar a foto, abra a parcela 1 na lista de despesas.");
+  if (!id && installments > 1) {
+    let amounts: bigint[];
+    try {
+      amounts = splitInstallments(BigInt(amountCents), installments);
+    } catch {
+      return fail("Valor pequeno demais para tantas parcelas");
+    }
+    const dues = monthlyDueDates(dueOn ?? occurredOn, installments);
+    if (creationKey) {
+      const res = await db.rpc("create_expense_once", {
+        p_creation_key: creationKey,
+        p_rows: amounts.map((amount, i) => ({
+          ...row,
+          amount_cents: Number(amount),
+          description: `${description.slice(0, 200 - ` (${installments}/${installments})`.length)} (${i + 1}/${installments})`,
+          due_on: dues[i],
+        })),
+      });
+      return res.error || !res.data ? fail(GENERIC_ERROR) : { ok: true, data: { id: res.data } };
+    }
+    const group = crypto.randomUUID();
+    // one INSERT statement: Postgres applies all rows or none
+    const res = await db
+      .from("expenses")
+      .insert(
+        amounts.map((amount, i) => ({
+          ...row,
+          owner_id: ownerId,
+          amount_cents: Number(amount),
+          description: `${description.slice(0, 200 - ` (${installments}/${installments})`.length)} (${i + 1}/${installments})`,
+          due_on: dues[i],
+          installment_group: group,
+          installment_number: i + 1,
+          installment_count: installments,
+        })),
+      )
+      .select("id, installment_number");
+    if (res.error) return dbError(res.error);
+    const first = res.data.find((r) => r.installment_number === 1) ?? res.data[0];
+    return first ? { ok: true, data: { id: first.id } } : fail(GENERIC_ERROR);
+  }
   if (!id) {
+    if (creationKey) {
+      const res = await db.rpc("create_expense_once", { p_creation_key: creationKey, p_rows: [row] });
+      return res.error || !res.data ? fail(GENERIC_ERROR) : { ok: true, data: { id: res.data } };
+    }
     const res = await db.from("expenses").insert({ ...row, owner_id: ownerId }).select("id").single();
     return res.error ? dbError(res.error) : { ok: true, data: { id: res.data.id } };
   }
@@ -26,8 +78,32 @@ export async function saveExpense(db: Db, ownerId: string, input: unknown): Prom
   return { ok: true, data: { id } };
 }
 
+export async function findPossibleDuplicate(
+  db: Db,
+  q: { workId: string; amountCents: number; occurredOn: string; counterparty?: string; ignoreId?: string },
+): Promise<{ id: string; description: string } | null> {
+  let query = db
+    .from("expenses")
+    .select("id, description, counterparty")
+    .eq("work_id", q.workId)
+    .eq("amount_cents", q.amountCents)
+    .eq("occurred_on", q.occurredOn);
+  if (q.ignoreId) query = query.neq("id", q.ignoreId);
+  const res = await query;
+  const wanted = q.counterparty?.trim().toLowerCase();
+  const hit = (res.data ?? []).find((r) => !wanted || (r.counterparty ?? "").trim().toLowerCase() === wanted);
+  return hit ? { id: hit.id, description: hit.description } : null;
+}
+
 export async function deleteExpense(db: Db, expenseId: string): Promise<ServiceResult> {
   const res = await db.from("expenses").delete().eq("id", expenseId).select("id");
+  if (res.error || res.data.length === 0) return fail(GENERIC_ERROR);
+  return { ok: true, data: undefined };
+}
+
+/** Marca como paga; RLS garante que só o dono altera. Repetir não é erro. */
+export async function markExpensePaid(db: Db, expenseId: string): Promise<ServiceResult> {
+  const res = await db.from("expenses").update({ paid: true }).eq("id", expenseId).select("id");
   if (res.error || res.data.length === 0) return fail(GENERIC_ERROR);
   return { ok: true, data: undefined };
 }
@@ -66,7 +142,39 @@ export async function saveBudgetItem(db: Db, ownerId: string, input: unknown): P
 }
 
 export async function listCounterparties(db: Db, workId: string): Promise<string[]> {
-  const res = await db.from("expenses").select("counterparty").eq("work_id", workId).not("counterparty", "is", null);
-  const names = new Set((res.data ?? []).map((r) => r.counterparty as string));
+  const rows = await readAllPages((from, to) =>
+    db.from("expenses").select("id, counterparty").eq("work_id", workId).not("counterparty", "is", null).order("id").range(from, to),
+  );
+  const names = new Set((rows ?? []).map((r) => r.counterparty as string));
   return [...names].sort((a, b) => a.localeCompare(b, "pt-BR"));
+}
+
+export interface ExpenseListFilters {
+  month?: string;
+  categoryId?: string;
+  situation?: "pagas" | "a-pagar";
+}
+
+/** Todas as despesas da obra que batem com os filtros, sem o corte de 1000 linhas. Null se a leitura falhar. */
+export async function listExpenses(db: Db, workId: string, filters: ExpenseListFilters) {
+  return readAllPages((from, to) => {
+    let query = db
+      .from("expenses")
+      .select("id, occurred_on, amount_cents, description, counterparty, category_id, paid, due_on")
+      .eq("work_id", workId);
+    if (filters.month) {
+      const [year, month] = filters.month.split("-").map(Number);
+      const monthEnd = month === 12 ? `${year + 1}-01-01` : `${year}-${String(month + 1).padStart(2, "0")}-01`;
+      query = query.gte("occurred_on", `${filters.month}-01`).lt("occurred_on", monthEnd);
+    }
+    if (filters.categoryId) query = query.eq("category_id", filters.categoryId);
+    if (filters.situation) query = query.eq("paid", filters.situation === "pagas");
+    // a pagar: most urgent first; .order() calls stack, so the first one is the primary sort
+    if (filters.situation === "a-pagar") query = query.order("due_on", { ascending: true, nullsFirst: false });
+    return query
+      .order("occurred_on", { ascending: false })
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(from, to);
+  });
 }

@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { centsToInput } from "@/lib/format";
+import { centsToInput, formatBRL, formatDateBR } from "@/lib/format";
 import { ExpenseForm } from "@/modules/expenses/expense-form";
 import { listReceipts } from "@/modules/expenses/receipts";
 import { listCounterparties } from "@/modules/expenses/service";
@@ -7,15 +7,54 @@ import { loadWork } from "@/modules/works/queries";
 
 export default async function EditExpensePage({ params }: { params: Promise<{ workId: string; expenseId: string }> }) {
   const { workId, expenseId } = await params;
-  const { db, work } = await loadWork(workId);
+  const { db, work, role } = await loadWork(workId);
   const [expense, categories, counterparties] = await Promise.all([
     db.from("expenses").select("*").eq("id", expenseId).eq("work_id", work.id).maybeSingle(),
-    db.from("categories").select("id, name").eq("work_id", work.id).order("position"),
+    db.from("categories").select("id, name, kind").eq("work_id", work.id).order("position"),
     listCounterparties(db, work.id),
   ]);
   if (!expense.data) notFound();
   const receipts = await listReceipts(db, expenseId);
   const e = expense.data;
+
+  if (role !== "owner") {
+    const category = (categories.data ?? []).find((c) => c.id === e.category_id)?.name ?? "";
+    const rows: [string, string][] = [
+      ["Valor", formatBRL(e.amount_cents)],
+      ["Data", formatDateBR(e.occurred_on)],
+      ["Categoria", category],
+      ["Fornecedor", e.counterparty ?? ""],
+      ["Situação", e.paid ? "Paga" : e.due_on ? `A pagar · vence ${formatDateBR(e.due_on)}` : "A pagar"],
+      ["Parcela", e.installment_number && e.installment_count ? `${e.installment_number} de ${e.installment_count}` : ""],
+      ["Observações", e.notes ?? ""],
+    ];
+    return (
+      <div className="grid max-w-2xl gap-6">
+        <div>
+          <p className="ui-page-eyebrow">{work.name}</p>
+          <h1 className="ui-page-title break-words">{e.description}</h1>
+          <p className="ui-page-description">Somente leitura.</p>
+        </div>
+        <dl className="grid gap-3">
+          {rows.filter(([, value]) => value).map(([label, value]) => (
+            <div className="grid gap-0.5" key={label}>
+              <dt className="text-sm text-[var(--muted)]">{label}</dt>
+              <dd className="break-words text-base font-semibold">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        {receipts.length ? (
+          <ul className="grid gap-2 text-base">
+            {receipts.map((receipt, index) => (
+              <li className="flex min-h-11 items-center" key={receipt.id}>
+                <a className="font-semibold text-[var(--action)]" href={receipt.url} rel="noreferrer" target="_blank">Ver nota {index + 1}</a>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+    );
+  }
 
   return (
     <div className="grid max-w-2xl gap-6">
@@ -34,6 +73,10 @@ export default async function EditExpensePage({ params }: { params: Promise<{ wo
           description: e.description,
           notes: e.notes ?? "",
           occurredOn: e.occurred_on,
+          paid: e.paid,
+          dueOn: e.due_on ?? "",
+          installmentNumber: e.installment_number ?? undefined,
+          installmentCount: e.installment_count ?? undefined,
         }}
         receipts={receipts}
         workId={work.id}

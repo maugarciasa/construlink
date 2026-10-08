@@ -1,7 +1,8 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { fail, GENERIC_ERROR, type Db, type ServiceResult } from "@/modules/shared/result";
 
 export const MAX_RECEIPT_BYTES = 15 * 1024 * 1024;
+export const MAX_RECEIPT_FILES = 5;
 const EXTENSIONS: Record<string, string> = {
   "image/jpeg": "jpg",
   "image/png": "png",
@@ -15,25 +16,64 @@ export interface ReceiptFileInput {
 }
 
 /** Uploads to `<ownerId>/<expenseId>/<uuid>.<ext>` and records it; removes the object if the row fails. */
-export async function attachReceipt(db: Db, ownerId: string, expenseId: string, file: ReceiptFileInput): Promise<ServiceResult<{ id: string }>> {
+export async function attachReceipt(db: Db, ownerId: string, expenseId: string, file: ReceiptFileInput, receiptId: string = randomUUID()): Promise<ServiceResult<{ id: string }>> {
   const extension = EXTENSIONS[file.mimeType];
   if (!extension) return fail("Formato não suportado. Envie PDF, JPEG, PNG ou WebP.");
   if (file.bytes.byteLength < 1 || file.bytes.byteLength > MAX_RECEIPT_BYTES) return fail("O arquivo deve ter entre 1 byte e 15 MiB.");
 
-  const storagePath = `${ownerId}/${expenseId}/${randomUUID()}.${extension}`;
-  const uploaded = await db.storage.from("receipts").upload(storagePath, file.bytes, { contentType: file.mimeType });
+  const existing = await db.from("receipts").select("id").eq("id", receiptId).eq("expense_id", expenseId).eq("owner_id", ownerId).maybeSingle();
+  if (existing.error) return fail(GENERIC_ERROR);
+  if (existing.data) return { ok: true, data: { id: existing.data.id } };
+  const storagePath = `${ownerId}/${expenseId}/${receiptId}.${extension}`;
+  const uploaded = await db.storage.from("receipts").upload(storagePath, file.bytes, { contentType: file.mimeType, upsert: true });
   if (uploaded.error) return fail(GENERIC_ERROR);
 
   const row = await db
     .from("receipts")
-    .insert({ owner_id: ownerId, expense_id: expenseId, storage_path: storagePath, mime_type: file.mimeType, size_bytes: file.bytes.byteLength })
+    .insert({ id: receiptId, owner_id: ownerId, expense_id: expenseId, storage_path: storagePath, mime_type: file.mimeType, size_bytes: file.bytes.byteLength })
     .select("id")
     .single();
   if (row.error) {
+    // Another retry may have recorded this exact object while our upload was in flight.
+    const replay = await db.from("receipts").select("id").eq("id", receiptId).eq("storage_path", storagePath).eq("owner_id", ownerId).maybeSingle();
+    if (replay.data) return { ok: true, data: { id: replay.data.id } };
     await db.storage.from("receipts").remove([storagePath]);
     return fail(GENERIC_ERROR);
   }
   return { ok: true, data: { id: row.data.id } };
+}
+
+/** Stable ids make replays reuse receipts; rollback only removes attachments absent before this batch. */
+export async function attachReceipts(db: Db, ownerId: string, expenseId: string, files: ReceiptFileInput[], creationKey?: string): Promise<ServiceResult<{ ids: string[] }>> {
+  const plannedIds = files.map((file, index) => {
+    if (!creationKey) return randomUUID();
+    const hash = createHash("sha256").update(JSON.stringify([ownerId, expenseId, creationKey, index, file.mimeType])).update(file.bytes).digest("hex");
+    // UUIDv8: application-defined, content-bound identity for one slot in this creation command.
+    return `${hash.slice(0, 8)}-${hash.slice(8, 12)}-8${hash.slice(13, 16)}-${((parseInt(hash[16], 16) & 3) | 8).toString(16)}${hash.slice(17, 20)}-${hash.slice(20, 32)}`;
+  });
+  const existing = await db.from("receipts").select("id").eq("expense_id", expenseId);
+  if (existing.error) return fail(GENERIC_ERROR);
+  const previous = new Set(existing.data.map((row) => row.id));
+  const newFiles = files.filter((_, index) => !previous.has(plannedIds[index]));
+  const error = receiptFilesError(newFiles.map((file) => file.bytes.byteLength), previous.size);
+  if (error) return fail(error);
+  const ids: string[] = [];
+  for (const [index, file] of files.entries()) {
+    const attached = await attachReceipt(db, ownerId, expenseId, file, plannedIds[index]);
+    if (!attached.ok) {
+      for (const id of ids) if (!previous.has(id)) await removeReceipt(db, id);
+      return fail(files.length > 1 ? `foto ${index + 1}: ${attached.error}` : attached.error);
+    }
+    ids.push(attached.data.id);
+  }
+  return { ok: true, data: { ids } };
+}
+
+/** Checks the whole batch before anything is saved, so a bad batch never half-saves. */
+export function receiptFilesError(sizes: number[], existing = 0): string | null {
+  if (existing + sizes.length > MAX_RECEIPT_FILES) return `Envie no máximo ${MAX_RECEIPT_FILES} fotos por despesa.`;
+  if (sizes.some((size) => size > MAX_RECEIPT_BYTES)) return "Cada foto deve ter até 15 MiB.";
+  return null;
 }
 
 export async function listReceipts(db: Db, expenseId: string) {
@@ -47,8 +87,29 @@ export async function listReceipts(db: Db, expenseId: string) {
 }
 
 /** Deletes the expense's stored objects. Call before deleting the expense (rows cascade, objects do not). */
-export async function removeReceiptObjects(db: Db, expenseId: string): Promise<void> {
+export async function removeReceiptObjects(db: Db, expenseId: string): Promise<ServiceResult> {
   const rows = await db.from("receipts").select("storage_path").eq("expense_id", expenseId);
+  if (rows.error) return fail(GENERIC_ERROR);
   const paths = (rows.data ?? []).map((row) => row.storage_path);
-  if (paths.length) await db.storage.from("receipts").remove(paths);
+  if (paths.length) {
+    const removed = await db.storage.from("receipts").remove(paths);
+    if (removed.error) return fail(GENERIC_ERROR);
+  }
+  return { ok: true, data: undefined };
+}
+
+/** Removes one receipt: the stored object and its row. RLS limits it to the owner. */
+export async function removeReceipt(db: Db, receiptId: string): Promise<ServiceResult> {
+  const row = await db.from("receipts").select("storage_path").eq("id", receiptId).maybeSingle();
+  if (row.error || !row.data) return fail(GENERIC_ERROR);
+  const object = await db.storage.from("receipts").remove([row.data.storage_path]);
+  if (object.error) return fail(GENERIC_ERROR);
+  const removed = await db.from("receipts").delete().eq("id", receiptId).select("id");
+  if (removed.error || removed.data.length === 0) return fail(GENERIC_ERROR);
+  return { ok: true, data: undefined };
+}
+
+export async function countReceipts(db: Db, expenseId: string): Promise<number> {
+  const res = await db.from("receipts").select("id", { count: "exact", head: true }).eq("expense_id", expenseId);
+  return res.count ?? 0;
 }

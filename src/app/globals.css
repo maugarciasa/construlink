@@ -542,29 +542,45 @@ textarea[aria-invalid="true"] {
 
 .mobile-drawer {
   position: fixed;
-  inset: 0 auto 0 0;
-  width: min(88vw, 21rem);
-  height: 100dvh;
-  max-height: none;
-  margin: 0;
-  overflow-y: auto;
-  border: 0;
-  border-right: 1px solid var(--line);
-  background: var(--surface);
+  inset: auto 0 0;
+  width: min(100%, 32rem);
+  max-width: 100%;
+  max-height: min(85dvh, 42rem);
+  margin: 0 auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: 1.5rem 1.5rem 0 0;
+  background: color-mix(in srgb, var(--surface) 97%, transparent);
   color: var(--text);
-  padding: 1.25rem;
-  box-shadow: var(--shadow-drawer);
-  transform: translateX(-100%);
-  transition: transform var(--duration-normal) var(--ease-drawer);
+  padding: 1rem max(1rem, var(--sar)) calc(1rem + var(--sab)) max(1rem, var(--sal));
+  box-shadow: 0 -12px 48px rgb(0 0 0 / 18%);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  opacity: 0;
+  transform: translateY(1rem);
+  transition: opacity var(--duration-fast) var(--ease-out), transform var(--duration-normal) var(--ease-drawer), display var(--duration-normal) allow-discrete, overlay var(--duration-normal) allow-discrete;
 }
 
 .mobile-drawer[open] {
-  transform: translateX(0);
+  display: grid;
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.mobile-drawer > .app-navigation {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  padding: 0.25rem;
+  scroll-padding-block: 0.5rem;
 }
 
 @starting-style {
   .mobile-drawer[open] {
-    transform: translateX(-100%);
+    opacity: 0;
+    transform: translateY(1rem);
   }
 }
 
@@ -590,7 +606,7 @@ textarea[aria-invalid="true"] {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  margin-bottom: 2rem;
+  margin-bottom: 0.75rem;
 }
 
 .mobile-drawer-title {
@@ -602,7 +618,7 @@ textarea[aria-invalid="true"] {
 .mobile-drawer-footer {
   display: flex;
   justify-content: flex-start;
-  margin-top: 2rem;
+  margin-top: 0.75rem;
   border-top: 1px solid var(--line);
   padding-top: 1rem;
 }
@@ -1519,6 +1535,8 @@ textarea[aria-invalid="true"] {
   .mobile-bottom-item {
     display: flex;
     flex: 1;
+    min-width: 0;
+    min-height: 2.75rem;
     height: 100%;
     flex-direction: column;
     align-items: center;
@@ -1528,11 +1546,31 @@ textarea[aria-invalid="true"] {
     font-size: 0.6875rem;
     font-weight: 650;
     text-decoration: none;
-    transition: color 120ms ease;
+    transition: color 120ms ease, background-color 120ms ease;
+  }
+
+  .mobile-bottom-item > svg {
+    box-sizing: content-box;
+    flex: none;
+    border-radius: 999px;
+    padding: 0.15rem 0.75rem;
+  }
+
+  .mobile-bottom-item:active,
+  .mobile-drawer .app-navigation-link:active,
+  .mobile-drawer .app-back-link:active {
+    background: var(--surface-soft);
+    color: var(--text);
+    transition-duration: 0s;
+  }
+
+  .mobile-bottom-item:focus-visible {
+    outline-offset: -3px;
+    border-radius: 0.625rem;
   }
 
   .mobile-bottom-button {
-    min-height: unset;
+    min-height: 2.75rem;
     border: 0;
     background: transparent;
     padding: 0;
@@ -1542,6 +1580,12 @@ textarea[aria-invalid="true"] {
   .mobile-bottom-active {
     color: var(--accent);
     font-weight: 800;
+  }
+
+  .mobile-bottom-active > svg,
+  .mobile-bottom-button[aria-expanded="true"] > svg {
+    background: var(--accent-soft);
+    color: var(--accent);
   }
 
   .mobile-bottom-fab-wrap {
@@ -1556,6 +1600,8 @@ textarea[aria-invalid="true"] {
 
   .mobile-bottom-fab-trigger {
     display: flex;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
     flex-direction: column;
     align-items: center;
     justify-content: center;
@@ -1728,6 +1774,13 @@ textarea[aria-invalid="true"] {
     white-space: nowrap;
   }
 
+  .data-table-expenses td:nth-child(6) {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    padding-top: 0.375rem;
+    color: var(--text);
+  }
+
   .data-table:not(.data-table-stack) td > form {
     width: 9rem;
     flex: none;
@@ -1770,6 +1823,13 @@ textarea[aria-invalid="true"] {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .mobile-drawer,
+  .mobile-drawer::backdrop,
+  .mobile-bottom-item,
+  .mobile-bottom-fab {
+    transition: none;
+  }
+
   *,
   *::before,
   *::after {
@@ -1777,6 +1837,30 @@ textarea[aria-invalid="true"] {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transform: none !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .mobile-drawer,
+  .mobile-bottom-bar {
+    background: var(--surface);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .mobile-drawer::backdrop {
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .mobile-drawer,
+  .mobile-bottom-bar {
+    border-color: var(--text);
+  }
+
+  .mobile-bottom-item {
+    color: var(--text);
   }
 }
 
@@ -1793,4 +1877,126 @@ textarea[aria-invalid="true"] {
 
 .app-dialog::backdrop {
   background: rgb(40 58 73 / 55%);
+}
+
+/* Resumo da obra */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.stat-card {
+  container-type: inline-size;
+  align-content: start;
+  gap: 0.375rem;
+  min-width: 0;
+  padding: clamp(0.875rem, 3vw, 1.5rem);
+}
+
+/* cqi = largura do cartão: R$ 1.234.567,89 cabe em meia tela de 360px */
+.stat-value {
+  margin: 0;
+  font-size: clamp(1rem, 11cqi, 1.75rem);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.stat-sub {
+  display: grid;
+  gap: 0.125rem;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.category-name {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.5rem;
+}
+
+/* Os tons puros de --warning/--danger ficam abaixo de 4.5:1 como texto pequeno em fundo claro. */
+.budget-alert.ui-badge-warning,
+.payment-badge.ui-badge-warning {
+  color: color-mix(in srgb, var(--warning) 45%, var(--text));
+}
+
+.budget-alert.ui-badge-danger,
+.payment-badge.ui-badge-danger,
+.alert-text-danger {
+  color: color-mix(in srgb, var(--danger) 45%, var(--text));
+}
+
+.expense-payment {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.month-chart {
+  display: flex;
+  flex-direction: row-reverse;
+  gap: 0.5rem;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-behavior: smooth;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 0.75rem;
+  scrollbar-width: thin;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--surface);
+  padding: 1rem 0.75rem 0.75rem;
+}
+
+.month-chart-item {
+  display: grid;
+  grid-template-rows: auto 8rem auto;
+  flex: 1 0 3.5rem;
+  justify-items: center;
+  gap: 0.375rem;
+  scroll-snap-align: end;
+}
+
+.month-chart-value {
+  color: var(--muted);
+  font-size: 0.6875rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.month-chart-track {
+  display: flex;
+  align-items: flex-end;
+  width: 1.75rem;
+  height: 100%;
+  border-radius: 0.5rem;
+  background: var(--surface-soft);
+}
+
+.month-chart-bar {
+  width: 100%;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--accent) 55%, var(--surface));
+}
+
+.month-chart-item[data-current] .month-chart-bar {
+  background: var(--accent);
+}
+
+.month-chart-label {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.month-chart-item[data-current] .month-chart-label,
+.month-chart-item[data-current] .month-chart-value {
+  color: var(--text);
+  font-weight: 750;
 }

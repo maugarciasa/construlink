@@ -1,16 +1,18 @@
 import { NumericText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
 import { centsToInput, formatBRL } from "@/lib/format";
+import { BudgetAlert } from "@/modules/dashboard/budget-alert";
 import { BudgetRow } from "@/modules/expenses/budget-row";
 import { loadWorkData } from "@/modules/works/queries";
 
 export default async function BudgetPage({ params }: { params: Promise<{ workId: string }> }) {
   const { workId } = await params;
-  const { work, data: { data } } = await loadWorkData(workId, (db) => db
+  const { work, role, data: { data } } = await loadWorkData(workId, (db) => db
     .from("work_category_totals")
     .select("category_id, name, spent_cents, planned_cents")
     .eq("work_id", workId)
     .order("position"),
   );
+  const canEdit = role === "owner";
   const rows = data ?? [];
 
   return (
@@ -18,7 +20,9 @@ export default async function BudgetPage({ params }: { params: Promise<{ workId:
       <div>
         <p className="ui-page-eyebrow">{work.name}</p>
         <h1 className="ui-page-title">Orçamento</h1>
-        <p className="ui-page-description">Informe o valor previsto de cada categoria. Salva ao sair do campo.</p>
+        <p className="ui-page-description">
+          {canEdit ? "Informe o valor previsto de cada categoria. Salva ao sair do campo." : "Valor previsto e gasto de cada categoria."}
+        </p>
       </div>
       <Table caption="Orçamento por categoria" className="data-table-stack">
         <TableHead>
@@ -36,9 +40,18 @@ export default async function BudgetPage({ params }: { params: Promise<{ workId:
             const diff = planned - spent;
             return (
               <TableRow key={row.category_id}>
-                <TableCell label="Categoria">{row.name}</TableCell>
+                <TableCell label="Categoria">
+                  <span className="category-name">
+                    {row.name}
+                    <BudgetAlert plannedCents={planned} spentCents={spent} />
+                  </span>
+                </TableCell>
                 <TableCell label="Previsto (R$)" wide>
-                  <BudgetRow categoryId={row.category_id ?? ""} name={row.name ?? ""} planned={planned ? centsToInput(planned) : ""} workId={work.id} />
+                  {canEdit ? (
+                    <BudgetRow categoryId={row.category_id ?? ""} name={row.name ?? ""} planned={planned ? centsToInput(planned) : ""} workId={work.id} />
+                  ) : (
+                    <NumericText>{planned > 0 ? formatBRL(planned) : "—"}</NumericText>
+                  )}
                 </TableCell>
                 <TableCell label="Gasto" numeric>{formatBRL(spent)}</TableCell>
                 <TableCell label="Diferença" numeric>

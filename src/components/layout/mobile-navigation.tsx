@@ -1,31 +1,49 @@
 "use client";
 
 import { Menu, X } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { LogoutButton } from "@/modules/auth/forms";
 import { NavigationLinks, type NavigationWork } from "./navigation-links";
 
-export function MobileNavigation({ works }: { works: NavigationWork[] }) {
+export function MobileNavigation({ works, readOnlyWorkIds }: { works: NavigationWork[]; readOnlyWorkIds?: string[] }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const triggerRef = useRef<HTMLElement | null>(null);
+  const previousOverflow = useRef("");
+
+  const openNavigation = useCallback((trigger?: HTMLElement) => {
+    const dialog = dialogRef.current;
+    if (!dialog || dialog.open) return;
+    triggerRef.current = trigger ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+    previousOverflow.current = document.body.style.overflow;
+    dialog.showModal();
+    document.body.style.overflow = "hidden";
+    dialog.querySelector<HTMLAnchorElement>("a")?.focus();
+  }, []);
 
   useEffect(() => {
-    function handleOpenEvent() {
-      const dialog = dialogRef.current;
-      if (!dialog || dialog.open) return;
-      dialog.showModal();
-      requestAnimationFrame(() => dialog.querySelector<HTMLAnchorElement>("a")?.focus());
+    const dialog = dialogRef.current;
+    function handleOpenEvent(event: Event) {
+      openNavigation((event as CustomEvent<{ trigger?: HTMLElement }>).detail?.trigger);
+    }
+    function handleClose() {
+      document.body.style.overflow = previousOverflow.current;
+      if (triggerRef.current?.getClientRects().length) triggerRef.current.focus();
+    }
+    const desktop = window.matchMedia("(min-width: 48rem)");
+    function handleResize() {
+      if (desktop.matches && dialog?.open) dialog.close();
     }
 
     window.addEventListener("open-mobile-drawer", handleOpenEvent);
-    return () => window.removeEventListener("open-mobile-drawer", handleOpenEvent);
-  }, []);
-
-  function openNavigation() {
-    const dialog = dialogRef.current;
-    if (!dialog || dialog.open) return;
-    dialog.showModal();
-    requestAnimationFrame(() => dialog.querySelector<HTMLAnchorElement>("a")?.focus());
-  }
+    dialog?.addEventListener("close", handleClose);
+    desktop.addEventListener("change", handleResize);
+    return () => {
+      window.removeEventListener("open-mobile-drawer", handleOpenEvent);
+      dialog?.removeEventListener("close", handleClose);
+      desktop.removeEventListener("change", handleResize);
+      if (dialog?.open) document.body.style.overflow = previousOverflow.current;
+    };
+  }, [openNavigation]);
 
   return (
     <div className="mobile-navigation">
@@ -33,7 +51,7 @@ export function MobileNavigation({ works }: { works: NavigationWork[] }) {
         aria-controls="mobile-navigation-dialog"
         aria-haspopup="dialog"
         className="app-action-button mobile-menu-trigger"
-        onClick={openNavigation}
+        onClick={(event) => openNavigation(event.currentTarget)}
         type="button"
       >
         <Menu aria-hidden="true" size={19} />
@@ -44,7 +62,11 @@ export function MobileNavigation({ works }: { works: NavigationWork[] }) {
         className="mobile-drawer"
         id="mobile-navigation-dialog"
         onClick={(event) => {
-          if (event.target === dialogRef.current) dialogRef.current.close();
+          if (event.target !== event.currentTarget) return;
+          const bounds = event.currentTarget.getBoundingClientRect();
+          if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) {
+            event.currentTarget.close();
+          }
         }}
         ref={dialogRef}
       >
@@ -59,7 +81,7 @@ export function MobileNavigation({ works }: { works: NavigationWork[] }) {
             <X aria-hidden="true" size={19} />
           </button>
         </div>
-        <NavigationLinks works={works} onNavigate={() => dialogRef.current?.close()} />
+        <NavigationLinks readOnlyWorkIds={readOnlyWorkIds} works={works} onNavigate={() => dialogRef.current?.close()} />
         <div className="mobile-drawer-footer">
           <LogoutButton />
         </div>

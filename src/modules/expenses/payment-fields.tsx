@@ -1,0 +1,78 @@
+"use client";
+
+import { FieldLabel, Input } from "@/components/ui";
+import { installmentSummary } from "./form-helpers";
+
+const choice =
+  "flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-[var(--line)] px-3 text-base font-semibold has-checked:border-[var(--action)] has-checked:text-[var(--action)]";
+
+/** Já paguei / Vou pagar depois. Envia `paid` ("1"/"0"), `dueOn` e, só na criação, `installments`. */
+export function PaymentFields({
+  paid,
+  onPaidChange,
+  dueOn,
+  onDueOnChange,
+  installments,
+  onInstallmentsChange,
+  amount,
+  editing,
+  installmentLabel,
+}: {
+  paid: boolean;
+  onPaidChange: (paid: boolean) => void;
+  dueOn: string;
+  onDueOnChange: (value: string) => void;
+  installments: string;
+  onInstallmentsChange: (value: string) => void;
+  amount: string;
+  editing: boolean;
+  installmentLabel?: string;
+}) {
+  const count = Number(installments);
+  const summary = Number.isInteger(count) && count >= 1 && count <= 24 ? installmentSummary(amount, count) : null;
+
+  return (
+    <fieldset className="grid gap-3">
+      <legend className="field-label mb-1.5">Pagamento</legend>
+      <div className="grid grid-cols-2 gap-2">
+        <label className={choice}>
+          <input checked={paid} name="paid" onChange={() => onPaidChange(true)} type="radio" value="1" />
+          Já paguei
+        </label>
+        <label className={choice}>
+          <input checked={!paid} name="paid" onChange={() => onPaidChange(false)} type="radio" value="0" />
+          Vou pagar depois
+        </label>
+      </div>
+      {installmentLabel ? <p className="text-sm text-[var(--muted)]">{installmentLabel}</p> : null}
+      {/* Na edição o serviço grava due_on = dueOn ?? null: reenviar o vencimento mesmo quando já pago. */}
+      {paid && editing && dueOn ? <input name="dueOn" type="hidden" value={dueOn} /> : null}
+      {!paid ? (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-1.5">
+            <FieldLabel htmlFor="dueOn">Vencimento</FieldLabel>
+            <Input id="dueOn" name="dueOn" onChange={(e) => onDueOnChange(e.target.value)} required type="date" value={dueOn} />
+          </div>
+          {!editing ? (
+            <div className="grid gap-1.5">
+              <FieldLabel htmlFor="installments">Parcelas</FieldLabel>
+              <Input
+                aria-describedby="installments-summary"
+                id="installments"
+                inputMode="numeric"
+                max={24}
+                min={1}
+                name="installments"
+                onChange={(e) => onInstallmentsChange(e.target.value)}
+                required
+                type="number"
+                value={installments}
+              />
+              <p aria-live="polite" className="text-sm text-[var(--muted)]" id="installments-summary">{summary ?? ""}</p>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </fieldset>
+  );
+}

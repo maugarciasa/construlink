@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createScenario, type Scenario } from "../helpers/scenario";
 import { deleteExpense, saveExpense } from "@/modules/expenses/service";
-import { attachReceipt, listReceipts, removeReceiptObjects } from "@/modules/expenses/receipts";
+import { attachReceipt, attachReceipts, countReceipts, listReceipts, removeReceipt, removeReceiptObjects } from "@/modules/expenses/receipts";
 
 const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
 
@@ -42,6 +42,36 @@ describe("receipts", () => {
   it("cannot upload under another user's storage prefix", async () => {
     const res = await s.userB.client.storage.from("receipts").upload(`${s.userA.id}/x/evil.png`, png, { contentType: "image/png" });
     expect(res.error).not.toBeNull();
+  });
+
+  it("removeReceipt deletes one receipt (row and object); another user cannot", async () => {
+    const second = await attachReceipt(s.userA.client, s.userA.id, expenseId, { bytes: png, mimeType: "image/png" });
+    if (!second.ok) throw new Error("setup");
+    expect(await countReceipts(s.userA.client, expenseId)).toBe(2);
+    expect((await removeReceipt(s.userB.client, second.data.id)).ok).toBe(false);
+    expect(await countReceipts(s.userA.client, expenseId)).toBe(2);
+
+    const path = (await s.userA.client.from("receipts").select("storage_path").eq("id", second.data.id).single()).data!.storage_path;
+    expect((await removeReceipt(s.userA.client, second.data.id)).ok).toBe(true);
+    expect(await countReceipts(s.userA.client, expenseId)).toBe(1);
+    expect((await s.userA.client.storage.from("receipts").download(path)).error).not.toBeNull();
+  });
+
+  it("attachReceipts is all or nothing: a bad 2nd file leaves no new receipt", async () => {
+    const before = await countReceipts(s.userA.client, expenseId);
+    const res = await attachReceipts(s.userA.client, s.userA.id, expenseId, [
+      { bytes: png, mimeType: "image/png" },
+      { bytes: png, mimeType: "text/html" },
+    ]);
+    expect(res.ok).toBe(false);
+    if (!res.ok) expect(res.error).toMatch(/^foto 2:/);
+    expect(await countReceipts(s.userA.client, expenseId)).toBe(before);
+    const objects = await s.userA.client.storage.from("receipts").list(`${s.userA.id}/${expenseId}`);
+    expect(objects.data).toHaveLength(before);
+
+    const ok = await attachReceipts(s.userA.client, s.userA.id, expenseId, [{ bytes: png, mimeType: "image/png" }]);
+    expect(ok.ok && ok.data.ids).toHaveLength(1);
+    if (ok.ok) await removeReceipt(s.userA.client, ok.data.ids[0]);
   });
 
   it("removeReceiptObjects clears storage before the expense is deleted", async () => {

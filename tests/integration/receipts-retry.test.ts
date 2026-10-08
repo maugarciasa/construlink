@@ -1,0 +1,93 @@
+import { randomUUID } from "node:crypto";
+import { createClient } from "@supabase/supabase-js";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { Database } from "@/types/database.generated";
+import { attachReceipts, removeReceipt, removeReceiptObjects } from "@/modules/expenses/receipts";
+import { saveExpense } from "@/modules/expenses/service";
+import { createScenario, getLocalCredentials, type Scenario } from "../helpers/scenario";
+
+describe("receipt retries", () => {
+  let s: Scenario;
+  let expenseId: string;
+  const files = Array.from({ length: 5 }, () => ({ bytes: new Uint8Array([1, 2, 3]), mimeType: "image/png" }));
+  beforeEach(async () => {
+    s = await createScenario();
+    const saved = await saveExpense(s.userA.client, s.userA.id, { workId: s.workA, categoryId: s.categoryA, occurredOn: "2026-10-07", amountCents: 1000, description: "Receipt retry" });
+    if (!saved.ok) throw new Error(saved.error);
+    expenseId = saved.data.id;
+  });
+  afterEach(async () => {
+    const objects = await s.userA.client.storage.from("receipts").list(`${s.userA.id}/${expenseId}`);
+    const paths = (objects.data ?? []).map((object) => `${s.userA.id}/${expenseId}/${object.name}`);
+    if (paths.length) await s.userA.client.storage.from("receipts").remove(paths);
+    await s.cleanup();
+  });
+
+  it("replays the same five attachments without adding rows or storage objects", async () => {
+    const key = randomUUID();
+    const first = await attachReceipts(s.userA.client, s.userA.id, expenseId, files, key);
+    expect(first.ok).toBe(true);
+    expect(await attachReceipts(s.userA.client, s.userA.id, expenseId, files, key)).toEqual(first);
+    expect((await s.userA.client.from("receipts").select("id").eq("expense_id", expenseId)).data).toHaveLength(5);
+    expect((await s.userA.client.storage.from("receipts").list(`${s.userA.id}/${expenseId}`)).data).toHaveLength(5);
+    // Reusing a key does not exempt genuinely new files from the five-photo limit.
+    expect((await attachReceipts(s.userA.client, s.userA.id, expenseId, [{ bytes: new Uint8Array([4, 5, 6]), mimeType: "image/png" }], key)).ok).toBe(false);
+    expect((await s.userA.client.from("receipts").select("id").eq("expense_id", expenseId)).data).toHaveLength(5);
+  });
+
+  it("does not roll back an existing attachment when a later file fails during replay", async () => {
+    const key = randomUUID();
+    const first = await attachReceipts(s.userA.client, s.userA.id, expenseId, files.slice(0, 1), key);
+    expect(first.ok).toBe(true);
+    const replay = await attachReceipts(s.userA.client, s.userA.id, expenseId, [files[0], { bytes: files[0].bytes, mimeType: "text/html" }], key);
+    expect(replay.ok).toBe(false);
+    expect(await attachReceipts(s.userA.client, s.userA.id, expenseId, files.slice(0, 1), key)).toEqual(first);
+    expect((await s.userA.client.from("receipts").select("id").eq("expense_id", expenseId)).data).toHaveLength(1);
+    expect((await s.userA.client.storage.from("receipts").list(`${s.userA.id}/${expenseId}`)).data).toHaveLength(1);
+  });
+
+  it("concurrent retries reuse the same attachment ids", async () => {
+    const key = randomUUID();
+    const results = await Promise.all(Array.from({ length: 3 }, () => attachReceipts(s.userA.client, s.userA.id, expenseId, files, key)));
+    expect(results.every((result) => result.ok)).toBe(true);
+    expect(results[1]).toEqual(results[0]);
+    expect(results[2]).toEqual(results[0]);
+    expect((await s.userA.client.from("receipts").select("id").eq("expense_id", expenseId)).data).toHaveLength(5);
+    expect((await s.userA.client.storage.from("receipts").list(`${s.userA.id}/${expenseId}`)).data).toHaveLength(5);
+  });
+
+  async function failingStorage() {
+    const credentials = getLocalCredentials();
+    const { data } = await s.userA.client.auth.getSession();
+    return createClient<Database>(credentials.url, credentials.publishableKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: {
+        headers: { Authorization: `Bearer ${data.session!.access_token}` },
+        fetch: async (input, init) => {
+          if (init?.method === "DELETE" && String(input).includes("/storage/v1/object/receipts")) {
+            return new Response(JSON.stringify({ statusCode: "503", error: "Unavailable", message: "Injected Storage outage" }), { status: 503, headers: { "Content-Type": "application/json" } });
+          }
+          return fetch(input, init);
+        },
+      },
+    });
+  }
+
+  it("preserves the receipt and reports failure when Storage deletion fails, then allows retry", async () => {
+    const attached = await attachReceipts(s.userA.client, s.userA.id, expenseId, files.slice(0, 1));
+    if (!attached.ok) throw new Error(attached.error);
+    const id = attached.data.ids[0];
+    const path = (await s.userA.client.from("receipts").select("storage_path").eq("id", id).single()).data!.storage_path;
+    expect((await removeReceipt(await failingStorage(), id)).ok).toBe(false);
+    expect((await s.userA.client.from("receipts").select("id").eq("id", id)).data).toHaveLength(1);
+    expect((await s.userA.client.storage.from("receipts").download(path)).error).toBeNull();
+    expect((await removeReceipt(s.userA.client, id)).ok).toBe(true);
+    expect((await s.userA.client.storage.from("receipts").download(path)).error).not.toBeNull();
+  });
+
+  it("reports bulk cleanup failure so expense deletion can be stopped", async () => {
+    await attachReceipts(s.userA.client, s.userA.id, expenseId, files.slice(0, 1));
+    expect(await removeReceiptObjects(await failingStorage(), expenseId)).toMatchObject({ ok: false });
+    expect((await s.userA.client.from("receipts").select("id").eq("expense_id", expenseId)).data).toHaveLength(1);
+  });
+});

@@ -21,8 +21,8 @@ test.describe("ciclo de vida da obra", () => {
       await page.getByRole("button", { name: "Reativar" }).click();
       await expect(page.getByRole("button", { name: "Arquivar" })).toBeVisible();
 
-      page.once("dialog", (dialog) => dialog.accept());
-      await page.getByRole("button", { name: "Excluir" }).click();
+      await page.getByRole("button", { name: "Excluir", exact: true }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "Excluir obra" }).click();
       await expect(page).toHaveURL(/\/obras$/);
       await expect(page.getByRole("link", { name })).toHaveCount(0);
     } finally {
@@ -42,8 +42,8 @@ test.describe("ciclo de vida da obra", () => {
       await expect(page).toHaveURL(new RegExp(`/obras/${workId}/despesas$`));
 
       await page.goto(`/obras/${workId}`);
-      page.once("dialog", (dialog) => dialog.accept());
-      await page.getByRole("button", { name: "Excluir" }).click();
+      await page.getByRole("button", { name: "Excluir", exact: true }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "Excluir obra" }).click();
       await expect(page.locator("#delete-error")).toContainText("tem despesas");
     } finally {
       await owner.dispose();
