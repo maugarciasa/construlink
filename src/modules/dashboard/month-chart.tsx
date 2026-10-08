@@ -31,23 +31,25 @@ export function MonthChart({ months }: { months: Month[] }) {
           </div>
         ))}
       </div>
-      <table className="sr-only">
-        <caption>Gasto por mês, últimos 12 meses</caption>
-        <thead>
-          <tr>
-            <th scope="col">Mês</th>
-            <th scope="col">Gasto</th>
-          </tr>
-        </thead>
-        <tbody>
-          {months.map((m) => (
-            <tr key={m.month}>
-              <td>{formatMonthBR(m.month)}</td>
-              <td>{formatBRL(m.spentCents)}</td>
+      <div className="sr-only">
+        <table>
+          <caption>Gasto por mês, últimos 12 meses</caption>
+          <thead>
+            <tr>
+              <th scope="col">Mês</th>
+              <th scope="col">Gasto</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {months.map((m) => (
+              <tr key={m.month}>
+                <td>{formatMonthBR(m.month)}</td>
+                <td>{formatBRL(m.spentCents)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }

@@ -109,7 +109,7 @@ export default async function ExpensesPage({
                 <TableRow key={e.id}>
                   <TableCell label="Data">{formatDateBR(e.occurred_on)}</TableCell>
                   <TableCell label="Descrição">
-                    <Link className="inline-flex min-h-[44px] items-center font-semibold text-[var(--action)]" href={`/obras/${work.id}/despesas/${e.id}`}>{e.description}</Link>
+                    <Link className="inline-flex min-h-[44px] items-center font-semibold text-[var(--accent)]" href={`/obras/${work.id}/despesas/${e.id}`}>{e.description}</Link>
                   </TableCell>
                   <TableCell label="Categoria">{categoryName.get(e.category_id) ?? ""}</TableCell>
                   <TableCell label="Fornecedor">{e.counterparty ?? ""}</TableCell>

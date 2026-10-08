@@ -1,0 +1,56 @@
+"use client";
+
+import { useState } from "react";
+import { LogOut } from "lucide-react";
+import { ConfirmDialog } from "@/components/ui";
+import { useDraftUser } from "@/modules/expenses/draft-user";
+import { clearDrafts, listDrafts } from "@/modules/expenses/offline-queue";
+import { clearPwaShellCache } from "@/modules/pwa/runtime";
+
+export function LogoutButton() {
+  const [error, setError] = useState("");
+  const userId = useDraftUser();
+
+  async function logout() {
+    const { createSupabaseBrowserClient } = await import("@/lib/supabase/client");
+    const { error: logoutError } = await createSupabaseBrowserClient().auth.signOut();
+    if (logoutError) {
+      setError("Não foi possível encerrar a sessão.");
+      return;
+    }
+    // drafts belong to the user who wrote them: they do not outlive the session
+    if (userId) await clearDrafts(userId).catch(() => undefined);
+    await clearPwaShellCache();
+    // Full navigation clears cached private RSC data at an authentication boundary.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.assign("/entrar");
+  }
+
+  return (
+    <div className="flex items-center gap-2">
+      {error ? <span className="text-xs text-[var(--danger-text)]" role="alert">{error}</span> : null}
+      <ConfirmDialog
+        confirmLabel="Sair e apagar"
+        description="Há despesas guardadas neste aparelho que ainda não foram enviadas. Se sair agora, elas serão apagadas."
+        onConfirm={() => void logout()}
+        title="Sair com despesas sem enviar?"
+        tone="danger"
+        trigger={(open) => (
+          <button
+            aria-label="Sair"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 text-xs font-semibold text-[var(--muted)] transition hover:bg-[var(--surface-soft)] hover:text-[var(--danger-text)]"
+            onClick={async () => {
+              const pending = userId ? await listDrafts(userId).catch(() => []) : [];
+              if (pending.length) open();
+              else await logout();
+            }}
+            type="button"
+          >
+            <LogOut size={14} />
+            <span>Sair</span>
+          </button>
+        )}
+      />
+    </div>
+  );
+}

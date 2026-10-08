@@ -21,7 +21,7 @@ export default async function LoginPage({
   const isInvite = next?.startsWith("/convite/") ?? false;
 
   return (
-    <div className="min-h-screen flex flex-col justify-center bg-[radial-gradient(ellipse_at_top,_color-mix(in_srgb,var(--accent-soft)_70%,transparent)_0%,_var(--canvas)_60%)] px-4 py-12 sm:px-6 lg:px-8">
+    <main className="min-h-screen flex flex-col justify-center bg-[radial-gradient(ellipse_at_top,_color-mix(in_srgb,var(--accent-soft)_70%,transparent)_0%,_var(--canvas)_60%)] px-4 py-12 sm:px-6 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
         <div className="flex flex-col items-center text-center">
           <Link
@@ -48,7 +48,7 @@ export default async function LoginPage({
             </div>
             {isRecoveryExpired ? (
               <div
-                className="mb-4 rounded-xl border border-[color-mix(in_srgb,var(--danger)_30%,transparent)] bg-[color-mix(in_srgb,var(--danger)_10%,var(--surface))] p-3.5 text-sm font-medium text-[var(--danger)]"
+                className="mb-4 rounded-xl border border-[color-mix(in_srgb,var(--danger)_30%,transparent)] bg-[color-mix(in_srgb,var(--danger)_10%,var(--surface))] p-3.5 text-sm font-medium text-[var(--danger-text)]"
                 role="alert"
               >
                 O link de recuperação de senha expirou ou é inválido. Solicite um novo link de recuperação.
@@ -72,7 +72,7 @@ export default async function LoginPage({
 
           <p className="mt-6 text-center text-xs text-[var(--muted)]">
             <Link
-              className="inline-flex items-center gap-1 font-semibold text-[var(--muted)] hover:text-[var(--text)] transition"
+              className="inline-flex min-h-11 items-center gap-1 font-semibold text-[var(--muted)] hover:text-[var(--text)] transition"
               href="/"
             >
               <ArrowLeft size={14} />
@@ -81,6 +81,6 @@ export default async function LoginPage({
           </p>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

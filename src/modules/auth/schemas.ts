@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+// A CSP do app não permite eval: sem isto o zod testa Function("") e o navegador registra violação.
+z.config({ jitless: true });
+
 export const signUpSchema = z
   .object({
     email: z.string().trim().email("Informe um e-mail válido."),

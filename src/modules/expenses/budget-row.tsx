@@ -39,7 +39,7 @@ export function BudgetRow({ workId, categoryId, name, planned }: { workId: strin
           <span>Salvo</span>
         </p>
       ) : null}
-      {state.error ? <p className="text-xs text-[var(--danger)]" role="alert">{state.error}</p> : null}
+      {state.error ? <p className="text-xs text-[var(--danger-text)]" role="alert">{state.error}</p> : null}
     </form>
   );
 }

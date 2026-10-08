@@ -117,7 +117,7 @@ export default async function WorkSummaryPage({
                 <TableCell label="Gasto" numeric>{formatBRL(spent)}</TableCell>
                 <TableCell label="Progresso" wide>
                   {planned > 0 ? (
-                    <progress aria-label={`${category.name}: ${percent}% do previsto`} className={over ? "text-[var(--danger)]" : undefined} max={100} value={percent} />
+                    <progress aria-label={`${category.name}: ${percent}% do previsto`} className={over ? "text-[var(--danger-text)]" : undefined} max={100} value={percent} />
                   ) : (
                     <span className="text-xs text-[var(--muted)]">Sem previsão</span>
                   )}
