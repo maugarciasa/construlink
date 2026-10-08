@@ -2,6 +2,25 @@ import { expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { createLocalE2EUser } from "./local-supabase";
 import { createWork, signIn } from "./helpers";
+import type { Page } from "@playwright/test";
+
+/** Tentativas automáticas gravadas no rascunho do IndexedDB; null quando o rascunho não está mais na fila. */
+function queuedAttempts(page: Page, description: string) {
+  return page.evaluate((wanted) => new Promise<number | null>((resolve, reject) => {
+    const open = indexedDB.open("construlink-drafts", 1);
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      const request = db.transaction("expenses").objectStore("expenses").getAll();
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const draft = (request.result as { description?: string; attempts?: number }[]).find((d) => d.description === wanted);
+        db.close();
+        resolve(draft ? (draft.attempts ?? 0) : null);
+      };
+    };
+  }), description);
+}
 
 test.describe("despesas da obra", () => {
   test.skip(process.env.CONSTRULINK_E2E_CONFIG !== "valid", "requer Supabase local e sessão Auth real");
@@ -232,7 +251,18 @@ test.describe("despesas da obra", () => {
       await expect(page.getByText("2 despesas aguardando sinal.")).toBeVisible();
 
       await context.setOffline(false);
-      await expect(page.getByText("Enviadas.", { exact: true })).toBeVisible();
+      // O bom sai logo; o quebrado segue na fila com a tentativa contada e não trava o envio.
+      await expect.poll(() => queuedAttempts(page, "Rascunho bom"), { timeout: 10_000 }).toBeNull();
+      await expect.poll(() => queuedAttempts(page, "Rascunho quebrado"), { timeout: 10_000 }).toBeGreaterThanOrEqual(1);
+      await expect(page.getByText("1 despesa aguardando sinal.")).toBeVisible();
+
+      // Cada retorno de conexão ou da aba conta uma tentativa; na décima o rascunho vai para a lista de falhas.
+      let attempts = (await queuedAttempts(page, "Rascunho quebrado")) ?? 0;
+      while (attempts < 10) {
+        await page.evaluate(() => window.dispatchEvent(new Event("online")));
+        await expect.poll(() => queuedAttempts(page, "Rascunho quebrado"), { timeout: 10_000 }).toBeGreaterThan(attempts);
+        attempts = (await queuedAttempts(page, "Rascunho quebrado")) ?? 0;
+      }
       const failed = page.getByRole("region", { name: "Despesas que não foram enviadas" });
       await expect(failed.getByText(/Rascunho quebrado/)).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
