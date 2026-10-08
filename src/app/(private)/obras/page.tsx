@@ -5,6 +5,8 @@ import { Badge, Card } from "@/components/ui";
 import { formatBRL } from "@/lib/format";
 import { NewWorkDialog } from "@/modules/works/new-work-dialog";
 
+export const metadata = { title: "Suas obras" };
+
 export default async function WorksPage() {
   const db = await createSupabaseServerClient();
   const [worksResult, totalsResult, { data: claims }] = await Promise.all([

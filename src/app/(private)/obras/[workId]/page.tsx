@@ -13,6 +13,8 @@ import { listMembers, listPendingInvites } from "@/modules/sharing/service";
 import { loadWorkData } from "@/modules/works/queries";
 import { WorkSettings } from "@/modules/works/work-settings";
 
+export const metadata = { title: "Resumo da obra" };
+
 export default async function WorkSummaryPage({
   params,
   searchParams,

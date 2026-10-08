@@ -41,7 +41,7 @@ export function NavigationLinks({
           <div className="app-active-obra-card">
             <span className="app-active-obra-tag">Obra</span>
             <span className="app-active-obra-name" title={activeWork?.name ?? "Obra"}>
-              {activeWork?.name ?? "Obra arquivada"}
+              {activeWork?.name ?? "Obra"}
             </span>
           </div>
         </div>

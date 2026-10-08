@@ -5,7 +5,7 @@ import { Card } from "@/components/ui";
 import { AcceptInviteForm } from "@/modules/sharing/accept-invite-form";
 
 // O token está na URL: nada de Referer com ele.
-export const metadata: Metadata = { referrer: "no-referrer" };
+export const metadata: Metadata = { title: "Convite", referrer: "no-referrer" };
 
 export default async function InvitePage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;

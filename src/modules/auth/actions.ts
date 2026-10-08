@@ -1,5 +1,6 @@
 "use server";
 
+import { headers } from "next/headers";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createRateLimiter } from "@/lib/rate-limit";
@@ -36,8 +37,10 @@ export async function requestPasswordRecoveryAction(
 ): Promise<RecoveryActionState> {
   const email = z.string().trim().email().safeParse(formData.get("email"));
   if (email.success) {
-    const normalizedEmail = email.data.toLowerCase();
-    if (!recoveryRateLimiter.check(normalizedEmail).success) {
+    // Chave por origem, não por e-mail: com e-mail na chave, quem digitasse o e-mail alheio 5 vezes travava a recuperação dele.
+    // O limite por e-mail fica com o próprio Supabase Auth.
+    const forwarded = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim();
+    if (!recoveryRateLimiter.check(forwarded || "unknown").success) {
       return { sent: true };
     }
     try {

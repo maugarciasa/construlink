@@ -4,6 +4,8 @@ import { BudgetAlert } from "@/modules/dashboard/budget-alert";
 import { BudgetRow } from "@/modules/expenses/budget-row";
 import { loadWorkData } from "@/modules/works/queries";
 
+export const metadata = { title: "Orçamento" };
+
 export default async function BudgetPage({ params }: { params: Promise<{ workId: string }> }) {
   const { workId } = await params;
   const { work, role, data: { data } } = await loadWorkData(workId, (db) => db

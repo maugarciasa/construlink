@@ -4,6 +4,8 @@ import { SITUATIONS } from "@/modules/reports/build-report";
 import { parseReportQuery } from "@/modules/reports/params";
 import { loadWork } from "@/modules/works/queries";
 
+export const metadata = { title: "Relatórios" };
+
 export default async function ReportsPage({
   params,
   searchParams,

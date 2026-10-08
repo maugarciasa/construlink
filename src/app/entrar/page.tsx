@@ -7,6 +7,8 @@ import { safeNextPath } from "@/lib/safe-next-path";
 // Só para validar o caminho relativo; não é usada para montar URL.
 const PATH_BASE = "http://construlink.invalid";
 
+export const metadata = { title: "Entrar" };
+
 export default async function LoginPage({
   searchParams,
 }: {
