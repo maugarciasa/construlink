@@ -20,7 +20,7 @@ export default async function BudgetPage({ params }: { params: Promise<{ workId:
         <h1 className="ui-page-title">Orçamento</h1>
         <p className="ui-page-description">Informe o valor previsto de cada categoria. Salva ao sair do campo.</p>
       </div>
-      <Table caption="Orçamento por categoria">
+      <Table caption="Orçamento por categoria" className="data-table-stack">
         <TableHead>
           <TableRow>
             <TableHeader>Categoria</TableHeader>
@@ -36,12 +36,12 @@ export default async function BudgetPage({ params }: { params: Promise<{ workId:
             const diff = planned - spent;
             return (
               <TableRow key={row.category_id}>
-                <TableCell>{row.name}</TableCell>
-                <TableCell>
+                <TableCell label="Categoria">{row.name}</TableCell>
+                <TableCell label="Previsto (R$)" wide>
                   <BudgetRow categoryId={row.category_id ?? ""} name={row.name ?? ""} planned={planned ? centsToInput(planned) : ""} workId={work.id} />
                 </TableCell>
-                <TableCell numeric>{formatBRL(spent)}</TableCell>
-                <TableCell numeric>
+                <TableCell label="Gasto" numeric>{formatBRL(spent)}</TableCell>
+                <TableCell label="Diferença" numeric>
                   <NumericText className={planned > 0 && diff < 0 ? "text-[var(--danger)]" : undefined}>{planned > 0 ? formatBRL(diff) : "—"}</NumericText>
                 </TableCell>
               </TableRow>

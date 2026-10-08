@@ -6,7 +6,7 @@ import { createWork, signIn } from "./helpers";
 test.describe("foto da nota na despesa", () => {
   test.skip(process.env.CONSTRULINK_E2E_CONFIG !== "valid", "requer Supabase local e sessão Auth real");
 
-  test("campo de foto aceita câmera e galeria e o botão Ler nota só habilita com arquivo", async ({ page }) => {
+  test("campo de foto aceita câmera e galeria e a leitura começa sozinha ao escolher a foto", async ({ page }) => {
     const owner = await createLocalE2EUser();
     try {
       await signIn(page, owner.email, owner.password);
@@ -20,10 +20,10 @@ test.describe("foto da nota na despesa", () => {
 
       await expect(page.getByRole("button", { name: "Gravar áudio" })).toBeVisible();
 
-      const scan = page.getByRole("button", { name: "Ler nota" });
-      await expect(scan).toBeDisabled();
+      await expect(page.getByRole("button", { name: /Ler a nota de novo|Lendo a nota/ })).toHaveCount(0);
       await fileInput.setInputFiles({ name: "nota.png", mimeType: "image/png", buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47]) });
-      await expect(scan).toBeEnabled();
+      // escolher a foto já dispara a leitura: sem clicar em nada o botão passa a "Lendo a nota…" ou "Ler a nota de novo"
+      await expect(page.getByRole("button", { name: /Lendo a nota|Ler a nota de novo/ })).toBeVisible();
     } finally {
       await owner.dispose();
     }

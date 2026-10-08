@@ -32,8 +32,10 @@ export function TableHeader({ numeric = false, ...props }: ThHTMLAttributes<HTML
   return <th data-numeric={numeric || undefined} scope="col" {...props} />;
 }
 
-export function TableCell({ numeric = false, ...props }: TdHTMLAttributes<HTMLTableCellElement> & { numeric?: boolean }) {
-  return <td data-numeric={numeric || undefined} {...props} />;
+// `label` repete o cabeçalho da coluna: no celular a tabela vira cartões e o <thead> some.
+// `wide` ocupa a linha inteira do cartão nas tabelas `data-table-stack`.
+export function TableCell({ numeric = false, label, wide = false, ...props }: TdHTMLAttributes<HTMLTableCellElement> & { numeric?: boolean; label?: string; wide?: boolean }) {
+  return <td data-label={label} data-numeric={numeric || undefined} data-wide={wide || undefined} {...props} />;
 }
 
 export function NumericText({ className = "", ...props }: HTMLAttributes<HTMLSpanElement>) {

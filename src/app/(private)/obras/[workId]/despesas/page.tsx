@@ -63,20 +63,22 @@ export default async function ExpensesPage({
         </div>
       </div>
 
-      <form className="flex flex-wrap items-end gap-3" method="get">
-        <label className="grid gap-1.5 text-sm font-semibold">
+      <form className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end" method="get">
+        <label className="grid min-w-0 gap-1.5 text-sm font-semibold">
           Mês
-          <input className="ui-input" defaultValue={month} name="mes" type="month" />
+          <input className="ui-input w-full min-w-0" defaultValue={month} name="mes" type="month" />
         </label>
-        <label className="grid gap-1.5 text-sm font-semibold">
+        <label className="grid min-w-0 gap-1.5 text-sm font-semibold">
           Categoria
-          <select defaultValue={categoria ?? ""} name="categoria">
+          <select className="w-full min-w-0" defaultValue={categoria ?? ""} name="categoria">
             <option value="">Todas</option>
             {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </label>
-        <button className="ui-button ui-button-secondary" type="submit">Filtrar</button>
-        {month || categoria ? <Link className="ui-button ui-button-quiet" href={`/obras/${work.id}/despesas`}>Limpar</Link> : null}
+        <div className="col-span-2 flex gap-3">
+          <button className="ui-button ui-button-secondary flex-1 sm:flex-none" type="submit">Filtrar</button>
+          {month || categoria ? <Link className="ui-button ui-button-quiet flex-1 sm:flex-none" href={`/obras/${work.id}/despesas`}>Limpar</Link> : null}
+        </div>
       </form>
 
       <p className="text-sm text-[var(--muted)]">
@@ -84,7 +86,7 @@ export default async function ExpensesPage({
       </p>
 
       {expenses.length ? (
-        <Table caption="Despesas da obra">
+        <Table caption="Despesas da obra" className="data-table-expenses">
           <TableHead>
             <TableRow>
               <TableHeader>Data</TableHeader>
@@ -97,13 +99,13 @@ export default async function ExpensesPage({
           <TableBody>
             {expenses.map((e) => (
               <TableRow key={e.id}>
-                <TableCell>{formatDateBR(e.occurred_on)}</TableCell>
-                <TableCell>
+                <TableCell label="Data">{formatDateBR(e.occurred_on)}</TableCell>
+                <TableCell label="Descrição">
                   <Link className="font-semibold text-[var(--action)]" href={`/obras/${work.id}/despesas/${e.id}`}>{e.description}</Link>
                 </TableCell>
-                <TableCell>{categoryName.get(e.category_id) ?? ""}</TableCell>
-                <TableCell>{e.counterparty ?? ""}</TableCell>
-                <TableCell numeric>{formatBRL(e.amount_cents)}</TableCell>
+                <TableCell label="Categoria">{categoryName.get(e.category_id) ?? ""}</TableCell>
+                <TableCell label="Fornecedor">{e.counterparty ?? ""}</TableCell>
+                <TableCell label="Valor" numeric>{formatBRL(e.amount_cents)}</TableCell>
               </TableRow>
             ))}
           </TableBody>

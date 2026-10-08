@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ScanLine, Trash2 } from "lucide-react";
+import { Camera, ScanLine, Trash2 } from "lucide-react";
 import { Button, Card, FieldError, FieldLabel, Input } from "@/components/ui";
 import { centsToInput } from "@/lib/format";
 import { scanReceiptAction, type VoiceExpenseData } from "@/modules/assistant/actions";
@@ -48,7 +48,7 @@ export function ExpenseForm({
   const [scanError, setScanError] = useState("");
   const [scanning, startScan] = useTransition();
   const fileRef = useRef<HTMLInputElement>(null);
-  const [hasFile, setHasFile] = useState(false);
+  const [fileName, setFileName] = useState("");
 
   // After "saved but photo failed" the expense exists: resubmitting must edit it, not duplicate it.
   const expenseId = values.id ?? state.id;
@@ -103,21 +103,31 @@ export function ExpenseForm({
 
         <div className="grid gap-2 rounded-xl border border-[var(--line)] p-3">
           <FieldLabel htmlFor="receipt">Foto da nota (opcional)</FieldLabel>
-          <p className="text-xs text-[var(--muted)]">Tire uma foto agora ou escolha da galeria ou de arquivos.</p>
+          <p className="text-xs text-[var(--muted)]">A leitura começa assim que a foto é escolhida.</p>
           <Input
             accept="image/jpeg,image/png,image/webp,application/pdf"
+            className="peer sr-only"
             id="receipt"
             name="receipt"
-            onChange={(event) => { setHasFile(Boolean(event.target.files?.length)); setScanError(""); }}
+            onChange={(event) => {
+              const picked = event.target.files?.[0];
+              setFileName(picked?.name ?? "");
+              setScanError("");
+              if (picked) readReceipt();
+            }}
             ref={fileRef}
             type="file"
           />
-          <div>
-            <Button disabled={!hasFile || scanning} onClick={readReceipt} type="button" variant="secondary">
+          <label className="ui-button ui-button-secondary w-full cursor-pointer peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--focus)]" htmlFor="receipt">
+            <Camera aria-hidden="true" size={18} />
+            <span className="min-w-0 truncate">{fileName || "Fotografar ou escolher a nota"}</span>
+          </label>
+          {fileName ? (
+            <Button disabled={scanning} onClick={readReceipt} type="button" variant="quiet">
               <ScanLine aria-hidden="true" size={16} />
-              <span>{scanning ? "Lendo…" : "Ler nota"}</span>
+              <span>{scanning ? "Lendo a nota…" : "Ler a nota de novo"}</span>
             </Button>
-          </div>
+          ) : null}
           {scanError ? <FieldError id="scan-error">{scanError}</FieldError> : null}
           {receipts.length ? (
             <ul className="flex flex-wrap gap-3 text-sm">
@@ -178,9 +188,9 @@ export function ExpenseForm({
 
         {state.error ? <FieldError id="expense-error">{state.error}</FieldError> : null}
 
-        <div className="flex flex-wrap justify-between gap-2">
-          <Button disabled={saving} type="submit" variant="primary">{saving ? "Salvando…" : "Salvar despesa"}</Button>
-          <Button onClick={() => router.push(listHref)} type="button" variant="secondary">Cancelar</Button>
+        <div className="grid gap-2 sm:flex sm:justify-between">
+          <Button className="w-full sm:w-auto" disabled={saving} type="submit" variant="primary">{saving ? "Salvando…" : "Salvar despesa"}</Button>
+          <Button className="w-full sm:w-auto" onClick={() => router.push(listHref)} type="button" variant="secondary">Cancelar</Button>
         </div>
       </form>
 
