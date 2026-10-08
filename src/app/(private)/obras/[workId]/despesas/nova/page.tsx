@@ -1,15 +1,14 @@
 import { todayISO } from "@/lib/format";
 import { ExpenseForm } from "@/modules/expenses/expense-form";
 import { listCounterparties } from "@/modules/expenses/service";
-import { loadWork } from "@/modules/works/queries";
+import { loadWorkData } from "@/modules/works/queries";
 
 export default async function NewExpensePage({ params }: { params: Promise<{ workId: string }> }) {
   const { workId } = await params;
-  const { db, work } = await loadWork(workId);
-  const [categories, counterparties] = await Promise.all([
-    db.from("categories").select("id, name").eq("work_id", work.id).order("position"),
-    listCounterparties(db, work.id),
-  ]);
+  const { work, data: [categories, counterparties] } = await loadWorkData(workId, (db) => Promise.all([
+    db.from("categories").select("id, name").eq("work_id", workId).order("position"),
+    listCounterparties(db, workId),
+  ]));
 
   return (
     <div className="grid max-w-2xl gap-6">

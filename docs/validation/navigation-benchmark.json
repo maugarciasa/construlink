@@ -1,0 +1,119 @@
+{
+  "environment": "Exclusive local Supabase 57421; 220 ms fetch latency floor; 5 warmups and 30 samples per route; milliseconds",
+  "baseline": "1d2aadf pages",
+  "implementation": "20e05f9",
+  "before": {
+    "Resumo": {
+      "content": {
+        "samples": 30,
+        "median": 483.09999999403954,
+        "p95": 494.6000000014901
+      },
+      "feedback": {
+        "samples": 0
+      }
+    },
+    "Despesas": {
+      "content": {
+        "samples": 30,
+        "median": 476.29999999701977,
+        "p95": 487.5
+      },
+      "feedback": {
+        "samples": 0
+      }
+    },
+    "Orçamento": {
+      "content": {
+        "samples": 30,
+        "median": 475,
+        "p95": 482.59999999403954
+      },
+      "feedback": {
+        "samples": 0
+      }
+    },
+    "Categorias": {
+      "content": {
+        "samples": 30,
+        "median": 477.6000000014901,
+        "p95": 488.5
+      },
+      "feedback": {
+        "samples": 0
+      }
+    },
+    "Nova despesa": {
+      "content": {
+        "samples": 30,
+        "median": 477.6000000014901,
+        "p95": 485.80000000447035
+      },
+      "feedback": {
+        "samples": 0
+      }
+    }
+  },
+  "after": {
+    "Resumo": {
+      "content": {
+        "samples": 30,
+        "median": 332.1000000014901,
+        "p95": 344.40000000596046
+      },
+      "feedback": {
+        "samples": 30,
+        "median": 22.69999999552965,
+        "p95": 25.700000002980232
+      }
+    },
+    "Despesas": {
+      "content": {
+        "samples": 30,
+        "median": 343,
+        "p95": 359.29999999701977
+      },
+      "feedback": {
+        "samples": 30,
+        "median": 28.700000002980232,
+        "p95": 36.20000000298023
+      }
+    },
+    "Orçamento": {
+      "content": {
+        "samples": 30,
+        "median": 343.79999999701977,
+        "p95": 359.69999999552965
+      },
+      "feedback": {
+        "samples": 30,
+        "median": 29.5,
+        "p95": 38.899999998509884
+      }
+    },
+    "Categorias": {
+      "content": {
+        "samples": 30,
+        "median": 344.29999999701977,
+        "p95": 360
+      },
+      "feedback": {
+        "samples": 30,
+        "median": 30.5,
+        "p95": 36.5
+      }
+    },
+    "Nova despesa": {
+      "content": {
+        "samples": 30,
+        "median": 342.5,
+        "p95": 357.6000000014901
+      },
+      "feedback": {
+        "samples": 30,
+        "median": 28.400000005960464,
+        "p95": 38.100000001490116
+      }
+    }
+  }
+}
