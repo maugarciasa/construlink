@@ -110,6 +110,9 @@ if grep -q -E '^(Dockerfile|\.dockerignore|compose\.yaml|next\.config\.ts|packag
   docker compose --env-file .env.example build app
 fi
 
+echo "== Gate obrigatório de navegação (banco exclusivo, E2E e desempenho)"
+npm run test:navigation
+
 echo "== gitleaks em ${inicio:0:8}..${topo:0:8}"
 "$gitleaks_bin" git --redact --verbose --log-opts="$inicio..$topo" .
 
