@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 import { LogoutButton } from "@/modules/auth/forms";
 import { NavigationLinks, type NavigationWork } from "./navigation-links";
 
-export function MobileNavigation({ works }: { works: NavigationWork[] }) {
+export function MobileNavigation({ works, readOnlyWorkIds }: { works: NavigationWork[]; readOnlyWorkIds?: string[] }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -59,7 +59,7 @@ export function MobileNavigation({ works }: { works: NavigationWork[] }) {
             <X aria-hidden="true" size={19} />
           </button>
         </div>
-        <NavigationLinks works={works} onNavigate={() => dialogRef.current?.close()} />
+        <NavigationLinks readOnlyWorkIds={readOnlyWorkIds} works={works} onNavigate={() => dialogRef.current?.close()} />
         <div className="mobile-drawer-footer">
           <LogoutButton />
         </div>

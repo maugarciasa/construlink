@@ -7,10 +7,12 @@ import { NewWorkDialog } from "@/modules/works/new-work-dialog";
 
 export default async function WorksPage() {
   const db = await createSupabaseServerClient();
-  const [worksResult, totalsResult] = await Promise.all([
-    db.from("works").select("id, name, status").order("created_at", { ascending: false }),
+  const [worksResult, totalsResult, { data: claims }] = await Promise.all([
+    db.from("works").select("id, name, status, owner_id").order("created_at", { ascending: false }),
     db.from("work_month_totals").select("work_id, spent_cents"),
+    db.auth.getClaims(),
   ]);
+  const userId = claims?.claims.sub;
   const spentByWork = new Map<string, number>();
   for (const row of totalsResult.data ?? []) {
     if (row.work_id) spentByWork.set(row.work_id, (spentByWork.get(row.work_id) ?? 0) + (row.spent_cents ?? 0));
@@ -44,7 +46,7 @@ export default async function WorksPage() {
                 <span aria-hidden="true" className="grid h-10 w-10 place-items-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]">
                   <Building2 size={20} />
                 </span>
-                <Badge variant="success">Ativa</Badge>
+                {work.owner_id === userId ? <Badge variant="success">Ativa</Badge> : <Badge variant="info">Compartilhada</Badge>}
               </div>
               <div>
                 <h2 className="text-xl font-bold tracking-tight">
@@ -72,7 +74,10 @@ export default async function WorksPage() {
           <ul className="mt-3 grid gap-2">
             {archived.map((work) => (
               <li className="flex items-center justify-between gap-3 rounded-xl border border-[var(--line)] px-3 py-2" key={work.id}>
-                <Link className="text-sm font-semibold" href={`/obras/${work.id}`}>{work.name}</Link>
+                <span className="flex min-w-0 flex-wrap items-center gap-2">
+                  <Link className="text-sm font-semibold" href={`/obras/${work.id}`}>{work.name}</Link>
+                  {work.owner_id === userId ? null : <Badge variant="info">Compartilhada</Badge>}
+                </span>
                 <span className="text-sm text-[var(--muted)]">{formatBRL(spentByWork.get(work.id) ?? 0)}</span>
               </li>
             ))}

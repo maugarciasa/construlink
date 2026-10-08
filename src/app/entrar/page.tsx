@@ -2,15 +2,21 @@ import Link from "next/link";
 import { ArrowLeft, House, LockKeyhole } from "lucide-react";
 import { AuthCard } from "@/modules/auth/forms";
 import { Card } from "@/components/ui";
+import { safeNextPath } from "@/lib/safe-next-path";
+
+// Só para validar o caminho relativo; não é usada para montar URL.
+const PATH_BASE = "http://construlink.invalid";
 
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ recuperacao?: string; senha?: string }>;
+  searchParams?: Promise<{ recuperacao?: string; senha?: string; next?: string }>;
 }) {
   const params = await searchParams;
   const isRecoveryExpired = params?.recuperacao === "expirada";
   const isPasswordUpdated = params?.senha === "atualizada";
+  const next = params?.next ? safeNextPath(params.next, PATH_BASE) : undefined;
+  const isInvite = next?.startsWith("/convite/") ?? false;
 
   return (
     <div className="min-h-screen flex flex-col justify-center bg-[radial-gradient(ellipse_at_top,_color-mix(in_srgb,var(--accent-soft)_70%,transparent)_0%,_var(--canvas)_60%)] px-4 py-12 sm:px-6 lg:px-8">
@@ -54,7 +60,12 @@ export default async function LoginPage({
                 Senha atualizada com sucesso! Acesse sua conta com a nova senha.
               </div>
             ) : null}
-            <AuthCard initialTab="login" />
+            {isInvite ? (
+              <div className="mb-4 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3.5 text-sm font-medium" role="status">
+                Você recebeu um convite para ver uma obra. Entre com sua conta para aceitar. Sem conta? Crie uma em &quot;Criar conta&quot;, se o cadastro estiver aberto; se não estiver, peça acesso a quem administra o Construlink.
+              </div>
+            ) : null}
+            <AuthCard initialTab="login" next={next} />
           </Card>
 
           <p className="mt-6 text-center text-xs text-[var(--muted)]">

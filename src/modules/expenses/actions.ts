@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { ActionState, ServiceResult } from "@/modules/shared/result";
+import { READ_ONLY_ERROR } from "@/modules/sharing/invite";
+import { isReadOnlyWork } from "@/modules/sharing/service";
 import { brlToCents, expenseFormToInput, formText } from "./form-input";
 import { z } from "zod";
 import { attachReceipts, countReceipts, receiptFilesError, removeReceipt, removeReceiptObjects } from "./receipts";
@@ -30,6 +32,7 @@ export async function saveExpenseAction(_prev: ActionState, formData: FormData):
   const s = await session();
   if (!s) return NOT_SIGNED_IN;
   const input = expenseFormToInput(formData);
+  if (await isReadOnlyWork(s.db, s.userId, String(input.workId))) return { error: READ_ONLY_ERROR };
   const parsed = expenseInputSchema.safeParse(input);
   if (parsed.success && !parsed.data.id && formText(formData, "confirmDuplicate") !== "1") {
     const duplicate = await findPossibleDuplicate(s.db, {
@@ -69,8 +72,9 @@ export async function deleteExpenseAction(_prev: ActionState, formData: FormData
   const s = await session();
   if (!s) return NOT_SIGNED_IN;
   const expenseId = formText(formData, "expenseId");
-  await removeReceiptObjects(s.db, expenseId);
   const workId = formText(formData, "workId");
+  if (await isReadOnlyWork(s.db, s.userId, workId)) return { error: READ_ONLY_ERROR };
+  await removeReceiptObjects(s.db, expenseId);
   const result = await deleteExpense(s.db, expenseId);
   if (!result.ok) return { error: result.error };
   // redirect on the server: the revalidated edit page for a deleted expense is a 404
@@ -85,6 +89,7 @@ export async function removeReceiptAction(_prev: ActionState, formData: FormData
   if (!s) return NOT_SIGNED_IN;
   const parsed = removeReceiptSchema.safeParse({ workId: formText(formData, "workId"), receiptId: formText(formData, "receiptId") });
   if (!parsed.success) return { error: "Nota inválida." };
+  if (await isReadOnlyWork(s.db, s.userId, parsed.data.workId)) return { error: READ_ONLY_ERROR };
   const result = await removeReceipt(s.db, parsed.data.receiptId);
   if (!result.ok) return { error: "Não foi possível remover a nota. Tente de novo." };
   revalidatePath(`/obras/${parsed.data.workId}`, "layout");
@@ -98,6 +103,7 @@ export async function markExpensePaidAction(_prev: ActionState, formData: FormDa
   if (!s) return NOT_SIGNED_IN;
   const parsed = markPaidSchema.safeParse({ workId: formText(formData, "workId"), expenseId: formText(formData, "expenseId") });
   if (!parsed.success) return { error: "Despesa inválida." };
+  if (await isReadOnlyWork(s.db, s.userId, parsed.data.workId)) return { error: READ_ONLY_ERROR };
   const result = await markExpensePaid(s.db, parsed.data.expenseId);
   if (!result.ok) return { error: "Não foi possível marcar como paga. Tente de novo." };
   revalidatePath(`/obras/${parsed.data.workId}`, "layout");
@@ -113,12 +119,14 @@ export async function saveCategoryAction(_prev: ActionState, formData: FormData)
     name: formText(formData, "name"),
     kind: formText(formData, "kind"),
   };
+  if (await isReadOnlyWork(s.db, s.userId, input.workId)) return { error: READ_ONLY_ERROR };
   return done(await saveCategory(s.db, s.userId, input), input.workId, "Categoria salva");
 }
 
 export async function deleteCategoryAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const s = await session();
   if (!s) return NOT_SIGNED_IN;
+  if (await isReadOnlyWork(s.db, s.userId, formText(formData, "workId"))) return { error: READ_ONLY_ERROR };
   return done(await deleteCategory(s.db, formText(formData, "categoryId")), formText(formData, "workId"), "Categoria excluída");
 }
 
@@ -130,5 +138,6 @@ export async function saveBudgetItemAction(_prev: ActionState, formData: FormDat
     categoryId: formText(formData, "categoryId"),
     plannedCents: brlToCents(formText(formData, "planned")),
   };
+  if (await isReadOnlyWork(s.db, s.userId, input.workId)) return { error: READ_ONLY_ERROR };
   return done(await saveBudgetItem(s.db, s.userId, input), input.workId, "Orçamento salvo");
 }

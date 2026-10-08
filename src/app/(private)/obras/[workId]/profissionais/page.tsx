@@ -10,7 +10,8 @@ const KINDS: Record<string, string> = { diaria: "Diária", empreitada: "Empreita
 
 export default async function ProfessionalsPage({ params }: { params: Promise<{ workId: string }> }) {
   const { workId } = await params;
-  const { db, work } = await loadWork(workId);
+  const { db, work, role } = await loadWork(workId);
+  const canEdit = role === "owner";
   const [result, counterparties] = await Promise.all([listProfessionals(db, work.id), listCounterparties(db, work.id)]);
   const rows = result.ok ? result.data : [];
 
@@ -25,7 +26,7 @@ export default async function ProfessionalsPage({ params }: { params: Promise<{ 
         <p className="text-sm text-[var(--danger)]" role="alert">{result.error}</p>
       ) : rows.length === 0 ? (
         <EmptyState
-          description="Lance despesas em uma categoria de mão de obra ou combine um valor abaixo."
+          description={canEdit ? "Lance despesas em uma categoria de mão de obra ou combine um valor abaixo." : "Ainda não há despesas de mão de obra nesta obra."}
           title="Nenhum profissional ainda"
         />
       ) : (
@@ -38,7 +39,7 @@ export default async function ProfessionalsPage({ params }: { params: Promise<{ 
               <TableHeader numeric>Total</TableHeader>
               <TableHeader numeric>Combinado</TableHeader>
               <TableHeader numeric>Saldo</TableHeader>
-              <TableHeader>Ações</TableHeader>
+              {canEdit ? <TableHeader>Ações</TableHeader> : null}
             </TableRow>
           </TableHead>
           <TableBody>
@@ -61,20 +62,24 @@ export default async function ProfessionalsPage({ params }: { params: Promise<{ 
                     <NumericText className={row.balanceCents < 0 ? "text-[var(--danger)]" : undefined}>{formatBRL(row.balanceCents)}</NumericText>
                   )}
                 </TableCell>
-                <TableCell label="Ações">
-                  {row.agreement ? <DeleteAgreement id={row.agreement.id} name={row.name} workId={work.id} /> : "—"}
-                </TableCell>
+                {canEdit ? (
+                  <TableCell label="Ações">
+                    {row.agreement ? <DeleteAgreement id={row.agreement.id} name={row.name} workId={work.id} /> : "—"}
+                  </TableCell>
+                ) : null}
               </TableRow>
             ))}
           </TableBody>
         </Table>
       )}
-      <div className="max-w-xl">
-        <AgreementForm
-          names={[...new Set([...counterparties, ...rows.filter((r) => r.agreement).map((r) => r.name)])].sort((a, b) => a.localeCompare(b, "pt-BR"))}
-          workId={work.id}
-        />
-      </div>
+      {canEdit ? (
+        <div className="max-w-xl">
+          <AgreementForm
+            names={[...new Set([...counterparties, ...rows.filter((r) => r.agreement).map((r) => r.name)])].sort((a, b) => a.localeCompare(b, "pt-BR"))}
+            workId={work.id}
+          />
+        </div>
+      ) : null}
     </div>
   );
 }

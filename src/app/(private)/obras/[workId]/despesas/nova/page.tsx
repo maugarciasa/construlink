@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { todayISO } from "@/lib/format";
 import { ExpenseForm } from "@/modules/expenses/expense-form";
 import { listCounterparties } from "@/modules/expenses/service";
@@ -5,7 +6,8 @@ import { loadWork } from "@/modules/works/queries";
 
 export default async function NewExpensePage({ params }: { params: Promise<{ workId: string }> }) {
   const { workId } = await params;
-  const { db, work } = await loadWork(workId);
+  const { db, work, role } = await loadWork(workId);
+  if (role !== "owner") redirect(`/obras/${work.id}/despesas`);
   const [categories, counterparties] = await Promise.all([
     db.from("categories").select("id, name, kind").eq("work_id", work.id).order("position"),
     listCounterparties(db, work.id),

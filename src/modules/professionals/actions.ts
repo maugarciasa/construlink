@@ -5,6 +5,8 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { brlToCents, formText } from "@/modules/expenses/form-input";
 import { SIGNED_OUT_MESSAGE } from "@/modules/expenses/offline-draft";
 import type { ActionState } from "@/modules/shared/result";
+import { READ_ONLY_ERROR } from "@/modules/sharing/invite";
+import { isReadOnlyWork } from "@/modules/sharing/service";
 import { deleteAgreement, saveAgreement } from "./service";
 
 async function session() {
@@ -17,6 +19,7 @@ export async function saveAgreementAction(_prev: ActionState, formData: FormData
   const s = await session();
   if (!s) return { error: SIGNED_OUT_MESSAGE };
   const workId = formText(formData, "workId");
+  if (await isReadOnlyWork(s.db, s.userId, workId)) return { error: READ_ONLY_ERROR };
   const result = await saveAgreement(s.db, s.userId, {
     workId,
     name: formText(formData, "name"),
@@ -33,6 +36,7 @@ export async function deleteAgreementAction(_prev: ActionState, formData: FormDa
   if (!s) return { error: SIGNED_OUT_MESSAGE };
   const id = formText(formData, "id");
   if (!id) return { error: "Combinado não encontrado" };
+  if (await isReadOnlyWork(s.db, s.userId, formText(formData, "workId"))) return { error: READ_ONLY_ERROR };
   const result = await deleteAgreement(s.db, id);
   if (!result.ok) return { error: result.error };
   revalidatePath(`/obras/${formText(formData, "workId")}`, "layout");

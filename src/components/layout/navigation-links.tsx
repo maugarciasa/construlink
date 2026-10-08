@@ -8,9 +8,11 @@ export type NavigationWork = { id: string; name: string };
 
 export function NavigationLinks({
   works,
+  readOnlyWorkIds = [],
   onNavigate,
 }: {
   works: NavigationWork[];
+  readOnlyWorkIds?: string[];
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
@@ -28,7 +30,7 @@ export function NavigationLinks({
       { href: `${base}/notas`, label: "Notas", icon: Images, active: pathname.startsWith(`${base}/notas`) },
       { href: `${base}/relatorios`, label: "Relatórios", icon: FileDown, active: pathname.startsWith(`${base}/relatorios`) },
       { href: `${base}/categorias`, label: "Categorias", icon: Tags, active: pathname.startsWith(`${base}/categorias`) },
-    ];
+    ].filter((link) => !(link.label === "Categorias" && readOnlyWorkIds.includes(activeWorkId)));
     return (
       <nav aria-label="Navegação da obra" className="app-navigation">
         <div className="app-obra-context">

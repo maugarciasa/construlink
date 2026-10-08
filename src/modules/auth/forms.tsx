@@ -11,7 +11,8 @@ import { Button, ConfirmDialog, FieldError, FieldLabel, Input } from "@/componen
 import { requestPasswordRecoveryAction } from "./actions";
 import { signUpSchema } from "./schemas";
 
-export function LoginForm({ onSwitchToSignUp }: { onSwitchToSignUp?: () => void } = {}) {
+/** `next` já chega validado por safeNextPath (página de login). */
+export function LoginForm({ onSwitchToSignUp, next = "/obras" }: { onSwitchToSignUp?: () => void; next?: string } = {}) {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
 
@@ -30,9 +31,8 @@ export function LoginForm({ onSwitchToSignUp }: { onSwitchToSignUp?: () => void 
       setError("E-mail ou senha inválidos. Verifique suas credenciais.");
       return;
     }
-    const { data: works } = await supabase.from("works").select("id").limit(1);
     // Full navigation clears cached private RSC data at an authentication boundary.
-    window.location.assign(works?.[0] ? "/obras" : "/obras");
+    window.location.assign(next);
   }
 
   return (
@@ -101,7 +101,7 @@ export function LoginForm({ onSwitchToSignUp }: { onSwitchToSignUp?: () => void 
   );
 }
 
-export function SignUpForm({ onSwitchToLogin }: { onSwitchToLogin?: () => void } = {}) {
+export function SignUpForm({ onSwitchToLogin, next }: { onSwitchToLogin?: () => void; next?: string } = {}) {
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const [pending, setPending] = useState(false);
@@ -126,7 +126,7 @@ export function SignUpForm({ onSwitchToLogin }: { onSwitchToLogin?: () => void }
     const supabase = createSupabaseBrowserClient();
     const emailRedirectTo =
       typeof window !== "undefined"
-        ? `${window.location.origin}/auth/callback?next=/obras/nova`
+        ? `${window.location.origin}/auth/callback?next=${encodeURIComponent(next ?? "/obras/nova")}`
         : undefined;
 
     const { data, error: signUpError } = await supabase.auth.signUp({
@@ -150,8 +150,7 @@ export function SignUpForm({ onSwitchToLogin }: { onSwitchToLogin?: () => void }
 
     if (data.session) {
       // Full navigation clears cached private RSC data at an authentication boundary.
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-      window.location.assign("/obras");
+      window.location.assign(next ?? "/obras");
       return;
     }
 
@@ -259,7 +258,7 @@ export function SignUpForm({ onSwitchToLogin }: { onSwitchToLogin?: () => void }
   );
 }
 
-export function AuthCard({ initialTab = "login" }: { initialTab?: "login" | "signup" }) {
+export function AuthCard({ initialTab = "login", next }: { initialTab?: "login" | "signup"; next?: string }) {
   const [tab, setTab] = useState<"login" | "signup">(initialTab);
 
   return (
@@ -299,9 +298,9 @@ export function AuthCard({ initialTab = "login" }: { initialTab?: "login" | "sig
       </div>
 
       {tab === "login" ? (
-        <LoginForm onSwitchToSignUp={() => setTab("signup")} />
+        <LoginForm next={next} onSwitchToSignUp={() => setTab("signup")} />
       ) : (
-        <SignUpForm onSwitchToLogin={() => setTab("login")} />
+        <SignUpForm next={next} onSwitchToLogin={() => setTab("login")} />
       )}
     </div>
   );

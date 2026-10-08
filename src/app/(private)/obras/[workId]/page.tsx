@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
-import { NumericText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
+import { Badge, NumericText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
 import { formatBRL, todayISO } from "@/lib/format";
 import { BudgetAlert } from "@/modules/dashboard/budget-alert";
 import { MonthChart } from "@/modules/dashboard/month-chart";
@@ -8,17 +8,29 @@ import { projectFinalCost } from "@/modules/dashboard/projection";
 import { loadPayables } from "@/modules/dashboard/service";
 import { PayablesCard, ProjectionCard, StatCard } from "@/modules/dashboard/summary-cards";
 import { monthSeries } from "@/modules/expenses/totals";
+import { INVITE_ACCEPTED_NOTICE } from "@/modules/sharing/invite";
+import { listMembers, listPendingInvites } from "@/modules/sharing/service";
 import { loadWork } from "@/modules/works/queries";
 import { WorkSettings } from "@/modules/works/work-settings";
 
-export default async function WorkSummaryPage({ params }: { params: Promise<{ workId: string }> }) {
+export default async function WorkSummaryPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ workId: string }>;
+  searchParams: Promise<{ convite?: string }>;
+}) {
   const { workId } = await params;
-  const { db, work } = await loadWork(workId);
+  const { convite } = await searchParams;
+  const { db, work, role } = await loadWork(workId);
+  const isOwner = role === "owner";
   const today = todayISO();
-  const [categoriesResult, monthsResult, payables] = await Promise.all([
+  const [categoriesResult, monthsResult, payables, members, invites] = await Promise.all([
     db.from("work_category_totals").select("category_id, name, spent_cents, planned_cents, position").eq("work_id", work.id).order("position"),
     db.from("work_month_totals").select("month, spent_cents, paid_cents, pending_cents").eq("work_id", work.id),
     loadPayables(db, work.id, today),
+    isOwner ? listMembers(db, work.id) : null,
+    isOwner ? listPendingInvites(db, work.id) : null,
   ]);
   const categories = categoriesResult.data ?? [];
   const monthRows = monthsResult.data ?? [];
@@ -44,8 +56,9 @@ export default async function WorkSummaryPage({ params }: { params: Promise<{ wo
         <div>
           <p className="ui-page-eyebrow">Resumo</p>
           <h1 className="ui-page-title">{work.name}</h1>
+          {isOwner ? null : <p className="mt-2"><Badge variant="info">Compartilhada · somente leitura</Badge></p>}
         </div>
-        {work.status === "active" ? (
+        {isOwner && work.status === "active" ? (
           <div className="ui-page-actions">
             <Link className="ui-button ui-button-primary" href={`/obras/${work.id}/despesas/nova`}>
               <Plus aria-hidden="true" size={18} />
@@ -54,6 +67,10 @@ export default async function WorkSummaryPage({ params }: { params: Promise<{ wo
           </div>
         ) : null}
       </div>
+
+      {convite === "aceito" && !isOwner ? (
+        <p className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3.5 text-sm font-medium" role="status">{INVITE_ACCEPTED_NOTICE}</p>
+      ) : null}
 
       <div className="stat-grid">
         <StatCard cents={total} label="Gasto total">
@@ -111,7 +128,16 @@ export default async function WorkSummaryPage({ params }: { params: Promise<{ wo
 
       <MonthChart months={months} />
 
-      <WorkSettings archived={work.status === "archived"} expectedEndOn={work.expected_end_on} name={work.name} workId={work.id} />
+      {isOwner ? (
+        <WorkSettings
+          archived={work.status === "archived"}
+          expectedEndOn={work.expected_end_on}
+          invites={invites?.ok ? invites.data : []}
+          members={members?.ok ? members.data : []}
+          name={work.name}
+          workId={work.id}
+        />
+      ) : null}
     </div>
   );
 }

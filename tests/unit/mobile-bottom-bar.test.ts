@@ -33,6 +33,16 @@ describe("MobileBottomBar", () => {
     expect(renderToStaticMarkup(React.createElement(MobileBottomBar, {}))).not.toContain('aria-current="page"');
   });
 
+  it("hides the new-expense FAB on a shared (read-only) work", () => {
+    currentPath = "/obras/obra-123/despesas";
+    const html = renderToStaticMarkup(React.createElement(MobileBottomBar, { readOnlyWorkIds: ["obra-123"] }));
+    expect(html).not.toContain("/despesas/nova");
+    expect(html).not.toContain("Nova despesa");
+    expect(html).toContain('href="/obras/obra-123/despesas"');
+    expect(html).toContain('href="/obras/obra-123/orcamento"');
+    expect(html).toContain("Mais");
+  });
+
   it("renders only the works link outside a work", () => {
     currentPath = "/obras";
     const html = renderToStaticMarkup(React.createElement(MobileBottomBar, { works: [] }));

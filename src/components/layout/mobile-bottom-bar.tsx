@@ -8,10 +8,12 @@ import type { NavigationWork } from "./navigation-links";
 
 export interface MobileBottomBarProps {
   works?: NavigationWork[];
+  /** Obras compartilhadas comigo: sem atalho de "Nova despesa". */
+  readOnlyWorkIds?: string[];
   onOpenMore?: () => void;
 }
 
-export function MobileBottomBar({ onOpenMore }: MobileBottomBarProps) {
+export function MobileBottomBar({ onOpenMore, readOnlyWorkIds = [] }: MobileBottomBarProps) {
   const pathname = usePathname();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
@@ -57,14 +59,16 @@ export function MobileBottomBar({ onOpenMore }: MobileBottomBarProps) {
           <Receipt aria-hidden="true" size={20} />
           <span className="mobile-bottom-label">Despesas</span>
         </Link>
-        <div className="mobile-bottom-fab-wrap">
-          <Link aria-label="Nova despesa" className="mobile-bottom-fab-trigger" href={`${base}/despesas/nova`}>
-            <span className="mobile-bottom-fab">
-              <Plus aria-hidden="true" size={26} strokeWidth={2.5} />
-            </span>
-            <span className="mobile-bottom-fab-label">Nova despesa</span>
-          </Link>
-        </div>
+        {readOnlyWorkIds.includes(activeWorkId) ? null : (
+          <div className="mobile-bottom-fab-wrap">
+            <Link aria-label="Nova despesa" className="mobile-bottom-fab-trigger" href={`${base}/despesas/nova`}>
+              <span className="mobile-bottom-fab">
+                <Plus aria-hidden="true" size={26} strokeWidth={2.5} />
+              </span>
+              <span className="mobile-bottom-fab-label">Nova despesa</span>
+            </Link>
+          </div>
+        )}
         <Link aria-current={isBudget ? "page" : undefined} className={`mobile-bottom-item ${isBudget ? "mobile-bottom-active" : ""}`} href={`${base}/orcamento`}>
           <Calculator aria-hidden="true" size={20} />
           <span className="mobile-bottom-label">Orçamento</span>

@@ -4,6 +4,8 @@ import { useActionState, useRef } from "react";
 import { Archive, RotateCcw, Trash2 } from "lucide-react";
 import { Button, Card, ConfirmDialog, FieldError, FieldLabel, Input } from "@/components/ui";
 import type { ActionState } from "@/modules/shared/result";
+import { ShareSettings } from "@/modules/sharing/share-settings";
+import type { PendingInvite, WorkMember } from "@/modules/sharing/service";
 import { archiveWorkAction, deleteWorkAction, unarchiveWorkAction, updateWorkAction, updateWorkExpectedEndAction } from "./actions";
 
 export function WorkSettings({
@@ -11,11 +13,15 @@ export function WorkSettings({
   name,
   archived,
   expectedEndOn,
+  members,
+  invites,
 }: {
   workId: string;
   name: string;
   archived: boolean;
   expectedEndOn: string | null;
+  members: WorkMember[];
+  invites: PendingInvite[];
 }) {
   const [renameState, rename, renaming] = useActionState<ActionState, FormData>(updateWorkAction, {});
   const [endState, saveEnd, savingEnd] = useActionState<ActionState, FormData>(updateWorkExpectedEndAction, {});
@@ -59,6 +65,8 @@ export function WorkSettings({
         {endState.error ? <FieldError id="expected-end-error">{endState.error}</FieldError> : null}
         {endState.success ? <p className="text-xs text-[var(--muted)]" role="status">{endState.success}</p> : null}
       </form>
+
+      <ShareSettings invites={invites} members={members} workId={workId} />
 
       <form action={setStatus} className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] pt-4">
         <input name="workId" type="hidden" value={workId} />

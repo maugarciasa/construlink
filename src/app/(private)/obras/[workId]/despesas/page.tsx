@@ -25,7 +25,8 @@ export default async function ExpensesPage({
 }) {
   const { workId } = await params;
   const { mes, categoria, situacao } = await searchParams;
-  const { db, work } = await loadWork(workId);
+  const { db, work, role } = await loadWork(workId);
+  const canEdit = role === "owner";
   const month = mes && MONTH.test(mes) ? mes : "";
   const situation: Situation | "" = situacao === "pagas" || situacao === "a-pagar" ? situacao : "";
   const today = todayISO();
@@ -62,12 +63,14 @@ export default async function ExpensesPage({
           <p className="ui-page-eyebrow">{work.name}</p>
           <h1 className="ui-page-title">Despesas</h1>
         </div>
-        <div className="ui-page-actions">
-          <Link className="ui-button ui-button-primary" href={newHref}>
-            <Plus aria-hidden="true" size={18} />
-            <span>Nova despesa</span>
-          </Link>
-        </div>
+        {canEdit ? (
+          <div className="ui-page-actions">
+            <Link className="ui-button ui-button-primary" href={newHref}>
+              <Plus aria-hidden="true" size={18} />
+              <span>Nova despesa</span>
+            </Link>
+          </div>
+        ) : null}
       </div>
 
       <form className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end" method="get">
@@ -127,7 +130,7 @@ export default async function ExpensesPage({
                     {badge ? (
                       <div className="expense-payment">
                         <Badge className="payment-badge" variant={badge.variant}>{badge.label}</Badge>
-                        {work.status === "active" ? <MarkPaidButton description={e.description} expenseId={e.id} workId={work.id} /> : null}
+                        {canEdit && work.status === "active" ? <MarkPaidButton description={e.description} expenseId={e.id} workId={work.id} /> : null}
                       </div>
                     ) : null}
                   </TableCell>
@@ -138,7 +141,7 @@ export default async function ExpensesPage({
         </Table>
       ) : (
         <EmptyState
-          action={<Link className="ui-button ui-button-primary" href={newHref}>Lançar despesa</Link>}
+          action={canEdit ? <Link className="ui-button ui-button-primary" href={newHref}>Lançar despesa</Link> : undefined}
           description="Nenhuma despesa encontrada para este filtro."
           title="Sem despesas"
         />
