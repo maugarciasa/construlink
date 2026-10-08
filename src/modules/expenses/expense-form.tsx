@@ -9,7 +9,7 @@ import { scanReceiptAction, type VoiceExpenseData } from "@/modules/assistant/ac
 import type { ActionState } from "@/modules/shared/result";
 import { deleteExpenseAction, saveExpenseAction } from "./actions";
 import { CategoryPicker, LaborCalculator, type CategoryOption } from "./category-picker";
-import { MAX_REQUEST_PHOTO_BYTES } from "./form-helpers";
+import { MAX_REQUEST_PHOTO_BYTES, retryExpenseId } from "./form-helpers";
 import type { NfeKey } from "./nfe-key";
 import { NFE_VALUE_NOTICE, NfeKeyField } from "./nfe-key-field";
 import { useDraftUser } from "./draft-user";
@@ -106,9 +106,10 @@ export function ExpenseForm({
   const [intent, setIntent] = useState("save");
   const [reviewed, setReviewed] = useState<ActionState | null>(null);
 
-  // After "saved but photo failed" the expense exists: resubmitting must edit it, not duplicate it.
-  // After "Salvar e lançar outra" the next submit is a new expense.
-  const expenseId = values.id ?? (state.again ? undefined : state.id);
+  // After "saved but photo failed" the expense exists: resubmitting must edit it, not duplicate it,
+  // even after a later error. After "Salvar e lançar outra" the next submit is a new expense.
+  const [retryId, setRetryId] = useState<string | undefined>(undefined);
+  const expenseId = values.id ?? retryId;
   const editing = Boolean(expenseId);
   // Retry of a saved purchase: amount and payment stay as saved (installments go along so the server refuses to rewrite installment 1).
   const retrying = editing && !values.id;
@@ -123,6 +124,7 @@ export function ExpenseForm({
   const [handled, setHandled] = useState(state);
   if (handled !== state) {
     setHandled(state);
+    setRetryId(retryExpenseId(retryId, state));
     if (state.again || state.queued) {
       setAmount("");
       setDescription("");

@@ -148,8 +148,11 @@ describe("expenses service", () => {
       const group = await groupOf(created.data.id);
       const before = await groupRows(group);
 
-      const resent = await saveExpense(s.userA.client, s.userA.id, { ...purchase, id: created.data.id });
-      expect(resent.ok).toBe(false);
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const resent = await saveExpense(s.userA.client, s.userA.id, { ...purchase, id: created.data.id });
+        expect(resent.ok).toBe(false);
+      }
+      expect((await s.userA.client.from("expenses").select("id").like("description", "Janela%")).data).toHaveLength(3);
       const after = await groupRows(group);
       expect(after).toEqual(before);
       expect(after.reduce((sum, r) => sum + r.amount_cents, 0)).toBe(9000);

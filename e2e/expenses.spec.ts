@@ -123,6 +123,39 @@ test.describe("despesas da obra", () => {
     }
   });
 
+  test("parcelada com foto que falhou: reenviar não cria outra compra", async ({ page }) => {
+    const owner = await createLocalE2EUser();
+    try {
+      await signIn(page, owner.email, owner.password);
+      const workId = await createWork(page, `Obra E2E ${randomUUID()}`);
+      await page.goto(`/obras/${workId}/despesas/nova`);
+      await page.getByLabel("Valor (R$)").fill("90,00");
+      await page.getByLabel("Descrição").fill("Janela");
+      await page.getByText("Vou pagar depois", { exact: true }).click();
+      await page.getByLabel("Vencimento").fill("2026-11-15");
+      await page.getByLabel("Parcelas").fill("3");
+      // formato que o upload recusa: a compra é salva e a foto falha
+      await page.getByLabel("Foto da nota (opcional)").setInputFiles({ name: "nota.txt", mimeType: "text/plain", buffer: Buffer.from("x") });
+      await page.getByRole("button", { name: "Salvar despesa" }).click();
+      await expect(page.getByText(/Despesa salva, mas a foto não subiu/)).toBeVisible();
+      await expect(page.getByLabel("Parcelas")).toHaveCount(0);
+      await expect(page.getByLabel("Valor (R$)")).not.toBeEditable();
+
+      for (let attempt = 0; attempt < 2; attempt++) {
+        await page.getByRole("button", { name: "Salvar despesa" }).click();
+        await expect(page.getByText(/Esta compra parcelada já foi salva/)).toBeVisible();
+        await expect(page.getByLabel("Parcelas")).toHaveCount(0);
+        await expect(page.getByLabel("Valor (R$)")).not.toBeEditable();
+      }
+
+      await page.goto(`/obras/${workId}/despesas`);
+      await expect(page.getByRole("link", { name: /^Janela/ })).toHaveCount(3);
+      await expect(page.getByRole("link", { name: "Janela (1/3)" })).toBeVisible();
+    } finally {
+      await owner.dispose();
+    }
+  });
+
   test("categoria com despesa não pode ser excluída", async ({ page }) => {
     const owner = await createLocalE2EUser();
     try {

@@ -34,6 +34,8 @@ export async function saveExpenseAction(_prev: ActionState, formData: FormData):
   const input = expenseFormToInput(formData);
   if (await isReadOnlyWork(s.db, s.userId, String(input.workId))) return { error: READ_ONLY_ERROR };
   const parsed = expenseInputSchema.safeParse(input);
+  // Resubmit of an expense that already exists: errors keep its id so the form stays in edit mode and never creates it again.
+  const existingId = z.uuid().safeParse(input.id).data;
   if (parsed.success && !parsed.data.id && formText(formData, "confirmDuplicate") !== "1") {
     const duplicate = await findPossibleDuplicate(s.db, {
       workId: parsed.data.workId,
@@ -47,10 +49,11 @@ export async function saveExpenseAction(_prev: ActionState, formData: FormData):
   if (files.length) {
     const existing = parsed.success && parsed.data.id ? await countReceipts(s.db, parsed.data.id) : 0;
     const filesError = receiptFilesError(files.map((file) => file.size), existing);
-    if (filesError) return { error: filesError };
+    if (filesError) return { error: filesError, id: existingId };
   }
   const saved = await saveExpense(s.db, s.userId, input);
-  if (saved.ok && files.length) {
+  if (!saved.ok) return { error: saved.error, id: existingId };
+  if (files.length) {
     const batch = await Promise.all(
       files.map(async (file) => ({ bytes: new Uint8Array(await file.arrayBuffer()), mimeType: normalizeScanMimeType(file.name, file.type) })),
     );
@@ -61,7 +64,7 @@ export async function saveExpenseAction(_prev: ActionState, formData: FormData):
       return { error: `Despesa salva, mas ${what}: ${attached.error}`, id: saved.data.id };
     }
   }
-  if (formText(formData, "intent") === "another" && saved.ok) {
+  if (formText(formData, "intent") === "another") {
     revalidatePath(`/obras/${String(input.workId)}`, "layout");
     return { success: "Despesa salva.", again: true, id: saved.data.id };
   }

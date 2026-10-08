@@ -1,5 +1,6 @@
 import { formatBRL } from "@/lib/format";
 import { splitInstallments } from "@/lib/money";
+import type { ActionState } from "@/modules/shared/result";
 import { brlToCents } from "./form-input";
 
 /** Limite do corpo da requisição (next.config: serverActions.bodySizeLimit), com folga para os outros campos. */
@@ -29,4 +30,10 @@ export function laborTotalCents(days: string, daily: string): number | null {
   if (!Number.isInteger(count) || count <= 0 || !Number.isSafeInteger(cents) || cents <= 0) return null;
   const total = count * cents;
   return Number.isSafeInteger(total) ? total : null;
+}
+
+/** Id of the expense the form is resubmitting: sticks after "saved but photo failed" and any later error; cleared on a new expense. */
+export function retryExpenseId(current: string | undefined, state: ActionState): string | undefined {
+  if (state.again || state.queued) return undefined;
+  return state.id ?? current;
 }

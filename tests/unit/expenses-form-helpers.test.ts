@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { installmentSummary, laborTotalCents } from "@/modules/expenses/form-helpers";
+import { installmentSummary, laborTotalCents, retryExpenseId } from "@/modules/expenses/form-helpers";
 import { MAX_RECEIPT_BYTES, receiptFilesError } from "@/modules/expenses/receipts";
 
 const nbsp = (text: string | null) => text?.replace(/ /g, " ");
@@ -45,5 +45,26 @@ describe("receiptFilesError", () => {
   });
   it("rejects a file over 15 MiB", () => {
     expect(receiptFilesError([MAX_RECEIPT_BYTES + 1])).toMatch(/15 MiB/);
+  });
+});
+
+describe("retryExpenseId", () => {
+  const ID = "3f1c2b8e-6a4d-4c3b-9e2f-1a2b3c4d5e6f";
+
+  it("keeps editing the saved expense through later errors, with or without an id", () => {
+    let id = retryExpenseId(undefined, { error: "Despesa salva, mas a foto não subiu", id: ID });
+    expect(id).toBe(ID);
+    id = retryExpenseId(id, { error: "Esta compra parcelada já foi salva.", id: ID });
+    expect(id).toBe(ID);
+    expect(retryExpenseId(id, { error: "Envie no máximo 5 fotos por despesa." })).toBe(ID);
+  });
+
+  it("starts a new expense after 'Salvar e lançar outra' or a queued draft", () => {
+    expect(retryExpenseId(ID, { success: "Despesa salva.", again: true, id: ID })).toBeUndefined();
+    expect(retryExpenseId(ID, { queued: true })).toBeUndefined();
+  });
+
+  it("stays in create mode while nothing was saved", () => {
+    expect(retryExpenseId(undefined, { error: "Informe a descrição" })).toBeUndefined();
   });
 });
