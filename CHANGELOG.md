@@ -2,6 +2,16 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/). A versão vive em `package.json`; o SHA do commit publicado aparece em `/api/health/release`.
 
+## [1.1.2] - 2026-10-07
+
+### Corrigido
+- Navegação nas páginas da obra: consulta da obra e leitura do conteúdo em paralelo, preservando a sessão e as políticas de acesso.
+- Indicador de carregamento ao abrir uma obra e navegar entre suas páginas, sem bloquear novos cliques.
+- Next.js e sua configuração de lint atualizados para 16.3.8, corrigindo os avisos de segurança identificados pelo portão de publicação.
+
+### Mudado
+- Inclui as melhorias já integradas de redirecionamento de usuários autenticados, filtros e tabelas no celular e leitura automática da foto da nota.
+
 ## [1.1.1] - 2026-10-07
 
 ### Corrigido

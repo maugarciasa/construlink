@@ -4,7 +4,7 @@ import { Badge, EmptyState, NumericText, Table, TableBody, TableCell, TableHead,
 import { formatBRL, formatDateBR, todayISO } from "@/lib/format";
 import { paymentBadge } from "@/modules/dashboard/payables";
 import { MarkPaidButton } from "@/modules/expenses/mark-paid-button";
-import { loadWork } from "@/modules/works/queries";
+import { loadWorkData } from "@/modules/works/queries";
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const SITUATIONS = { pagas: "Pagas", "a-pagar": "A pagar" } as const;
@@ -25,31 +25,32 @@ export default async function ExpensesPage({
 }) {
   const { workId } = await params;
   const { mes, categoria, situacao } = await searchParams;
-  const { db, work, role } = await loadWork(workId);
-  const canEdit = role === "owner";
   const month = mes && MONTH.test(mes) ? mes : "";
   const situation: Situation | "" = situacao === "pagas" || situacao === "a-pagar" ? situacao : "";
   const today = todayISO();
 
-  let query = db
-    .from("expenses")
-    .select("id, occurred_on, amount_cents, description, counterparty, category_id, paid, due_on")
-    .eq("work_id", work.id)
-    .limit(500);
-  if (month) {
-    const range = monthRange(month);
-    query = query.gte("occurred_on", range.from).lt("occurred_on", range.to);
-  }
-  if (categoria) query = query.eq("category_id", categoria);
-  if (situation) query = query.eq("paid", situation === "pagas");
-  // a pagar: most urgent first; .order() calls stack, so the first one is the primary sort
-  if (situation === "a-pagar") query = query.order("due_on", { ascending: true, nullsFirst: false });
-  query = query.order("occurred_on", { ascending: false }).order("created_at", { ascending: false });
+  const { work, role, data: [expensesResult, categoriesResult] } = await loadWorkData(workId, (db) => {
+    let query = db
+      .from("expenses")
+      .select("id, occurred_on, amount_cents, description, counterparty, category_id, paid, due_on")
+      .eq("work_id", workId)
+      .limit(500);
+    if (month) {
+      const range = monthRange(month);
+      query = query.gte("occurred_on", range.from).lt("occurred_on", range.to);
+    }
+    if (categoria) query = query.eq("category_id", categoria);
+    if (situation) query = query.eq("paid", situation === "pagas");
+    // a pagar: most urgent first; .order() calls stack, so the first one is the primary sort
+    if (situation === "a-pagar") query = query.order("due_on", { ascending: true, nullsFirst: false });
+    query = query.order("occurred_on", { ascending: false }).order("created_at", { ascending: false });
 
-  const [expensesResult, categoriesResult] = await Promise.all([
-    query,
-    db.from("categories").select("id, name").eq("work_id", work.id).order("position"),
-  ]);
+    return Promise.all([
+      query,
+      db.from("categories").select("id, name").eq("work_id", workId).order("position"),
+    ]);
+  });
+  const canEdit = role === "owner";
   const expenses = expensesResult.data ?? [];
   const categories = categoriesResult.data ?? [];
   const categoryName = new Map(categories.map((c) => [c.id, c.name]));

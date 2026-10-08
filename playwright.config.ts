@@ -16,14 +16,20 @@ const appUrl = `http://localhost:${e2ePort}`;
 
 function localSupabaseEnvironment(): Record<string, string> {
   const root = process.cwd();
+  const navigationIsolated = process.env.CONSTRULINK_E2E_NAVIGATION_ISOLATED === "1";
+  const workdir = navigationIsolated
+    ? resolve(root, ".superpowers/navigation-gate")
+    : root;
+  const projectId = navigationIsolated ? "construlink-navigation-gate" : "construlink-local-20260928-a83d";
+  const port = navigationIsolated ? "57421" : "56321";
   loadEnvConfig(root);
-  const config = readFileSync(resolve(root, "supabase/config.toml"), "utf8");
-  if (!config.includes('project_id = "construlink-local-20260928-a83d"')) {
+  const config = readFileSync(resolve(workdir, "supabase/config.toml"), "utf8");
+  if (!config.includes(`project_id = "${projectId}"`)) {
     throw new Error("Authenticated E2E requires the isolated Construlink local Supabase project.");
   }
 
   const cli = resolve(root, "node_modules/supabase/dist/supabase.js");
-  const status = execFileSync(process.execPath, [cli, "status", "--workdir", root, "--output", "env"], {
+  const status = execFileSync(process.execPath, [cli, "status", "--workdir", workdir, "--output", "env"], {
     cwd: root,
     encoding: "utf8",
     windowsHide: true,
@@ -46,11 +52,11 @@ function localSupabaseEnvironment(): Record<string, string> {
   if (
     parsed.protocol !== "http:" ||
     parsed.hostname !== "127.0.0.1" ||
-    parsed.port !== "56321" ||
+    parsed.port !== port ||
     !publishableKey ||
     !secretKey
   ) {
-    throw new Error("Authenticated E2E requires the isolated loopback Supabase API on port 56321.");
+    throw new Error(`Authenticated E2E requires the isolated loopback Supabase API on port ${port}.`);
   }
 
   return {
@@ -60,7 +66,7 @@ function localSupabaseEnvironment(): Record<string, string> {
     CONSTRULINK_E2E_SUPABASE_URL: url,
     CONSTRULINK_E2E_PUBLISHABLE_KEY: publishableKey,
     CONSTRULINK_E2E_SECRET_KEY: secretKey,
-    CONSTRULINK_E2E_MAIL_URL: "http://127.0.0.1:56324",
+    CONSTRULINK_E2E_MAIL_URL: navigationIsolated ? "http://127.0.0.1:57424" : "http://127.0.0.1:56324",
     OPENAI_API_KEY: "",
     CONSTRULINK_AI_MODEL: "",
     CONSTRULINK_AI_MAX_OUTPUT_TOKENS: "",

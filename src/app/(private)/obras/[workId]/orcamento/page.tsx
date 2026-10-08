@@ -2,17 +2,17 @@ import { NumericText, Table, TableBody, TableCell, TableHead, TableHeader, Table
 import { centsToInput, formatBRL } from "@/lib/format";
 import { BudgetAlert } from "@/modules/dashboard/budget-alert";
 import { BudgetRow } from "@/modules/expenses/budget-row";
-import { loadWork } from "@/modules/works/queries";
+import { loadWorkData } from "@/modules/works/queries";
 
 export default async function BudgetPage({ params }: { params: Promise<{ workId: string }> }) {
   const { workId } = await params;
-  const { db, work, role } = await loadWork(workId);
-  const canEdit = role === "owner";
-  const { data } = await db
+  const { work, role, data: { data } } = await loadWorkData(workId, (db) => db
     .from("work_category_totals")
     .select("category_id, name, spent_cents, planned_cents")
-    .eq("work_id", work.id)
-    .order("position");
+    .eq("work_id", workId)
+    .order("position"),
+  );
+  const canEdit = role === "owner";
   const rows = data ?? [];
 
   return (

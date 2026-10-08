@@ -10,7 +10,8 @@ function getCredentials() {
   }
 
   const parsed = new URL(url);
-  if (parsed.protocol !== "http:" || parsed.hostname !== "127.0.0.1" || parsed.port !== "56321") {
+  const port = process.env.CONSTRULINK_E2E_NAVIGATION_ISOLATED === "1" ? "57421" : "56321";
+  if (parsed.protocol !== "http:" || parsed.hostname !== "127.0.0.1" || parsed.port !== port) {
     throw new Error("Refusing an E2E Auth target outside the isolated local Supabase API.");
   }
   return { url, publishableKey, secretKey };

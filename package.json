@@ -1,6 +1,6 @@
 {
   "name": "construlink",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "private": true,
   "type": "module",
   "engines": {
@@ -13,6 +13,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test:unit": "vitest run tests/unit",
+    "test:navigation": "node scripts/navigation-gate.mjs",
     "test:integration": "vitest run tests/integration --no-file-parallelism --testTimeout=20000 --hookTimeout=30000",
     "db:reset:local": "supabase db reset --local --workdir .",
     "db:types": "node scripts/generate-db-types.mjs",
@@ -26,7 +27,7 @@
     "@supabase/supabase-js": "2.117.2",
     "exceljs": "4.4.0",
     "lucide-react": "1.48.0",
-    "next": "16.3.6",
+    "next": "16.3.8",
     "pdf-lib": "1.17.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
@@ -40,7 +41,7 @@
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "eslint": "9.39.5",
-    "eslint-config-next": "16.3.6",
+    "eslint-config-next": "16.3.8",
     "supabase": "2.118.0",
     "tailwindcss": "4.3.3",
     "typescript": "5.9.3",

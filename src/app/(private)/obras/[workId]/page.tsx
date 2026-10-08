@@ -10,7 +10,7 @@ import { PayablesCard, ProjectionCard, StatCard } from "@/modules/dashboard/summ
 import { monthSeries } from "@/modules/expenses/totals";
 import { INVITE_ACCEPTED_NOTICE } from "@/modules/sharing/invite";
 import { listMembers, listPendingInvites } from "@/modules/sharing/service";
-import { loadWork } from "@/modules/works/queries";
+import { loadWorkData } from "@/modules/works/queries";
 import { WorkSettings } from "@/modules/works/work-settings";
 
 export default async function WorkSummaryPage({
@@ -22,16 +22,17 @@ export default async function WorkSummaryPage({
 }) {
   const { workId } = await params;
   const { convite } = await searchParams;
-  const { db, work, role } = await loadWork(workId);
-  const isOwner = role === "owner";
   const today = todayISO();
-  const [categoriesResult, monthsResult, payables, members, invites] = await Promise.all([
-    db.from("work_category_totals").select("category_id, name, spent_cents, planned_cents, position").eq("work_id", work.id).order("position"),
-    db.from("work_month_totals").select("month, spent_cents, paid_cents, pending_cents").eq("work_id", work.id),
-    loadPayables(db, work.id, today),
-    isOwner ? listMembers(db, work.id) : null,
-    isOwner ? listPendingInvites(db, work.id) : null,
-  ]);
+  const { db, work, role, data: [categoriesResult, monthsResult, payables] } = await loadWorkData(workId, (db) => Promise.all([
+    db.from("work_category_totals").select("category_id, name, spent_cents, planned_cents, position").eq("work_id", workId).order("position"),
+    db.from("work_month_totals").select("month, spent_cents, paid_cents, pending_cents").eq("work_id", workId),
+    loadPayables(db, workId, today),
+  ]));
+  const isOwner = role === "owner";
+  // membros e convites só para o dono: leitura depois do papel conhecido, nunca em paralelo
+  const [members, invites] = isOwner
+    ? await Promise.all([listMembers(db, work.id), listPendingInvites(db, work.id)])
+    : [null, null];
   const categories = categoriesResult.data ?? [];
   const monthRows = monthsResult.data ?? [];
   const history = monthRows.flatMap((row) => (row.month ? [{ month: row.month, spent_cents: row.spent_cents ?? 0 }] : []));
