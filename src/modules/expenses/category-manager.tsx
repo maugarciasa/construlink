@@ -17,12 +17,12 @@ function CategoryRow({ workId, id, name, kind }: { workId: string; id: string; n
   const [deleteState, remove, deleting] = useActionState<ActionState, FormData>(deleteCategoryAction, {});
   const error = saveState.error ?? deleteState.error;
   return (
-    <li className="grid gap-1 py-3">
-      <div className="flex flex-wrap items-center gap-2">
+    <li className="grid gap-1 !rounded-none !bg-transparent py-3">
+      <div className="flex flex-wrap items-end gap-2">
         <form action={save} className="flex flex-1 flex-wrap gap-2">
           <input name="workId" type="hidden" value={workId} />
           <input name="id" type="hidden" value={id} />
-          <Input aria-label={`Nome da categoria ${name}`} className="min-w-40 flex-1" defaultValue={name} maxLength={80} name="name" required />
+          <Input aria-label={`Nome da categoria ${name}`} className="min-w-0 flex-[1_1_10rem]" defaultValue={name} maxLength={80} name="name" required />
           <select aria-label={`Tipo de ${name}`} defaultValue={kind} name="kind">
             {kinds.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
           </select>
@@ -58,7 +58,7 @@ export function CategoryManager({ workId, categories }: { workId: string; catego
           <div className="grid gap-1.5">
             <FieldLabel htmlFor="new-category-name">Nova categoria</FieldLabel>
             <div className="flex flex-wrap gap-2">
-              <Input className="min-w-40 flex-1" id="new-category-name" maxLength={80} name="name" required />
+              <Input className="min-w-0 flex-[1_1_10rem]" id="new-category-name" maxLength={80} name="name" required />
               <select aria-label="Tipo da nova categoria" defaultValue="other" name="kind">
                 {kinds.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
               </select>

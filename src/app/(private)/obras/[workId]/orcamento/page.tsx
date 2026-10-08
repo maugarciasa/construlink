@@ -57,7 +57,7 @@ export default async function BudgetPage({ params }: { params: Promise<{ workId:
                 </TableCell>
                 <TableCell label="Gasto" numeric>{formatBRL(spent)}</TableCell>
                 <TableCell label="Diferença" numeric>
-                  <NumericText className={planned > 0 && diff < 0 ? "text-[var(--danger)]" : undefined}>{planned > 0 ? formatBRL(diff) : "—"}</NumericText>
+                  <NumericText className={planned > 0 && diff < 0 ? "text-[var(--danger-text)]" : undefined}>{planned > 0 ? formatBRL(diff) : "—"}</NumericText>
                 </TableCell>
               </TableRow>
             );

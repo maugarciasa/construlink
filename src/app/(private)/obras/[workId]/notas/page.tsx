@@ -84,7 +84,7 @@ export default async function ReceiptGalleryPage({
                 )}
               </a>
               <div className="grid min-w-0 gap-0.5 text-sm">
-                <Link className="min-h-11 truncate py-2.5 font-semibold text-[var(--action)]" href={`/obras/${work.id}/despesas/${item.expenseId}`}>
+                <Link className="min-h-11 truncate py-2.5 font-semibold text-[var(--accent)]" href={`/obras/${work.id}/despesas/${item.expenseId}`}>
                   {item.description}
                 </Link>
                 {item.counterparty ? <span className="truncate text-[var(--muted)]">{item.counterparty}</span> : null}

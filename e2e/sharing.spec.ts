@@ -86,7 +86,7 @@ test.describe("compartilhar obra", () => {
 
       // com loading.tsx a resposta é streamed (status 200); o notFound() aparece no conteúdo
       await guest.goto(`/obras/${workId}`);
-      await expect(guest.getByText("404")).toBeVisible();
+      await expect(guest.getByRole("heading", { name: "Página não encontrada" })).toBeVisible();
       await expect(guest.getByRole("heading", { name })).toHaveCount(0);
     } finally {
       await viewerContext.close();

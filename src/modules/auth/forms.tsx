@@ -2,14 +2,12 @@
 
 import { FormEvent, useActionState, useState } from "react";
 import Link from "next/link";
-import { LogOut } from "lucide-react";
-import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { clearPwaShellCache } from "@/modules/pwa/runtime";
-import { clearDrafts, listDrafts } from "@/modules/expenses/offline-queue";
-import { useDraftUser } from "@/modules/expenses/draft-user";
-import { Button, ConfirmDialog, FieldError, FieldLabel, Input } from "@/components/ui";
+import { Button, FieldError, FieldLabel, Input } from "@/components/ui";
 import { requestPasswordRecoveryAction } from "./actions";
-import { signUpSchema } from "./schemas";
+
+// O cliente Supabase e o zod só descem quando a pessoa envia o formulário; a abertura da página fica mais leve.
+const browserClient = async () => (await import("@/lib/supabase/client")).createSupabaseBrowserClient();
 
 /** `next` já chega validado por safeNextPath (página de login). */
 export function LoginForm({ onSwitchToSignUp, next = "/obras" }: { onSwitchToSignUp?: () => void; next?: string } = {}) {
@@ -21,7 +19,7 @@ export function LoginForm({ onSwitchToSignUp, next = "/obras" }: { onSwitchToSig
     setError("");
     setPending(true);
     const form = new FormData(event.currentTarget);
-    const supabase = createSupabaseBrowserClient();
+    const supabase = await browserClient();
     const { error: loginError } = await supabase.auth.signInWithPassword({
       email: String(form.get("email") ?? "").trim(),
       password: String(form.get("password") ?? ""),
@@ -53,7 +51,7 @@ export function LoginForm({ onSwitchToSignUp, next = "/obras" }: { onSwitchToSig
         <div className="flex items-center justify-between">
           <FieldLabel htmlFor="password">Senha</FieldLabel>
           <Link
-            className="text-xs font-semibold text-[var(--accent)] hover:underline"
+            className="inline-flex min-h-11 items-center text-xs font-semibold text-[var(--accent)] hover:underline"
             href="/recuperar-senha"
           >
             Esqueci minha senha
@@ -87,12 +85,12 @@ export function LoginForm({ onSwitchToSignUp, next = "/obras" }: { onSwitchToSig
           <button
             type="button"
             onClick={onSwitchToSignUp}
-            className="font-bold text-[var(--action)] hover:underline focus:outline-none"
+            className="font-bold text-[var(--accent)] hover:underline focus:outline-none"
           >
             Criar conta
           </button>
         ) : (
-          <Link href="/cadastrar" className="font-bold text-[var(--action)] hover:underline">
+          <Link href="/cadastrar" className="font-bold text-[var(--accent)] hover:underline">
             Criar conta
           </Link>
         )}
@@ -116,6 +114,7 @@ export function SignUpForm({ onSwitchToLogin, next }: { onSwitchToLogin?: () => 
     const password = String(form.get("password") ?? "");
     const confirmation = String(form.get("confirmation") ?? "");
 
+    const { signUpSchema } = await import("./schemas");
     const parsed = signUpSchema.safeParse({ email, password, confirmation });
     if (!parsed.success) {
       setPending(false);
@@ -123,7 +122,7 @@ export function SignUpForm({ onSwitchToLogin, next }: { onSwitchToLogin?: () => 
       return;
     }
 
-    const supabase = createSupabaseBrowserClient();
+    const supabase = await browserClient();
     const emailRedirectTo =
       typeof window !== "undefined"
         ? `${window.location.origin}/auth/callback?next=${encodeURIComponent(next ?? "/obras/nova")}`
@@ -244,12 +243,12 @@ export function SignUpForm({ onSwitchToLogin, next }: { onSwitchToLogin?: () => 
           <button
             type="button"
             onClick={onSwitchToLogin}
-            className="font-bold text-[var(--action)] hover:underline focus:outline-none"
+            className="font-bold text-[var(--accent)] hover:underline focus:outline-none"
           >
             Entrar
           </button>
         ) : (
-          <Link href="/entrar" className="font-bold text-[var(--action)] hover:underline">
+          <Link href="/entrar" className="font-bold text-[var(--accent)] hover:underline">
             Entrar
           </Link>
         )}
@@ -363,7 +362,7 @@ export function PasswordUpdateForm() {
       return;
     }
     setPending(true);
-    const { error } = await createSupabaseBrowserClient().auth.updateUser({ password });
+    const { error } = await (await browserClient()).auth.updateUser({ password });
     setPending(false);
     if (error) {
       setMessage("Não foi possível atualizar a senha. Solicite um novo link de recuperação.");
@@ -372,7 +371,7 @@ export function PasswordUpdateForm() {
     }
     setMessage("Senha atualizada com sucesso! Redirecionando...");
     setIsError(false);
-    await createSupabaseBrowserClient().auth.signOut();
+    await (await browserClient()).auth.signOut();
     await clearPwaShellCache();
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.assign("/entrar?senha=atualizada");
@@ -408,7 +407,7 @@ export function PasswordUpdateForm() {
         <div
           className={`rounded-xl border p-3.5 text-sm font-medium ${
             isError
-              ? "border-[color-mix(in_srgb,var(--danger)_30%,transparent)] bg-[color-mix(in_srgb,var(--danger)_10%,var(--surface))] text-[var(--danger)]"
+              ? "border-[color-mix(in_srgb,var(--danger)_30%,transparent)] bg-[color-mix(in_srgb,var(--danger)_10%,var(--surface))] text-[var(--danger-text)]"
               : "border-[color-mix(in_srgb,var(--success)_30%,transparent)] bg-[color-mix(in_srgb,var(--success)_10%,var(--surface))] text-[var(--success)]"
           }`}
           role="status"
@@ -427,52 +426,5 @@ export function PasswordUpdateForm() {
         {pending ? "Salvando..." : "Salvar nova senha"}
       </Button>
     </form>
-  );
-}
-
-export function LogoutButton() {
-  const [error, setError] = useState("");
-  const userId = useDraftUser();
-
-  async function logout() {
-    const { error: logoutError } = await createSupabaseBrowserClient().auth.signOut();
-    if (logoutError) {
-      setError("Não foi possível encerrar a sessão.");
-      return;
-    }
-    // drafts belong to the user who wrote them: they do not outlive the session
-    if (userId) await clearDrafts(userId).catch(() => undefined);
-    await clearPwaShellCache();
-    // Full navigation clears cached private RSC data at an authentication boundary.
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    window.location.assign("/entrar");
-  }
-
-  return (
-    <div className="flex items-center gap-2">
-      {error ? <span className="text-xs text-[var(--danger)]" role="alert">{error}</span> : null}
-      <ConfirmDialog
-        confirmLabel="Sair e apagar"
-        description="Há despesas guardadas neste aparelho que ainda não foram enviadas. Se sair agora, elas serão apagadas."
-        onConfirm={() => void logout()}
-        title="Sair com despesas sem enviar?"
-        tone="danger"
-        trigger={(open) => (
-          <button
-            aria-label="Sair"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 text-xs font-semibold text-[var(--muted)] transition hover:bg-[var(--surface-soft)] hover:text-[var(--danger)]"
-            onClick={async () => {
-              const pending = userId ? await listDrafts(userId).catch(() => []) : [];
-              if (pending.length) open();
-              else await logout();
-            }}
-            type="button"
-          >
-            <LogOut size={14} />
-            <span>Sair</span>
-          </button>
-        )}
-      />
-    </div>
   );
 }

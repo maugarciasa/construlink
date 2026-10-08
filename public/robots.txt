@@ -1,3 +1,4 @@
-# Construlink is a private residential construction tracker.
+# Construlink: as páginas privadas exigem login; o robots só barra a API.
 User-agent: *
-Disallow: /
+Allow: /
+Disallow: /api/

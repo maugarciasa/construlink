@@ -84,7 +84,7 @@ export default function Home() {
                   </a>
                 </>
               ) : (
-                <div className="rounded-xl border border-[var(--danger)] bg-[color-mix(in_srgb,var(--danger)_10%,var(--surface))] p-4 text-sm font-medium text-[var(--danger)]" role="alert">
+                <div className="rounded-xl border border-[var(--danger)] bg-[color-mix(in_srgb,var(--danger)_10%,var(--surface))] p-4 text-sm font-medium text-[var(--danger-text)]" role="alert">
                   Configuração do Supabase ausente ou inválida. Configure o arquivo .env.local conforme indicado na documentação.
                 </div>
               )}

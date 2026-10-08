@@ -39,9 +39,9 @@ export function WorkSettings({
       <form action={rename} className="grid gap-2">
         <input name="workId" type="hidden" value={workId} />
         <FieldLabel htmlFor="work-name">Nome</FieldLabel>
-        <div className="flex gap-2">
-          <Input defaultValue={name} id="work-name" maxLength={120} name="name" required />
-          <Button disabled={renaming} type="submit" variant="secondary">Salvar</Button>
+        <div className="flex flex-wrap gap-2">
+          <Input className="min-w-0 flex-[1_1_10rem]" defaultValue={name} id="work-name" maxLength={120} name="name" required />
+          <Button className="shrink-0" disabled={renaming} type="submit" variant="secondary">Salvar</Button>
         </div>
         {renameState.error ? <FieldError id="rename-error">{renameState.error}</FieldError> : null}
         {renameState.success ? <p className="text-xs text-[var(--muted)]">{renameState.success}</p> : null}
@@ -50,16 +50,16 @@ export function WorkSettings({
       <form action={saveEnd} className="grid gap-2 border-t border-[var(--line)] pt-4">
         <input name="workId" type="hidden" value={workId} />
         <FieldLabel htmlFor="work-expected-end">Previsão de término</FieldLabel>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Input
             aria-describedby="work-expected-end-hint"
-            className="min-w-0 flex-1"
+            className="min-w-0 flex-[1_1_10rem]"
             defaultValue={expectedEndOn ?? ""}
             id="work-expected-end"
             name="expectedEndOn"
             type="date"
           />
-          <Button disabled={savingEnd} type="submit" variant="secondary">Salvar</Button>
+          <Button className="shrink-0" disabled={savingEnd} type="submit" variant="secondary">Salvar</Button>
         </div>
         <p className="text-xs text-[var(--muted)]" id="work-expected-end-hint">Usada para projetar o custo final. Deixe vazio para remover.</p>
         {endState.error ? <FieldError id="expected-end-error">{endState.error}</FieldError> : null}

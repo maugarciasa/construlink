@@ -19,7 +19,7 @@ test("private navigation does not retain another account's work after logout", a
     await expect(page).toHaveURL(/\/obras$/);
     for (const suffix of ["", "/categorias", "/orcamento", "/despesas", "/despesas/nova"]) {
       await page.goto(`/obras/${workId}${suffix}`);
-      await expect(page.getByRole("heading", { name: "404", exact: true })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Página não encontrada" })).toBeVisible();
       await expect(page.getByText("Obra privada da navegação", { exact: true })).toHaveCount(0);
     }
   } finally {

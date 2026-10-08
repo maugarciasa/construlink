@@ -2,6 +2,26 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/). A versão vive em `package.json`; o SHA do commit publicado aparece em `/api/health/release`.
 
+## [Não lançado]
+
+### Corrigido
+- Contraste de cor (WCAG 2.2 AA): texto de destaque, status e botão de perigo nos temas claro e escuro agora chegam a 4,5:1 (novos tokens `--danger-text`, `--success-text`, `--warning-text`, `--danger-solid`).
+- Formulário de despesa: o rótulo "Fotografar ou escolher a nota" não estoura mais a tela a 320 px.
+- Ajustes da obra e categorias: o botão "Salvar" não quebra em duas linhas, e os campos passam para a linha de baixo com texto grande.
+- Cartões de despesa a 320 px: a data não quebra no meio. Linhas de categoria sem cantos arredondados soltos.
+- Texto ampliado a 200%: cabeçalho e barra inferior não se sobrepõem mais e a tabela oculta do gráfico não gera rolagem lateral.
+- Páginas de entrar, cadastrar e recuperar senha agora têm a região principal (`<main>`) e links com alvo de toque de 44 px.
+- Teclado virtual: o campo focado não fica mais atrás do cabeçalho fixo nem da barra inferior (`scroll-padding`).
+- Violação de CSP no navegador: o zod passa a rodar sem JIT (`eval`).
+
+### Adicionado
+- Páginas de "Página não encontrada" e "Algo deu errado" no padrão do app.
+- Teste E2E `frontend-audit.spec.ts`: axe (WCAG 2.2 AA) e rolagem lateral em todas as páginas, a 320, 390 e 768 px, nos dois temas.
+
+### Mudado
+- O cliente Supabase e o zod só são baixados quando a pessoa envia um formulário de acesso ou sai da conta, cortando cerca de 140 KiB de JavaScript das páginas.
+- `robots.txt` libera as páginas (que exigem login) e bloqueia só `/api/`; antes bloqueava tudo e o SEO do Lighthouse ficava em 63.
+
 ## [1.1.2] - 2026-10-07
 
 ### Corrigido

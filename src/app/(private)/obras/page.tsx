@@ -56,7 +56,7 @@ export default async function WorksPage() {
                 </h2>
                 <p className="mt-1 text-sm text-[var(--muted)]">Gasto total: <strong>{formatBRL(spentByWork.get(work.id) ?? 0)}</strong></p>
               </div>
-              <Link className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-bold text-[var(--action)]" href={`/obras/${work.id}`}>
+              <Link className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-bold text-[var(--accent)]" href={`/obras/${work.id}`}>
                 <span>Abrir</span>
                 <ArrowRight aria-hidden="true" size={15} />
               </Link>

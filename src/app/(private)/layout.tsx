@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { House } from "lucide-react";
-import { LogoutButton } from "@/modules/auth/forms";
+import { LogoutButton } from "@/modules/auth/logout-button";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { MobileNavigation } from "@/components/layout/mobile-navigation";
 import { MobileBottomBar } from "@/components/layout/mobile-bottom-bar";

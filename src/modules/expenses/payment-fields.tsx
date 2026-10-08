@@ -4,7 +4,7 @@ import { FieldLabel, Input } from "@/components/ui";
 import { installmentSummary } from "./form-helpers";
 
 const choice =
-  "flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-[var(--line)] px-3 text-base font-semibold has-checked:border-[var(--action)] has-checked:text-[var(--action)]";
+  "flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-[var(--line)] px-3 text-base font-semibold has-checked:border-[var(--action)] has-checked:text-[var(--accent)]";
 
 /** Já paguei / Vou pagar depois. Envia `paid` ("1"/"0"), `dueOn` e, só na criação, `installments`. */
 export function PaymentFields({

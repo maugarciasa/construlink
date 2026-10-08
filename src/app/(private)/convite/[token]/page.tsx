@@ -29,7 +29,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
         ) : (
           <p className="field-error" role="alert">Link de convite inválido. Confira se copiou o endereço inteiro ou peça um link novo.</p>
         )}
-        <Link className="inline-flex min-h-[44px] items-center text-sm font-bold text-[var(--action)]" href="/obras">Ir para suas obras</Link>
+        <Link className="inline-flex min-h-[44px] items-center text-sm font-bold text-[var(--accent)]" href="/obras">Ir para suas obras</Link>
       </Card>
     </div>
   );

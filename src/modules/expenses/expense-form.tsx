@@ -295,7 +295,7 @@ export function ExpenseForm({
               ref={fileRef}
               type="file"
             />
-            <label className="ui-button ui-button-secondary w-full cursor-pointer peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--focus)]" htmlFor="receipt">
+            <label className="ui-button ui-button-secondary w-full min-w-0 cursor-pointer peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--focus)]" htmlFor="receipt">
               <Camera aria-hidden="true" size={18} />
               <span className="min-w-0 truncate">{photoLabel || "Fotografar ou escolher a nota"}</span>
             </label>

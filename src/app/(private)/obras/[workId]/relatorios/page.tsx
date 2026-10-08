@@ -89,7 +89,7 @@ export default async function ReportsPage({
           <p className="text-sm text-[var(--muted)]">Até 5.000 despesas por arquivo. Sem filtro, vale o período todo.</p>
         </section>
       ) : (
-        <p className="text-sm text-[var(--danger)]" role="alert">{parsed.error}</p>
+        <p className="text-sm text-[var(--danger-text)]" role="alert">{parsed.error}</p>
       )}
     </div>
   );

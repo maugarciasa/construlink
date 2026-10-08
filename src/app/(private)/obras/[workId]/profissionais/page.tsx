@@ -25,7 +25,7 @@ export default async function ProfessionalsPage({ params }: { params: Promise<{ 
         <p className="ui-page-description">Despesas de categorias de mão de obra, por profissional. Saldo é o combinado menos o que já foi lançado.</p>
       </div>
       {!result.ok ? (
-        <p className="text-sm text-[var(--danger)]" role="alert">{result.error}</p>
+        <p className="text-sm text-[var(--danger-text)]" role="alert">{result.error}</p>
       ) : rows.length === 0 ? (
         <EmptyState
           description={canEdit ? "Lance despesas em uma categoria de mão de obra ou combine um valor abaixo." : "Ainda não há despesas de mão de obra nesta obra."}
@@ -61,7 +61,7 @@ export default async function ProfessionalsPage({ params }: { params: Promise<{ 
                   {row.balanceCents === null ? (
                     "—"
                   ) : (
-                    <NumericText className={row.balanceCents < 0 ? "text-[var(--danger)]" : undefined}>{formatBRL(row.balanceCents)}</NumericText>
+                    <NumericText className={row.balanceCents < 0 ? "text-[var(--danger-text)]" : undefined}>{formatBRL(row.balanceCents)}</NumericText>
                   )}
                 </TableCell>
                 {canEdit ? (

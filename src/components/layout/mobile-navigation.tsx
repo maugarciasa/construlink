@@ -2,7 +2,7 @@
 
 import { Menu, X } from "lucide-react";
 import { useCallback, useEffect, useRef } from "react";
-import { LogoutButton } from "@/modules/auth/forms";
+import { LogoutButton } from "@/modules/auth/logout-button";
 import { NavigationLinks, type NavigationWork } from "./navigation-links";
 
 export function MobileNavigation({ works, readOnlyWorkIds }: { works: NavigationWork[]; readOnlyWorkIds?: string[] }) {
