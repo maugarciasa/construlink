@@ -20,6 +20,8 @@ export async function saveExpense(db: Db, ownerId: string, input: unknown): Prom
     paid,
     due_on: dueOn ?? null,
   };
+  // Parcelas só nascem na criação: reenviar a compra com id (foto que falhou) gravaria o total na parcela 1.
+  if (id && installments > 1) return fail("Esta compra parcelada já foi salva. Para anexar a foto, abra a parcela 1 na lista de despesas.");
   if (!id && installments > 1) {
     let amounts: bigint[];
     try {

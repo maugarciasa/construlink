@@ -80,7 +80,6 @@ export function ExpenseForm({
   const router = useRouter();
   const userId = useDraftUser();
   const listHref = `/obras/${workId}/despesas`;
-  const editing = Boolean(values.id);
   const [state, save, saving] = useActionState<ActionState, FormData>((prev, body) => saveOrQueue(userId, prev, body), {});
   const [deleteState, remove, deleting] = useActionState<ActionState, FormData>(deleteExpenseAction, {});
   const deleteForm = useRef<HTMLFormElement>(null);
@@ -110,6 +109,9 @@ export function ExpenseForm({
   // After "saved but photo failed" the expense exists: resubmitting must edit it, not duplicate it.
   // After "Salvar e lançar outra" the next submit is a new expense.
   const expenseId = values.id ?? (state.again ? undefined : state.id);
+  const editing = Boolean(expenseId);
+  // Retry of a saved purchase: amount and payment stay as saved (installments go along so the server refuses to rewrite installment 1).
+  const retrying = editing && !values.id;
   const labor = categories.find((category) => category.id === categoryId)?.kind === "labor";
   const duplicate = state.duplicate && reviewed !== state ? state.duplicate : undefined;
 
@@ -196,7 +198,7 @@ export function ExpenseForm({
     setNfeText(nfe.key);
     const line = `NF-e ${nfe.key}`;
     setNotes((current) => (!current.trim() || current.startsWith("NF-e ") ? line : `${current} · ${line}`));
-    if (occurredOn === values.occurredOn) setOccurredOn(`${nfe.issueMonth}-01`);
+    if (!values.id && occurredOn === values.occurredOn) setOccurredOn(`${nfe.issueMonth}-01`);
     setNfeNotice(NFE_VALUE_NOTICE);
   }
 
@@ -220,6 +222,7 @@ export function ExpenseForm({
             name="amount"
             onChange={(e) => setAmount(e.target.value)}
             placeholder="0,00"
+            readOnly={retrying}
             ref={amountRef}
             required
             value={amount}
@@ -302,17 +305,25 @@ export function ExpenseForm({
           <Input id="notes" maxLength={500} name="notes" onChange={(e) => setNotes(e.target.value)} value={notes} />
         </div>
 
-        <PaymentFields
-          amount={amount}
-          dueOn={dueOn}
-          editing={editing}
-          installmentLabel={values.installmentNumber && values.installmentCount ? `Parcela ${values.installmentNumber} de ${values.installmentCount}.` : undefined}
-          installments={installments}
-          onDueOnChange={setDueOn}
-          onInstallmentsChange={setInstallments}
-          onPaidChange={setPaid}
-          paid={paid}
-        />
+        {retrying ? (
+          <>
+            <input name="paid" type="hidden" value={paid ? "1" : "0"} />
+            {!paid ? <input name="dueOn" type="hidden" value={dueOn} /> : null}
+            {!paid && Number(installments) > 1 ? <input name="installments" type="hidden" value={installments} /> : null}
+          </>
+        ) : (
+          <PaymentFields
+            amount={amount}
+            dueOn={dueOn}
+            editing={editing}
+            installmentLabel={values.installmentNumber && values.installmentCount ? `Parcela ${values.installmentNumber} de ${values.installmentCount}.` : undefined}
+            installments={installments}
+            onDueOnChange={setDueOn}
+            onInstallmentsChange={setInstallments}
+            onPaidChange={setPaid}
+            paid={paid}
+          />
+        )}
 
         {duplicate ? (
           <div className="grid gap-3 rounded-xl border border-[var(--line)] p-3" role="alert">

@@ -38,6 +38,9 @@ export function NfeKeyField({
   const [error, setError] = useState("");
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const openingRef = useRef(false);
+  const detectorRef = useRef<QrDetector | null>(null);
+  const mountedRef = useRef(false);
   const onKeyRef = useRef(onKey);
 
   useEffect(() => {
@@ -49,16 +52,21 @@ export function NfeKeyField({
     streamRef.current = null;
     setScanning(false);
   }
-  useEffect(() => stopCamera, []);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      stopCamera();
+    };
+  }, []);
 
   // Com a câmera aberta, tenta ler um QR a cada 300 ms até achar uma chave válida.
   useEffect(() => {
     if (!scanning) return;
-    const Detector = detectorConstructor();
+    const detector = detectorRef.current;
     const video = videoRef.current;
     const stream = streamRef.current;
-    if (!Detector || !video || !stream) return;
-    const detector = new Detector({ formats: ["qr_code"] });
+    if (!detector || !video || !stream) return;
     video.srcObject = stream;
     void video.play().catch(() => undefined);
     let busy = false;
@@ -87,12 +95,34 @@ export function NfeKeyField({
   }, [scanning]);
 
   async function openCamera() {
+    // Double tap or leaving the page while the permission prompt is open must not leave the camera on.
+    if (openingRef.current) return;
+    openingRef.current = true;
     setError("");
+    // Built here, not in the effect: a throwing constructor must not take the form down.
     try {
-      streamRef.current = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+      const Detector = detectorConstructor();
+      if (!Detector) throw new Error("BarcodeDetector indisponível");
+      detectorRef.current = new Detector({ formats: ["qr_code"] });
+    } catch {
+      openingRef.current = false;
+      stopCamera();
+      setError("Não deu para ler QR neste aparelho. Digite a chave.");
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+      if (!mountedRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+      streamRef.current = stream;
       setScanning(true);
     } catch {
-      setError("Sem acesso à câmera. Libere a permissão ou digite a chave.");
+      if (mountedRef.current) setError("Sem acesso à câmera. Libere a permissão ou digite a chave.");
+    } finally {
+      openingRef.current = false;
     }
   }
 

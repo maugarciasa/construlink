@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createScenario, type Scenario } from "../helpers/scenario";
+import { attachReceipts } from "@/modules/expenses/receipts";
 import { deleteCategory, deleteExpense, findPossibleDuplicate, listCounterparties, saveBudgetItem, saveCategory, saveExpense } from "@/modules/expenses/service";
 
 describe("expenses service", () => {
@@ -133,9 +134,30 @@ describe("expenses service", () => {
       const created = await saveExpense(s.userA.client, s.userA.id, { ...base(), description: "Edit", amountCents: 600, installments: 2 });
       if (!created.ok) throw new Error("setup");
       const edited = await saveExpense(s.userA.client, s.userA.id, { ...base(), id: created.data.id, description: "Edit (1/2)", amountCents: 700, installments: 5 });
-      expect(edited.ok).toBe(true);
+      expect(edited.ok).toBe(false);
       const rows = await s.userA.client.from("expenses").select("id").like("description", "Edit%");
       expect(rows.data).toHaveLength(2);
+    });
+
+    it("resending the purchase after the photo failed leaves every installment intact", async () => {
+      const purchase = { ...base(), description: "Janela", amountCents: 9000, installments: 3, paid: false, dueOn: "2026-11-15" };
+      const created = await saveExpense(s.userA.client, s.userA.id, purchase);
+      if (!created.ok) throw new Error("setup");
+      const attached = await attachReceipts(s.userA.client, s.userA.id, created.data.id, [{ bytes: new Uint8Array([1]), mimeType: "text/plain" }]);
+      expect(attached.ok).toBe(false);
+      const group = await groupOf(created.data.id);
+      const before = await groupRows(group);
+
+      const resent = await saveExpense(s.userA.client, s.userA.id, { ...purchase, id: created.data.id });
+      expect(resent.ok).toBe(false);
+      const after = await groupRows(group);
+      expect(after).toEqual(before);
+      expect(after.reduce((sum, r) => sum + r.amount_cents, 0)).toBe(9000);
+      expect(after.map((r) => [r.amount_cents, r.description, r.due_on])).toEqual([
+        [3000, "Janela (1/3)", "2026-11-15"],
+        [3000, "Janela (2/3)", "2026-12-15"],
+        [3000, "Janela (3/3)", "2027-01-15"],
+      ]);
     });
   });
 
