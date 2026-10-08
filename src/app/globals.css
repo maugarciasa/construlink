@@ -542,29 +542,45 @@ textarea[aria-invalid="true"] {
 
 .mobile-drawer {
   position: fixed;
-  inset: 0 auto 0 0;
-  width: min(88vw, 21rem);
-  height: 100dvh;
-  max-height: none;
-  margin: 0;
-  overflow-y: auto;
-  border: 0;
-  border-right: 1px solid var(--line);
-  background: var(--surface);
+  inset: auto 0 0;
+  width: min(100%, 32rem);
+  max-width: 100%;
+  max-height: min(85dvh, 42rem);
+  margin: 0 auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: 1.5rem 1.5rem 0 0;
+  background: color-mix(in srgb, var(--surface) 97%, transparent);
   color: var(--text);
-  padding: 1.25rem;
-  box-shadow: var(--shadow-drawer);
-  transform: translateX(-100%);
-  transition: transform var(--duration-normal) var(--ease-drawer);
+  padding: 1rem max(1rem, var(--sar)) calc(1rem + var(--sab)) max(1rem, var(--sal));
+  box-shadow: 0 -12px 48px rgb(0 0 0 / 18%);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  opacity: 0;
+  transform: translateY(1rem);
+  transition: opacity var(--duration-fast) var(--ease-out), transform var(--duration-normal) var(--ease-drawer), display var(--duration-normal) allow-discrete, overlay var(--duration-normal) allow-discrete;
 }
 
 .mobile-drawer[open] {
-  transform: translateX(0);
+  display: grid;
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.mobile-drawer > .app-navigation {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  padding: 0.25rem;
+  scroll-padding-block: 0.5rem;
 }
 
 @starting-style {
   .mobile-drawer[open] {
-    transform: translateX(-100%);
+    opacity: 0;
+    transform: translateY(1rem);
   }
 }
 
@@ -590,7 +606,7 @@ textarea[aria-invalid="true"] {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  margin-bottom: 2rem;
+  margin-bottom: 0.75rem;
 }
 
 .mobile-drawer-title {
@@ -602,7 +618,7 @@ textarea[aria-invalid="true"] {
 .mobile-drawer-footer {
   display: flex;
   justify-content: flex-start;
-  margin-top: 2rem;
+  margin-top: 0.75rem;
   border-top: 1px solid var(--line);
   padding-top: 1rem;
 }
@@ -1519,6 +1535,8 @@ textarea[aria-invalid="true"] {
   .mobile-bottom-item {
     display: flex;
     flex: 1;
+    min-width: 0;
+    min-height: 2.75rem;
     height: 100%;
     flex-direction: column;
     align-items: center;
@@ -1528,11 +1546,31 @@ textarea[aria-invalid="true"] {
     font-size: 0.6875rem;
     font-weight: 650;
     text-decoration: none;
-    transition: color 120ms ease;
+    transition: color 120ms ease, background-color 120ms ease;
+  }
+
+  .mobile-bottom-item > svg {
+    box-sizing: content-box;
+    flex: none;
+    border-radius: 999px;
+    padding: 0.15rem 0.75rem;
+  }
+
+  .mobile-bottom-item:active,
+  .mobile-drawer .app-navigation-link:active,
+  .mobile-drawer .app-back-link:active {
+    background: var(--surface-soft);
+    color: var(--text);
+    transition-duration: 0s;
+  }
+
+  .mobile-bottom-item:focus-visible {
+    outline-offset: -3px;
+    border-radius: 0.625rem;
   }
 
   .mobile-bottom-button {
-    min-height: unset;
+    min-height: 2.75rem;
     border: 0;
     background: transparent;
     padding: 0;
@@ -1542,6 +1580,12 @@ textarea[aria-invalid="true"] {
   .mobile-bottom-active {
     color: var(--accent);
     font-weight: 800;
+  }
+
+  .mobile-bottom-active > svg,
+  .mobile-bottom-button[aria-expanded="true"] > svg {
+    background: var(--accent-soft);
+    color: var(--accent);
   }
 
   .mobile-bottom-fab-wrap {
@@ -1556,6 +1600,8 @@ textarea[aria-invalid="true"] {
 
   .mobile-bottom-fab-trigger {
     display: flex;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
     flex-direction: column;
     align-items: center;
     justify-content: center;
@@ -1777,6 +1823,13 @@ textarea[aria-invalid="true"] {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .mobile-drawer,
+  .mobile-drawer::backdrop,
+  .mobile-bottom-item,
+  .mobile-bottom-fab {
+    transition: none;
+  }
+
   *,
   *::before,
   *::after {
@@ -1784,6 +1837,30 @@ textarea[aria-invalid="true"] {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transform: none !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .mobile-drawer,
+  .mobile-bottom-bar {
+    background: var(--surface);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .mobile-drawer::backdrop {
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .mobile-drawer,
+  .mobile-bottom-bar {
+    border-color: var(--text);
+  }
+
+  .mobile-bottom-item {
+    color: var(--text);
   }
 }
 

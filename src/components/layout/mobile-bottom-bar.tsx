@@ -21,27 +21,36 @@ export function MobileBottomBar({ onOpenMore, readOnlyWorkIds = [] }: MobileBott
     const dialog = document.querySelector<HTMLDialogElement>("#mobile-navigation-dialog");
     if (!dialog) return;
     const updateState = () => setIsDrawerOpen(dialog.open);
-    dialog.addEventListener("close", updateState);
-    window.addEventListener("open-mobile-drawer", updateState);
-    return () => {
-      dialog.removeEventListener("close", updateState);
-      window.removeEventListener("open-mobile-drawer", updateState);
-    };
+    const observer = new MutationObserver(updateState);
+    observer.observe(dialog, { attributes: true, attributeFilter: ["open"] });
+    return () => observer.disconnect();
   }, []);
 
   const match = pathname.match(/^\/obras\/([^/]+)/);
   const activeWorkId = match ? match[1] : null;
 
-  function handleOpenMore() {
-    setIsDrawerOpen(true);
+  function handleOpenMore(event: React.MouseEvent<HTMLButtonElement>) {
     if (onOpenMore) {
       onOpenMore();
       return;
     }
-    window.dispatchEvent(new CustomEvent("open-mobile-drawer"));
-    const dialog = document.querySelector<HTMLDialogElement>("#mobile-navigation-dialog");
-    if (dialog && !dialog.open) dialog.showModal();
+    window.dispatchEvent(new CustomEvent("open-mobile-drawer", { detail: { trigger: event.currentTarget } }));
   }
+
+  const moreButton = (
+    <button
+      aria-controls="mobile-navigation-dialog"
+      aria-expanded={isDrawerOpen}
+      aria-haspopup="dialog"
+      aria-label={activeWorkId ? "Mais seções da obra" : "Mais opções de navegação"}
+      className="mobile-bottom-item mobile-bottom-button"
+      onClick={handleOpenMore}
+      type="button"
+    >
+      <Menu aria-hidden="true" size={20} />
+      <span className="mobile-bottom-label">Mais</span>
+    </button>
+  );
 
   if (activeWorkId) {
     const base = `/obras/${activeWorkId}`;
@@ -73,18 +82,7 @@ export function MobileBottomBar({ onOpenMore, readOnlyWorkIds = [] }: MobileBott
           <Calculator aria-hidden="true" size={20} />
           <span className="mobile-bottom-label">Orçamento</span>
         </Link>
-        <button
-          aria-controls="mobile-navigation-dialog"
-          aria-expanded={isDrawerOpen}
-          aria-haspopup="dialog"
-          aria-label="Mais seções da obra"
-          className="mobile-bottom-item mobile-bottom-button"
-          onClick={handleOpenMore}
-          type="button"
-        >
-          <Menu aria-hidden="true" size={20} />
-          <span className="mobile-bottom-label">Mais</span>
-        </button>
+        {moreButton}
       </nav>
     );
   }
@@ -96,6 +94,7 @@ export function MobileBottomBar({ onOpenMore, readOnlyWorkIds = [] }: MobileBott
         <House aria-hidden="true" size={20} />
         <span className="mobile-bottom-label">Obras</span>
       </Link>
+      {moreButton}
     </nav>
   );
 }

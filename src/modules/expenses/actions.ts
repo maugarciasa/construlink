@@ -47,7 +47,7 @@ export async function saveExpenseAction(_prev: ActionState, formData: FormData):
   }
   const files = formData.getAll("receipt").filter((file): file is File => file instanceof File && file.size > 0);
   if (files.length) {
-    const existing = parsed.success && parsed.data.id ? await countReceipts(s.db, parsed.data.id) : 0;
+    const existing = parsed.success && parsed.data.id && !parsed.data.creationKey ? await countReceipts(s.db, parsed.data.id) : 0;
     const filesError = receiptFilesError(files.map((file) => file.size), existing);
     if (filesError) return { error: filesError, id: existingId };
   }
@@ -57,7 +57,7 @@ export async function saveExpenseAction(_prev: ActionState, formData: FormData):
     const batch = await Promise.all(
       files.map(async (file) => ({ bytes: new Uint8Array(await file.arrayBuffer()), mimeType: normalizeScanMimeType(file.name, file.type) })),
     );
-    const attached = await attachReceipts(s.db, s.userId, saved.data.id, batch);
+    const attached = await attachReceipts(s.db, s.userId, saved.data.id, batch, parsed.success ? parsed.data.creationKey : undefined);
     if (!attached.ok) {
       revalidatePath(`/obras/${String(input.workId)}`, "layout");
       const what = files.length > 1 ? "as fotos não subiram" : "a foto não subiu";
@@ -77,7 +77,8 @@ export async function deleteExpenseAction(_prev: ActionState, formData: FormData
   const expenseId = formText(formData, "expenseId");
   const workId = formText(formData, "workId");
   if (await isReadOnlyWork(s.db, s.userId, workId)) return { error: READ_ONLY_ERROR };
-  await removeReceiptObjects(s.db, expenseId);
+  const cleanup = await removeReceiptObjects(s.db, expenseId);
+  if (!cleanup.ok) return { error: "Não foi possível remover as notas. Tente de novo." };
   const result = await deleteExpense(s.db, expenseId);
   if (!result.ok) return { error: result.error };
   // redirect on the server: the revalidated edit page for a deleted expense is a 404

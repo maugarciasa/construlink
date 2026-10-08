@@ -16,6 +16,7 @@ export function brlToCents(value: string): number {
 export function expenseFormToInput(formData: FormData): Record<string, unknown> {
   return {
     id: formText(formData, "id") || undefined,
+    creationKey: formText(formData, "creationKey") || undefined,
     workId: formText(formData, "workId"),
     categoryId: formText(formData, "categoryId"),
     occurredOn: formText(formData, "occurredOn"),

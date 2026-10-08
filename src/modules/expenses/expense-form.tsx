@@ -101,6 +101,10 @@ export function ExpenseForm({
   const [nfeNotice, setNfeNotice] = useState("");
   const [scanning, startScan] = useTransition();
   const fileRef = useRef<HTMLInputElement>(null);
+  const creationKeyRef = useRef<string | undefined>(undefined);
+  const fieldRevisions = useRef<Record<string, number>>({});
+  const scanRequest = useRef(0);
+  const voiceGeneration = useRef(0);
   const [fileNames, setFileNames] = useState<string[]>([]);
   const [photoError, setPhotoError] = useState("");
   const [intent, setIntent] = useState("save");
@@ -145,6 +149,9 @@ export function ExpenseForm({
   // ...and the DOM-only parts afterwards.
   useEffect(() => {
     if (!state.again && !state.queued) return;
+    creationKeyRef.current = undefined;
+    scanRequest.current += 1;
+    voiceGeneration.current += 1;
     if (fileRef.current) fileRef.current.value = "";
     amountRef.current?.focus();
   }, [state]);
@@ -155,6 +162,7 @@ export function ExpenseForm({
     // FormData built here (not via `action`) so React does not reset the form: the photos survive an error.
     const submitter = (event.nativeEvent as SubmitEvent).submitter;
     const body = new FormData(event.currentTarget, submitter);
+    if (!expenseId || creationKeyRef.current) body.set("creationKey", creationKeyRef.current ??= crypto.randomUUID());
     // Safari < 16.4 / Chrome < 112 ignore the submitter argument.
     if (submitter instanceof HTMLButtonElement && submitter.name) body.set(submitter.name, submitter.value);
     // "Salvar mesmo assim" repeats the intent of the submit that hit the duplicate warning.
@@ -166,34 +174,45 @@ export function ExpenseForm({
   function readReceipt() {
     const file = fileRef.current?.files?.[0];
     if (!file) return;
+    const request = ++scanRequest.current;
+    const revisions = { ...fieldRevisions.current };
+    const unchanged = (field: string) => revisions[field] === fieldRevisions.current[field];
     setScanError("");
     const body = new FormData();
     body.set("file", file);
     startScan(async () => {
       const result = await scanReceiptAction(body);
+      if (request !== scanRequest.current) return;
       if (!result.ok) {
         setScanError(result.error);
         return;
       }
       const filled: string[] = [];
       const { totalCents, issueDate, description: summary, counterpartyName } = result.data;
-      if (!amount.trim()) { setAmount(centsToInput(totalCents)); filled.push("amount"); }
-      if (issueDate && occurredOn === values.occurredOn) { setOccurredOn(issueDate); filled.push("occurredOn"); }
-      if (summary && !description.trim()) { setDescription(summary); filled.push("description"); }
-      if (counterpartyName && !counterparty.trim()) { setCounterparty(counterpartyName); filled.push("counterparty"); }
+      if (unchanged("amount") && !amount.trim()) { setAmount(centsToInput(totalCents)); filled.push("amount"); }
+      if (unchanged("occurredOn") && issueDate && occurredOn === values.occurredOn) { setOccurredOn(issueDate); filled.push("occurredOn"); }
+      if (unchanged("description") && summary && !description.trim()) { setDescription(summary); filled.push("description"); }
+      if (unchanged("counterparty") && counterpartyName && !counterparty.trim()) { setCounterparty(counterpartyName); filled.push("counterparty"); }
       setAiFilled(filled);
     });
   }
 
-  function fillFromVoice(data: VoiceExpenseData) {
-    const filled: string[] = [];
-    setTranscript(data.transcript);
-    if (data.amountCents && !amount.trim()) { setAmount(centsToInput(data.amountCents)); filled.push("amount"); }
-    if (data.occurredOn && occurredOn === values.occurredOn) { setOccurredOn(data.occurredOn); filled.push("occurredOn"); }
-    if (data.description && !description.trim()) { setDescription(data.description); filled.push("description"); }
-    if (data.counterparty && !counterparty.trim()) { setCounterparty(data.counterparty); filled.push("counterparty"); }
-    if (data.categoryId) { setCategoryId(data.categoryId); filled.push("categoryId"); }
-    setAiFilled(filled);
+  function prepareVoiceResult() {
+    const revisions = { ...fieldRevisions.current };
+    const request = voiceGeneration.current;
+    const unchanged = (field: string) => revisions[field] === fieldRevisions.current[field];
+    return (data: VoiceExpenseData) => {
+      if (request !== voiceGeneration.current) return;
+      const filled: string[] = [];
+      setTranscript(data.transcript);
+      if (unchanged("amount") && data.amountCents && !amount.trim()) { setAmount(centsToInput(data.amountCents)); filled.push("amount"); }
+      if (unchanged("occurredOn") && data.occurredOn && occurredOn === values.occurredOn) { setOccurredOn(data.occurredOn); filled.push("occurredOn"); }
+      if (unchanged("description") && data.description && !description.trim()) { setDescription(data.description); filled.push("description"); }
+      if (unchanged("counterparty") && data.counterparty && !counterparty.trim()) { setCounterparty(data.counterparty); filled.push("counterparty"); }
+      if (unchanged("categoryId") && data.categoryId) { setCategoryId(data.categoryId); filled.push("categoryId"); }
+      for (const field of filled) fieldRevisions.current[field] = (fieldRevisions.current[field] ?? 0) + 1;
+      setAiFilled(filled);
+    };
   }
 
   function fillFromNfeKey(nfe: NfeKey) {
@@ -209,7 +228,12 @@ export function ExpenseForm({
 
   return (
     <Card className="grid gap-4">
-      <form className="grid gap-4" onSubmit={submit}>
+      <form className="grid gap-4" onSubmit={submit} onChange={(event) => {
+        const target = event.nativeEvent.target;
+        if (!(target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement)) return;
+        const name = target.name;
+        fieldRevisions.current[name] = (fieldRevisions.current[name] ?? 0) + 1;
+      }}>
         <input name="workId" type="hidden" value={workId} />
         {expenseId ? <input name="id" type="hidden" value={expenseId} /> : null}
 
@@ -246,7 +270,7 @@ export function ExpenseForm({
 
         <div className="grid gap-3 rounded-xl border border-[var(--line)] p-3">
           <p className="text-sm font-semibold">Preencher com foto ou voz</p>
-          <VoiceRecorder onResult={fillFromVoice} workId={workId} />
+          <VoiceRecorder prepareResult={prepareVoiceResult} workId={workId} />
           {transcript ? <p className="text-sm text-[var(--muted)]">Entendi: “{transcript}”. Confira os campos antes de salvar.</p> : null}
 
           <NfeKeyField notice={nfeNotice} onKey={fillFromNfeKey} onValueChange={(value) => { setNfeText(value); setNfeNotice(""); }} value={nfeText} />

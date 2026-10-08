@@ -34,6 +34,13 @@ describe("isNetworkFailure", () => {
 });
 
 describe("rascunho", () => {
+  it("preserves the creation identity on every retry, including old queued drafts", () => {
+    const body = new FormData();
+    body.set("creationKey", "11111111-1111-4111-8111-111111111111");
+    const draft = draftFromFormData(body);
+    expect(draftToFormData(draft).get("creationKey")).toBe("11111111-1111-4111-8111-111111111111");
+    expect(draftToFormData({ ...draftFromFormData(new FormData()), id: "22222222-2222-4222-8222-222222222222" }).get("creationKey")).toBe("22222222-2222-4222-8222-222222222222");
+  });
   it("guarda só texto: ignora foto, áudio e campos desconhecidos", () => {
     const body = new FormData();
     body.set("workId", "w1");

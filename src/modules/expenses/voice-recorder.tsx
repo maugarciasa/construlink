@@ -14,7 +14,7 @@ function pickMimeType() {
   return "";
 }
 
-export function VoiceRecorder({ workId, onResult }: { workId: string; onResult: (data: VoiceExpenseData) => void }) {
+export function VoiceRecorder({ workId, prepareResult }: { workId: string; prepareResult: () => (data: VoiceExpenseData) => void }) {
   const [recording, setRecording] = useState(false);
   const [processing, startProcessing] = useTransition();
   const [error, setError] = useState("");
@@ -28,6 +28,7 @@ export function VoiceRecorder({ workId, onResult }: { workId: string; onResult: 
 
   async function start() {
     setError("");
+    const onResult = prepareResult();
     if (typeof MediaRecorder === "undefined" || !navigator.mediaDevices?.getUserMedia) {
       setError("Este navegador não grava áudio. Preencha à mão.");
       return;

@@ -3,7 +3,7 @@ import { loadPayables } from "@/modules/dashboard/service";
 import type { Db } from "@/modules/shared/result";
 
 function stubDb(result: { data: unknown; error: unknown }): Db {
-  const chain = { select: () => chain, eq: () => chain, then: (resolve: (v: unknown) => unknown) => resolve(result) };
+  const chain = { select: () => chain, eq: () => chain, order: () => chain, range: () => chain, then: (resolve: (v: unknown) => unknown) => resolve(result) };
   return { from: () => chain } as unknown as Db;
 }
 

@@ -55,6 +55,31 @@ isOneToOne: false
       referencedColumns: ["id","owner_id"]
     }
                   ]
+                },"expense_creation_requests": {
+                  Row: {
+                    "creation_key": string,"expense_id": string | null,"owner_id": string,"payload": NonNullable<Json>,"work_id": string
+                  }
+                  Insert: {
+                    "creation_key": string,"expense_id"?: string | null,"owner_id": string,"payload": NonNullable<Json>,"work_id": string
+                  }
+                  Update: {
+                    "creation_key"?: string,"expense_id"?: string | null,"owner_id"?: string,"payload"?: NonNullable<Json>,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "expense_creation_requests_expense_id_fkey"
+      columns: ["expense_id"]
+isOneToOne: false
+      referencedRelation: "expenses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "expense_creation_requests_work_id_owner_id_fkey"
+      columns: ["work_id","owner_id"]
+isOneToOne: false
+      referencedRelation: "works"
+      referencedColumns: ["id","owner_id"]
+    }
+                  ]
                 },"expenses": {
                   Row: {
                     "amount_cents": number,"category_id": string,"counterparty": string | null,"created_at": string,"description": string,"due_on": string | null,"id": string,"installment_count": number | null,"installment_group": string | null,"installment_number": number | null,"notes": string | null,"occurred_on": string,"owner_id": string,"paid": boolean,"updated_at": string,"work_id": string
@@ -203,6 +228,9 @@ isOneToOne: false
           Functions: {
             "accept_work_invite":
 { Args: { "p_token": string }; Returns: string
+                           },
+"create_expense_once":
+{ Args: { "p_creation_key": string,"p_rows": Json }; Returns: string
                            }
           }
           Enums: {

@@ -43,7 +43,7 @@ describe("MobileBottomBar", () => {
     expect(html).toContain("Mais");
   });
 
-  it("renders only the works link outside a work", () => {
+  it("renders the works link and navigation menu outside a work", () => {
     currentPath = "/obras";
     const html = renderToStaticMarkup(React.createElement(MobileBottomBar, { works: [] }));
     expect(html).toContain('href="/obras"');

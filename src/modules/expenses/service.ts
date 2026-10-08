@@ -8,7 +8,7 @@ const firstIssue = (error: { issues: { message: string }[] }) => error.issues[0]
 export async function saveExpense(db: Db, ownerId: string, input: unknown): Promise<ServiceResult<{ id: string }>> {
   const parsed = expenseInputSchema.safeParse(input);
   if (!parsed.success) return fail(firstIssue(parsed.error));
-  const { id, workId, categoryId, occurredOn, amountCents, description, counterparty, notes, paid, dueOn, installments } = parsed.data;
+  const { id, creationKey, workId, categoryId, occurredOn, amountCents, description, counterparty, notes, paid, dueOn, installments } = parsed.data;
   const row = {
     work_id: workId,
     category_id: categoryId,
@@ -30,6 +30,18 @@ export async function saveExpense(db: Db, ownerId: string, input: unknown): Prom
       return fail("Valor pequeno demais para tantas parcelas");
     }
     const dues = monthlyDueDates(dueOn ?? occurredOn, installments);
+    if (creationKey) {
+      const res = await db.rpc("create_expense_once", {
+        p_creation_key: creationKey,
+        p_rows: amounts.map((amount, i) => ({
+          ...row,
+          amount_cents: Number(amount),
+          description: `${description.slice(0, 200 - ` (${installments}/${installments})`.length)} (${i + 1}/${installments})`,
+          due_on: dues[i],
+        })),
+      });
+      return res.error || !res.data ? fail(GENERIC_ERROR) : { ok: true, data: { id: res.data } };
+    }
     const group = crypto.randomUUID();
     // one INSERT statement: Postgres applies all rows or none
     const res = await db
@@ -52,6 +64,10 @@ export async function saveExpense(db: Db, ownerId: string, input: unknown): Prom
     return first ? { ok: true, data: { id: first.id } } : fail(GENERIC_ERROR);
   }
   if (!id) {
+    if (creationKey) {
+      const res = await db.rpc("create_expense_once", { p_creation_key: creationKey, p_rows: [row] });
+      return res.error || !res.data ? fail(GENERIC_ERROR) : { ok: true, data: { id: res.data } };
+    }
     const res = await db.from("expenses").insert({ ...row, owner_id: ownerId }).select("id").single();
     return res.error ? dbError(res.error) : { ok: true, data: { id: res.data.id } };
   }

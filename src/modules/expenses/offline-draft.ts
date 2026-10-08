@@ -17,7 +17,7 @@ export const DRAFT_FIELDS = [
 ] as const;
 
 export type DraftField = (typeof DRAFT_FIELDS)[number];
-export type DraftFields = Record<DraftField, string>;
+export type DraftFields = Record<DraftField, string> & { creationKey?: string };
 /** `userId` e `lastError` são controle local: ficam fora de DRAFT_FIELDS e nunca vão para a action. */
 export interface ExpenseDraft extends DraftFields {
   id: string;
@@ -48,13 +48,17 @@ export function draftFromFormData(formData: FormData): DraftFields {
     const value = formData.get(key);
     fields[key] = typeof value === "string" ? value : "";
   }
+  const creationKey = formData.get("creationKey");
+  if (typeof creationKey === "string" && creationKey) fields.creationKey = creationKey;
   return fields;
 }
 
 /** Formulário que a action espera. Já vai com confirmDuplicate: o usuário decidiu lançar. */
-export function draftToFormData(draft: DraftFields): FormData {
+export function draftToFormData(draft: DraftFields & { id?: string }): FormData {
   const body = new FormData();
   for (const key of DRAFT_FIELDS) body.set(key, draft[key]);
+  // Existing drafts predate creationKey; their stable local id identifies the command.
+  if (draft.creationKey || draft.id) body.set("creationKey", draft.creationKey || draft.id!);
   body.set("confirmDuplicate", "1");
   return body;
 }

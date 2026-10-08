@@ -13,6 +13,7 @@ const optionalText = (max: number) =>
 export const expenseInputSchema = z
   .object({
   id: z.uuid().optional(),
+  creationKey: z.uuid().optional(),
   workId: z.uuid(),
   categoryId: z.uuid(),
   occurredOn: z.iso.date("Data inválida"),

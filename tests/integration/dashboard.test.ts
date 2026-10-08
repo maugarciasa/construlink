@@ -10,6 +10,15 @@ describe("dashboard: a pagar, marcar como paga e previsão de término", () => {
   afterAll(async () => { await s?.cleanup(); });
 
   const today = "2026-10-07";
+  it("includes pending expenses beyond the API's first 1000 rows", async () => {
+    const work = await s.userA.client.from("works").insert({ owner_id: s.userA.id, name: "Large payables fixture" }).select("id").single();
+    if (!work.data) throw new Error(work.error?.message);
+    const category = await s.userA.client.from("categories").insert({ owner_id: s.userA.id, work_id: work.data.id, name: "Materials", kind: "material" }).select("id").single();
+    if (!category.data) throw new Error(category.error?.message);
+    const inserted = await s.userA.client.from("expenses").insert(Array.from({ length: 1001 }, (_, i) => ({ owner_id: s.userA.id, work_id: work.data.id, category_id: category.data!.id, occurred_on: today, amount_cents: 100, description: `Pending ${i}`, paid: false, due_on: "2026-10-01" })));
+    expect(inserted.error).toBeNull();
+    expect(await loadPayables(s.userA.client, work.data.id, today)).toMatchObject({ count: 1001, totalCents: 100100, overdueCount: 1001 });
+  });
   const unpaid = (description: string, amountCents: number, dueOn: string, who: "A" | "B" = "A") => ({
     workId: who === "A" ? s.workA : s.workB,
     categoryId: who === "A" ? s.categoryA : s.categoryB,
