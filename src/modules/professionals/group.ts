@@ -54,10 +54,13 @@ export function groupProfessionals(expenses: LaborExpense[], agreements: Agreeme
 
   const rows = [...groups].map(([key, g]): Professional => {
     const agreement = agreementByKey.get(key) ?? null;
+    // Deterministic regardless of read order: most used, then the agreement's name, then pt-BR order (capitals first).
+    const agreed = agreement ? cleanName(agreement.name) : "";
     let name = "";
     let best = 0;
     for (const [candidate, count] of g.names) {
-      if (count > best) {
+      const tieWins = candidate === agreed || (name !== agreed && candidate.localeCompare(name, "pt-BR", { caseFirst: "upper" }) < 0);
+      if (count > best || (count === best && tieWins)) {
         name = candidate;
         best = count;
       }

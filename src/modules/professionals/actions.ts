@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { brlToCents, formText } from "@/modules/expenses/form-input";
 import { SIGNED_OUT_MESSAGE } from "@/modules/expenses/offline-draft";
@@ -31,14 +32,17 @@ export async function saveAgreementAction(_prev: ActionState, formData: FormData
   return { success: "Combinado salvo", id: result.data.id };
 }
 
+const deleteAgreementSchema = z.object({ workId: z.uuid(), id: z.uuid() });
+
 export async function deleteAgreementAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const s = await session();
   if (!s) return { error: SIGNED_OUT_MESSAGE };
-  const id = formText(formData, "id");
-  if (!id) return { error: "Combinado não encontrado" };
-  if (await isReadOnlyWork(s.db, s.userId, formText(formData, "workId"))) return { error: READ_ONLY_ERROR };
+  const parsed = deleteAgreementSchema.safeParse({ workId: formText(formData, "workId"), id: formText(formData, "id") });
+  if (!parsed.success) return { error: "Combinado não encontrado" };
+  const { workId, id } = parsed.data;
+  if (await isReadOnlyWork(s.db, s.userId, workId)) return { error: READ_ONLY_ERROR };
   const result = await deleteAgreement(s.db, id);
   if (!result.ok) return { error: result.error };
-  revalidatePath(`/obras/${formText(formData, "workId")}`, "layout");
+  revalidatePath(`/obras/${workId}`, "layout");
   return { success: "Combinado excluído" };
 }

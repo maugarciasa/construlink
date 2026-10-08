@@ -23,9 +23,24 @@ describe("groupProfessionals", () => {
     expect(rows[0]).toMatchObject({ paidCents: 12500, dueCents: 5000, totalCents: 17500, agreement: null, balanceCents: null });
   });
 
-  it("mantém o nome mais comum e, no empate, o primeiro", () => {
+  it("mantém o nome mais comum", () => {
     expect(groupProfessionals([exp("ZÉ", 1, true), exp("Zé", 1, true), exp("Zé", 1, true)], [])[0].name).toBe("Zé");
-    expect(groupProfessionals([exp("ZÉ", 1, true), exp("Zé", 1, true)], [])[0].name).toBe("ZÉ");
+  });
+
+  it("no empate escolhe o mesmo nome em qualquer ordem de entrada", () => {
+    const tie = [exp("ZÉ", 1, true), exp("Zé", 1, true)];
+    expect(groupProfessionals(tie, [])[0].name).toBe("ZÉ");
+    expect(groupProfessionals([...tie].reverse(), [])[0].name).toBe("ZÉ");
+    const lower = [exp("zé pedreiro", 1, true), exp("Zé Pedreiro", 1, true)];
+    expect(groupProfessionals(lower, [])[0].name).toBe("Zé Pedreiro");
+    expect(groupProfessionals([...lower].reverse(), [])[0].name).toBe("Zé Pedreiro");
+  });
+
+  it("no empate prefere o nome do combinado", () => {
+    const agreement = [{ id: "a1", name: " Zé ", agreed_cents: 100, kind: "diaria" }];
+    const tie = [exp("ZÉ", 1, true), exp("Zé", 1, true)];
+    expect(groupProfessionals(tie, agreement)[0].name).toBe("Zé");
+    expect(groupProfessionals([...tie].reverse(), agreement)[0].name).toBe("Zé");
   });
 
   it("calcula saldo = combinado - pago - a pagar", () => {
