@@ -3,6 +3,8 @@ import { ArrowLeft, House, KeyRound } from "lucide-react";
 import { RecoveryForm } from "@/modules/auth/forms";
 import { Card } from "@/components/ui";
 
+export const metadata = { title: "Recuperar senha" };
+
 export default function RecoverPasswordPage() {
   return (
     <div className="min-h-screen flex flex-col justify-center bg-[radial-gradient(ellipse_at_top,_color-mix(in_srgb,var(--accent-soft)_70%,transparent)_0%,_var(--canvas)_60%)] px-4 py-12 sm:px-6 lg:px-8">

@@ -1,5 +1,7 @@
 import { PasswordUpdateForm } from "@/modules/auth/forms";
 
+export const metadata = { title: "Atualizar senha" };
+
 export default function UpdatePasswordPage() {
   return (
     <>

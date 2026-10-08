@@ -8,6 +8,8 @@ import { loadWork } from "@/modules/works/queries";
 
 const KINDS: Record<string, string> = { diaria: "Diária", empreitada: "Empreitada" };
 
+export const metadata = { title: "Profissionais" };
+
 export default async function ProfessionalsPage({ params }: { params: Promise<{ workId: string }> }) {
   const { workId } = await params;
   const { db, work, role } = await loadWork(workId);

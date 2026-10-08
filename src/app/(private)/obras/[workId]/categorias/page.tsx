@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { CategoryManager } from "@/modules/expenses/category-manager";
 import { loadWorkData } from "@/modules/works/queries";
 
+export const metadata = { title: "Categorias" };
+
 export default async function CategoriesPage({ params }: { params: Promise<{ workId: string }> }) {
   const { workId } = await params;
   const { work, role, data: { data } } = await loadWorkData(workId, (db) =>

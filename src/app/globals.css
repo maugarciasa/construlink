@@ -1729,7 +1729,7 @@ textarea[aria-invalid="true"] {
   /* Despesa: descrição e valor na primeira linha, data, categoria e fornecedor embaixo. */
   .data-table-expenses tr {
     display: grid;
-    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, auto) minmax(0, 1fr) auto;
     column-gap: 0.75rem;
     row-gap: 0.25rem;
     align-items: baseline;
@@ -1762,6 +1762,7 @@ textarea[aria-invalid="true"] {
     font-size: 1rem;
     font-weight: 800;
     white-space: nowrap;
+    min-width: max-content;
   }
 
   .data-table-expenses td:nth-child(1) { grid-column: 1; grid-row: 2; }
@@ -1999,4 +2000,17 @@ textarea[aria-invalid="true"] {
 .month-chart-item[data-current] .month-chart-value {
   color: var(--text);
   font-weight: 750;
+}
+
+/* Texto longo sem espaço (nome de obra, categoria) quebra em vez de alargar a página. */
+h1,
+h2,
+h3,
+.ui-page-eyebrow,
+.app-active-obra-name,
+.data-table td,
+.ui-card,
+.ui-page-header > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }

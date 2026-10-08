@@ -12,7 +12,7 @@ import { attachReceipts, countReceipts, receiptFilesError, removeReceipt, remove
 import { normalizeScanMimeType } from "@/modules/assistant/receipt-workflow";
 import { SIGNED_OUT_MESSAGE } from "./offline-draft";
 import { expenseInputSchema } from "./schema";
-import { deleteCategory, deleteExpense, findPossibleDuplicate, markExpensePaid, saveBudgetItem, saveCategory, saveExpense } from "./service";
+import { ARCHIVED_WORK_ERROR, deleteCategory, deleteExpense, findPossibleDuplicate, isArchivedWork, markExpensePaid, saveBudgetItem, saveCategory, saveExpense } from "./service";
 
 async function session() {
   const db = await createSupabaseServerClient();
@@ -33,6 +33,7 @@ export async function saveExpenseAction(_prev: ActionState, formData: FormData):
   if (!s) return NOT_SIGNED_IN;
   const input = expenseFormToInput(formData);
   if (await isReadOnlyWork(s.db, s.userId, String(input.workId))) return { error: READ_ONLY_ERROR };
+  if (!input.id && (await isArchivedWork(s.db, String(input.workId)))) return { error: ARCHIVED_WORK_ERROR };
   const parsed = expenseInputSchema.safeParse(input);
   // Resubmit of an expense that already exists: errors keep its id so the form stays in edit mode and never creates it again.
   const existingId = z.uuid().safeParse(input.id).data;

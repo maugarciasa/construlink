@@ -5,6 +5,8 @@ import { listReceipts } from "@/modules/expenses/receipts";
 import { listCounterparties } from "@/modules/expenses/service";
 import { loadWork } from "@/modules/works/queries";
 
+export const metadata = { title: "Despesa" };
+
 export default async function EditExpensePage({ params }: { params: Promise<{ workId: string; expenseId: string }> }) {
   const { workId, expenseId } = await params;
   const { db, work, role } = await loadWork(workId);

@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { monthlyDueDates } from "@/lib/dates";
 import { splitInstallments } from "@/lib/money";
 import { readAllPages } from "@/modules/shared/pagination";
@@ -5,6 +6,17 @@ import { dbError, fail, GENERIC_ERROR, type Db, type ServiceResult } from "@/mod
 import { budgetItemInputSchema, categoryInputSchema, expenseInputSchema } from "./schema";
 
 const firstIssue = (error: { issues: { message: string }[] }) => error.issues[0]?.message ?? "Dados inválidos";
+
+/** Corta por code point: cortar no meio de um emoji deixa surrogate solto e o Postgres recusa a linha. */
+function installmentDescription(description: string, number: number, count: number): string {
+  const room = 200 - ` (${count}/${count})`.length;
+  let head = "";
+  for (const char of description) {
+    if (head.length + char.length > room) break;
+    head += char;
+  }
+  return `${head} (${number}/${count})`;
+}
 
 export async function saveExpense(db: Db, ownerId: string, input: unknown): Promise<ServiceResult<{ id: string }>> {
   const parsed = expenseInputSchema.safeParse(input);
@@ -30,14 +42,19 @@ export async function saveExpense(db: Db, ownerId: string, input: unknown): Prom
     } catch {
       return fail("Valor pequeno demais para tantas parcelas");
     }
-    const dues = monthlyDueDates(dueOn ?? occurredOn, installments);
+    let dues: string[];
+    try {
+      dues = monthlyDueDates(dueOn ?? occurredOn, installments);
+    } catch {
+      return fail("Vencimento fora do período aceito");
+    }
     if (creationKey) {
       const res = await db.rpc("create_expense_once", {
         p_creation_key: creationKey,
         p_rows: amounts.map((amount, i) => ({
           ...row,
           amount_cents: Number(amount),
-          description: `${description.slice(0, 200 - ` (${installments}/${installments})`.length)} (${i + 1}/${installments})`,
+          description: installmentDescription(description, i + 1, installments),
           due_on: dues[i],
         })),
       });
@@ -52,7 +69,7 @@ export async function saveExpense(db: Db, ownerId: string, input: unknown): Prom
           ...row,
           owner_id: ownerId,
           amount_cents: Number(amount),
-          description: `${description.slice(0, 200 - ` (${installments}/${installments})`.length)} (${i + 1}/${installments})`,
+          description: installmentDescription(description, i + 1, installments),
           due_on: dues[i],
           installment_group: group,
           installment_number: i + 1,
@@ -76,6 +93,15 @@ export async function saveExpense(db: Db, ownerId: string, input: unknown): Prom
   if (res.error) return dbError(res.error);
   if (res.data.length === 0) return fail(GENERIC_ERROR);
   return { ok: true, data: { id } };
+}
+
+export const ARCHIVED_WORK_ERROR = "Obra arquivada. Reative para lançar despesas.";
+
+/** Obra arquivada não recebe despesa nova (o banco também recusa; aqui sai a mensagem certa). */
+export async function isArchivedWork(db: Db, workId: string): Promise<boolean> {
+  if (!z.uuid().safeParse(workId).success) return false;
+  const { data } = await db.from("works").select("status").eq("id", workId).maybeSingle();
+  return data?.status === "archived";
 }
 
 export async function findPossibleDuplicate(

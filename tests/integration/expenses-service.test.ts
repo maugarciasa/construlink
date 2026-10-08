@@ -126,6 +126,34 @@ describe("expenses service", () => {
       expect(after.data).toEqual([]);
     });
 
+    it("saves installments when an emoji sits at the description cut point", async () => {
+      const description = "a".repeat(193) + "😀";
+      const res = await saveExpense(s.userA.client, s.userA.id, { ...base(), description, installments: 3, paid: false, dueOn: "2026-11-10" });
+      expect(res.ok).toBe(true);
+      if (!res.ok) return;
+      const rows = await groupRows(await groupOf(res.data.id));
+      expect(rows).toHaveLength(3);
+      expect(rows.every((r) => r.description.isWellFormed() && r.description.length <= 200)).toBe(true);
+    });
+
+    it("returns an error, not an exception, when the due dates pass the supported years", async () => {
+      const res = await saveExpense(s.userA.client, s.userA.id, { ...base(), installments: 2, paid: false, dueOn: "9999-12-31" });
+      expect(res).toEqual({ ok: false, error: "Vencimento fora do período aceito" });
+    });
+
+    it("refuses new expenses in an archived work, but still edits existing ones", async () => {
+      const before = await saveExpense(s.userA.client, s.userA.id, { ...base(), description: "Antes de arquivar" });
+      if (!before.ok) throw new Error("setup");
+      await s.userA.client.from("works").update({ status: "archived" }).eq("id", s.workA);
+      try {
+        expect((await saveExpense(s.userA.client, s.userA.id, base())).ok).toBe(false);
+        expect((await saveExpense(s.userA.client, s.userA.id, { ...base(), installments: 2 })).ok).toBe(false);
+        expect((await saveExpense(s.userA.client, s.userA.id, { ...base(), id: before.data.id, description: "Alterada depois de arquivar" })).ok).toBe(true);
+      } finally {
+        await s.userA.client.from("works").update({ status: "active" }).eq("id", s.workA);
+      }
+    });
+
     it("fails cleanly when the amount cannot be split", async () => {
       expect((await saveExpense(s.userA.client, s.userA.id, { ...base(), amountCents: 2, installments: 3 })).ok).toBe(false);
     });

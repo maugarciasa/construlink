@@ -8,7 +8,7 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 vi.mock("@/modules/sharing/service", () => ({ isReadOnlyWork: async () => false }));
 vi.mock("@/modules/expenses/receipts", async (importOriginal) => ({ ...(await importOriginal<object>()), countReceipts: async () => 0 }));
-vi.mock("@/modules/expenses/service", () => ({ saveExpense: (...args: unknown[]) => saveExpense(...args), findPossibleDuplicate: vi.fn() }));
+vi.mock("@/modules/expenses/service", () => ({ saveExpense: (...args: unknown[]) => saveExpense(...args), findPossibleDuplicate: vi.fn(), isArchivedWork: async () => false, ARCHIVED_WORK_ERROR: "arquivada" }));
 
 import { saveExpenseAction } from "@/modules/expenses/actions";
 
