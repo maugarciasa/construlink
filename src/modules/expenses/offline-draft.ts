@@ -18,13 +18,17 @@ export const DRAFT_FIELDS = [
 
 export type DraftField = (typeof DRAFT_FIELDS)[number];
 export type DraftFields = Record<DraftField, string> & { creationKey?: string };
-/** `userId` e `lastError` são controle local: ficam fora de DRAFT_FIELDS e nunca vão para a action. */
+/** `userId`, `lastError` e `attempts` são controle local: ficam fora de DRAFT_FIELDS e nunca vão para a action. */
 export interface ExpenseDraft extends DraftFields {
   id: string;
   userId: string;
   createdAt: number;
   lastError?: string;
+  attempts?: number;
 }
+
+/** Falhas não bloqueantes seguidas antes de o envio automático desistir do rascunho (ele vira falho e espera ação do usuário). */
+export const MAX_AUTOMATIC_ATTEMPTS = 10;
 
 /** Mensagem da action quando não há sessão: bloqueia a fila inteira, não é culpa do rascunho. */
 export const SIGNED_OUT_MESSAGE = "Entre novamente para continuar.";
@@ -94,11 +98,12 @@ export function isBlockingError(message: string): boolean {
   return message === SIGNED_OUT_MESSAGE;
 }
 
-/** Envio automático: só rascunhos sem erro anterior, do mais antigo ao mais novo. */
-export function syncableDrafts<T extends { createdAt: number; id: string; lastError?: string }>(drafts: readonly T[]): T[] {
-  return sortDrafts(drafts.filter((draft) => !draft.lastError));
+/** Envio automático: rascunhos que ainda têm tentativas, do mais antigo ao mais novo. Um erro anterior não tira o rascunho da fila. */
+export function syncableDrafts<T extends { createdAt: number; id: string; attempts?: number }>(drafts: readonly T[]): T[] {
+  return sortDrafts(drafts.filter((draft) => (draft.attempts ?? 0) < MAX_AUTOMATIC_ATTEMPTS));
 }
 
-export function failedDrafts<T extends { createdAt: number; id: string; lastError?: string }>(drafts: readonly T[]): T[] {
-  return sortDrafts(drafts.filter((draft) => draft.lastError));
+/** Rascunhos que esgotaram as tentativas automáticas: só saem com reenvio manual ou descarte. */
+export function failedDrafts<T extends { createdAt: number; id: string; attempts?: number }>(drafts: readonly T[]): T[] {
+  return sortDrafts(drafts.filter((draft) => (draft.attempts ?? 0) >= MAX_AUTOMATIC_ATTEMPTS));
 }

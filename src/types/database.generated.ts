@@ -229,6 +229,9 @@ isOneToOne: false
             "accept_work_invite":
 { Args: { "p_token": string }; Returns: string
                            },
+"consume_ai_call":
+{ Args: { "p_global_limit": number,"p_user_limit": number }; Returns: boolean
+                           },
 "create_expense_once":
 { Args: { "p_creation_key": string,"p_rows": Json }; Returns: string
                            }

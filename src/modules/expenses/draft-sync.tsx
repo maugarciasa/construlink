@@ -14,7 +14,7 @@ import {
   syncableDrafts,
   type ExpenseDraft,
 } from "./offline-draft";
-import { DRAFTS_CHANGED, listDrafts, markDraftFailed, removeDraft } from "./offline-queue";
+import { DRAFTS_CHANGED, listDrafts, markDraftFailed, removeDraft, resetDraftAttempts } from "./offline-queue";
 
 /** Envia os rascunhos guardados sem sinal e mostra uma faixa discreta (no fluxo da página, sem cobrir a barra inferior). */
 export function DraftSync() {
@@ -99,6 +99,12 @@ export function DraftSync() {
     return () => window.clearTimeout(timer);
   }, [sent]);
 
+  /** Reenvio manual de um rascunho que esgotou as tentativas automáticas. */
+  async function retry(draft: ExpenseDraft) {
+    await resetDraftAttempts(draft);
+    void sync();
+  }
+
   const pending = syncableDrafts(drafts).length;
   const failed = failedDrafts(drafts);
   const strip = "border-b border-[var(--line)] bg-[var(--surface)] px-4 py-2 text-sm break-words";
@@ -117,18 +123,23 @@ export function DraftSync() {
                   {draft.description || "Sem descrição"} · R$ {draft.amount}
                   <span className="block text-[var(--muted)]">{draft.lastError}</span>
                 </span>
-                <ConfirmDialog
-                  confirmLabel="Descartar"
-                  description="A despesa guardada neste aparelho será apagada e não será enviada."
-                  onConfirm={() => void removeDraft(draft.id)}
-                  title="Descartar esta despesa?"
-                  tone="danger"
-                  trigger={(open) => (
-                    <Button className="w-full sm:w-auto" onClick={open} type="button" variant="secondary">
-                      Descartar
-                    </Button>
-                  )}
-                />
+                <div className="grid gap-2 sm:flex">
+                  <Button className="w-full sm:w-auto" onClick={() => void retry(draft)} type="button" variant="secondary">
+                    Tentar de novo
+                  </Button>
+                  <ConfirmDialog
+                    confirmLabel="Descartar"
+                    description="A despesa guardada neste aparelho será apagada e não será enviada."
+                    onConfirm={() => void removeDraft(draft.id)}
+                    title="Descartar esta despesa?"
+                    tone="danger"
+                    trigger={(open) => (
+                      <Button className="w-full sm:w-auto" onClick={open} type="button" variant="secondary">
+                        Descartar
+                      </Button>
+                    )}
+                  />
+                </div>
               </li>
             ))}
           </ul>

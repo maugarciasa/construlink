@@ -6,6 +6,7 @@ import {
   draftsForWork,
   failedDrafts,
   isBlockingError,
+  MAX_AUTOMATIC_ATTEMPTS,
   SIGNED_OUT_MESSAGE,
   syncableDrafts,
   draftToFormData,
@@ -114,7 +115,7 @@ describe("rascunhos por usuário e com erro", () => {
   const drafts = [
     { id: "a", userId: "u1", createdAt: 3 },
     { id: "b", userId: "u2", createdAt: 1 },
-    { id: "c", userId: "u1", createdAt: 2, lastError: "Valor inválido" },
+    { id: "c", userId: "u1", createdAt: 2, lastError: "Valor inválido", attempts: MAX_AUTOMATIC_ATTEMPTS },
     { id: "d", userId: "u1", createdAt: 1 },
   ];
 
@@ -128,9 +129,15 @@ describe("rascunhos por usuário e com erro", () => {
     expect(isBlockingError("Valor inválido")).toBe(false);
   });
 
-  it("envio automático ignora os com erro e mantém a ordem", () => {
+  it("envio automático ignora só os que esgotaram as tentativas e mantém a ordem", () => {
     expect(syncableDrafts(drafts).map((d) => d.id)).toEqual(["b", "d", "a"]);
     expect(failedDrafts(drafts).map((d) => d.id)).toEqual(["c"]);
+  });
+
+  it("erro anterior não tira o rascunho da fila enquanto houver tentativas", () => {
+    const retrying = [{ id: "r", createdAt: 1, lastError: "Não foi possível salvar.", attempts: MAX_AUTOMATIC_ATTEMPTS - 1 }];
+    expect(syncableDrafts(retrying).map((d) => d.id)).toEqual(["r"]);
+    expect(failedDrafts(retrying)).toEqual([]);
   });
 
   it("o rascunho enviado à action não leva userId nem lastError", () => {

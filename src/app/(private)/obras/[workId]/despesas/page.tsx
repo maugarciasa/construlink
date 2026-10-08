@@ -4,17 +4,12 @@ import { Badge, EmptyState, NumericText, Table, TableBody, TableCell, TableHead,
 import { formatBRL, formatDateBR, todayISO } from "@/lib/format";
 import { paymentBadge } from "@/modules/dashboard/payables";
 import { MarkPaidButton } from "@/modules/expenses/mark-paid-button";
+import { listExpenses } from "@/modules/expenses/service";
 import { loadWorkData } from "@/modules/works/queries";
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const SITUATIONS = { pagas: "Pagas", "a-pagar": "A pagar" } as const;
 type Situation = keyof typeof SITUATIONS;
-
-function monthRange(month: string) {
-  const [year, m] = month.split("-").map(Number);
-  const next = m === 12 ? `${year + 1}-01-01` : `${year}-${String(m + 1).padStart(2, "0")}-01`;
-  return { from: `${month}-01`, to: next };
-}
 
 export default async function ExpensesPage({
   params,
@@ -29,29 +24,14 @@ export default async function ExpensesPage({
   const situation: Situation | "" = situacao === "pagas" || situacao === "a-pagar" ? situacao : "";
   const today = todayISO();
 
-  const { work, role, data: [expensesResult, categoriesResult] } = await loadWorkData(workId, (db) => {
-    let query = db
-      .from("expenses")
-      .select("id, occurred_on, amount_cents, description, counterparty, category_id, paid, due_on")
-      .eq("work_id", workId)
-      .limit(500);
-    if (month) {
-      const range = monthRange(month);
-      query = query.gte("occurred_on", range.from).lt("occurred_on", range.to);
-    }
-    if (categoria) query = query.eq("category_id", categoria);
-    if (situation) query = query.eq("paid", situation === "pagas");
-    // a pagar: most urgent first; .order() calls stack, so the first one is the primary sort
-    if (situation === "a-pagar") query = query.order("due_on", { ascending: true, nullsFirst: false });
-    query = query.order("occurred_on", { ascending: false }).order("created_at", { ascending: false });
-
-    return Promise.all([
-      query,
+  const { work, role, data: [loadedExpenses, categoriesResult] } = await loadWorkData(workId, (db) =>
+    Promise.all([
+      listExpenses(db, workId, { month, categoryId: categoria, situation: situation || undefined }),
       db.from("categories").select("id, name").eq("work_id", workId).order("position"),
-    ]);
-  });
+    ]),
+  );
   const canEdit = role === "owner";
-  const expenses = expensesResult.data ?? [];
+  const expenses = loadedExpenses ?? [];
   const categories = categoriesResult.data ?? [];
   const categoryName = new Map(categories.map((c) => [c.id, c.name]));
   const total = expenses.reduce((sum, e) => sum + e.amount_cents, 0);

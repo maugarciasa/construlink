@@ -1,5 +1,6 @@
 import { monthlyDueDates } from "@/lib/dates";
 import { splitInstallments } from "@/lib/money";
+import { readAllPages } from "@/modules/shared/pagination";
 import { dbError, fail, GENERIC_ERROR, type Db, type ServiceResult } from "@/modules/shared/result";
 import { budgetItemInputSchema, categoryInputSchema, expenseInputSchema } from "./schema";
 
@@ -141,7 +142,39 @@ export async function saveBudgetItem(db: Db, ownerId: string, input: unknown): P
 }
 
 export async function listCounterparties(db: Db, workId: string): Promise<string[]> {
-  const res = await db.from("expenses").select("counterparty").eq("work_id", workId).not("counterparty", "is", null);
-  const names = new Set((res.data ?? []).map((r) => r.counterparty as string));
+  const rows = await readAllPages((from, to) =>
+    db.from("expenses").select("id, counterparty").eq("work_id", workId).not("counterparty", "is", null).order("id").range(from, to),
+  );
+  const names = new Set((rows ?? []).map((r) => r.counterparty as string));
   return [...names].sort((a, b) => a.localeCompare(b, "pt-BR"));
+}
+
+export interface ExpenseListFilters {
+  month?: string;
+  categoryId?: string;
+  situation?: "pagas" | "a-pagar";
+}
+
+/** Todas as despesas da obra que batem com os filtros, sem o corte de 1000 linhas. Null se a leitura falhar. */
+export async function listExpenses(db: Db, workId: string, filters: ExpenseListFilters) {
+  return readAllPages((from, to) => {
+    let query = db
+      .from("expenses")
+      .select("id, occurred_on, amount_cents, description, counterparty, category_id, paid, due_on")
+      .eq("work_id", workId);
+    if (filters.month) {
+      const [year, month] = filters.month.split("-").map(Number);
+      const monthEnd = month === 12 ? `${year + 1}-01-01` : `${year}-${String(month + 1).padStart(2, "0")}-01`;
+      query = query.gte("occurred_on", `${filters.month}-01`).lt("occurred_on", monthEnd);
+    }
+    if (filters.categoryId) query = query.eq("category_id", filters.categoryId);
+    if (filters.situation) query = query.eq("paid", filters.situation === "pagas");
+    // a pagar: most urgent first; .order() calls stack, so the first one is the primary sort
+    if (filters.situation === "a-pagar") query = query.order("due_on", { ascending: true, nullsFirst: false });
+    return query
+      .order("occurred_on", { ascending: false })
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(from, to);
+  });
 }

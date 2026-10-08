@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { readPublicEnvironment } from "@/lib/environment";
+import { getSupabaseCookieOptions } from "@/lib/supabase/cookie-options";
 import { safeNextPath } from "@/lib/safe-next-path";
 
 // Atrás do proxy o servidor escuta em 0.0.0.0, então request.url não traz a origem pública.
@@ -29,6 +30,7 @@ export async function GET(request: NextRequest) {
       environment.NEXT_PUBLIC_SUPABASE_URL,
       environment.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
       {
+        cookieOptions: getSupabaseCookieOptions(),
         cookies: {
           getAll: () => request.cookies.getAll(),
           setAll(cookiesToSet, headers) {

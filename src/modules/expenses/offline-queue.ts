@@ -44,8 +44,15 @@ export async function listDrafts(userId: string, workId?: string): Promise<Expen
   return sortDrafts(draftsForWork(draftsForUser(all, userId), workId));
 }
 
+/** Registra uma tentativa que falhou; o rascunho continua na fila até esgotar MAX_AUTOMATIC_ATTEMPTS. */
 export async function markDraftFailed(draft: ExpenseDraft, lastError: string): Promise<void> {
-  await run("readwrite", (store) => store.put({ ...draft, lastError }));
+  await run("readwrite", (store) => store.put({ ...draft, lastError, attempts: (draft.attempts ?? 0) + 1 }));
+  notify();
+}
+
+/** Reenvio manual: zera as tentativas para o envio automático voltar a cuidar do rascunho. */
+export async function resetDraftAttempts(draft: ExpenseDraft): Promise<void> {
+  await run("readwrite", (store) => store.put({ ...draft, lastError: undefined, attempts: 0 }));
   notify();
 }
 
