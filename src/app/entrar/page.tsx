@@ -10,12 +10,12 @@ const PATH_BASE = "http://construlink.invalid";
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ recuperacao?: string; senha?: string; next?: string }>;
+  searchParams?: Promise<{ recuperacao?: string; senha?: string; next?: string | string[] }>;
 }) {
   const params = await searchParams;
   const isRecoveryExpired = params?.recuperacao === "expirada";
   const isPasswordUpdated = params?.senha === "atualizada";
-  const next = params?.next ? safeNextPath(params.next, PATH_BASE) : undefined;
+  const next = typeof params?.next === "string" && params.next ? safeNextPath(params.next, PATH_BASE) : undefined;
   const isInvite = next?.startsWith("/convite/") ?? false;
 
   return (

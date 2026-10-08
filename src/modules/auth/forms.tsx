@@ -435,7 +435,6 @@ export function LogoutButton() {
   const userId = useDraftUser();
 
   async function logout() {
-    // drafts belong to the user who wrote them: they do not outlive the session
     const { error: logoutError } = await createSupabaseBrowserClient().auth.signOut();
     if (logoutError) {
       setError("Não foi possível encerrar a sessão.");
@@ -461,7 +460,7 @@ export function LogoutButton() {
         trigger={(open) => (
           <button
             aria-label="Sair"
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 text-xs font-semibold text-[var(--muted)] transition hover:bg-[var(--surface-soft)] hover:text-[var(--danger)]"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 text-xs font-semibold text-[var(--muted)] transition hover:bg-[var(--surface-soft)] hover:text-[var(--danger)]"
             onClick={async () => {
               const pending = userId ? await listDrafts(userId).catch(() => []) : [];
               if (pending.length) open();

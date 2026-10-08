@@ -52,4 +52,9 @@ describe("LoginPage", () => {
     expect(html).toContain('data-next="/obras"');
     expect(html).not.toContain("convite para ver uma obra");
   });
+
+  it("ignores a repeated next (?next=a&next=b) instead of crashing", async () => {
+    const html = renderToStaticMarkup(await LoginPage({ searchParams: Promise.resolve({ next: ["/convite/a", "/convite/b"] }) }));
+    expect(html).toContain('data-next=""');
+  });
 });
