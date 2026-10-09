@@ -1,3 +1,4 @@
+import { logActionError } from "@/lib/log";
 import type { Db } from "@/modules/shared/result";
 import { buildPayload, type AlertKind, type DueAlertGroup, type PushEndpoint, type PushPayload } from "./message";
 
@@ -27,6 +28,9 @@ export async function runDueAlerts(db: Db, secret: string, send: PushSender) {
       stats[outcome === "sent" ? "sent" : outcome === "gone" ? "gone" : "failed"] += 1;
     }
   }
-  if (dead.size) await db.rpc("drop_dead_subscriptions", { p_secret: secret, p_endpoints: [...dead] });
+  if (dead.size) {
+    const dropped = await db.rpc("drop_dead_subscriptions", { p_secret: secret, p_endpoints: [...dead] });
+    if (dropped.error) logActionError("cron/vencimentos drop_dead_subscriptions", dropped.error);
+  }
   return stats;
 }

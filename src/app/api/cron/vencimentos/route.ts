@@ -7,6 +7,7 @@ import { runDueAlerts } from "@/modules/notifications/run";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
+const noStore = { "Cache-Control": "no-store" };
 const bearer = (header: string | null) => (header?.startsWith("Bearer ") ? header.slice(7) : "");
 
 function matches(given: string, expected: string) {
@@ -20,14 +21,14 @@ export async function POST(request: Request): Promise<Response> {
   const publicKey = process.env.VAPID_PUBLIC_KEY ?? "";
   const privateKey = process.env.VAPID_PRIVATE_KEY ?? "";
   const subject = process.env.VAPID_SUBJECT ?? "";
-  if (!secret || !publicKey || !privateKey || !subject) return Response.json({ error: "not configured" }, { status: 503 });
+  if (!secret || !publicKey || !privateKey || !subject) return Response.json({ error: "not configured" }, { status: 503, headers: noStore });
   const given = bearer(request.headers.get("authorization"));
-  if (!matches(given, secret)) return Response.json({ error: "unauthorized" }, { status: 401 });
+  if (!matches(given, secret)) return Response.json({ error: "unauthorized" }, { status: 401, headers: noStore });
   try {
     const stats = await runDueAlerts(createAnonClient(), secret, createWebPushSender({ publicKey, privateKey, subject }));
-    return Response.json(stats, { headers: { "Cache-Control": "no-store" } });
+    return Response.json(stats, { headers: noStore });
   } catch (error) {
     logActionError("cron/vencimentos", error);
-    return Response.json({ error: "failed" }, { status: 500 });
+    return Response.json({ error: "failed" }, { status: 500, headers: noStore });
   }
 }

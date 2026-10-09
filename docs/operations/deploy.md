@@ -62,15 +62,17 @@ values ('vencimentos', encode(sha256(convert_to('<CRON_SECRET>', 'UTF8')), 'hex'
 on conflict (name) do update set secret_sha256 = excluded.secret_sha256;
 ```
 
-5. Agende no host (troque a URL se o domínio mudar):
+5. O crontab não carrega o `.env` e um segredo colado na linha vaza pelo `ps`. Crie, em terminal protegido (nunca em chat), o arquivo `/opt/construlink/cron-vencimentos.header` com `chmod 600`, dono root, contendo uma linha `Authorization: Bearer <CRON_SECRET>`. Agende no host (troque a URL se o domínio mudar):
 
 ```bash
-0 8 * * * curl -fsS -m 60 -X POST -H "Authorization: Bearer $CRON_SECRET" https://construlink.nallon.com.br/api/cron/vencimentos >> /var/log/construlink-cron.log 2>&1
+0 8 * * * curl -fsS -m 60 -X POST -H @/opt/construlink/cron-vencimentos.header https://construlink.nallon.com.br/api/cron/vencimentos >> /var/log/construlink-cron.log 2>&1
 ```
+
+Exige curl >= 7.55. Os envios são sequenciais com 10 s de limite cada: aumente o `-m` se houver muitas inscrições mortas ou lentas.
 
 O cron do host usa o fuso do servidor. As regras de "hoje" não dependem dele (o banco calcula em São Paulo), mas 08:00 do servidor deve cair de manhã no Brasil.
 
-6. Teste com um `curl` manual igual ao do cron. A resposta esperada é `{"groups":N,"sent":N,"gone":N,"failed":N}`: `groups` são os pares destino/aviso, `gone` são inscrições expiradas e `failed` são falhas de envio.
+6. Teste com `curl -fsS -m 60 -X POST -H @/opt/construlink/cron-vencimentos.header https://construlink.nallon.com.br/api/cron/vencimentos`. A resposta esperada é `{"groups":N,"sent":N,"gone":N,"failed":N}`: `groups` são os pares destino/aviso, `gone` são inscrições expiradas e `failed` são falhas de envio.
 
 ### Comportamento a conhecer
 
