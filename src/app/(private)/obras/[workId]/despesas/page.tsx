@@ -105,7 +105,7 @@ export default async function ExpensesPage({
       </Form>
 
       <p className="text-sm text-[var(--muted)]" hidden={loadFailed}>
-        {expenses.length} {expenses.length === 1 ? "despesa" : "despesas"} · Total: <strong><NumericText>{formatBRL(total)}</NumericText></strong>
+        {expenses.length} {expenses.length === 1 ? "despesa" : "despesas"}{role === "launcher" ? null : <> · Total: <strong><NumericText>{formatBRL(total)}</NumericText></strong></>}
       </p>
 
       {loadFailed ? (

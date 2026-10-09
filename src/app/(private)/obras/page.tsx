@@ -9,12 +9,16 @@ export const metadata = { title: "Suas obras" };
 
 export default async function WorksPage() {
   const db = await createSupabaseServerClient();
-  const [worksResult, totalsResult, { data: claims }] = await Promise.all([
+  const [worksResult, totalsResult, { data: claims }, { data: memberships }] = await Promise.all([
     db.from("works").select("id, name, status, owner_id").order("created_at", { ascending: false }),
     db.from("work_month_totals").select("work_id, spent_cents"),
     db.auth.getClaims(),
+    // RLS também mostra ao dono os membros das obras dele: filtro pelo meu user_id abaixo
+    db.from("work_members").select("work_id, role, user_id"),
   ]);
   const userId = claims?.claims.sub;
+  // lançador não vê agregados de dinheiro
+  const launcherWorkIds = new Set((memberships ?? []).filter((m) => m.user_id === userId && m.role === "launcher").map((m) => m.work_id));
   const spentByWork = new Map<string, number>();
   for (const row of totalsResult.data ?? []) {
     if (row.work_id) spentByWork.set(row.work_id, (spentByWork.get(row.work_id) ?? 0) + (row.spent_cents ?? 0));
@@ -54,7 +58,7 @@ export default async function WorksPage() {
                 <h2 className="text-xl font-bold tracking-tight">
                   <Link href={`/obras/${work.id}`}>{work.name}</Link>
                 </h2>
-                <p className="mt-1 text-sm text-[var(--muted)]">Gasto total: <strong>{formatBRL(spentByWork.get(work.id) ?? 0)}</strong></p>
+                {launcherWorkIds.has(work.id) ? null : <p className="mt-1 text-sm text-[var(--muted)]">Gasto total: <strong>{formatBRL(spentByWork.get(work.id) ?? 0)}</strong></p>}
               </div>
               <Link className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-bold text-[var(--accent)]" href={`/obras/${work.id}`}>
                 <span>Abrir</span>
@@ -80,7 +84,7 @@ export default async function WorksPage() {
                   <Link className="text-sm font-semibold" href={`/obras/${work.id}`}>{work.name}</Link>
                   {work.owner_id === userId ? null : <Badge variant="info">Compartilhada</Badge>}
                 </span>
-                <span className="text-sm text-[var(--muted)]">{formatBRL(spentByWork.get(work.id) ?? 0)}</span>
+                {launcherWorkIds.has(work.id) ? null : <span className="text-sm text-[var(--muted)]">{formatBRL(spentByWork.get(work.id) ?? 0)}</span>}
               </li>
             ))}
           </ul>

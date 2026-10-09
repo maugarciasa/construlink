@@ -37,12 +37,21 @@ test.describe("papel lançador", () => {
         await expect(guest.getByRole("link", { name: label, exact: true })).toHaveCount(0);
       }
 
+      await expect(guest.getByText("Gasto total")).toHaveCount(0);
+      await expect(guest.getByText("somente leitura")).toHaveCount(0);
+
       await guest.getByRole("link", { name: "Nova despesa" }).first().click();
       await guest.getByLabel("Valor (R$)").fill("321,00");
       await guest.getByLabel("Descrição").fill("Areia lançada");
       await guest.getByRole("button", { name: "Salvar despesa" }).click();
       await expect(guest).toHaveURL(new RegExp(`/obras/${workId}/despesas$`));
       await expect(guest.getByRole("link", { name: "Areia lançada" })).toBeVisible();
+
+      await expect(guest.getByText(/Total:/)).toHaveCount(0);
+      await guest.goto("/obras");
+      await expect(guest.getByRole("heading", { name })).toBeVisible();
+      await expect(guest.getByText("Gasto total")).toHaveCount(0);
+      await guest.goto(`/obras/${workId}/despesas`);
 
       // editar a própria despesa vale; excluir fica com o dono
       await guest.getByRole("link", { name: "Areia lançada" }).click();
