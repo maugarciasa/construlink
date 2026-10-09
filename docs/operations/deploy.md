@@ -66,6 +66,16 @@ No Supabase remoto (Dashboard -> Authentication), configure obrigatoriamente:
 
 A produção roda na VPS `nexus` por `docker compose` em `/opt/construlink`; o host deve executar a imagem aprovada, fornecer as duas variáveis públicas no build e runtime, configurar `APP_RELEASE_SHA` no runtime e usar `/api/health/live` como healthcheck (o `/ready` serve para conferir a release). Use HTTPS no proxy, mantenha segredos fora da imagem e mantenha a rede do banco privada. Não aplique migrations na inicialização do container.
 
+## Monitoramento
+
+Cada erro de servidor vira uma linha JSON no log do container, com `"event":"request_error"`, método, caminho sem query string, rota, `digest` (o mesmo que o React associa ao erro) e mensagem. O Next imprime o stack trace logo antes. Para ver os erros recentes na VPS:
+
+    docker logs --since 24h construlink-app 2>&1 | grep request_error
+
+O log roda em até 5 arquivos de 10 MB (`logging` no `compose.yaml`).
+
+Queda do site: um monitor HTTP externo (UptimeRobot ou similar, conta do dono) consulta `https://construlink.nallon.com.br/api/health/ready` a cada 5 minutos e avisa por e-mail. Essa rota responde 503 quando o Supabase não responde, então o alerta cobre app e banco.
+
 ## Verificações locais e gate de qualidade
 
 `docker compose config --quiet` valida a configuração interpolada sem imprimir valores. `docker compose build app` exercita o Dockerfile e o build standalone. O CI no GitHub Actions é exclusivamente manual (`workflow_dispatch`); o portão oficial de qualidade antes de qualquer merge é o script local `scripts/merge-sem-actions.sh`. Ele executa em worktree isolado: `npm ci`, `npm audit`, lint, typecheck, testes unitários, build de produção, build da imagem Docker (quando arquivos de build/container mudam), gate de navegação (que também roda pgTAP e integração no banco descartável) e `gitleaks` sobre o range de commits da PR. PR que toca `supabase/` ainda exige conferir os tipos gerados e o E2E completo antes da flag `--banco-conferido`.
