@@ -18,6 +18,7 @@ Uma linha por publicação, escrita na hora (o rollback volta para a linha anter
 | --- | --- | --- | --- | --- |
 | 2026-10-08 (conferido) | `3673c72` (`deploy-2026-10-08`) | `sha256:13b8f04fc87c` | `20261008050000` | `/api/health/release` respondeu o SHA |
 | 2026-10-08 | `c0c98de` (`deploy-2026-10-08-2`) | `sha256:990a91e97c84` | `20261008060000` | Script `release-c0c98de-deploy.py` na VPS (saúde e smoke test) e `verify-release.mjs` passaram; rollback para `sha256:13b8f04fc87c` |
+| 2026-10-09 | `78e13de` (`deploy-2026-10-09`) | `sha256:02d917cb27d7` | `20261008060000` (sem migration nova) | Script `release-78e13de-deploy.py` na VPS (saúde e smoke test) e `verify-release.mjs` passaram; rollback para `sha256:990a91e97c84` |
 
 ## Histórico (anterior à 1.0.0)
 
