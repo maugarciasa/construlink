@@ -19,6 +19,7 @@ describe("next.config headers", () => {
     expect(headerMap["content-security-policy-report-only"]).toBeDefined();
     expect(headerMap["content-security-policy-report-only"]).toContain("default-src 'self'");
     expect(headerMap["content-security-policy-report-only"]).toContain("frame-ancestors 'none'");
+    expect(headerMap["content-security-policy-report-only"]).toContain("form-action 'self'");
     expect(headerMap["content-security-policy-report-only"]).toContain("connect-src 'self'");
     expect(headerMap["content-security-policy-report-only"]).toContain("img-src 'self' data: blob:");
   });
@@ -55,6 +56,7 @@ describe("next.config headers", () => {
       expect(prodMap["content-security-policy"]).toBeDefined();
       expect(prodMap["content-security-policy"]).toContain("default-src 'self'");
       expect(prodMap["content-security-policy"]).toContain("frame-ancestors 'none'");
+      expect(prodMap["content-security-policy"]).toContain("form-action 'self'");
       expect(prodMap["content-security-policy-report-only"]).toBeUndefined();
 
       (process.env as Record<string, string | undefined>)["NODE_ENV"] = "development";
