@@ -11,7 +11,7 @@ import { PayablesCard, ProjectionCard, StatCard } from "@/modules/dashboard/summ
 import { monthSeries } from "@/modules/expenses/totals";
 import { inviteAcceptedNotice } from "@/modules/sharing/invite";
 import { listMembers, listPendingInvites } from "@/modules/sharing/service";
-import { loadWork } from "@/modules/works/queries";
+import { loadWorkData } from "@/modules/works/queries";
 import { WorkSettings } from "@/modules/works/work-settings";
 
 export const metadata = { title: "Resumo da obra" };
@@ -26,17 +26,17 @@ export default async function WorkSummaryPage({
   const { workId } = await params;
   const { convite } = await searchParams;
   const today = todayISO();
-  const { db, work, role } = await loadWork(workId);
-  // lançador não vê totais nem orçamento: sai antes de consultá-los
-  if (role === "launcher") return <LauncherHome accepted={convite === "aceito"} db={db} work={work} />;
-  const [categoriesResult, monthsResult, payables, members, invites] = await Promise.all([
+  // Carga da obra e consultas em paralelo (uma ida ao banco só). Para o lançador a RLS já limita
+  // estas consultas às despesas dele e nada delas é renderizado: o resultado é descartado abaixo.
+  const { db, work, role, data: [categoriesResult, monthsResult, payables, members, invites] } = await loadWorkData(workId, (db) => Promise.all([
     db.from("work_category_totals").select("category_id, name, spent_cents, planned_cents, position").eq("work_id", workId).order("position"),
     db.from("work_month_totals").select("month, spent_cents, paid_cents, pending_cents").eq("work_id", workId),
     loadPayables(db, workId, today),
     // RLS: convites só do dono; membros, só a própria linha para convidado. Resultado usado só se isOwner.
     listMembers(db, workId),
     listPendingInvites(db, workId),
-  ]);
+  ]));
+  if (role === "launcher") return <LauncherHome accepted={convite === "aceito"} db={db} work={work} />;
   const isOwner = role === "owner";
   const categories = categoriesResult.data ?? [];
   const monthRows = monthsResult.data ?? [];
