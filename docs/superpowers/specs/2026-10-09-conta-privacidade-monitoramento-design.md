@@ -79,8 +79,8 @@ Links para `/privacidade`: rodapé da landing (substitui o texto "Privacidade pr
   5. Chama `delete_my_account()`. Falha: mensagem genérica; nova tentativa apaga o que restou.
   6. `signOut({ scope: "local" })` para limpar os cookies e devolve `{ deleted: true }`.
 - As fotos saem antes do banco: depois que o usuário some, a RLS do Storage não deixa mais remover, e as fotos ficariam órfãs.
-- Formulário cliente `delete-account-form.tsx`: campo de senha, botão "Excluir minha conta" com `ConfirmDialog` de tom `danger`. Com `{ deleted: true }`, limpa os rascunhos offline (`clearDrafts`) e o cache do PWA (`clearPwaShellCache`), igual ao Sair, e faz `window.location.assign("/?conta=excluida")`.
-- A landing mostra o aviso "Sua conta foi excluída." quando recebe `conta=excluida`.
+- Formulário cliente `delete-account-form.tsx`: campo de senha, botão "Excluir minha conta" com `ConfirmDialog` de tom `danger`. Com `{ deleted: true }`, limpa os rascunhos offline (`clearDrafts`) e o cache do PWA (`clearPwaShellCache`), igual ao Sair, e faz `window.location.assign("/entrar?conta=excluida")`.
+- A página `/entrar` mostra o aviso "Sua conta foi excluída." quando recebe `conta=excluida`, como já faz com `senha=atualizada`. A landing continua estática.
 
 ## Fora do escopo
 
