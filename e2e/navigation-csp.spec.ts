@@ -36,7 +36,8 @@ test("pages run only scripts with the per-request nonce and still hydrate", asyn
     });
     await page.goto("/recuperar-senha");
     expect(await page.evaluate(() => (window as { __injected?: boolean }).__injected === true)).toBe(false);
-    expect(violations.some((text) => text.includes("script-src"))).toBe(true);
+    // the browser reports the violation on the console a moment later
+    await expect.poll(() => violations.some((text) => text.includes("script-src"))).toBe(true);
   } finally {
     await owner.dispose();
   }
