@@ -14,6 +14,13 @@ describe("server Supabase client fetch", () => {
     expect(await response.json()).toEqual({ code: "23503", message: "fk violation" });
   });
 
+  it("does not log the expected denial for a signed-out visitor", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({ code: "42501", message: "permission denied for table works" }, { status: 401 }));
+    await loggingFetch("http://127.0.0.1:56321/rest/v1/works");
+    expect(log).not.toHaveBeenCalled();
+  });
+
   it("does not log successful calls or non-database endpoints", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(Response.json([], { status: 200 }));

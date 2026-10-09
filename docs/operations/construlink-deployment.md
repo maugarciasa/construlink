@@ -86,7 +86,7 @@ Instalação não deve depender de comandos, arquivos ou segredos existentes em 
 - `output: 'standalone'`, cópia de `.next/standalone`, `.next/static` e `public` se existir.
 - Base oficial compatível fixada por versão/digest; npm ci com lockfile; usuário sem root.
 - Bind `0.0.0.0:3000`, logs em stdout/stderr, encerramento gracioso.
-- Sonda nativa `HEALTHCHECK` configurada no Dockerfile (estágio `runner`) chamando `/api/health/ready` com `--interval=30s --timeout=5s --start-period=20s --retries=3`.
+- Sonda nativa `HEALTHCHECK` configurada no Dockerfile (estágio `runner`) chamando `/api/health/live` (liveness: queda do Supabase não reinicia o container) com `--interval=30s --timeout=5s --start-period=20s --retries=3`.
 - `.dockerignore` exclui `.git`, `.env*` exceto exemplo se necessário, node_modules, dumps, relatórios com dados privados e artefatos de teste.
 - Container sem volume de dados financeiros. Banco e anexos persistem no Supabase; sistema de arquivos do app é descartável.
 - `compose.yaml` para validar a aplicação local, com env externo. Não distribuir senha embutida.
@@ -113,7 +113,7 @@ Comandos de aplicação remota: sequência fixa em [deploy.md](deploy.md#migrati
 
 - `/api/health/live`: processo vivo, sem credenciais ou consulta a dados privados.
 - `/api/health/ready`: configuração válida e endpoint OpenAPI do PostgREST acessível (com 401 do PostgREST, cai para `/auth/v1/health`); não confirma versão nem compatibilidade do schema. Migration status deve ser validado separadamente antes da release; timeout curto, HTTP 503 quando indisponível.
-- Sonda nativa `HEALTHCHECK` no container: o `Dockerfile` define verificação periódica no estágio `runner` consultando `http://127.0.0.1:3000/api/health/ready` (`--interval=30s --timeout=5s --start-period=20s --retries=3`), permitindo que o Docker daemon e o EasyPanel monitorem a prontidão do container nativamente.
+- Sonda nativa `HEALTHCHECK` no container: o `Dockerfile` e o `compose.yaml` consultam `http://127.0.0.1:3000/api/health/live` (`--interval=30s --timeout=5s --start-period=20s --retries=3`). Usam liveness de propósito: com readiness, uma queda do Supabase virava um loop de reinícios do app. O `/ready` fica para o `verify-release.mjs` e o monitoramento externo.
 - Release SHA consultável sem expor tokens, hosts privados ou configuração completa.
 - Logs com requestId/eventId/operationType/duração/código de erro; sem comprovantes, senhas, signed URLs, payload financeiro integral ou documentos pessoais.
 - Alertas operacionais: readiness falhando, erro recorrente em comandos e backup atrasado. Alertas financeiros na UI são separados de monitoramento de infraestrutura.

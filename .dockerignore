@@ -18,3 +18,8 @@ scripts
 Dockerfile*
 compose.yaml
 .dockerignore
+**/node_modules
+**/.env*
+.claude
+.codex
+.superpowers

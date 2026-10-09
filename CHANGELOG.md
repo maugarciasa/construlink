@@ -17,6 +17,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 - Excluir despesa apagava as fotos antes da despesa: se a exclusão falhasse depois, a despesa ficava sem as fotos. Agora a despesa sai primeiro e as fotos depois.
 - Editar uma despesa para movê-la a uma obra arquivada passa a ser recusado pelo banco, como já era na criação.
 - Ações de obra, despesa, categoria e áudio validam os identificadores antes de consultar o banco.
+- O log de erros do banco não registra mais como erro o acesso negado a quem não entrou (HTTP 401).
+- O HEALTHCHECK do `Dockerfile` e do `compose.yaml` usa `/api/health/live`: uma queda do Supabase não reinicia mais o container em loop.
+- `.gitleaksignore` aponta para o commit que está na `main`, e a varredura do histórico inteiro volta a passar.
 
 ### Adicionado
 - Log no servidor de toda chamada ao banco que falha (código e rota, sem dados) e das falhas na recuperação de senha.
@@ -30,6 +33,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ### Mudado
 - O cliente Supabase e o zod só são baixados quando a pessoa envia um formulário de acesso ou sai da conta, cortando cerca de 140 KiB de JavaScript das páginas.
 - `robots.txt` libera as páginas (que exigem login) e bloqueia só `/api/`; antes bloqueava tudo e o SEO do Lighthouse ficava em 63.
+- `next-env.d.ts` deixa de ser versionado (o Next o gera a cada `dev` e `build`); `.gitignore` e `.dockerignore` passam a cobrir arquivos de ferramenta, logs e subpastas.
+- `compose.yaml` repassa as variáveis opcionais de IA.
+
+### Removido
+- Hook `useCommandKey` sem uso, cerca de 300 linhas de CSS da versão anterior e a rota inexistente `/configuracoes` no proxy.
 
 ## [1.1.2] - 2026-10-07
 

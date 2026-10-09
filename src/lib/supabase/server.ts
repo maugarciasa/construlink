@@ -6,10 +6,13 @@ import { readPublicEnvironment } from "@/lib/environment";
 import { getSupabaseCookieOptions } from "@/lib/supabase/cookie-options";
 import { logActionError } from "@/lib/log";
 
-/** Logs every failed PostgREST call in one place; services turn the error into a generic message for the user. */
+/**
+ * Logs every failed PostgREST call in one place; services turn the error into a generic message for the user.
+ * 401 is skipped: it is the expected answer for a signed-out visitor (RLS/grants deny `anon`), not a failure.
+ */
 export const loggingFetch: typeof fetch = async (input, init) => {
   const response = await fetch(input, init);
-  if (!response.ok) {
+  if (!response.ok && response.status !== 401) {
     const path = new URL(input instanceof Request ? input.url : String(input)).pathname;
     if (path.startsWith("/rest/v1/")) {
       const body: { code?: string; message?: string } = await response.clone().json().catch(() => ({}));

@@ -10,3 +10,16 @@ test-results/
 !.env.example
 *.tsbuildinfo
 preview-*.png
+next-env.d.ts
+.claude/worktrees/
+.claude/settings.local.json
+.codex/
+.vscode/
+.idea/
+*.log
+*.pem
+.eslintcache
+.DS_Store
+Thumbs.db
+# Git Bash creates this when a command redirects to NUL
+/NUL

@@ -1,1 +1,2 @@
-c17c48f526beafdd20332f973cf33f11b4e66c2e:tests/unit/sharing-invite.test.ts:generic-api-key:5
+# Squash commit on main (#29): the TOKEN constant in this test is a fixture UUID, not a credential.
+2c32a5ba26c6bbdc2f9732d8ffa5893e7cae868e:tests/unit/sharing-invite.test.ts:generic-api-key:5
