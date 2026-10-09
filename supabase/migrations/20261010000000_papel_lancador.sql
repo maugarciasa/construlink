@@ -66,6 +66,11 @@ create function app_private.reject_non_owner_expense_identity_change() returns t
 language plpgsql security definer set search_path = ''
 as $$
 begin
+  -- Apagar o usuário que lançou roda "set created_by = null" (on delete set null), sem JWT: permitido.
+  -- O lançador não abusa disso: a WITH CHECK da policy exige created_by = auth.uid().
+  if new.created_by is null and new.work_id = old.work_id and new.owner_id = old.owner_id then
+    return new;
+  end if;
   if (select auth.uid()) is distinct from old.owner_id then
     raise exception 'Only the owner can change work, owner or author of an expense' using errcode = '42501';
   end if;
