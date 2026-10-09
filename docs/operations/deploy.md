@@ -31,7 +31,7 @@ Commit publicado sem versão nova (correção urgente) recebe a tag `deploy-AAAA
 
 ### Migrations em produção
 
-Ordem fixa, sempre antes de trocar a imagem: o `/ready` não confere o schema, e imagem nova sobre banco velho quebra a criação de despesa sem alerta. Use a CLI do projeto (`node_modules/.bin/supabase`, 2.118).
+Quem aplica: o dono ou o agente, que tem autorização permanente desde 2026-10-09, pela sessão da CLI logada na conta do dono (`--project-ref rghklwmvjolbgjpsqaiv`, sem senha). Ordem fixa, sempre antes de trocar a imagem: o `/ready` não confere o schema, e imagem nova sobre banco velho quebra a criação de despesa sem alerta. Use a CLI do projeto (`node_modules/.bin/supabase`, 2.118).
 
 1. Faça a cópia externa da produção ([backup.md](backup.md), passo 2).
 2. `supabase link --project-ref <ref-de-produção>`, conferindo o ref no painel. Nunca use o vínculo de outro projeto.

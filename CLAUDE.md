@@ -42,4 +42,4 @@ npm run build         # Next.js build
    - Commits e pushes diretos na `main` são bloqueados por hooks (`.githooks/`).
    - O fluxo oficial é: branch -> PR -> `bash scripts/merge-sem-actions.sh <pr>`. No GitHub, a `main` só aceita PR com squash.
    - PR que toca `supabase/` só recebe `--banco-conferido` depois de tipos gerados sem diferença e `test:e2e` verde com o código da PR (pgTAP e integração já rodam no gate).
-   - Migrations em produção: só pelo dono, na ordem de `docs/operations/deploy.md#migrations-em-produção`, antes da imagem.
+   - Migrations e administração do Supabase de produção (`construlink`, ref `rghklwmvjolbgjpsqaiv`): o agente tem autorização permanente do dono desde 2026-10-09. Use a sessão da CLI logada (`--project-ref rghklwmvjolbgjpsqaiv`), nunca senha ou connection string, e siga a ordem de `docs/operations/deploy.md#migrations-em-produção` (dump antes, migration antes da imagem). Operação que destrói dado de produção (`db reset --linked`, apagar linhas, bucket ou projeto, `--include-seed`) continua pedindo confirmação.
