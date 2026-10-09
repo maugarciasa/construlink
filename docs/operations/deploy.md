@@ -51,7 +51,7 @@ Variáveis (só runtime servidor, nenhuma `NEXT_PUBLIC_`; tabela em [construlink
 
 ### Primeiro deploy, em ordem
 
-1. Aplique a migration `20261010010000` conforme [Migrations em produção](#migrations-em-produção).
+1. Aplique a migration `20261010011000` conforme [Migrations em produção](#migrations-em-produção).
 2. Grave `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` e `CRON_SECRET` no `.env` da VPS (`/opt/construlink`).
 3. Faça o deploy da imagem.
 4. Grave o hash do segredo no banco, depois da migration e antes do primeiro disparo (troque `<CRON_SECRET>` pelo valor, sem deixá-lo em histórico compartilhado):
@@ -104,6 +104,16 @@ No Supabase remoto (Dashboard -> Authentication), configure obrigatoriamente:
 - **Sonda nativa no container**: o `Dockerfile` e o `compose.yaml` executam `fetch('http://127.0.0.1:3000/api/health/live')` com `--interval=30s --timeout=5s --start-period=20s --retries=3`. É liveness de propósito: com readiness, uma queda do Supabase virava um loop de reinícios do app.
 
 A produção roda na VPS `nexus` por `docker compose` em `/opt/construlink`; o host deve executar a imagem aprovada, fornecer as duas variáveis públicas no build e runtime, configurar `APP_RELEASE_SHA` no runtime e usar `/api/health/live` como healthcheck (o `/ready` serve para conferir a release). Use HTTPS no proxy, mantenha segredos fora da imagem e mantenha a rede do banco privada. Não aplique migrations na inicialização do container.
+
+## Monitoramento
+
+Cada erro de servidor vira uma linha JSON no log do container, com `"event":"request_error"`, método, caminho sem query string, rota, `digest` (o mesmo que o React associa ao erro) e mensagem. O Next imprime o stack trace logo antes. Para ver os erros recentes na VPS:
+
+    docker logs --since 24h construlink-app 2>&1 | grep request_error
+
+O log roda em até 5 arquivos de 10 MB (`logging` no `compose.yaml`).
+
+Queda do site: um monitor HTTP externo (UptimeRobot ou similar, conta do dono) consulta `https://construlink.nallon.com.br/api/health/ready` a cada 5 minutos e avisa por e-mail. Essa rota responde 503 quando o Supabase não responde, então o alerta cobre app e banco.
 
 ## Verificações locais e gate de qualidade
 

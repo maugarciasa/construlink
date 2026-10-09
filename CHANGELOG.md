@@ -25,6 +25,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 - `.gitleaksignore` aponta para o commit que está na `main`, e a varredura do histórico inteiro volta a passar.
 
 ### Adicionado
+- Página "Minha conta": baixar todos os dados em JSON e excluir a conta com a senha atual (apaga fotos, obras, despesas e acessos de convidados).
+- Política de privacidade pública em `/privacidade`, com link na landing, no cadastro e na conta.
+- Cada erro de servidor gera uma linha JSON `request_error` no log do container, sem query string; o log do Docker passa a rodar em 5 arquivos de 10 MB.
 - Log no servidor de toda chamada ao banco que falha (código e rota, sem dados) e das falhas na recuperação de senha.
 - O bucket `receipts` e a tabela `receipts` passam a impor no banco os mesmos formatos, tamanho e caminho que o app usa.
 - O gate de merge (`npm run test:navigation`) roda também pgTAP e os testes de integração no banco descartável.

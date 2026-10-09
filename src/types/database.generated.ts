@@ -266,8 +266,14 @@ isOneToOne: false
 "create_expense_once":
 { Args: { "p_creation_key": string,"p_rows": Json }; Returns: string
                            },
+"delete_my_account":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "drop_dead_subscriptions":
 { Args: { "p_endpoints": (string)[],"p_secret": string }; Returns: number
+                           },
+"export_my_data":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            }
           }
           Enums: {

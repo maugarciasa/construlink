@@ -22,7 +22,7 @@
 
 Ordem sugerida de PRs: 01, 02, 04, 03, 05. O plano 02 não depende de nenhum outro e pode ir em paralelo ao 01 (migrations em arquivos distintos, timestamps abaixo).
 
-Migrations reservadas (ordem cronológica obrigatória): `20261010000000` (01), `20261010010000` (02), `20261010020000` (03), `20261010030000` a `20261010060000` e `20261010065000` (04), `20261010070000` (05).
+Migrations reservadas (ordem cronológica obrigatória): `20261010000000` (01), `20261010011000` (02), `20261010020000` (03), `20261010030000` a `20261010060000` e `20261010065000` (04), `20261010070000` (05).
 
 ## Global Constraints
 

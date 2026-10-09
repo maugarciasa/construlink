@@ -45,3 +45,22 @@ export function logActionError(action: string, error: unknown): void {
 
   console.error(JSON.stringify(logPayload));
 }
+
+/** One JSON line per server error caught by Next; the query string is dropped (it can carry auth codes). */
+export function requestErrorLine(
+  error: unknown,
+  request: { path: string; method: string },
+  context: { routePath: string; routeType: string },
+): string {
+  const digest = typeof error === "object" && error !== null && "digest" in error ? String(error.digest) : undefined;
+  return JSON.stringify({
+    event: "request_error",
+    method: request.method,
+    path: request.path.split("?")[0],
+    routePath: context.routePath,
+    routeType: context.routeType,
+    ...(digest !== undefined ? { digest } : {}),
+    name: error instanceof Error ? error.name : "Error",
+    message: error instanceof Error ? error.message : String(error),
+  });
+}

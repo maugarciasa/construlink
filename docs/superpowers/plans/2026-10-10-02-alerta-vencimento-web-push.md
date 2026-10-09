@@ -6,7 +6,7 @@
 
 **Architecture:** Um cron do host chama `POST /api/cron/vencimentos` às 08:00 (São Paulo) com `Authorization: Bearer $CRON_SECRET`. A rota não tem sessão de usuário: ela chama a função `public.claim_due_alerts(p_secret)` com a chave publicável (`anon`). A função (`SECURITY DEFINER`) confere o SHA-256 do segredo contra `app_private.job_secrets`, escolhe as despesas, grava em `app_private.notification_log` quais já foram avisadas (chave `expense_id, kind, sent_on`) e devolve os grupos por usuário e obra com as inscrições push. A rota monta a mensagem (`buildPayload`) e envia com `web-push`; inscrições mortas (404/410) são apagadas por `drop_dead_subscriptions`.
 
-**Tech Stack:** Postgres (migration `20261010010000`), `web-push` 3.x, Next.js Route Handler, Service Worker, Zod 4, Vitest, pgTAP.
+**Tech Stack:** Postgres (migration `20261010011000`), `web-push` 3.x, Next.js Route Handler, Service Worker, Zod 4, Vitest, pgTAP.
 
 **Spec:** [detalhamento do alerta de vencimento na conversa de 2026-10-10] e decisão de desenho `host_cron_http` (consulta ao Jev).
 
@@ -56,7 +56,7 @@ git commit -m "chore: adiciona web-push"
 ### Task 2: Migration (tabelas, segredo de job e funções)
 
 **Files:**
-- Create: `supabase/migrations/20261010010000_alerta_vencimento.sql`
+- Create: `supabase/migrations/20261010011000_alerta_vencimento.sql`
 - Create: `supabase/tests/alerta_vencimento.test.sql`
 - Modify: `src/types/database.generated.ts` (gerado)
 
