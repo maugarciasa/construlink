@@ -1,27 +1,19 @@
+import { readAllPages } from "@/modules/shared/pagination";
 import { fail, GENERIC_ERROR, type Db, type ServiceResult } from "@/modules/shared/result";
 import { groupProfessionals, normalizeName, type LaborExpense, type Professional } from "./group";
 import { agreementInputSchema } from "./schema";
 
-const PAGE = 1000;
-
-async function laborExpenses(db: Db, workId: string): Promise<LaborExpense[] | null> {
-  const cats = await db.from("categories").select("id").eq("work_id", workId).eq("kind", "labor");
-  if (cats.error) return null;
-  const ids = (cats.data ?? []).map((c) => c.id);
-  if (ids.length === 0) return [];
-  const all: LaborExpense[] = [];
-  for (let from = 0; ; from += PAGE) {
-    const res = await db
+/** Labor-category expenses in one query: the join with categories filters by kind. */
+function laborExpenses(db: Db, workId: string): Promise<LaborExpense[] | null> {
+  return readAllPages((from, to) =>
+    db
       .from("expenses")
-      .select("counterparty, amount_cents, paid")
+      .select("counterparty, amount_cents, paid, categories!inner(kind)")
       .eq("work_id", workId)
-      .in("category_id", ids)
+      .eq("categories.kind", "labor")
       .order("id")
-      .range(from, from + PAGE - 1);
-    if (res.error) return null;
-    all.push(...res.data);
-    if (res.data.length < PAGE) return all;
-  }
+      .range(from, to),
+  );
 }
 
 export async function listProfessionals(db: Db, workId: string): Promise<ServiceResult<Professional[]>> {

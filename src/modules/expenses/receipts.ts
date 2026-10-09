@@ -79,13 +79,15 @@ export function receiptFilesError(sizes: number[], existing = 0): string | null 
 }
 
 export async function listReceipts(db: Db, expenseId: string) {
-  const rows = await db.from("receipts").select("id, storage_path, mime_type").eq("expense_id", expenseId).order("created_at");
-  const receipts = [];
-  for (const row of rows.data ?? []) {
-    const signed = await db.storage.from("receipts").createSignedUrl(row.storage_path, 300);
-    if (signed.data) receipts.push({ id: row.id, url: signed.data.signedUrl, mimeType: row.mime_type });
-  }
-  return receipts;
+  const rows = (await db.from("receipts").select("id, storage_path, mime_type").eq("expense_id", expenseId).order("created_at")).data ?? [];
+  if (!rows.length) return [];
+  // One request signs every photo; the old per-photo loop cost one round trip each.
+  const signed = await db.storage.from("receipts").createSignedUrls(rows.map((row) => row.storage_path), 300);
+  const urlByPath = new Map((signed.data ?? []).map((entry) => [entry.path, entry.signedUrl]));
+  return rows.flatMap((row) => {
+    const url = urlByPath.get(row.storage_path);
+    return url ? [{ id: row.id, url, mimeType: row.mime_type }] : [];
+  });
 }
 
 /**

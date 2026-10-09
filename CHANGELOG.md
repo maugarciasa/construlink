@@ -31,6 +31,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 - Teste E2E `frontend-audit.spec.ts`: axe (WCAG 2.2 AA) e rolagem lateral em todas as páginas, a 320, 390 e 768 px, nos dois temas.
 
 ### Mudado
+- Fotos de nota acima de 1 MiB são reduzidas no aparelho (até 2048 px, JPEG) antes da leitura e do envio; PDF e foto pequena seguem como estão.
+- Lista de despesas paginada em 50 por página; o total continua cobrindo todo o filtro.
+- Edição de despesa, Notas, Profissionais e Relatórios carregam obra e conteúdo em paralelo, e as fotos da despesa são assinadas numa chamada só.
+- Filtros de Despesas, Notas e Relatórios navegam sem recarregar a página (`next/form`); o layout busca sessão e obras ao mesmo tempo.
 - O cliente Supabase e o zod só são baixados quando a pessoa envia um formulário de acesso ou sai da conta, cortando cerca de 140 KiB de JavaScript das páginas.
 - `robots.txt` libera as páginas (que exigem login) e bloqueia só `/api/`; antes bloqueava tudo e o SEO do Lighthouse ficava em 63.
 - `next-env.d.ts` deixa de ser versionado (o Next o gera a cada `dev` e `build`); `.gitignore` e `.dockerignore` passam a cobrir arquivos de ferramenta, logs e subpastas.

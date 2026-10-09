@@ -1,3 +1,4 @@
+import Form from "next/form";
 import Link from "next/link";
 import { z } from "zod";
 import { Plus } from "lucide-react";
@@ -11,6 +12,9 @@ import { loadWorkData } from "@/modules/works/queries";
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const SITUATIONS = { pagas: "Pagas", "a-pagar": "A pagar" } as const;
 type Situation = keyof typeof SITUATIONS;
+// ponytail: the page still reads every matching row (light columns) for the count and total; only rendering is paged.
+// Move the sum to SQL if a single work ever reaches ~10k expenses.
+const PAGE_SIZE = 50;
 
 export const metadata = { title: "Despesas" };
 
@@ -19,10 +23,10 @@ export default async function ExpensesPage({
   searchParams,
 }: {
   params: Promise<{ workId: string }>;
-  searchParams: Promise<{ mes?: string; categoria?: string; situacao?: string }>;
+  searchParams: Promise<{ mes?: string; categoria?: string; situacao?: string; pagina?: string }>;
 }) {
   const { workId } = await params;
-  const { mes, categoria, situacao } = await searchParams;
+  const { mes, categoria, situacao, pagina } = await searchParams;
   const month = mes && MONTH.test(mes) ? mes : "";
   const categoryId = z.uuid().safeParse(categoria).success ? categoria : undefined;
   const situation: Situation | "" = situacao === "pagas" || situacao === "a-pagar" ? situacao : "";
@@ -41,6 +45,20 @@ export default async function ExpensesPage({
   const categoryName = new Map(categories.map((c) => [c.id, c.name]));
   const total = expenses.reduce((sum, e) => sum + e.amount_cents, 0);
   const newHref = `/obras/${work.id}/despesas/nova`;
+  const pageCount = Math.max(1, Math.ceil(expenses.length / PAGE_SIZE));
+  const requested = Number.parseInt(pagina ?? "1", 10);
+  const page = Math.min(Math.max(1, Number.isFinite(requested) ? requested : 1), pageCount);
+  const visible = expenses.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+  function pageHref(target: number) {
+    const query = new URLSearchParams();
+    if (month) query.set("mes", month);
+    if (categoryId) query.set("categoria", categoryId);
+    if (situation) query.set("situacao", situation);
+    if (target > 1) query.set("pagina", String(target));
+    const text = query.toString();
+    return text ? `/obras/${work.id}/despesas?${text}` : `/obras/${work.id}/despesas`;
+  }
 
   return (
     <div className="grid gap-6">
@@ -59,7 +77,7 @@ export default async function ExpensesPage({
         ) : null}
       </div>
 
-      <form className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end" method="get">
+      <Form action={`/obras/${work.id}/despesas`} className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end" key={`${month}|${categoryId ?? ""}|${situation}`}>
         <label className="grid min-w-0 gap-1.5 text-sm font-semibold">
           Mês
           <input className="ui-input w-full min-w-0" defaultValue={month} name="mes" type="month" />
@@ -82,7 +100,7 @@ export default async function ExpensesPage({
           <button className="ui-button ui-button-secondary flex-1 sm:flex-none" type="submit">Filtrar</button>
           {month || categoryId || situation ? <Link className="ui-button ui-button-quiet flex-1 sm:flex-none" href={`/obras/${work.id}/despesas`}>Limpar</Link> : null}
         </div>
-      </form>
+      </Form>
 
       <p className="text-sm text-[var(--muted)]" hidden={loadFailed}>
         {expenses.length} {expenses.length === 1 ? "despesa" : "despesas"} · Total: <strong><NumericText>{formatBRL(total)}</NumericText></strong>
@@ -103,7 +121,7 @@ export default async function ExpensesPage({
             </TableRow>
           </TableHead>
           <TableBody>
-            {expenses.map((e) => {
+            {visible.map((e) => {
               const badge = paymentBadge(e.paid, e.due_on, today);
               return (
                 <TableRow key={e.id}>
@@ -134,6 +152,14 @@ export default async function ExpensesPage({
           title="Sem despesas"
         />
       )}
+
+      {pageCount > 1 ? (
+        <nav aria-label="Paginação" className="flex items-center justify-between gap-3">
+          {page > 1 ? <Link className="ui-button ui-button-secondary" href={pageHref(page - 1)}>Anterior</Link> : <span />}
+          <span className="text-sm text-[var(--muted)]">Página {page} de {pageCount}</span>
+          {page < pageCount ? <Link className="ui-button ui-button-secondary" href={pageHref(page + 1)}>Próxima</Link> : <span />}
+        </nav>
+      ) : null}
     </div>
   );
 }
