@@ -8,7 +8,7 @@
 | Aplicação | VPS `nexus`, `docker compose` em `/opt/construlink`, container `construlink-app`; imagem enviada por `docker save \| ssh` (registro do host em `/root/VPS.md`) |
 | Banco, Auth e Storage | Projeto Supabase exclusivo de produção (ref só no painel e no `supabase link`; bucket privado `receipts`) |
 | Backup gerenciado / PITR | A confirmar no painel (Database → Backups) |
-| Cópia externa | A fazer: rotina em [backup.md](backup.md) |
+| Cópia externa | Banco em 2026-10-08 (roles, schema e dados por `db dump --db-url`), guardado pelo dono fora do repositório e sem criptografia ainda; fotos do bucket `receipts` ainda não copiadas. Rotina em [backup.md](backup.md) |
 
 ## Registro de deploys
 
@@ -16,7 +16,8 @@ Uma linha por publicação, escrita na hora (o rollback volta para a linha anter
 
 | Data | Commit (tag) | Digest da imagem | Última migration aplicada | Verificação |
 | --- | --- | --- | --- | --- |
-| 2026-10-08 (conferido) | `3673c72` (`deploy-2026-10-08`) | não registrado | a confirmar (o commit traz até `20261008050000`) | `/api/health/release` respondeu o SHA |
+| 2026-10-08 (conferido) | `3673c72` (`deploy-2026-10-08`) | `sha256:13b8f04fc87c` | `20261008050000` | `/api/health/release` respondeu o SHA |
+| 2026-10-08 | `c0c98de` (`deploy-2026-10-08-2`) | `sha256:990a91e97c84` | `20261008060000` | Script `release-c0c98de-deploy.py` na VPS (saúde e smoke test) e `verify-release.mjs` passaram; rollback para `sha256:13b8f04fc87c` |
 
 ## Histórico (anterior à 1.0.0)
 
