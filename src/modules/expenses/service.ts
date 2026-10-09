@@ -6,6 +6,9 @@ import { dbError, fail, GENERIC_ERROR, type Db, type ServiceResult } from "@/mod
 import { budgetItemInputSchema, categoryInputSchema, expenseInputSchema } from "./schema";
 
 const firstIssue = (error: { issues: { message: string }[] }) => error.issues[0]?.message ?? "Dados inválidos";
+// 23503 on expenses: the category or the work was deleted in another tab.
+const EXPENSE_ERRORS = { "23503": "A categoria ou a obra não existe mais. Recarregue a página." };
+const CATEGORY_ERRORS = { "23505": "Categoria já existe", "23503": "Categoria tem despesas" };
 
 /** Corta por code point: cortar no meio de um emoji deixa surrogate solto e o Postgres recusa a linha. */
 function installmentDescription(description: string, number: number, count: number): string {
@@ -77,7 +80,7 @@ export async function saveExpense(db: Db, ownerId: string, input: unknown): Prom
         })),
       )
       .select("id, installment_number");
-    if (res.error) return dbError(res.error);
+    if (res.error) return dbError(res.error, EXPENSE_ERRORS);
     const first = res.data.find((r) => r.installment_number === 1) ?? res.data[0];
     return first ? { ok: true, data: { id: first.id } } : fail(GENERIC_ERROR);
   }
@@ -87,10 +90,10 @@ export async function saveExpense(db: Db, ownerId: string, input: unknown): Prom
       return res.error || !res.data ? fail(GENERIC_ERROR) : { ok: true, data: { id: res.data } };
     }
     const res = await db.from("expenses").insert({ ...row, owner_id: ownerId }).select("id").single();
-    return res.error ? dbError(res.error) : { ok: true, data: { id: res.data.id } };
+    return res.error ? dbError(res.error, EXPENSE_ERRORS) : { ok: true, data: { id: res.data.id } };
   }
   const res = await db.from("expenses").update(row).eq("id", id).select("id");
-  if (res.error) return dbError(res.error);
+  if (res.error) return dbError(res.error, EXPENSE_ERRORS);
   if (res.data.length === 0) return fail(GENERIC_ERROR);
   return { ok: true, data: { id } };
 }
@@ -142,17 +145,17 @@ export async function saveCategory(db: Db, ownerId: string, input: unknown): Pro
     const last = await db.from("categories").select("position").eq("work_id", workId).order("position", { ascending: false }).limit(1);
     const position = (last.data?.[0]?.position ?? -1) + 1;
     const res = await db.from("categories").insert({ owner_id: ownerId, work_id: workId, name, kind, position }).select("id").single();
-    return res.error ? dbError(res.error) : { ok: true, data: { id: res.data.id } };
+    return res.error ? dbError(res.error, CATEGORY_ERRORS) : { ok: true, data: { id: res.data.id } };
   }
   const res = await db.from("categories").update({ name, kind }).eq("id", id).select("id");
-  if (res.error) return dbError(res.error);
+  if (res.error) return dbError(res.error, CATEGORY_ERRORS);
   if (res.data.length === 0) return fail(GENERIC_ERROR);
   return { ok: true, data: { id } };
 }
 
 export async function deleteCategory(db: Db, categoryId: string): Promise<ServiceResult> {
   const res = await db.from("categories").delete().eq("id", categoryId).select("id");
-  if (res.error) return dbError(res.error);
+  if (res.error) return dbError(res.error, CATEGORY_ERRORS);
   if (res.data.length === 0) return fail(GENERIC_ERROR);
   return { ok: true, data: undefined };
 }

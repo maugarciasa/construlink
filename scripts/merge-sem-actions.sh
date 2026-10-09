@@ -11,15 +11,17 @@
 # project:
 #   1. local gate on the exact PR commit, in an isolated worktree (another
 #      session changing HEAD in a checkout does not affect the run):
-#      npm audit, lint, typecheck, unit tests and production build;
+#      npm audit, lint, typecheck, unit tests, production build, and
+#      `npm run test:navigation`, which recreates a throwaway Supabase stack
+#      from the migrations and runs the navigation E2E, pgTAP and the
+#      integration tests on it;
 #   2. gitleaks over the PR commit range;
 #   3. squash merge pinned to the verified commit (--match-head-commit): a new
 #      push to the PR after the gate makes the merge fail.
 #
-# Database: the local Supabase stack is shared by every checkout on this
-# machine, so this script does not reset or test it. A PR that touches
-# supabase/ stops before the merge until the caller passes --banco-conferido,
-# stating that `npm run test:db`, `npm run test:integration` and the
+# Database: pgTAP and integration run on the throwaway stack above. A PR that
+# touches supabase/ still stops before the merge until the caller passes
+# --banco-conferido, stating that the generated types match and the full
 # authenticated E2E suite passed with the PR code and the local stack running.
 set -euo pipefail
 
@@ -69,10 +71,10 @@ inicio=$(git merge-base origin/main "$topo")
 arquivos=$(git diff --name-only "$inicio" "$topo")
 
 if grep -q '^supabase/' <<<"$arquivos" && [ "$banco" != true ]; then
-  echo "ERRO: a PR #$pr toca supabase/ e este script não testa o banco." >&2
+  echo "ERRO: a PR #$pr toca supabase/; o gate roda pgTAP e integração, mas não confere tipos nem o E2E completo." >&2
   echo "Com o Supabase local de pé e o código da PR, rode:" >&2
   echo "  node scripts/generate-db-types.mjs && git diff --exit-code -- src/types/database.generated.ts" >&2
-  echo "  npm run test:db && npm run test:integration && CONSTRULINK_E2E_CONFIG=valid npm run test:e2e" >&2
+  echo "  CONSTRULINK_E2E_CONFIG=valid npm run test:e2e" >&2
   echo "Depois: bash scripts/merge-sem-actions.sh $pr --banco-conferido" >&2
   exit 1
 fi
@@ -110,7 +112,7 @@ if grep -q -E '^(Dockerfile|\.dockerignore|compose\.yaml|next\.config\.ts|packag
   docker compose --env-file .env.example build app
 fi
 
-echo "== Gate obrigatório de navegação (banco exclusivo, E2E e desempenho)"
+echo "== Gate obrigatório (banco exclusivo: E2E de navegação, desempenho, pgTAP e integração)"
 npm run test:navigation
 
 echo "== gitleaks em ${inicio:0:8}..${topo:0:8}"

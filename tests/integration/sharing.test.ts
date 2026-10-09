@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createScenario, type Scenario } from "../helpers/scenario";
-import { attachReceipt, listReceipts, removeReceiptObjects } from "@/modules/expenses/receipts";
+import { attachReceipt, deleteExpenseWithReceipts, listReceipts } from "@/modules/expenses/receipts";
 import { saveExpense } from "@/modules/expenses/service";
 import { READ_ONLY_ERROR } from "@/modules/sharing/invite";
 import {
@@ -98,7 +98,7 @@ describe("sharing service", () => {
     const receipts = await db.from("receipts").delete().eq("expense_id", expenseA).select("id");
     expect(receipts.data ?? []).toEqual([]);
 
-    await removeReceiptObjects(db, expenseA);
+    expect((await deleteExpenseWithReceipts(db, expenseA)).ok).toBe(false);
     expect(await listReceipts(s.userA.client, expenseA)).toHaveLength(1);
 
     const still = await s.userA.client.from("expenses").select("amount_cents").eq("id", expenseA).single();

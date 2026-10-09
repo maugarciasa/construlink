@@ -1,6 +1,26 @@
 # Registro do ambiente de validação e desempenho
 
-Data: 29/09/2026. Este registro separa medições locais comprovadas do que ainda falta validar em staging.
+## Produção
+
+| Item | Valor |
+| --- | --- |
+| Domínio | `https://construlink.nallon.com.br` |
+| Aplicação | Serviço Construlink no EasyPanel, imagem por digest |
+| Banco, Auth e Storage | Projeto Supabase exclusivo de produção (ref só no painel e no `supabase link`; bucket privado `receipts`) |
+| Backup gerenciado / PITR | A confirmar no painel (Database → Backups) |
+| Cópia externa | A fazer: rotina em [backup.md](backup.md) |
+
+## Registro de deploys
+
+Uma linha por publicação, escrita na hora (o rollback volta para a linha anterior). Digest e migrations vêm do EasyPanel e de `supabase migration list --linked`.
+
+| Data | Commit (tag) | Digest da imagem | Última migration aplicada | Verificação |
+| --- | --- | --- | --- | --- |
+| 2026-10-08 (conferido) | `3673c72` (`deploy-2026-10-08`) | não registrado | a confirmar (o commit traz até `20261008050000`) | `/api/health/release` respondeu o SHA |
+
+## Histórico (anterior à 1.0.0)
+
+Data: 29/09/2026. O restante deste arquivo descreve o modelo financeiro anterior à simplificação 1.0.0 (tabelas e RPCs que não existem mais) e fica só como histórico.
 
 ## Ambiente local
 
@@ -15,7 +35,7 @@ Data: 29/09/2026. Este registro separa medições locais comprovadas do que aind
 | Banco local | Supabase isolado `construlink-local-20260928-a83d`; PostgreSQL 17.6, container `supabase_db_construlink-local-20260928-a83d` |
 | Limites do container do banco | Docker reports CPU quota `0` e memory limit `0` (sem limite explícito no container) |
 | Endpoint usado | Supabase API loopback em `127.0.0.1:56321`; PostgreSQL loopback em `127.0.0.1:56322` |
-| Ambiente remoto | Nenhum projeto remoto, staging, domínio ou destino EasyPanel configurado |
+| Ambiente remoto | Em 29/09/2026 nenhum; a produção atual está no topo deste arquivo |
 
 O benchmark usa somente o projeto local isolado `construlink-local-20260928-a83d`, container `supabase_db_construlink-local-20260928-a83d`. A captura inicial do plano ocorreu como `supabase_admin` local. Depois, a comparação de `ANALYZE` usou uma cópia descartável chamada `mo_acceptance_perf_20260928_01`, criada por `pg_dump -Fc`/`pg_restore`, conferida pelo nome e owner `supabase_admin`, e removida após a medição. O original `postgres` não recebeu `ANALYZE`; a verificação final confirmou a cópia ausente e o arquivo `/tmp/mo_acceptance_perf_20260928_01.dump` ausente. Não houve acesso a projeto Supabase externo. `tests/helpers/scenario.ts` confirma `project_id`, API loopback e porta antes de criar fixtures autenticadas.
 

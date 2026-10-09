@@ -4,6 +4,23 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { readPublicEnvironment } from "@/lib/environment";
 import { getSupabaseCookieOptions } from "@/lib/supabase/cookie-options";
+import { logActionError } from "@/lib/log";
+
+/** Logs every failed PostgREST call in one place; services turn the error into a generic message for the user. */
+export const loggingFetch: typeof fetch = async (input, init) => {
+  const response = await fetch(input, init);
+  if (!response.ok) {
+    const path = new URL(input instanceof Request ? input.url : String(input)).pathname;
+    if (path.startsWith("/rest/v1/")) {
+      const body: { code?: string; message?: string } = await response.clone().json().catch(() => ({}));
+      logActionError(`db ${init?.method ?? "GET"} ${path}`, {
+        code: body.code ?? String(response.status),
+        message: body.message ?? response.statusText,
+      });
+    }
+  }
+  return response;
+};
 
 export async function createSupabaseServerClient() {
   const environment = readPublicEnvironment({
@@ -17,6 +34,7 @@ export async function createSupabaseServerClient() {
     environment.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
     {
       cookieOptions: getSupabaseCookieOptions(),
+      global: { fetch: loggingFetch },
       cookies: {
         getAll() {
           return cookieStore.getAll();

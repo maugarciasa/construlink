@@ -27,6 +27,20 @@ Defina `APP_PORT` para escolher outra porta local. Defina `APP_RELEASE_SHA` com 
 
 A versão fica em `package.json` (semver). Para publicar: atualize a versão (`npm version <x.y.z> --no-git-tag-version`) e o `CHANGELOG.md` na PR, faça o merge, depois crie a tag e a release no commit da `main` (`git tag vX.Y.Z && git push origin vX.Y.Z && gh release create vX.Y.Z --notes-from-tag` ou `--generate-notes`). O SHA em produção é conferido em `/api/health/release`.
 
+Commit publicado sem versão nova (correção urgente) recebe a tag `deploy-AAAA-MM-DD` no próprio commit, como `deploy-2026-10-08` em `3673c72`. Todo deploy ganha uma linha no registro de [environment-record.md](environment-record.md): sem ela não há para onde voltar num rollback.
+
+### Migrations em produção
+
+Ordem fixa, sempre antes de trocar a imagem: o `/ready` não confere o schema, e imagem nova sobre banco velho quebra a criação de despesa sem alerta. Use a CLI do projeto (`node_modules/.bin/supabase`, 2.118).
+
+1. Faça a cópia externa da produção ([backup.md](backup.md), passo 2).
+2. `supabase link --project-ref <ref-de-produção>`, conferindo o ref no painel. Nunca use o vínculo de outro projeto.
+3. `supabase migration list --linked`. As versões da coluna Remote devem ser um prefixo das da coluna Local. Se o remoto listar versões que não estão no repositório (anteriores à baseline da 1.0.0), pare e investigue; não use `--include-all` às cegas.
+4. `supabase db push --linked --dry-run` deve mostrar só as migrations novas.
+5. `supabase db push --linked`. Nunca com `--include-seed`: o seed cria um usuário com senha conhecida.
+6. Gere a imagem do commit da `main` e troque o serviço no EasyPanel por digest.
+7. Rode `node scripts/verify-release.mjs https://construlink.nallon.com.br <SHA>` e acrescente a linha do deploy em [environment-record.md](environment-record.md).
+
 ## Cabeçalhos de segurança e autenticação
 
 O servidor Next.js emite cabeçalhos de segurança estritos em todas as rotas (`next.config.ts`):
@@ -45,7 +59,7 @@ No Supabase remoto (Dashboard -> Authentication), configure obrigatoriamente:
 ## Health checks
 
 - `GET /api/health/live` confirma que o processo Next.js responde; não acessa rede nem configuração.
-- `GET /api/health/ready` exige URL e chave publicável válidas e consulta a raiz OpenAPI do PostgREST com timeout de 2 segundos. O corpo da OpenAPI não é repassado. A sonda evita depender de `SELECT` anônimo em uma tabela de negócio.
+- `GET /api/health/ready` exige URL e chave publicável válidas e consulta a raiz OpenAPI do PostgREST com timeout de 2 segundos; se o PostgREST recusar a chave com 401, consulta `/auth/v1/health`. O corpo da OpenAPI não é repassado. A sonda evita depender de `SELECT` anônimo em uma tabela de negócio.
 - Readiness confirma que o endpoint PostgREST está acessível. Não comprova a versão das migrations, Auth, Storage, SMTP ou uma operação financeira.
 - Os três endpoints usam `Cache-Control: no-store` e não retornam URLs, chaves ou detalhes internos.
 - **Sonda nativa no container**: O `Dockerfile` define instrução nativa `HEALTHCHECK` no estágio `runner` executando `fetch('http://127.0.0.1:3000/api/health/ready')` com `--interval=30s --timeout=5s --start-period=20s --retries=3`, permitindo que orchestrators (Docker, EasyPanel) monitorem o estado de readiness do container nativamente.
@@ -54,7 +68,7 @@ O EasyPanel deve executar a imagem aprovada por digest, fornecer as duas variáv
 
 ## Verificações locais e gate de qualidade
 
-`docker compose config --quiet` valida a configuração interpolada sem imprimir valores. `docker compose build app` exercita o Dockerfile e o build standalone. O CI no GitHub Actions é exclusivamente manual (`workflow_dispatch`); o portão oficial de qualidade antes de qualquer merge é o script local `scripts/merge-sem-actions.sh`. Ele executa em worktree isolado: `npm ci`, `npm audit`, lint, typecheck, testes unitários, build de produção, build da imagem Docker (quando arquivos de build/container mudam), gate de navegação e `gitleaks` sobre o range de commits da PR. Testes de banco (`test:db`), integração (`test:integration`) e E2E (`test:e2e`) devem ser comprovados antes de informar a flag `--banco-conferido`.
+`docker compose config --quiet` valida a configuração interpolada sem imprimir valores. `docker compose build app` exercita o Dockerfile e o build standalone. O CI no GitHub Actions é exclusivamente manual (`workflow_dispatch`); o portão oficial de qualidade antes de qualquer merge é o script local `scripts/merge-sem-actions.sh`. Ele executa em worktree isolado: `npm ci`, `npm audit`, lint, typecheck, testes unitários, build de produção, build da imagem Docker (quando arquivos de build/container mudam), gate de navegação (que também roda pgTAP e integração no banco descartável) e `gitleaks` sobre o range de commits da PR. PR que toca `supabase/` ainda exige conferir os tipos gerados e o E2E completo antes da flag `--banco-conferido`.
 
 Antes de publicar, valide a imagem em staging isolado: cabeçalhos de segurança (CSP ativa e Permissions-Policy com `camera=(self)`), teste de readiness (`/api/health/ready`), login, redirects, migrations, RLS, documentos privados, fluxo financeiro e restauração. Registre o digest, o SHA e os resultados no registro de ambiente. Esta configuração não autoriza publicação em VPS/EasyPanel existente.
 
@@ -62,7 +76,7 @@ Antes de publicar, valide a imagem em staging isolado: cabeçalhos de segurança
 
 `scripts/merge-sem-actions.sh` exige `npm run test:navigation` antes de qualquer merge. O comando inicia e reinicializa somente o projeto Docker exclusivo `construlink-navigation-gate` (API 57421, aplicação 3107), instala Chromium se necessário e compila a aplicação com a configuração local. Docker deve estar disponível. Nunca usa o domínio publicado para criar fixtures e não reinicializa o projeto local compartilhado. Um lock no diretório temporário impede gates simultâneos na mesma máquina.
 
-O gate executa quatro testes no build de produção: loading nas cinco rotas, interrupção/mobile/filtros, logout/isolamento entre contas e benchmark. Qualquer teste ausente, skip, falha, retry ou resultado incompleto bloqueia o merge. O benchmark usa 220 ms de latência mínima por fetch local, cinco aquecimentos e 30 amostras por rota. Mediana e p95 do conteúdo não podem superar 135% da referência `docs/validation/navigation-benchmark.json` (`after`); feedback exige 30/30 amostras por rota e p95 de até 100 ms. A margem de 35% é um orçamento inicial para este ambiente, não um SLA de produção. Alterar a referência exige evidência comparável e revisão; não aumente limites automaticamente para passar.
+O gate executa quatro testes no build de produção: loading nas cinco rotas, interrupção/mobile/filtros, logout/isolamento entre contas e benchmark. Depois do benchmark, no mesmo banco descartável, roda `supabase test db` (pgTAP) e `tests/integration`. Qualquer teste ausente, skip, falha, retry ou resultado incompleto bloqueia o merge. O benchmark usa 220 ms de latência mínima por fetch local, cinco aquecimentos e 30 amostras por rota. Mediana e p95 do conteúdo não podem superar 135% da referência `docs/validation/navigation-benchmark.json` (`after`); feedback exige 30/30 amostras por rota e p95 de até 100 ms. A margem de 35% é um orçamento inicial para este ambiente, não um SLA de produção. Alterar a referência exige evidência comparável e revisão; não aumente limites automaticamente para passar.
 
 O relatório JSON, medições e traces ficam em `.superpowers/navigation-gate/`, ignorados pelo Git. O stack é parado ao terminar, preservando backup. Em interrupção forçada, confira os processos antes de remover o lock `construlink-navigation-gate.lock` no diretório temporário; pare apenas esse projeto. Não execute dois benchmarks concorrentes.
 

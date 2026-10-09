@@ -13,8 +13,17 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 - Páginas de entrar, cadastrar e recuperar senha agora têm a região principal (`<main>`) e links com alvo de toque de 44 px.
 - Teclado virtual: o campo focado não fica mais atrás do cabeçalho fixo nem da barra inferior (`scroll-padding`).
 - Violação de CSP no navegador: o zod passa a rodar sem JIT (`eval`).
+- Salvar despesa com categoria apagada em outra aba dizia "Categoria tem despesas"; agora diz que a categoria ou a obra não existe mais.
+- Excluir despesa apagava as fotos antes da despesa: se a exclusão falhasse depois, a despesa ficava sem as fotos. Agora a despesa sai primeiro e as fotos depois.
+- Editar uma despesa para movê-la a uma obra arquivada passa a ser recusado pelo banco, como já era na criação.
+- Ações de obra, despesa, categoria e áudio validam os identificadores antes de consultar o banco.
 
 ### Adicionado
+- Log no servidor de toda chamada ao banco que falha (código e rota, sem dados) e das falhas na recuperação de senha.
+- O bucket `receipts` e a tabela `receipts` passam a impor no banco os mesmos formatos, tamanho e caminho que o app usa.
+- O gate de merge (`npm run test:navigation`) roda também pgTAP e os testes de integração no banco descartável.
+- Teste de que a leitura por IA só chama o provedor depois de reservar a cota.
+- Runbooks: ordem das migrations em produção, registro de deploys e rotina de backup da produção (banco e fotos).
 - Páginas de "Página não encontrada" e "Algo deu errado" no padrão do app.
 - Teste E2E `frontend-audit.spec.ts`: axe (WCAG 2.2 AA) e rolagem lateral em todas as páginas, a 320, 390 e 768 px, nos dois temas.
 

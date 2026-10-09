@@ -1,5 +1,23 @@
 # Backup e ensaio de restauração
 
+## Backup da produção (rotina do dono)
+
+A produção guarda dados reais desde a 0.2.0 e, até 2026-10-08, não tinha backup demonstrado. O backup gerenciado do Supabase cobre só o banco: as fotos do bucket `receipts` ficam de fora. O script local (`scripts/backup.mjs`, abaixo) recusa banco remoto de propósito, então a rotina de produção usa a CLI do Supabase do projeto (`node_modules/.bin/supabase`, 2.118).
+
+1. **Painel do Supabase → Database → Backups.** Confira se o plano tem backup diário ou PITR e anote a retenção em `environment-record.md`. Sem PITR, a rotina abaixo é a única cópia fora do Supabase.
+2. **Cópia externa, semanal e antes de toda migration em produção.** Num terminal protegido, numa pasta vazia fora do repositório (`$BACKUP_ROOT`), com a CLI autenticada e ligada ao projeto de produção (`supabase link --project-ref <ref>`; confira o ref no painel antes):
+
+   ```powershell
+   supabase db dump --linked --role-only -f "$BACKUP_ROOT/roles.sql"
+   supabase db dump --linked -f "$BACKUP_ROOT/schema.sql"
+   supabase db dump --linked --data-only --use-copy -f "$BACKUP_ROOT/data.sql"
+   New-Item -ItemType Directory -Path "$BACKUP_ROOT/receipts" | Out-Null
+   supabase --experimental storage cp --linked --recursive ss:///receipts "$BACKUP_ROOT/receipts" *> "$BACKUP_ROOT/storage-copy.log"
+   ```
+
+   `data.sql` inclui `auth.users`. Confira a contagem: `select count(*) from public.receipts` no SQL Editor deve bater com o número de arquivos em `$BACKUP_ROOT/receipts`. Criptografe a pasta inteira antes de levá-la a armazenamento externo e guarde a chave em outro lugar.
+3. **Ensaio de restauração, uma vez e depois a cada mudança grande de schema**, num projeto Supabase novo e descartável (nunca a produção). Siga [backup e restore por CLI](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore) com os três `.sql`, copie as fotos de volta com `storage cp --project-ref <ref-do-ensaio> --recursive "$BACKUP_ROOT/receipts" ss:///receipts`, aponte um `next dev` local para o projeto de ensaio, entre com uma conta restaurada e abra uma despesa com foto. Registre data, duração e divergências em `environment-record.md` e apague o projeto de ensaio.
+
 ## Limite do script local
 
 `node scripts/backup.mjs` cria um dump PostgreSQL custom-format apenas quando `BACKUP_DATABASE_URL` aponta para loopback (`localhost`, `127.0.0.0/8` ou `::1`). Ele rejeita hosts remotos, parâmetros de conexão extras, destinos relativos, caminhos de rede explícitos e destinos dentro do repositório. A senha da URL é passada ao `pg_dump` por variável de ambiente do processo, nunca como argumento ou saída de log. O manifest local contém horário UTC, tamanho e SHA-256, sem host ou credenciais.
@@ -10,19 +28,19 @@ Defina `BACKUP_DATABASE_URL` e `BACKUP_DESTINATION` por um terminal protegido ou
 
 A validação resolve o destino pelo ancestral existente antes de criar a pasta, rejeita qualquer componente de link simbólico e recusa caminhos internos ao repositório sem deixar diretório residual.
 
-Esse script não copia o bucket `work-documents`; a cópia de banco e a de objetos precisam integrar um único ponto de corte. Para o ensaio controlado de um projeto Supabase, pause lançamentos/uploads por procedimento operacional verificável, drene uploads pendentes e use o CLI instalado/autenticado no ambiente de backup. Confira `supabase storage ls --help` e `supabase storage cp --help` antes do uso. Exemplo de cópia dos objetos privados do bucket:
+Esse script não copia o bucket `receipts`; a cópia de banco e a de objetos precisam integrar um único ponto de corte. Para o ensaio controlado de um projeto Supabase, pause lançamentos e envio de fotos, e use o CLI instalado/autenticado no ambiente de backup. Confira `supabase storage ls --help` e `supabase storage cp --help` antes do uso. Exemplo de cópia dos objetos privados do bucket:
 
 ```powershell
-supabase --experimental storage ls --project-ref $SOURCE_PROJECT_REF --recursive ss:///work-documents *> "$BACKUP_ROOT/source-storage-list.txt"
+supabase --experimental storage ls --project-ref $SOURCE_PROJECT_REF --recursive ss:///receipts *> "$BACKUP_ROOT/source-storage-list.txt"
 $storageRoot = Join-Path $BACKUP_ROOT 'storage'
 if (Test-Path $storageRoot) { throw 'Storage backup destination already exists; use an empty backup directory.' }
 New-Item -ItemType Directory -Path $storageRoot | Out-Null
-supabase --experimental storage cp --project-ref $SOURCE_PROJECT_REF --recursive ss:///work-documents $storageRoot *> "$BACKUP_ROOT/storage-copy.log"
+supabase --experimental storage cp --project-ref $SOURCE_PROJECT_REF --recursive ss:///receipts $storageRoot *> "$BACKUP_ROOT/storage-copy.log"
 ```
 
 Use uma pasta de trabalho com acesso restrito, fora do repositório, e inclua lista/log junto do dump apenas depois de verificar que não contêm credenciais. A listagem pode revelar caminhos; mantenha-a criptografada com os arquivos. Esse fluxo usa cópia direta do CLI; não cria nem registra URLs assinadas.
 
-Depois da cópia, gere um inventário privado ordenado por caminho, com bucket, caminho relativo, tamanho e SHA-256 de cada arquivo. Compare a quantidade e os caminhos com a listagem da origem e compare tamanho/hash com `documents.file_size_bytes` e `documents.sha256` em uma consulta administrativa protegida. Arquivo ausente, path extra ou hash divergente reprova o backup. Armazene o inventário no mesmo conjunto criptografado; nunca o imprima no log compartilhado.
+Depois da cópia, gere um inventário privado ordenado por caminho, com bucket, caminho relativo, tamanho e SHA-256 de cada arquivo. Compare a quantidade e os caminhos com a listagem da origem e compare caminho e tamanho com `receipts.storage_path` e `receipts.size_bytes` em uma consulta administrativa protegida. Arquivo ausente, path extra ou tamanho divergente reprova o backup. Armazene o inventário no mesmo conjunto criptografado; nunca o imprima no log compartilhado.
 
 ```powershell
 $bucketRoot = Join-Path $BACKUP_ROOT 'storage'
@@ -33,7 +51,7 @@ $objects = @(Get-ChildItem $bucketRoot -File -Recurse | ForEach-Object {
     sha256 = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
   }
 } | Sort-Object path)
-[pscustomobject]@{ version = 1; bucket = 'work-documents'; objects = $objects } |
+[pscustomobject]@{ version = 1; bucket = 'receipts'; objects = $objects } |
   ConvertTo-Json -Depth 5 |
   Set-Content (Join-Path $BACKUP_ROOT 'storage-manifest.json') -Encoding utf8
 ```
@@ -64,16 +82,16 @@ Ensaio obrigatório em destino novo, isolado e descartável:
 3. Restaure os buckets privados pelas migrations e confira `public = false`. Copie os bytes do conjunto criptografado para o bucket vazio do projeto de ensaio com o método suportado pela versão. Exemplo com CLI, após revisar `--help` e confirmar o projeto-alvo:
 
    ```powershell
-   supabase --experimental storage cp --project-ref $RESTORE_PROJECT_REF --recursive "$BACKUP_ROOT/storage" ss:///work-documents *> "$BACKUP_ROOT/storage-restore.log"
+   supabase --experimental storage cp --project-ref $RESTORE_PROJECT_REF --recursive "$BACKUP_ROOT/storage" ss:///receipts *> "$BACKUP_ROOT/storage-restore.log"
    $verifyRoot = [IO.Path]::GetFullPath($RESTORE_VERIFY_ROOT)
    if (Test-Path $verifyRoot) { throw 'Restore verification directory already exists; use an empty directory.' }
    New-Item -ItemType Directory -Path $verifyRoot | Out-Null
-   supabase --experimental storage cp --project-ref $RESTORE_PROJECT_REF --recursive ss:///work-documents $verifyRoot *> "$BACKUP_ROOT/storage-verify-download.log"
+   supabase --experimental storage cp --project-ref $RESTORE_PROJECT_REF --recursive ss:///receipts $verifyRoot *> "$BACKUP_ROOT/storage-verify-download.log"
    ```
 
-   Gere o mesmo inventário usando `$verifyRoot` como raiz dos objetos e compare os arrays `objects` dos manifests ordenados por `path`, sem escrever caminhos no log compartilhado. Confirme que todo documento `ready` tem o objeto referenciado, o tamanho e o SHA-256 esperado; valide a leitura com sessão autenticada de staging. Nunca torne o bucket público e não use/registre URL assinada. Metadados PostgreSQL sozinhos não recriam os arquivos.
-4. Reaplique e confira as migrations/políticas próprias do Construlink. Faça login com a identidade restaurada, leia um documento e valide RLS com outro usuário de staging.
-5. Recalcule custo, pago, obrigação em aberto, saldo de caixa e projeção; compare com valores registrados no ponto de corte. Registre tempo, divergências, RPO/RTO observados e elimine cópias temporárias por procedimento seguro.
+   Gere o mesmo inventário usando `$verifyRoot` como raiz dos objetos e compare os arrays `objects` dos manifests ordenados por `path`, sem escrever caminhos no log compartilhado. Confirme que toda linha de `receipts` tem o objeto referenciado com o tamanho esperado; valide a leitura com sessão autenticada de staging. Nunca torne o bucket público e não use/registre URL assinada. Metadados PostgreSQL sozinhos não recriam os arquivos.
+4. Reaplique e confira as migrations/políticas próprias do Construlink. Faça login com a identidade restaurada, abra uma despesa com foto e valide RLS com outro usuário de staging.
+5. Compare os totais por obra e categoria (`work_category_totals`, `work_month_totals`) com os valores registrados no ponto de corte. Registre tempo, divergências, RPO/RTO observados e elimine cópias temporárias por procedimento seguro.
 
 O gate só passa depois de um restore integral demonstrado em staging com objetos e login. O script atual não gera manifest de objetos/contagens financeiras e não executa nem certifica esse ensaio. Nesta fase, portanto, restore integral Supabase permanece não comprovado.
 

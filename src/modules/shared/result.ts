@@ -8,10 +8,9 @@ export const GENERIC_ERROR = "Não foi possível salvar. Tente de novo.";
 
 export const fail = (error: string) => ({ ok: false as const, error });
 
-export function dbError(error: { code?: string; message: string }) {
-  if (error.code === "23505") return fail("Categoria já existe");
-  if (error.code === "23503") return fail("Categoria tem despesas");
-  return fail(GENERIC_ERROR);
+/** Postgres error code to user message; the server client already logged the raw error. */
+export function dbError(error: { code?: string; message: string }, messages: Record<string, string> = {}) {
+  return fail(messages[error.code ?? ""] ?? GENERIC_ERROR);
 }
 
 export interface ActionState {

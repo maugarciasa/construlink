@@ -1,6 +1,6 @@
 # Construlink
 
-Controle pessoal de gastos de obra: registre as compras da sua obra e veja quanto gastou, por categoria e por mês. Aplicação web privada, de uso individual. Este repositório é independente; não reutiliza banco, credenciais ou infraestrutura de outros projetos.
+Controle pessoal de gastos de obra: registre as compras da sua obra e veja quanto gastou, por categoria e por mês. Aplicação web privada, de uso individual; o dono pode convidar alguém para acompanhar uma obra só com leitura. Este repositório é independente; não reutiliza banco, credenciais ou infraestrutura de outros projetos.
 
 ## O que faz
 
@@ -9,7 +9,10 @@ Controle pessoal de gastos de obra: registre as compras da sua obra e veja quant
 - **Resumo:** gasto total, gasto do mês, previsto contra gasto por categoria e gasto dos últimos 12 meses.
 - **Orçamento:** valor previsto por categoria.
 - **Mão de obra:** pagamento a profissional é uma despesa em categoria do tipo "mão de obra".
-- **Nota:** foto anexada à despesa; o botão "Ler nota" preenche o formulário por IA (opcional). Falha na leitura não impede o lançamento.
+- **Nota:** foto anexada à despesa; o botão "Ler nota" preenche o formulário por IA (opcional). Falha na leitura não impede o lançamento. A galeria "Notas" reúne as fotos da obra.
+- **Parcelas e contas a pagar:** compra parcelada vira uma despesa por parcela, com vencimento; despesas em aberto podem ser marcadas como pagas.
+- **Profissionais e relatórios:** acordos com profissionais, relatório por período e categoria, exportação em PDF e planilha.
+- **Compartilhamento:** convite por link de uso único; o convidado só lê.
 - **Áudio:** o botão "Gravar áudio" no formulário entende uma frase falada ("comprei 3 sacos de cimento por 150 reais no Depósito Central, ontem") e preenche valor, descrição, fornecedor, categoria e data para você conferir e salvar. Opcional; a transcrição usa a OpenAI.
 - Autenticação Supabase, PWA e layout para celular.
 
@@ -28,7 +31,7 @@ Limite de 10 leituras por minuto por usuário.
 
 ## Stack e versões
 
-- Node.js 24.x, Next.js 16.3.6, React 19.3.0, Tailwind CSS 4.3.3 e TypeScript strict.
+- Node.js 24.x, Next.js 16.3.x, React 19.3.0, Tailwind CSS 4.3.3 e TypeScript strict.
 - Supabase CLI 2.118.0; Postgres, Auth e Storage locais usam o projeto `construlink-local-20260928-a83d` e portas próprias.
 - Vitest 5.0.2 e Playwright 1.63.0. Docker é necessário para o Supabase local e para os testes de banco, integração e E2E.
 
@@ -55,7 +58,7 @@ Abra `http://localhost:3000`. `NEXT_PUBLIC_*` é público e entra no bundle; seg
 
 ## Banco
 
-Uma única migração, `supabase/migrations/20261007000000_baseline_simples.sql`: tabelas `works`, `categories`, `expenses`, `budget_items` e `receipts`, todas com RLS por `owner_id`, FKs compostas que impedem referência entre donos ou obras diferentes, views de totais (`security_invoker`) e o bucket privado `receipts`. Valores em centavos.
+A baseline `supabase/migrations/20261007000000_baseline_simples.sql` cria `works`, `categories`, `expenses`, `budget_items` e `receipts`, com RLS por `owner_id`, FKs compostas que impedem referência entre donos ou obras diferentes, views de totais (`security_invoker`) e o bucket privado `receipts`. Valores em centavos. As migrations seguintes acrescentam parcelas, acordos com profissionais, convites e membros (`work_invites`, `work_members`, com leitura só por `SELECT`), criação de despesa idempotente (`create_expense_once`), a cota diária de IA (`consume_ai_call`, contadores em `app_private`) e regras que o app também aplica: obra arquivada não recebe despesa e o bucket só aceita os formatos e o tamanho das notas. Testes pgTAP em `supabase/tests/`.
 
 ## Verificação
 
@@ -67,9 +70,10 @@ npm run test:db
 npm run test:integration
 $env:CONSTRULINK_E2E_CONFIG = 'valid'; npm run test:e2e
 npm run build
+npm run test:navigation
 ```
 
-O E2E sem `CONSTRULINK_E2E_CONFIG=valid` roda só o smoke e pula os cenários autenticados.
+`test:navigation` sobe um Supabase descartável próprio (portas 574xx) e é o que o merge exige. O E2E sem `CONSTRULINK_E2E_CONFIG=valid` roda só o smoke e pula os cenários autenticados.
 
 ## Branch, PR e merge (sem GitHub Actions)
 
@@ -78,8 +82,8 @@ O GitHub Actions não é portão: `.github/workflows/ci.yml` só roda por dispar
 1. `git switch -c <prefixo>/descricao` (`feat/`, `fix/`, `chore/`, `docs/`). Commit e push direto na `main` são bloqueados pelos hooks em `.githooks/`, ativados pelo `npm ci` via script `prepare`.
 2. `git push -u origin <prefixo>/descricao`; o `pre-push` roda o typecheck quando a árvore está limpa.
 3. `gh pr create --fill --base main`.
-4. `bash scripts/merge-sem-actions.sh <numero-da-pr>`: roda audit, lint, typecheck, testes unitários e build num worktree isolado no commit exato da PR, passa o gitleaks e faz squash merge preso a esse commit. PR que toca `supabase/` exige antes `npm run test:db`, `npm run test:integration` e o E2E autenticado, e então `--banco-conferido`.
+4. `bash scripts/merge-sem-actions.sh <numero-da-pr>`: roda audit, lint, typecheck, testes unitários, build e `test:navigation` (E2E de navegação, pgTAP e integração num banco descartável) num worktree isolado no commit exato da PR, passa o gitleaks e faz squash merge preso a esse commit. PR que toca `supabase/` exige antes conferir os tipos gerados e o E2E autenticado, e então `--banco-conferido`. No GitHub, a `main` só aceita PR com squash e recusa force-push e exclusão.
 
 ## Produção
 
-A versão 1.0.0 recria o banco do zero: não há migração dos dados antigos. Antes do deploy, faça backup do banco atual (`supabase db dump`) se quiser guardá-lo, aplique a baseline no banco recriado e só então publique. Runbooks em [implantação](docs/operations/construlink-deployment.md), [deploy](docs/operations/deploy.md), [backup](docs/operations/backup.md) e [PWA](docs/operations/pwa.md). O design desta versão está em [docs/superpowers/specs/2026-10-07-simplificacao-uso-pessoal-design.md](docs/superpowers/specs/2026-10-07-simplificacao-uso-pessoal-design.md).
+No ar em `https://construlink.nallon.com.br`. Migrations entram antes da imagem, na ordem de [deploy](docs/operations/deploy.md#migrations-em-produção); cada deploy ganha uma linha em [environment-record.md](docs/operations/environment-record.md). Runbooks em [implantação](docs/operations/construlink-deployment.md), [deploy](docs/operations/deploy.md), [backup](docs/operations/backup.md) e [PWA](docs/operations/pwa.md). O design desta versão está em [docs/superpowers/specs/2026-10-07-simplificacao-uso-pessoal-design.md](docs/superpowers/specs/2026-10-07-simplificacao-uso-pessoal-design.md).

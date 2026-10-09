@@ -2,10 +2,11 @@
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createRateLimiter } from "@/lib/rate-limit";
-import type { Db } from "@/modules/shared/result";
+import { z } from "zod";
 import { logActionError } from "@/lib/log";
 import { todayISO } from "@/lib/format";
 import { readScanConfig } from "./config";
+import { listWorkCategories, quotaError, reserveAiCall } from "./service";
 import { AUDIO_MIME_TYPES, MAX_AUDIO_BYTES, normalizeAudioMimeType, transcribeAudio } from "./audio";
 import { createOpenAiProvider, createOpenRouterProvider } from "./provider";
 import {
@@ -18,23 +19,6 @@ import type { ReceiptExtractionOutput } from "./schemas";
 import { extractExpenseFromText, matchCategoryId } from "./voice-workflow";
 
 const limiter = createRateLimiter({ windowMs: 60_000, maxRequests: 10 });
-
-/** Teto diário de chamadas pagas (leitura de nota e de áudio): por usuário e somado no app. Contado no banco, vale entre instâncias. */
-const AI_CALLS_PER_USER_PER_DAY = 40;
-const AI_CALLS_PER_DAY = 300;
-const AI_DAILY_LIMIT_MESSAGE = "Limite diário de leituras atingido. Preencha à mão ou tente amanhã.";
-const AI_QUOTA_UNAVAILABLE_MESSAGE = "Leitura indisponível agora. Preencha à mão.";
-
-/** Reserva uma chamada paga. Falha do banco fecha a porta: sem confirmação da cota, não há chamada. */
-async function reserveAiCall(db: Db): Promise<"ok" | "limited" | "unavailable"> {
-  const res = await db.rpc("consume_ai_call", { p_user_limit: AI_CALLS_PER_USER_PER_DAY, p_global_limit: AI_CALLS_PER_DAY });
-  if (res.error) return "unavailable";
-  return res.data ? "ok" : "limited";
-}
-
-function quotaError(quota: "limited" | "unavailable") {
-  return quota === "limited" ? AI_DAILY_LIMIT_MESSAGE : AI_QUOTA_UNAVAILABLE_MESSAGE;
-}
 
 export type ScanReceiptResult = { ok: true; data: ReceiptExtractionOutput } | { ok: false; error: string };
 
@@ -104,8 +88,8 @@ export async function transcribeExpenseAction(formData: FormData): Promise<Trans
   }
 
   const file = formData.get("file");
-  const workId = formData.get("workId");
-  if (!(file instanceof File) || typeof workId !== "string") return { ok: false, error: "Grave o áudio de novo." };
+  const workId = z.uuid().safeParse(formData.get("workId")).data;
+  if (!(file instanceof File) || !workId) return { ok: false, error: "Grave o áudio de novo." };
   if (file.size < 1 || file.size > MAX_AUDIO_BYTES) return { ok: false, error: "O áudio deve ter até 8 MiB (cerca de 2 minutos)." };
   const mimeType = normalizeAudioMimeType(file.name, file.type);
   if (!AUDIO_MIME_TYPES.includes(mimeType)) return { ok: false, error: "Formato de áudio não suportado neste aparelho." };
@@ -113,8 +97,8 @@ export async function transcribeExpenseAction(formData: FormData): Promise<Trans
   const config = readScanConfig();
   if (!config?.openai) return { ok: false, error: "Áudio offline. Preencha à mão." };
 
-  const categories = await db.from("categories").select("id, name").eq("work_id", workId).order("position");
-  if (categories.error || !categories.data.length) return { ok: false, error: "Obra não encontrada." };
+  const categories = await listWorkCategories(db, workId);
+  if (!categories.length) return { ok: false, error: "Obra não encontrada." };
   const quota = await reserveAiCall(db);
   if (quota !== "ok") return { ok: false, error: quotaError(quota) };
 
@@ -126,7 +110,7 @@ export async function transcribeExpenseAction(formData: FormData): Promise<Trans
     const extracted = await extractExpenseFromText(buildProviders(config), {
       transcript,
       today: todayISO(),
-      categories: categories.data.map((category) => category.name),
+      categories: categories.map((category) => category.name),
     });
     return {
       ok: true,
@@ -135,7 +119,7 @@ export async function transcribeExpenseAction(formData: FormData): Promise<Trans
         amountCents: extracted.amountCents,
         description: extracted.description,
         counterparty: extracted.counterpartyName,
-        categoryId: matchCategoryId(categories.data, extracted.categoryName),
+        categoryId: matchCategoryId(categories, extracted.categoryName),
         occurredOn: extracted.occurredOn,
       },
     };
