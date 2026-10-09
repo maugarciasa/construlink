@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { X } from "lucide-react";
 import { useCallback, useEffect, useRef } from "react";
 import { LogoutButton } from "@/modules/auth/logout-button";
@@ -74,6 +75,7 @@ export function MobileNavigation({ works, readOnlyWorkIds, launcherWorkIds }: { 
         </div>
         <NavigationLinks launcherWorkIds={launcherWorkIds} readOnlyWorkIds={readOnlyWorkIds} works={works} onNavigate={() => dialogRef.current?.close()} />
         <div className="mobile-drawer-footer">
+          <Link className="ui-button ui-button-secondary" href="/conta" onClick={() => dialogRef.current?.close()}>Minha conta</Link>
           <LogoutButton />
         </div>
       </dialog>

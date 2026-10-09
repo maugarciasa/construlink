@@ -41,7 +41,7 @@ export default async function PrivateLayout({ children }: Readonly<{ children: R
         </Link>
         <NavigationLinks launcherWorkIds={launcherWorkIds} readOnlyWorkIds={readOnlyWorkIds} works={works} />
         <div className="app-sidebar-footer">
-          <span className="app-sidebar-user" title={user.email ?? undefined}>{user.email ?? "Sessão ativa"}</span>
+          <Link className="app-sidebar-user" href="/conta" title={user.email ?? undefined}>{user.email ?? "Minha conta"}</Link>
           <LogoutButton />
         </div>
       </aside>
@@ -56,7 +56,7 @@ export default async function PrivateLayout({ children }: Readonly<{ children: R
             <span className="app-header-context">Acompanhamento da construção</span>
           </div>
           <div className="app-header-actions">
-            <span className="app-user-email" title={user.email ?? undefined}>{user.email ?? "Sessão ativa"}</span>
+            <Link className="app-user-email" href="/conta" title={user.email ?? undefined}>{user.email ?? "Minha conta"}</Link>
             <ThemeSwitch />
             <div className="desktop-logout"><LogoutButton /></div>
           </div>
