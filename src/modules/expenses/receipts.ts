@@ -1,10 +1,9 @@
 import { createHash, randomUUID } from "node:crypto";
 import { logActionError } from "@/lib/log";
 import { fail, GENERIC_ERROR, type Db, type ServiceResult } from "@/modules/shared/result";
+import { MAX_RECEIPT_BYTES, MAX_RECEIPT_FILES } from "./receipt-limits";
 import { deleteExpense } from "./service";
 
-export const MAX_RECEIPT_BYTES = 15 * 1024 * 1024;
-export const MAX_RECEIPT_FILES = 5;
 const EXTENSIONS: Record<string, string> = {
   "image/jpeg": "jpg",
   "image/png": "png",

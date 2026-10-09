@@ -5,12 +5,12 @@ import { createRateLimiter } from "@/lib/rate-limit";
 import { z } from "zod";
 import { logActionError } from "@/lib/log";
 import { todayISO } from "@/lib/format";
+import { MAX_RECEIPT_BYTES } from "@/modules/expenses/receipt-limits";
 import { readScanConfig } from "./config";
 import { listWorkCategories, quotaError, reserveAiCall } from "./service";
 import { AUDIO_MIME_TYPES, MAX_AUDIO_BYTES, normalizeAudioMimeType, transcribeAudio } from "./audio";
 import { createOpenAiProvider, createOpenRouterProvider } from "./provider";
 import {
-  MAX_SCAN_RECEIPT_BYTES,
   normalizeScanMimeType,
   SCAN_MIME_TYPES,
   scanReceiptImage,
@@ -35,7 +35,7 @@ export async function scanReceiptAction(formData: FormData): Promise<ScanReceipt
 
   const file = formData.get("file");
   if (!(file instanceof File)) return { ok: false, error: "Escolha o arquivo da nota." };
-  if (file.size < 1 || file.size > MAX_SCAN_RECEIPT_BYTES) return { ok: false, error: "O arquivo deve ter entre 1 byte e 15 MiB." };
+  if (file.size < 1 || file.size > MAX_RECEIPT_BYTES) return { ok: false, error: "O arquivo deve ter entre 1 byte e 15 MiB." };
   const mimeType = normalizeScanMimeType(file.name, file.type);
   if (!(SCAN_MIME_TYPES as readonly string[]).includes(mimeType)) {
     return { ok: false, error: "Formato não suportado. Envie PDF, JPEG, PNG ou WebP." };

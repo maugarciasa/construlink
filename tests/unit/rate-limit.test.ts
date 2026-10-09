@@ -36,4 +36,13 @@ describe("createRateLimiter", () => {
     expect(limiter.check("user-a", now + 100).success).toBe(false);
     expect(limiter.check("user-b", now + 100).success).toBe(true);
   });
+
+  it("keeps memory bounded when keys rotate inside the window", () => {
+    const limiter = createRateLimiter({ windowMs: 60_000, maxRequests: 1 });
+    expect(limiter.check("first", 0).success).toBe(true);
+    expect(limiter.check("first", 0).success).toBe(false);
+    for (let i = 0; i < 2000; i++) limiter.check(`spoof-${i}`, 0);
+    // the oldest live key was evicted to keep the map at its cap
+    expect(limiter.check("first", 0).success).toBe(true);
+  });
 });

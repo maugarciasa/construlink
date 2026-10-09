@@ -40,7 +40,8 @@ export async function requestPasswordRecoveryAction(
   if (email.success) {
     // Chave por origem, não por e-mail: com e-mail na chave, quem digitasse o e-mail alheio 5 vezes travava a recuperação dele.
     // O limite por e-mail fica com o próprio Supabase Auth.
-    const forwarded = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim();
+    // O proxy (Traefik) acrescenta o endereço que viu ao fim; os valores anteriores vêm do cliente e podem ser forjados.
+    const forwarded = (await headers()).get("x-forwarded-for")?.split(",").at(-1)?.trim();
     if (!recoveryRateLimiter.check(forwarded || "unknown").success) {
       return { sent: true };
     }

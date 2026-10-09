@@ -2,23 +2,17 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
-import type { ActionState, ServiceResult } from "@/modules/shared/result";
+import { getSession } from "@/lib/supabase/server";
+import { type ActionState, NOT_SIGNED_IN, type ServiceResult } from "@/modules/shared/result";
 import { READ_ONLY_ERROR } from "@/modules/sharing/invite";
 import { isReadOnlyWork } from "@/modules/sharing/service";
-import { brlToCents, expenseFormToInput, formText } from "./form-input";
+import { brlToCents, formText } from "@/lib/form";
+import { expenseFormToInput } from "./form-input";
 import { z } from "zod";
 import { attachReceipts, countReceipts, deleteExpenseWithReceipts, receiptFilesError, removeReceipt } from "./receipts";
 import { normalizeScanMimeType } from "@/modules/assistant/receipt-workflow";
-import { SIGNED_OUT_MESSAGE } from "./offline-draft";
 import { expenseInputSchema } from "./schema";
 import { ARCHIVED_WORK_ERROR, deleteCategory, findPossibleDuplicate, isArchivedWork, markExpensePaid, saveBudgetItem, saveCategory, saveExpense } from "./service";
-
-async function session() {
-  const db = await createSupabaseServerClient();
-  const { data } = await db.auth.getUser();
-  return data.user ? { db, userId: data.user.id } : undefined;
-}
 
 function done(result: ServiceResult<{ id: string } | undefined>, workId: string, success: string): ActionState {
   if (!result.ok) return { error: result.error };
@@ -26,10 +20,9 @@ function done(result: ServiceResult<{ id: string } | undefined>, workId: string,
   return { success, id: result.data?.id };
 }
 
-const NOT_SIGNED_IN: ActionState = { error: SIGNED_OUT_MESSAGE };
 
 export async function saveExpenseAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const s = await session();
+  const s = await getSession();
   if (!s) return NOT_SIGNED_IN;
   const input = expenseFormToInput(formData);
   if (await isReadOnlyWork(s.db, s.userId, String(input.workId))) return { error: READ_ONLY_ERROR };
@@ -75,7 +68,7 @@ export async function saveExpenseAction(_prev: ActionState, formData: FormData):
 const expenseRefSchema = z.object({ workId: z.uuid(), expenseId: z.uuid() });
 
 export async function deleteExpenseAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const s = await session();
+  const s = await getSession();
   if (!s) return NOT_SIGNED_IN;
   const parsed = expenseRefSchema.safeParse({ workId: formText(formData, "workId"), expenseId: formText(formData, "expenseId") });
   if (!parsed.success) return { error: "Despesa inválida." };
@@ -91,7 +84,7 @@ export async function deleteExpenseAction(_prev: ActionState, formData: FormData
 const removeReceiptSchema = z.object({ workId: z.uuid(), receiptId: z.uuid() });
 
 export async function removeReceiptAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const s = await session();
+  const s = await getSession();
   if (!s) return NOT_SIGNED_IN;
   const parsed = removeReceiptSchema.safeParse({ workId: formText(formData, "workId"), receiptId: formText(formData, "receiptId") });
   if (!parsed.success) return { error: "Nota inválida." };
@@ -103,7 +96,7 @@ export async function removeReceiptAction(_prev: ActionState, formData: FormData
 }
 
 export async function markExpensePaidAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const s = await session();
+  const s = await getSession();
   if (!s) return NOT_SIGNED_IN;
   const parsed = expenseRefSchema.safeParse({ workId: formText(formData, "workId"), expenseId: formText(formData, "expenseId") });
   if (!parsed.success) return { error: "Despesa inválida." };
@@ -115,7 +108,7 @@ export async function markExpensePaidAction(_prev: ActionState, formData: FormDa
 }
 
 export async function saveCategoryAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const s = await session();
+  const s = await getSession();
   if (!s) return NOT_SIGNED_IN;
   const input = {
     id: formText(formData, "id") || undefined,
@@ -130,7 +123,7 @@ export async function saveCategoryAction(_prev: ActionState, formData: FormData)
 const categoryRefSchema = z.object({ workId: z.uuid(), categoryId: z.uuid() });
 
 export async function deleteCategoryAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const s = await session();
+  const s = await getSession();
   if (!s) return NOT_SIGNED_IN;
   const parsed = categoryRefSchema.safeParse({ workId: formText(formData, "workId"), categoryId: formText(formData, "categoryId") });
   if (!parsed.success) return { error: "Categoria inválida." };
@@ -139,7 +132,7 @@ export async function deleteCategoryAction(_prev: ActionState, formData: FormDat
 }
 
 export async function saveBudgetItemAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const s = await session();
+  const s = await getSession();
   if (!s) return NOT_SIGNED_IN;
   const input = {
     workId: formText(formData, "workId"),

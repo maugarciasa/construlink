@@ -57,21 +57,21 @@ isOneToOne: false
                   ]
                 },"expense_creation_requests": {
                   Row: {
-                    "creation_key": string,"expense_id": string | null,"owner_id": string,"payload": NonNullable<Json>,"work_id": string
+                    "created_at": string,"creation_key": string,"expense_id": string | null,"owner_id": string,"payload": NonNullable<Json>,"work_id": string
                   }
                   Insert: {
-                    "creation_key": string,"expense_id"?: string | null,"owner_id": string,"payload": NonNullable<Json>,"work_id": string
+                    "created_at"?: string,"creation_key": string,"expense_id"?: string | null,"owner_id": string,"payload": NonNullable<Json>,"work_id": string
                   }
                   Update: {
-                    "creation_key"?: string,"expense_id"?: string | null,"owner_id"?: string,"payload"?: NonNullable<Json>,"work_id"?: string
+                    "created_at"?: string,"creation_key"?: string,"expense_id"?: string | null,"owner_id"?: string,"payload"?: NonNullable<Json>,"work_id"?: string
                   }
                   Relationships: [
                     {
-      foreignKeyName: "expense_creation_requests_expense_id_fkey"
-      columns: ["expense_id"]
+      foreignKeyName: "expense_creation_requests_expense_owner_fkey"
+      columns: ["expense_id","owner_id"]
 isOneToOne: false
       referencedRelation: "expenses"
-      referencedColumns: ["id"]
+      referencedColumns: ["id","owner_id"]
     },{
       foreignKeyName: "expense_creation_requests_work_id_owner_id_fkey"
       columns: ["work_id","owner_id"]

@@ -2,23 +2,16 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { brlToCents, formText } from "@/modules/expenses/form-input";
-import { SIGNED_OUT_MESSAGE } from "@/modules/expenses/offline-draft";
-import type { ActionState } from "@/modules/shared/result";
+import { getSession } from "@/lib/supabase/server";
+import { brlToCents, formText } from "@/lib/form";
+import { type ActionState, NOT_SIGNED_IN } from "@/modules/shared/result";
 import { READ_ONLY_ERROR } from "@/modules/sharing/invite";
 import { isReadOnlyWork } from "@/modules/sharing/service";
 import { deleteAgreement, saveAgreement } from "./service";
 
-async function session() {
-  const db = await createSupabaseServerClient();
-  const { data } = await db.auth.getUser();
-  return data.user ? { db, userId: data.user.id } : undefined;
-}
-
 export async function saveAgreementAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const s = await session();
-  if (!s) return { error: SIGNED_OUT_MESSAGE };
+  const s = await getSession();
+  if (!s) return NOT_SIGNED_IN;
   const workId = formText(formData, "workId");
   if (await isReadOnlyWork(s.db, s.userId, workId)) return { error: READ_ONLY_ERROR };
   const result = await saveAgreement(s.db, s.userId, {
@@ -35,8 +28,8 @@ export async function saveAgreementAction(_prev: ActionState, formData: FormData
 const deleteAgreementSchema = z.object({ workId: z.uuid(), id: z.uuid() });
 
 export async function deleteAgreementAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const s = await session();
-  if (!s) return { error: SIGNED_OUT_MESSAGE };
+  const s = await getSession();
+  if (!s) return NOT_SIGNED_IN;
   const parsed = deleteAgreementSchema.safeParse({ workId: formText(formData, "workId"), id: formText(formData, "id") });
   if (!parsed.success) return { error: "Combinado não encontrado" };
   const { workId, id } = parsed.data;

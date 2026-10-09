@@ -9,7 +9,7 @@ import { scanReceiptAction, type VoiceExpenseData } from "@/modules/assistant/ac
 import type { ActionState } from "@/modules/shared/result";
 import { deleteExpenseAction, saveExpenseAction } from "./actions";
 import { CategoryPicker, LaborCalculator, type CategoryOption } from "./category-picker";
-import { MAX_REQUEST_PHOTO_BYTES, retryExpenseId } from "./form-helpers";
+import { retryExpenseId } from "./form-helpers";
 import type { NfeKey } from "./nfe-key";
 import { NFE_VALUE_NOTICE, NfeKeyField } from "./nfe-key-field";
 import { useDraftUser } from "./draft-user";
@@ -17,10 +17,10 @@ import { draftFromFormData, EDIT_OFFLINE_MESSAGE, isNetworkFailure, offlineDecis
 import { enqueueDraft } from "./offline-queue";
 import { PaymentFields } from "./payment-fields";
 import { ReceiptList } from "./receipt-list";
-import { shrinkPhoto } from "./shrink-photo";
+import { MAX_RECEIPT_FILES } from "./receipt-limits";
+import { useReceiptPhotos } from "./use-receipt-photos";
 import { VoiceRecorder } from "./voice-recorder";
 
-const MAX_PHOTOS = 5;
 
 export interface ExpenseFormValues {
   id?: string;
@@ -34,12 +34,6 @@ export interface ExpenseFormValues {
   dueOn?: string;
   installmentNumber?: number;
   installmentCount?: number;
-}
-
-function photosError(files: File[]) {
-  if (files.length > MAX_PHOTOS) return `Escolha no máximo ${MAX_PHOTOS} fotos.`;
-  if (files.reduce((sum, file) => sum + file.size, 0) > MAX_REQUEST_PHOTO_BYTES) return "As fotos juntas passam de 15 MiB. Escolha menos fotos.";
-  return "";
 }
 
 // Sem sinal: despesa nova só de texto vira rascunho no aparelho; com foto ou em edição, só avisa.
@@ -106,11 +100,9 @@ export function ExpenseForm({
   const fieldRevisions = useRef<Record<string, number>>({});
   const scanRequest = useRef(0);
   const voiceGeneration = useRef(0);
-  const [fileNames, setFileNames] = useState<string[]>([]);
-  const [photoError, setPhotoError] = useState("");
-  const [preparingPhotos, setPreparingPhotos] = useState(false);
-  const photoPick = useRef(0);
   const [intent, setIntent] = useState("save");
+  // readReceipt is a function declaration below (hoisted); the hook always calls its latest version.
+  const photos = useReceiptPhotos(readReceipt);
   const [reviewed, setReviewed] = useState<ActionState | null>(null);
 
   // After "saved but photo failed" the expense exists: resubmitting must edit it, not duplicate it,
@@ -145,8 +137,7 @@ export function ExpenseForm({
       setScanError("");
       setNfeText("");
       setNfeNotice("");
-      setFileNames([]);
-      setPhotoError("");
+      photos.clear();
     }
   }
   // ...and the DOM-only parts afterwards.
@@ -161,7 +152,7 @@ export function ExpenseForm({
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (photoError || preparingPhotos) return;
+    if (photos.photoError || photos.preparingPhotos) return;
     // FormData built here (not via `action`) so React does not reset the form: the photos survive an error.
     const submitter = (event.nativeEvent as SubmitEvent).submitter;
     const body = new FormData(event.currentTarget, submitter);
@@ -227,6 +218,7 @@ export function ExpenseForm({
   }
 
   const hint = (field: string) => (aiFilled.includes(field) ? <p className="text-xs text-[var(--muted)]">Preenchido pela leitura da nota. Confira.</p> : null);
+  const { fileNames } = photos;
   const photoLabel = fileNames.length > 1 ? `${fileNames.length} fotos: ${fileNames.join(", ")}` : fileNames[0];
 
   return (
@@ -280,7 +272,7 @@ export function ExpenseForm({
 
           <div className="grid gap-2">
             <FieldLabel htmlFor="receipt">Foto da nota (opcional)</FieldLabel>
-            <p className="text-xs text-[var(--muted)]">Até {MAX_PHOTOS} fotos. A leitura da primeira começa assim que ela é escolhida.</p>
+            <p className="text-xs text-[var(--muted)]">Até {MAX_RECEIPT_FILES} fotos. A leitura da primeira começa assim que ela é escolhida.</p>
             {/* plain <input>: .ui-input's width:100% beats sr-only and pushed the page sideways at 375px */}
             <input
               accept="image/jpeg,image/png,image/webp,application/pdf"
@@ -288,25 +280,9 @@ export function ExpenseForm({
               id="receipt"
               multiple
               name="receipt"
-              onChange={async (event) => {
-                const input = event.currentTarget;
-                const picked = Array.from(input.files ?? []);
-                const pick = ++photoPick.current;
-                setFileNames(picked.map((file) => file.name));
+              onChange={(event) => {
                 setScanError("");
-                setPhotoError("");
-                setPreparingPhotos(true);
-                // Shrink once here: the reading and the save both send what the input holds.
-                const photos = await Promise.all(picked.map(shrinkPhoto));
-                if (pick !== photoPick.current) return;
-                if (photos.some((photo, index) => photo !== picked[index])) {
-                  const transfer = new DataTransfer();
-                  for (const photo of photos) transfer.items.add(photo);
-                  input.files = transfer.files;
-                }
-                setPreparingPhotos(false);
-                setPhotoError(photosError(photos));
-                if (photos.length) readReceipt();
+                void photos.onPick(event);
               }}
               ref={fileRef}
               type="file"
@@ -321,7 +297,7 @@ export function ExpenseForm({
                 <span>{scanning ? "Lendo a nota…" : "Ler a nota de novo"}</span>
               </Button>
             ) : null}
-            {photoError ? <FieldError id="photo-error">{photoError}</FieldError> : null}
+            {photos.photoError ? <FieldError id="photo-error">{photos.photoError}</FieldError> : null}
             {scanError ? <FieldError id="scan-error">{scanError}</FieldError> : null}
             <ReceiptList receipts={receipts} workId={workId} />
           </div>
@@ -391,9 +367,9 @@ export function ExpenseForm({
 
         <div className="grid gap-2 sm:flex sm:justify-between">
           <div className="grid gap-2 sm:flex">
-            <Button className="w-full sm:w-auto" disabled={saving || preparingPhotos} type="submit" variant="primary">{saving ? "Salvando…" : preparingPhotos ? "Preparando fotos…" : "Salvar despesa"}</Button>
+            <Button className="w-full sm:w-auto" disabled={saving || photos.preparingPhotos} type="submit" variant="primary">{saving ? "Salvando…" : photos.preparingPhotos ? "Preparando fotos…" : "Salvar despesa"}</Button>
             {!editing ? (
-              <Button className="w-full sm:w-auto" disabled={saving || preparingPhotos} name="intent" type="submit" value="another" variant="secondary">
+              <Button className="w-full sm:w-auto" disabled={saving || photos.preparingPhotos} name="intent" type="submit" value="another" variant="secondary">
                 Salvar e lançar outra
               </Button>
             ) : null}

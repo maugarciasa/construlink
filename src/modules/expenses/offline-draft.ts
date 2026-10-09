@@ -1,3 +1,5 @@
+import type { ActionState } from "@/modules/shared/result";
+
 /**
  * Lógica pura do rascunho offline de despesa (sem IndexedDB, testável em Node).
  * Só campos de texto: fotos e áudio nunca entram (decisão de privacidade, ver docs/operations/pwa.md).
@@ -29,9 +31,6 @@ export interface ExpenseDraft extends DraftFields {
 
 /** Falhas não bloqueantes seguidas antes de o envio automático desistir do rascunho (ele vira falho e espera ação do usuário). */
 export const MAX_AUTOMATIC_ATTEMPTS = 10;
-
-/** Mensagem da action quando não há sessão: bloqueia a fila inteira, não é culpa do rascunho. */
-export const SIGNED_OUT_MESSAGE = "Entre novamente para continuar.";
 
 export const QUEUED_MESSAGE = "Sem sinal. Despesa guardada neste aparelho e enviada quando voltar a conexão.";
 export const PHOTOS_OFFLINE_MESSAGE = "Sem sinal. Tire a foto de novo quando tiver sinal.";
@@ -94,8 +93,8 @@ export function draftsForUser<T extends { userId: string }>(drafts: readonly T[]
 }
 
 /** O erro vale para a fila toda (parar) ou só para aquele rascunho (marcar e seguir)? */
-export function isBlockingError(message: string): boolean {
-  return message === SIGNED_OUT_MESSAGE;
+export function isBlockingError(state: Pick<ActionState, "code">): boolean {
+  return state.code === "signed_out";
 }
 
 /** Envio automático: rascunhos que ainda têm tentativas, do mais antigo ao mais novo. Um erro anterior não tira o rascunho da fila. */

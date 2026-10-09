@@ -4,7 +4,7 @@ const saveExpense = vi.fn();
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({
-  createSupabaseServerClient: async () => ({ auth: { getUser: async () => ({ data: { user: { id: "u1" } } }) } }),
+  getSession: async () => ({ db: {}, userId: "u1" }),
 }));
 vi.mock("@/modules/sharing/service", () => ({ isReadOnlyWork: async () => false }));
 vi.mock("@/modules/expenses/receipts", async (importOriginal) => ({ ...(await importOriginal<object>()), countReceipts: async () => 0 }));

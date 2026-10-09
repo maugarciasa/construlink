@@ -1,3 +1,4 @@
+import { monthRange } from "@/lib/dates";
 import type { Db } from "@/modules/shared/result";
 
 export const GALLERY_PAGE_SIZE = 30;
@@ -19,12 +20,6 @@ export interface GalleryFilters {
   /** YYYY-MM */
   month?: string;
   page?: number;
-}
-
-function monthRange(month: string) {
-  const [year, m] = month.split("-").map(Number);
-  const next = m === 12 ? `${year + 1}-01-01` : `${year}-${String(m + 1).padStart(2, "0")}-01`;
-  return { from: `${month}-01`, to: next };
 }
 
 /** Texto livre para o filtro `or` do PostgREST: `%`, `_` e `\` literais no ilike; aspas protegem vírgula e parênteses. */

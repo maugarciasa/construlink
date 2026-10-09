@@ -55,3 +55,10 @@ export async function createSupabaseServerClient() {
     },
   );
 }
+
+/** Server Action entry: the request's client and the signed-in user id, or undefined without a valid session. */
+export async function getSession() {
+  const db = await createSupabaseServerClient();
+  const { data } = await db.auth.getUser();
+  return data.user ? { db, userId: data.user.id } : undefined;
+}

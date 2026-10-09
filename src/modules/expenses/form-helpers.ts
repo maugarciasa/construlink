@@ -1,7 +1,7 @@
 import { formatBRL } from "@/lib/format";
 import { splitInstallments } from "@/lib/money";
 import type { ActionState } from "@/modules/shared/result";
-import { brlToCents } from "./form-input";
+import { brlToCents } from "@/lib/form";
 
 /** Limite do corpo da requisição (next.config: serverActions.bodySizeLimit), com folga para os outros campos. */
 export const MAX_REQUEST_PHOTO_BYTES = 15 * 1024 * 1024;

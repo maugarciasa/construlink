@@ -1,6 +1,7 @@
 import { z } from "zod";
+import { MONTH_PATTERN } from "@/lib/dates";
 
-const month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Mês inválido.");
+const month = z.string().regex(MONTH_PATTERN, "Mês inválido.");
 
 const querySchema = z
   .object({
