@@ -34,7 +34,7 @@ export function PaymentFields({
   return (
     <fieldset className="grid gap-3">
       <legend className="field-label mb-1.5">Pagamento</legend>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid gap-2 sm:grid-cols-2">
         <label className={choice}>
           <input checked={paid} name="paid" onChange={() => onPaidChange(true)} type="radio" value="1" />
           Já paguei

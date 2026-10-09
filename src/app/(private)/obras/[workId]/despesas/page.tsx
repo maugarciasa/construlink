@@ -45,6 +45,7 @@ export default async function ExpensesPage({
   const categoryName = new Map(categories.map((c) => [c.id, c.name]));
   const total = expenses.reduce((sum, e) => sum + e.amount_cents, 0);
   const newHref = `/obras/${work.id}/despesas/nova`;
+  const filtered = Boolean(month || categoryId || situation);
   const pageCount = Math.max(1, Math.ceil(expenses.length / PAGE_SIZE));
   const requested = Number.parseInt(pagina ?? "1", 10);
   const page = Math.min(Math.max(1, Number.isFinite(requested) ? requested : 1), pageCount);
@@ -68,7 +69,7 @@ export default async function ExpensesPage({
           <h1 className="ui-page-title">Despesas</h1>
         </div>
         {canEdit && work.status === "active" ? (
-          <div className="ui-page-actions">
+          <div className="ui-page-actions desktop-only">
             <Link className="ui-button ui-button-primary" href={newHref}>
               <Plus aria-hidden="true" size={18} />
               <span>Nova despesa</span>
@@ -89,16 +90,17 @@ export default async function ExpensesPage({
             {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </label>
-        <label className="col-span-2 grid min-w-0 gap-1.5 text-sm font-semibold sm:col-span-1">
+        {/* Sem filtro ativo, Situação e Filtrar dividem a linha: menos rolagem no celular. */}
+        <label className={`${filtered ? "col-span-2" : ""} grid min-w-0 gap-1.5 text-sm font-semibold sm:col-span-1`}>
           Situação
           <select className="w-full min-w-0" defaultValue={situation} name="situacao">
             <option value="">Todas</option>
             {Object.entries(SITUATIONS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </label>
-        <div className="col-span-2 flex gap-3">
+        <div className={`${filtered ? "col-span-2" : ""} flex items-end gap-3`}>
           <button className="ui-button ui-button-secondary flex-1 sm:flex-none" type="submit">Filtrar</button>
-          {month || categoryId || situation ? <Link className="ui-button ui-button-quiet flex-1 sm:flex-none" href={`/obras/${work.id}/despesas`}>Limpar</Link> : null}
+          {filtered ? <Link className="ui-button ui-button-quiet flex-1 sm:flex-none" href={`/obras/${work.id}/despesas`}>Limpar</Link> : null}
         </div>
       </Form>
 

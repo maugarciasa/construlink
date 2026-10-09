@@ -61,7 +61,7 @@ export default async function WorkSummaryPage({
           {isOwner ? null : <p className="mt-2"><Badge variant="info">Compartilhada · somente leitura</Badge></p>}
         </div>
         {isOwner && work.status === "active" ? (
-          <div className="ui-page-actions">
+          <div className="ui-page-actions desktop-only">
             <Link className="ui-button ui-button-primary" href={`/obras/${work.id}/despesas/nova`}>
               <Plus aria-hidden="true" size={18} />
               <span>Nova despesa</span>
@@ -117,7 +117,7 @@ export default async function WorkSummaryPage({
                 <TableCell label="Gasto" numeric>{formatBRL(spent)}</TableCell>
                 <TableCell label="Progresso" wide>
                   {planned > 0 ? (
-                    <progress aria-label={`${category.name}: ${percent}% do previsto`} className={over ? "text-[var(--danger-text)]" : undefined} max={100} value={percent} />
+                    <progress aria-label={`${category.name}: ${percent}% do previsto`} className="budget-progress" data-over={over || undefined} max={100} value={percent} />
                   ) : (
                     <span className="text-xs text-[var(--muted)]">Sem previsão</span>
                   )}

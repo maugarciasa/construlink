@@ -54,12 +54,14 @@ test.describe("navegação mobile com uma mão", () => {
       await expect(more).toBeFocused();
       await expect(page.locator("body")).not.toHaveCSS("overflow", "hidden");
 
-      const headerMenu = page.getByRole("button", { name: "Abrir navegação" });
-      await headerMenu.tap();
+      // o cabeçalho não tem mais menu: o "Mais" do rodapé é a única entrada, também pelo teclado
+      await expect(page.getByRole("button", { name: "Abrir navegação" })).toHaveCount(0);
+      await more.focus();
+      await page.keyboard.press("Enter");
       await expect(more).toHaveAttribute("aria-expanded", "true");
       await page.keyboard.press("Escape");
       await expect(drawer).not.toBeVisible();
-      await expect(headerMenu).toBeFocused();
+      await expect(more).toBeFocused();
       await expect(more).toHaveAttribute("aria-expanded", "false");
 
       await page.setViewportSize({ width: 390, height: 844 });

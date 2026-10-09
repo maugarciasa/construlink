@@ -46,7 +46,6 @@ export default async function PrivateLayout({ children }: Readonly<{ children: R
       <div className="app-layout-main">
         <header className="app-header">
           <div className="app-header-leading">
-            <MobileNavigation readOnlyWorkIds={readOnlyWorkIds} works={works} />
             <Link aria-label="Construlink, início" className="app-brand mobile-brand" href="/obras">
               <span aria-hidden="true" className="app-brand-mark"><House size={18} strokeWidth={2.2} /></span>
               <span className="app-brand-name">Construlink</span>
@@ -64,6 +63,7 @@ export default async function PrivateLayout({ children }: Readonly<{ children: R
           {children}
         </main>
         <MobileBottomBar readOnlyWorkIds={readOnlyWorkIds} works={works} />
+        <MobileNavigation readOnlyWorkIds={readOnlyWorkIds} works={works} />
       </div>
     </div>
     </DraftUserProvider>

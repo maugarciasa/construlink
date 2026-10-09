@@ -1,6 +1,9 @@
 @import "@fontsource-variable/manrope";
 @import "tailwindcss";
 
+/* O tema vem do switch (data-theme), não da preferência do sistema. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 @theme inline {
   --font-sans: "Manrope Variable", Manrope, sans-serif;
   --color-background: var(--canvas);
@@ -382,7 +385,7 @@ textarea[aria-invalid="true"] {
 }
 
 .app-active-obra-tag {
-  font-size: 0.65rem;
+  font-size: 0.6875rem;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -652,7 +655,6 @@ textarea[aria-invalid="true"] {
   padding-top: 1rem;
 }
 
-.mobile-menu-trigger,
 .mobile-drawer-close {
   width: 2.75rem;
   min-width: 2.75rem;
@@ -685,6 +687,7 @@ textarea[aria-invalid="true"] {
 
 .theme-switch {
   display: inline-flex;
+  min-width: 2.75rem;
   min-height: 2.75rem;
   align-items: center;
   justify-content: center;
@@ -926,6 +929,28 @@ textarea[aria-invalid="true"] {
 
 .ui-button-danger:active:not(:disabled) {
   background: var(--danger-solid-active);
+}
+
+/* Gatilho destrutivo: texto vermelho sobre tom suave. O vermelho sólido fica para a confirmação. */
+.ui-button-danger-soft {
+  border-color: color-mix(in srgb, var(--danger) 22%, transparent);
+  background: color-mix(in srgb, var(--danger) 8%, transparent);
+  color: var(--danger-text);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ui-button-danger-soft:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--danger) 13%, transparent);
+  }
+}
+
+.ui-button-danger-soft:active:not(:disabled) {
+  background: color-mix(in srgb, var(--danger) 18%, transparent);
+}
+
+.ui-button-icon {
+  min-width: 2.75rem;
+  padding-inline: 0.75rem;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1195,6 +1220,7 @@ textarea[aria-invalid="true"] {
 .data-table [data-numeric="true"] {
   text-align: right;
   font-variant-numeric: lining-nums tabular-nums;
+  white-space: nowrap;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -1413,7 +1439,8 @@ textarea[aria-invalid="true"] {
     text-overflow: ellipsis;
   }
 
-  .mobile-bottom-label {
+  .mobile-bottom-label,
+  .mobile-bottom-fab-label {
     white-space: nowrap;
   }
 
@@ -1424,6 +1451,21 @@ textarea[aria-invalid="true"] {
     font-weight: 700;
   }
 
+  /* Abaixo de 360px o rótulo encostaria nos vizinhos; o link já se chama "Nova despesa". */
+  @media (max-width: 22.4375rem) {
+    .mobile-bottom-fab-label {
+      display: none;
+    }
+  }
+
+  /* Ação que o FAB da barra inferior já oferece. */
+  .desktop-only {
+    display: none;
+  }
+}
+
+/* Tabela vira lista de cartões no celular e no tablet com barra lateral (conteúdo < ~780px). */
+@media (max-width: 63.999rem) {
   .data-table-wrap {
     overflow: visible;
     border: 0;
@@ -1446,6 +1488,7 @@ textarea[aria-invalid="true"] {
 
   .data-table tbody {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.75rem;
   }
 
@@ -1484,6 +1527,7 @@ textarea[aria-invalid="true"] {
 
   .data-table-stack td {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     align-content: start;
     gap: 0.125rem;
     padding: 0;
@@ -1511,19 +1555,48 @@ textarea[aria-invalid="true"] {
     width: 100%;
   }
 
-  /* Despesa: descrição e valor na primeira linha, data, categoria e fornecedor embaixo. */
+  /* Ação da linha (excluir) no canto do cartão, sem rótulo "Ações" nem traço quando não há ação. */
+  .data-table-stack tr {
+    position: relative;
+  }
+
+  .data-table-stack td[data-actions] {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    width: auto !important;
+  }
+
+  .data-table-stack td[data-actions]::before,
+  .data-table-stack td[data-actions]:not(:has(button)) {
+    display: none;
+  }
+
+  .data-table-stack tr:has(td[data-actions] button) td:first-child {
+    padding-right: 3rem;
+  }
+
+  /* Despesa: descrição e valor na primeira linha; data, categoria e fornecedor embaixo, quebrando
+     linha em vez de se sobrepor; situação por último. O cartão inteiro abre a despesa. */
   .data-table-expenses tr {
-    display: grid;
-    grid-template-columns: auto minmax(0, auto) minmax(0, 1fr) auto;
-    column-gap: 0.75rem;
-    row-gap: 0.25rem;
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
+    column-gap: 0.75rem;
+  }
+
+  .data-table-expenses tr::after {
+    content: "";
+    order: 3;
+    flex-basis: 100%;
   }
 
   .data-table-expenses td {
     display: block;
+    width: auto !important;
     min-width: 0;
-    padding: 0;
+    padding: 0.25rem 0 0;
     color: var(--muted);
     font-size: 0.8125rem;
   }
@@ -1533,37 +1606,75 @@ textarea[aria-invalid="true"] {
   }
 
   .data-table-expenses td:nth-child(2) {
-    grid-column: 1 / 4;
-    grid-row: 1;
+    order: 1;
+    flex: 1 1 0;
+    padding-top: 0;
     color: var(--text);
     font-size: 0.9375rem;
-    overflow-wrap: anywhere;
+  }
+
+  .data-table-expenses td:nth-child(2) a {
+    min-height: 0;
+  }
+
+  /* Sem :has() o anel fica no próprio link. */
+  @supports selector(:has(*)) {
+    .data-table-expenses td:nth-child(2) a:focus-visible {
+      outline: none;
+    }
+
+    .data-table-expenses tr:has(td:nth-child(2) a:focus-visible) {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+  }
+
+  /* Só os controles ficam acima do link esticado; badge e espaço vazio ainda abrem a despesa. */
+  .data-table-expenses td:nth-child(6) form {
+    position: relative;
+    z-index: 1;
+  }
+
+  .data-table-expenses tr:active:not(:has(button:active)) {
+    background: var(--surface-soft);
+  }
+
+  .data-table-expenses td:nth-child(2) a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
   }
 
   .data-table-expenses td:nth-child(5) {
-    grid-column: 4;
-    grid-row: 1;
+    order: 2;
+    padding-top: 0;
     color: var(--text);
     font-size: 1rem;
     font-weight: 800;
     white-space: nowrap;
-    min-width: max-content;
   }
 
-  .data-table-expenses td:nth-child(1) { grid-column: 1; grid-row: 2; white-space: nowrap; }
-  .data-table-expenses td:nth-child(3) { grid-column: 2; grid-row: 2; white-space: nowrap; }
+  .data-table-expenses td:nth-child(1) { order: 4; white-space: nowrap; }
+  .data-table-expenses td:nth-child(3) {
+    order: 5;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   .data-table-expenses td:nth-child(4) {
-    grid-column: 3 / 5;
-    grid-row: 2;
+    order: 6;
+    flex: 1 1 6rem;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
   .data-table-expenses td:nth-child(6) {
-    grid-column: 1 / -1;
-    grid-row: 3;
-    padding-top: 0.375rem;
+    order: 7;
+    flex-basis: 100%;
+    padding-top: 0.5rem;
     color: var(--text);
   }
 
@@ -1666,9 +1777,10 @@ textarea[aria-invalid="true"] {
 }
 
 /* Resumo da obra */
+/* Duas colunas a partir de ~350px; abaixo disso o valor quebraria no meio do número. */
 .stat-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.75rem), 1fr));
   gap: 0.75rem;
 }
 
@@ -1696,6 +1808,38 @@ textarea[aria-invalid="true"] {
   margin: 0;
   color: var(--muted);
   font-size: 0.75rem;
+}
+
+.budget-progress {
+  --bar: var(--accent);
+  display: block;
+  width: 100%;
+  min-width: 6rem;
+  height: 0.5rem;
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--surface-soft);
+}
+
+.budget-progress[data-over] {
+  --bar: var(--danger);
+}
+
+.budget-progress::-webkit-progress-bar {
+  border-radius: 999px;
+  background: var(--surface-soft);
+}
+
+.budget-progress::-webkit-progress-value {
+  border-radius: 999px;
+  background: var(--bar);
+}
+
+.budget-progress::-moz-progress-bar {
+  border-radius: 999px;
+  background: var(--bar);
 }
 
 .category-name {
@@ -1798,4 +1942,11 @@ h3,
 .ui-page-header > div {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+/* Na tabela larga, "anywhere" encolhia as colunas até partir datas e valores no meio. */
+@media (min-width: 64rem) {
+  .data-table td {
+    overflow-wrap: break-word;
+  }
 }

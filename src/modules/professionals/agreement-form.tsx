@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { Button, Card, CardContent, CardHeader, CardTitle, FieldError, FieldLabel, Input } from "@/components/ui";
+import { Button, Card, CardContent, CardHeader, FieldError, FieldLabel, Input } from "@/components/ui";
 import type { ActionState } from "@/modules/shared/result";
 import { saveAgreementAction } from "./actions";
 
@@ -10,7 +10,8 @@ export function AgreementForm({ workId, names }: { workId: string; names: string
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Combinar valor</CardTitle>
+        {/* h2: logo abaixo do h1 da página, depois da tabela (caption não conta como título) */}
+        <h2 className="ui-card-title">Combinar valor</h2>
       </CardHeader>
       <CardContent>
         <form action={save} className="grid gap-3" key={state.success ? (state.id ?? "ok") : "new"}>
