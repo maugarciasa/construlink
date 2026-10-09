@@ -1,5 +1,5 @@
 BEGIN;
-SELECT plan(4);
+SELECT plan(6);
 
 SELECT is_empty($$
   SELECT c.relname || ':' || p.priv FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
@@ -23,6 +23,11 @@ SELECT is_empty($$
   SELECT p.oid::regprocedure::text FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
   WHERE n.nspname IN ('public', 'app_private') AND p.prosecdef AND has_function_privilege('anon', p.oid, 'execute')
 $$, 'nenhuma função SECURITY DEFINER é executável por anon');
+
+-- Tabela criada depois das migrations herda os default privileges revogados.
+CREATE TABLE public._catalogo_probe (id int);
+SELECT ok(NOT has_table_privilege('anon', 'public._catalogo_probe', 'SELECT'), 'tabela nova não dá SELECT a anon');
+SELECT ok(NOT has_table_privilege('authenticated', 'public._catalogo_probe', 'TRUNCATE'), 'tabela nova não dá TRUNCATE a authenticated');
 
 SELECT * FROM finish();
 ROLLBACK;
