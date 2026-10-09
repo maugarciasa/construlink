@@ -1,4 +1,4 @@
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { CategoryManager } from "@/modules/expenses/category-manager";
 import { loadWorkData } from "@/modules/works/queries";
 
@@ -9,6 +9,7 @@ export default async function CategoriesPage({ params }: { params: Promise<{ wor
   const { work, role, data: { data } } = await loadWorkData(workId, (db) =>
     db.from("categories").select("id, name, kind").eq("work_id", workId).order("position"),
   );
+  if (role === "launcher") notFound();
   if (role !== "owner") redirect(`/obras/${work.id}`);
 
   return (

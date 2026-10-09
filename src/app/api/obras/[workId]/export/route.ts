@@ -6,6 +6,7 @@ import { parseReportQuery } from "@/modules/reports/params";
 import { buildPdf } from "@/modules/reports/pdf";
 import { loadReportData } from "@/modules/reports/service";
 import { buildWorkbook } from "@/modules/reports/xlsx";
+import { canSeeMoney, getWorkAccess } from "@/modules/sharing/access";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -25,6 +26,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ work
 
   const { workId } = await params;
   if (!z.uuid().safeParse(workId).success) return json("Obra não encontrada.", 404);
+  // lançador vê só as próprias despesas e não tem relatórios: mesmo 404 de obra inexistente
+  const access = await getWorkAccess(db, auth.user.id, workId);
+  if (!access || !canSeeMoney(access.role)) return json("Obra não encontrada.", 404);
   const query = parseReportQuery(new URL(request.url).searchParams);
   if (!query.ok) return json(query.error, 400);
   const { format, ...filters } = query.data;

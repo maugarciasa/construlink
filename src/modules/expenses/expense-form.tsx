@@ -64,12 +64,15 @@ export function ExpenseForm({
   counterparties,
   values,
   receipts = [],
+  canDelete = true,
 }: {
   workId: string;
   categories: CategoryOption[];
   counterparties: string[];
   values: ExpenseFormValues;
   receipts?: { id: string; url: string; mimeType: string }[];
+  /** Excluir despesa e remover nota: só o dono (o lançador só cria e edita). */
+  canDelete?: boolean;
 }) {
   const router = useRouter();
   const userId = useDraftUser();
@@ -298,7 +301,7 @@ export function ExpenseForm({
             ) : null}
             {photos.photoError ? <FieldError id="photo-error">{photos.photoError}</FieldError> : null}
             {scanError ? <FieldError id="scan-error">{scanError}</FieldError> : null}
-            <ReceiptList receipts={receipts} workId={workId} />
+            <ReceiptList canRemove={canDelete} receipts={receipts} workId={workId} />
           </div>
         </div>
 
@@ -377,7 +380,7 @@ export function ExpenseForm({
         </div>
       </form>
 
-      {values.id ? (
+      {values.id && canDelete ? (
         <form
           action={remove}
           className="border-t border-[var(--line)] pt-4"

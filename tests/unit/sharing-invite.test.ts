@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { acceptInviteErrorMessage, formatTimestampBR, invitePath, inviteUrl, memberLabel, READ_ONLY_ERROR } from "@/modules/sharing/invite";
+import { acceptInviteErrorMessage, formatTimestampBR, inviteAcceptedNotice, invitePath, inviteUrl, memberLabel, READ_ONLY_ERROR, ROLE_LABEL } from "@/modules/sharing/invite";
 import { safeNextPath } from "@/lib/safe-next-path";
 
 const TOKEN = "3f1c2b8e-6a4d-4c3b-9e2f-1a2b3c4d5e6f";
@@ -27,6 +27,12 @@ describe("invite helpers", () => {
   it("formata data de timestamp no fuso de São Paulo", () => {
     expect(formatTimestampBR("2026-10-08T02:00:00Z")).toBe("07/10/2026");
     expect(formatTimestampBR("2026-10-08T03:00:00+00:00")).toBe("08/10/2026");
+  });
+
+  it("rotula os papéis e avisa conforme o papel do convite aceito", () => {
+    expect(ROLE_LABEL).toEqual({ viewer: "Acompanhar (somente leitura)", launcher: "Lançar despesas" });
+    expect(inviteAcceptedNotice("viewer")).toBe("Convite aceito. Você pode ver esta obra, mas não editar.");
+    expect(inviteAcceptedNotice("launcher")).toMatch(/lançar despesas/);
   });
 
   it("mensagem de somente leitura em português", () => {

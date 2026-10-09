@@ -16,7 +16,7 @@ const auth = { getClaims: async () => ({ data: { claims: { sub: "other-user" } }
 beforeEach(() => vi.clearAllMocks());
 
 it("starts dependent page reads before the work reply and waits for both", async () => {
-  const work = deferred<{ data: { id: string; name: string; status: string } }>();
+  const work = deferred<{ data: { id: string; name: string; status: string; owner_id: string } }>();
   const content = deferred<string[]>();
   const workStarted = deferred<void>();
   const contentStarted = deferred<void>();
@@ -33,7 +33,7 @@ it("starts dependent page reads before the work reply and waits for both", async
   content.resolve(["category"]);
   await Promise.resolve();
   expect(complete).toBe(false);
-  work.resolve({ data: { id: "work", name: "Casa", status: "active" } });
+  work.resolve({ data: { id: "work", name: "Casa", status: "active", owner_id: "other-user" } });
   expect(await result).toMatchObject({ work: { id: "work" }, data: ["category"] });
   expect(createClient).toHaveBeenCalledTimes(1);
 });

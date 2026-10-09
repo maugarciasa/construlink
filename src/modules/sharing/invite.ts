@@ -1,5 +1,11 @@
 export const READ_ONLY_ERROR = "Você tem acesso somente para leitura nesta obra.";
-export const INVITE_ACCEPTED_NOTICE = "Convite aceito. Você pode ver esta obra, mas não editar.";
+
+export const ROLE_LABEL = { viewer: "Acompanhar (somente leitura)", launcher: "Lançar despesas" } as const;
+export type InviteRole = keyof typeof ROLE_LABEL;
+export const inviteAcceptedNotice = (role: InviteRole) =>
+  role === "launcher"
+    ? "Convite aceito. Você pode lançar despesas nesta obra; orçamento e relatórios ficam com o dono."
+    : "Convite aceito. Você pode ver esta obra, mas não editar.";
 
 export const invitePath = (token: string) => `/convite/${token}`;
 
