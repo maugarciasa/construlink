@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isISODate, monthlyDueDates } from "../../src/lib/dates";
+import { isISODate, MONTH_PATTERN, monthlyDueDates, monthRange } from "../../src/lib/dates";
 
 describe("monthlyDueDates", () => {
   it("clamps each due date to the last civil day of its month", () => {
@@ -43,5 +43,16 @@ describe("monthlyDueDates", () => {
     expect(isISODate("1900-02-29")).toBe(false);
     expect(isISODate("0000-01-01")).toBe(false);
     expect(isISODate("2027-2-01")).toBe(false);
+  });
+});
+
+describe("monthRange", () => {
+  it("returns the half-open range of the month, crossing the year in December", () => {
+    expect(monthRange("2026-10")).toEqual({ from: "2026-10-01", to: "2026-11-01" });
+    expect(monthRange("2026-12")).toEqual({ from: "2026-12-01", to: "2027-01-01" });
+  });
+  it("accepts only months 01 to 12", () => {
+    expect(MONTH_PATTERN.test("2026-12")).toBe(true);
+    expect(MONTH_PATTERN.test("2026-13")).toBe(false);
   });
 });

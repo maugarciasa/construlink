@@ -2,11 +2,10 @@ import Form from "next/form";
 import Link from "next/link";
 import { FileText } from "lucide-react";
 import { EmptyState, NumericText } from "@/components/ui";
+import { MONTH_PATTERN } from "@/lib/dates";
 import { formatBRL, formatDateBR } from "@/lib/format";
 import { listWorkReceipts } from "@/modules/expenses/receipt-gallery";
 import { loadWorkData } from "@/modules/works/queries";
-
-const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 export const metadata = { title: "Notas" };
 
@@ -19,7 +18,7 @@ export default async function ReceiptGalleryPage({
 }) {
   const { workId } = await params;
   const { q, mes, pagina } = await searchParams;
-  const month = mes && MONTH.test(mes) ? mes : "";
+  const month = mes && MONTH_PATTERN.test(mes) ? mes : "";
   const search = q?.trim().slice(0, 100) ?? "";
   const requested = Number.parseInt(pagina ?? "1", 10);
   const { work, data: gallery } = await loadWorkData(workId, (db) =>

@@ -41,3 +41,13 @@ export function monthlyDueDates(firstISO: string, count: number): string[] {
     return `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
   });
 }
+
+/** YYYY-MM with month 01 to 12. */
+export const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+/** First day of the month and of the next one (YYYY-MM-DD): the half-open range [from, to). */
+export function monthRange(month: string) {
+  const [year, m] = month.split("-").map(Number);
+  const to = m === 12 ? `${year + 1}-01-01` : `${year}-${String(m + 1).padStart(2, "0")}-01`;
+  return { from: `${month}-01`, to };
+}

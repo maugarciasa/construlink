@@ -3,14 +3,14 @@ import Link from "next/link";
 import { z } from "zod";
 import { Plus } from "lucide-react";
 import { Badge, EmptyState, NumericText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
+import { MONTH_PATTERN } from "@/lib/dates";
 import { formatBRL, formatDateBR, todayISO } from "@/lib/format";
 import { paymentBadge } from "@/modules/dashboard/payables";
 import { MarkPaidButton } from "@/modules/expenses/mark-paid-button";
 import { listExpenses } from "@/modules/expenses/service";
+import { SITUATIONS } from "@/modules/reports/build-report";
 import { loadWorkData } from "@/modules/works/queries";
 
-const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
-const SITUATIONS = { pagas: "Pagas", "a-pagar": "A pagar" } as const;
 type Situation = keyof typeof SITUATIONS;
 // ponytail: the page still reads every matching row (light columns) for the count and total; only rendering is paged.
 // Move the sum to SQL if a single work ever reaches ~10k expenses.
@@ -27,7 +27,7 @@ export default async function ExpensesPage({
 }) {
   const { workId } = await params;
   const { mes, categoria, situacao, pagina } = await searchParams;
-  const month = mes && MONTH.test(mes) ? mes : "";
+  const month = mes && MONTH_PATTERN.test(mes) ? mes : "";
   const categoryId = z.uuid().safeParse(categoria).success ? categoria : undefined;
   const situation: Situation | "" = situacao === "pagas" || situacao === "a-pagar" ? situacao : "";
   const today = todayISO();

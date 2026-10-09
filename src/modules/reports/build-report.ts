@@ -1,3 +1,4 @@
+import { monthRange } from "@/lib/dates";
 import { paymentBadge } from "@/modules/dashboard/payables";
 
 export const MAX_REPORT_ROWS = 5000;
@@ -61,12 +62,7 @@ export interface Report {
 
 /** Primeiro dia do mês `de` (inclusive) e primeiro dia do mês seguinte a `ate` (exclusivo), em YYYY-MM-DD. */
 export function dateRange(filters: Pick<ReportFilters, "de" | "ate">) {
-  let to: string | undefined;
-  if (filters.ate) {
-    const [year, month] = filters.ate.split("-").map(Number);
-    to = month === 12 ? `${year + 1}-01-01` : `${year}-${String(month + 1).padStart(2, "0")}-01`;
-  }
-  return { from: filters.de ? `${filters.de}-01` : undefined, to };
+  return { from: filters.de ? `${filters.de}-01` : undefined, to: filters.ate ? monthRange(filters.ate).to : undefined };
 }
 
 const monthLabel = (month: string) => `${month.slice(5, 7)}/${month.slice(0, 4)}`;

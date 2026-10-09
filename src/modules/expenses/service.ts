@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { monthlyDueDates } from "@/lib/dates";
+import { monthlyDueDates, monthRange } from "@/lib/dates";
 import { splitInstallments } from "@/lib/money";
 import { readAllPages } from "@/modules/shared/pagination";
 import { dbError, fail, GENERIC_ERROR, type Db, type ServiceResult } from "@/modules/shared/result";
@@ -192,9 +192,8 @@ export async function listExpenses(db: Db, workId: string, filters: ExpenseListF
       .select("id, occurred_on, amount_cents, description, counterparty, category_id, paid, due_on")
       .eq("work_id", workId);
     if (filters.month) {
-      const [year, month] = filters.month.split("-").map(Number);
-      const monthEnd = month === 12 ? `${year + 1}-01-01` : `${year}-${String(month + 1).padStart(2, "0")}-01`;
-      query = query.gte("occurred_on", `${filters.month}-01`).lt("occurred_on", monthEnd);
+      const { from: monthStart, to: monthEnd } = monthRange(filters.month);
+      query = query.gte("occurred_on", monthStart).lt("occurred_on", monthEnd);
     }
     if (filters.categoryId) query = query.eq("category_id", filters.categoryId);
     if (filters.situation) query = query.eq("paid", filters.situation === "pagas");
