@@ -104,6 +104,8 @@
 
 html {
   min-width: 320px;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior-y: none;
   scroll-behavior: smooth;
   background: var(--canvas);
 }
@@ -140,8 +142,10 @@ a.ui-button-danger {
   color: #ffffff !important;
 }
 
-a:hover {
-  text-decoration-color: currentColor;
+@media (hover: hover) and (pointer: fine) {
+  a:hover {
+    text-decoration-color: currentColor;
+  }
 }
 
 button,
@@ -153,6 +157,16 @@ textarea {
 
 button {
   min-height: 2.75rem;
+}
+
+button,
+summary,
+[role="button"],
+.app-navigation-link,
+.mobile-bottom-bar a {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 button,
@@ -236,8 +250,10 @@ textarea[aria-invalid="true"] {
   background-color: var(--action);
 }
 
-.bg-slate-900:hover {
-  background-color: var(--action-hover);
+@media (hover: hover) and (pointer: fine) {
+  .bg-slate-900:hover {
+    background-color: var(--action-hover);
+  }
 }
 
 .border,
@@ -270,7 +286,7 @@ textarea[aria-invalid="true"] {
 }
 
 .app-shell {
-  min-height: 100vh;
+  min-height: 100dvh;
 }
 
 .app-sidebar {
@@ -349,9 +365,11 @@ textarea[aria-invalid="true"] {
   transition: color 140ms ease, background-color 140ms ease;
 }
 
-.app-back-link:hover {
-  color: var(--accent);
-  background-color: var(--surface-soft);
+@media (hover: hover) and (pointer: fine) {
+  .app-back-link:hover {
+    color: var(--accent);
+    background-color: var(--surface-soft);
+  }
 }
 
 .app-active-obra-card {
@@ -431,9 +449,11 @@ textarea[aria-invalid="true"] {
   transition: background-color 140ms ease, color 140ms ease;
 }
 
-.app-navigation-link:hover {
-  background: var(--surface-soft);
-  color: var(--text);
+@media (hover: hover) and (pointer: fine) {
+  .app-navigation-link:hover {
+    background: var(--surface-soft);
+    color: var(--text);
+  }
 }
 
 .app-navigation-link[aria-current="page"] {
@@ -726,10 +746,12 @@ textarea[aria-invalid="true"] {
   color: #ffffff;
 }
 
-.app-action-primary:hover {
-  border-color: var(--action-hover);
-  background: var(--action-hover);
-  color: #ffffff;
+@media (hover: hover) and (pointer: fine) {
+  .app-action-primary:hover {
+    border-color: var(--action-hover);
+    background: var(--action-hover);
+    color: #ffffff;
+  }
 }
 
 .ui-button {
@@ -796,10 +818,12 @@ textarea[aria-invalid="true"] {
   box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.08), 0 2px 8px -1px rgba(0, 113, 227, 0.28), inset 0 1px 0.5px rgba(255, 255, 255, 0.25);
 }
 
-.ui-button-primary:hover:not(:disabled) {
-  border-color: rgba(0, 0, 0, 0.08);
-  background: var(--action-hover);
-  box-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.1), 0 4px 14px -2px rgba(0, 113, 227, 0.38), inset 0 1px 0.5px rgba(255, 255, 255, 0.3);
+@media (hover: hover) and (pointer: fine) {
+  .ui-button-primary:hover:not(:disabled) {
+    border-color: rgba(0, 0, 0, 0.08);
+    background: var(--action-hover);
+    box-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.1), 0 4px 14px -2px rgba(0, 113, 227, 0.38), inset 0 1px 0.5px rgba(255, 255, 255, 0.3);
+  }
 }
 
 .ui-button-primary:active:not(:disabled) {
@@ -821,14 +845,18 @@ textarea[aria-invalid="true"] {
   box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.25);
 }
 
-.ui-button-secondary:hover:not(:disabled) {
-  background: rgba(0, 0, 0, 0.07);
-  border-color: rgba(0, 0, 0, 0.12);
+@media (hover: hover) and (pointer: fine) {
+  .ui-button-secondary:hover:not(:disabled) {
+    background: rgba(0, 0, 0, 0.07);
+    border-color: rgba(0, 0, 0, 0.12);
+  }
 }
 
-:root[data-theme="dark"] .ui-button-secondary:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.18);
+@media (hover: hover) and (pointer: fine) {
+  :root[data-theme="dark"] .ui-button-secondary:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.18);
+  }
 }
 
 .ui-button-secondary:active:not(:disabled) {
@@ -845,9 +873,11 @@ textarea[aria-invalid="true"] {
   color: var(--action);
 }
 
-.ui-button-outline:hover:not(:disabled) {
-  background: var(--accent-soft);
-  border-color: var(--action-hover);
+@media (hover: hover) and (pointer: fine) {
+  .ui-button-outline:hover:not(:disabled) {
+    background: var(--accent-soft);
+    border-color: var(--action-hover);
+  }
 }
 
 .ui-button-outline:active:not(:disabled) {
@@ -860,12 +890,16 @@ textarea[aria-invalid="true"] {
   color: var(--text);
 }
 
-.ui-button-quiet:hover:not(:disabled) {
-  background: rgba(0, 0, 0, 0.05);
+@media (hover: hover) and (pointer: fine) {
+  .ui-button-quiet:hover:not(:disabled) {
+    background: rgba(0, 0, 0, 0.05);
+  }
 }
 
-:root[data-theme="dark"] .ui-button-quiet:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.08);
+@media (hover: hover) and (pointer: fine) {
+  :root[data-theme="dark"] .ui-button-quiet:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.08);
+  }
 }
 
 .ui-button-quiet:active:not(:disabled) {
@@ -883,9 +917,11 @@ textarea[aria-invalid="true"] {
   box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.08), 0 2px 8px -1px rgba(255, 59, 48, 0.28), inset 0 1px 0.5px rgba(255, 255, 255, 0.25);
 }
 
-.ui-button-danger:hover:not(:disabled) {
-  background: var(--danger-solid-hover);
-  box-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.1), 0 4px 14px -2px rgba(255, 59, 48, 0.38);
+@media (hover: hover) and (pointer: fine) {
+  .ui-button-danger:hover:not(:disabled) {
+    background: var(--danger-solid-hover);
+    box-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.1), 0 4px 14px -2px rgba(255, 59, 48, 0.38);
+  }
 }
 
 .ui-button-danger:active:not(:disabled) {
@@ -1161,8 +1197,10 @@ textarea[aria-invalid="true"] {
   font-variant-numeric: lining-nums tabular-nums;
 }
 
-.data-table tbody tr:hover {
-  background: color-mix(in srgb, var(--accent-soft) 42%, var(--surface));
+@media (hover: hover) and (pointer: fine) {
+  .data-table tbody tr:hover {
+    background: color-mix(in srgb, var(--accent-soft) 42%, var(--surface));
+  }
 }
 
 @keyframes skeleton-shimmer {
