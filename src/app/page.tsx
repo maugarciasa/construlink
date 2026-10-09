@@ -149,9 +149,9 @@ export default function Home() {
             <span className="font-bold text-[var(--text)]">Construlink</span>
             <span>— Acompanhamento Pessoal de Obras</span>
           </div>
-          <div>
-            Privacidade preservada · Dados protegidos sob RLS
-          </div>
+          <Link className="inline-flex min-h-11 items-center hover:text-[var(--text)]" href="/privacidade">
+            Política de privacidade
+          </Link>
         </div>
       </footer>
     </div>

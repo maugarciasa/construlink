@@ -60,3 +60,14 @@ test.describe("minha conta", () => {
     }
   });
 });
+
+test("política de privacidade é pública e linkada da landing e do cadastro", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Política de privacidade" }).click();
+  await expect(page).toHaveURL(/\/privacidade$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Política de privacidade" })).toBeVisible();
+  await expect(page.getByText("mauriliogarciasa@gmail.com")).toBeVisible();
+
+  await page.goto("/cadastrar");
+  await expect(page.getByRole("link", { name: "política de privacidade" })).toHaveAttribute("href", "/privacidade");
+});
