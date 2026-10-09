@@ -111,10 +111,15 @@ test.describe("design system responsivo e acessível", () => {
 
       await page.setViewportSize({ width: 390, height: 844 });
       const menu = page.getByRole("button", { name: "Mais opções de navegação" });
-      await menu.focus();
-      await page.keyboard.press("Enter");
       const drawer = page.getByRole("dialog", { name: "Navegação principal" });
-      await expect(drawer).toBeVisible();
+      // o Enter se perde se chegar antes da hidratação: repete até o painel abrir, sem repetir com ele aberto
+      await expect(async () => {
+        if (!(await drawer.isVisible())) {
+          await menu.focus();
+          await page.keyboard.press("Enter");
+        }
+        await expect(drawer).toBeVisible({ timeout: 1_000 });
+      }).toPass({ timeout: 15_000 });
       await expect(drawer.getByRole("link", { name: "Obras" })).toBeFocused();
       await page.keyboard.press("Shift+Tab");
       await expect(drawer.getByRole("button", { name: "Fechar navegação" })).toBeFocused();
