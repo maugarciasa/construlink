@@ -311,7 +311,7 @@ SELECT is((SELECT count(*)::int FROM public.expenses), 1, 'launcher sees only hi
 SELECT is((SELECT created_by FROM public.expenses), '13000000-0000-4000-8000-000000000002'::uuid, 'created_by is the launcher');
 SELECT throws_ok($$INSERT INTO public.expenses (owner_id, work_id, category_id, amount_cents, description)
   VALUES ('13000000-0000-4000-8000-000000000002', '23000000-0000-4000-8000-000000000001', '33000000-0000-4000-8000-000000000001', 100, 'dono errado')$$,
-  '42501', NULL, 'launcher cannot insert with himself as owner_id');
+  '23503', NULL, 'launcher cannot insert with himself as owner_id (the composite FK to works refuses it)');
 SELECT throws_ok($$INSERT INTO public.expenses (owner_id, work_id, category_id, amount_cents, description, created_by)
   VALUES ('13000000-0000-4000-8000-000000000001', '23000000-0000-4000-8000-000000000001', '33000000-0000-4000-8000-000000000001', 100, 'autor falso', '13000000-0000-4000-8000-000000000001')$$,
   '42501', NULL, 'launcher cannot sign as someone else');
@@ -320,7 +320,7 @@ SELECT is((WITH u AS (UPDATE public.expenses SET description = 'hack' WHERE id =
 SELECT is((WITH d AS (DELETE FROM public.expenses WHERE id = '43000000-0000-4000-8000-000000000002' RETURNING 1) SELECT count(*)::int FROM d), 0, 'launcher cannot delete');
 SELECT throws_ok($$INSERT INTO public.budget_items (owner_id, work_id, category_id, planned_cents)
   VALUES ('13000000-0000-4000-8000-000000000002', '23000000-0000-4000-8000-000000000001', '33000000-0000-4000-8000-000000000001', 1)$$,
-  '42501', NULL, 'launcher cannot write budget');
+  '23503', NULL, 'launcher cannot write budget (no policy lets him; the composite FK refuses owner_id = himself)');
 
 -- Acompanhante: vê tudo, não escreve
 SET LOCAL request.jwt.claims = '{"sub":"13000000-0000-4000-8000-000000000003","role":"authenticated"}';
