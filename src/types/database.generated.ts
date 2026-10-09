@@ -111,6 +111,19 @@ isOneToOne: false
       referencedColumns: ["id","owner_id"]
     }
                   ]
+                },"notification_prefs": {
+                  Row: {
+                    "days_before": number,"enabled": boolean,"updated_at": string,"user_id": string
+                  }
+                  Insert: {
+                    "days_before"?: number,"enabled"?: boolean,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "days_before"?: number,"enabled"?: boolean,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+
+                  ]
                 },"professional_agreements": {
                   Row: {
                     "agreed_cents": number,"created_at": string,"id": string,"kind": string,"name": string,"owner_id": string,"updated_at": string,"work_id": string
@@ -129,6 +142,19 @@ isOneToOne: false
       referencedRelation: "works"
       referencedColumns: ["id","owner_id"]
     }
+                  ]
+                },"push_subscriptions": {
+                  Row: {
+                    "auth": string,"created_at": string,"endpoint": string,"id": string,"p256dh": string,"user_id": string
+                  }
+                  Insert: {
+                    "auth": string,"created_at"?: string,"endpoint": string,"id"?: string,"p256dh": string,"user_id"?: string
+                  }
+                  Update: {
+                    "auth"?: string,"created_at"?: string,"endpoint"?: string,"id"?: string,"p256dh"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+
                   ]
                 },"receipts": {
                   Row: {
@@ -229,11 +255,19 @@ isOneToOne: false
             "accept_work_invite":
 { Args: { "p_token": string }; Returns: string
                            },
+"claim_due_alerts":
+{ Args: { "p_secret": string }; Returns: {
+              "o_count": number,"o_days_before": number,"o_endpoints": Json,"o_kind": string,"o_total_cents": number,"o_user_id": string,"o_work_id": string,"o_work_name": string
+            }[]
+                           },
 "consume_ai_call":
 { Args: { "p_global_limit": number,"p_user_limit": number }; Returns: boolean
                            },
 "create_expense_once":
 { Args: { "p_creation_key": string,"p_rows": Json }; Returns: string
+                           },
+"drop_dead_subscriptions":
+{ Args: { "p_endpoints": (string)[],"p_secret": string }; Returns: number
                            }
           }
           Enums: {
