@@ -1,0 +1,42 @@
+import { describe, expect, it, vi } from "vitest";
+import { runDueAlerts } from "@/modules/notifications/run";
+
+const row = (kind: string, endpoints: { endpoint: string; p256dh: string; auth: string }[]) => ({
+  o_user_id: "u1", o_work_id: "11111111-1111-4111-8111-111111111111", o_work_name: "Casa", o_kind: kind,
+  o_count: 2, o_total_cents: 5000, o_endpoints: endpoints, o_days_before: 3,
+});
+const ep = (n: number) => ({ endpoint: `https://push.example/${n}`, p256dh: "a".repeat(30), auth: "b".repeat(12) });
+
+function fakeDb(rows: unknown[]) {
+  const rpc = vi.fn(async (name: string) => (name === "claim_due_alerts" ? { data: rows, error: null } : { data: 1, error: null }));
+  return { db: { rpc } as never, rpc };
+}
+
+describe("runDueAlerts", () => {
+  it("envia a cada aparelho e apaga os mortos", async () => {
+    const { db, rpc } = fakeDb([row("hoje", [ep(1), ep(2)])]);
+    const send = vi.fn(async (e: { endpoint: string }) => (e.endpoint.endsWith("/2") ? "gone" : "sent") as "sent" | "gone");
+    const result = await runDueAlerts(db, "x".repeat(24), send);
+    expect(result).toEqual({ groups: 1, sent: 1, gone: 1, failed: 0 });
+    expect(rpc).toHaveBeenCalledWith("drop_dead_subscriptions", { p_secret: "x".repeat(24), p_endpoints: ["https://push.example/2"] });
+  });
+  it("falha de envio não derruba o lote", async () => {
+    const { db } = fakeDb([row("vencida", [ep(1)]), row("hoje", [ep(2)])]);
+    const send = vi.fn(async (e: { endpoint: string }) => (e.endpoint.endsWith("/1") ? "failed" : "sent") as "failed" | "sent");
+    expect(await runDueAlerts(db, "x".repeat(24), send)).toEqual({ groups: 2, sent: 1, gone: 0, failed: 1 });
+  });
+  it("erro em drop_dead_subscriptions é registrado e não derruba a execução", async () => {
+    const rpc = vi.fn(async (name: string) =>
+      name === "claim_due_alerts" ? { data: [row("hoje", [ep(1)])], error: null } : { data: null, error: { code: "42501", message: "x" } });
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const result = await runDueAlerts({ rpc } as never, "x".repeat(24), vi.fn(async () => "gone" as const));
+    expect(result).toEqual({ groups: 1, sent: 0, gone: 1, failed: 0 });
+    expect(log).toHaveBeenCalledTimes(1);
+    log.mockRestore();
+  });
+  it("sem nada a avisar, não chama drop_dead_subscriptions", async () => {
+    const { db, rpc } = fakeDb([]);
+    expect(await runDueAlerts(db, "x".repeat(24), vi.fn())).toEqual({ groups: 0, sent: 0, gone: 0, failed: 0 });
+    expect(rpc).toHaveBeenCalledTimes(1);
+  });
+});

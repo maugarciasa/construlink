@@ -85,3 +85,37 @@ self.addEventListener("fetch", (event) => {
     }));
   }
 });
+
+self.addEventListener("push", (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch { /* payload inválido: mostra o aviso genérico */ }
+  // só caminho relativo ao site ("/x", nunca "//host"): payload forjado não leva para fora
+  const url = typeof data.url === "string" && /^\/(?![\/\\])/.test(data.url) ? data.url : "/obras";
+  event.waitUntil(self.registration.showNotification(data.title || "Construlink", {
+    body: data.body || "Você tem contas a pagar.",
+    icon: "/icons/icon-192.png",
+    badge: "/icons/icon-192.png",
+    tag: data.tag || "vencimento",
+    data: { url },
+  }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const raw = event.notification.data?.url;
+  const safe = typeof raw === "string" && /^\/(?![\/\\])/.test(raw) ? raw : "/obras";
+  const target = new URL(safe, self.location.origin).href;
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const client of windows) {
+      if ("focus" in client) {
+        await client.focus();
+        if (client.url !== target && "navigate" in client) {
+          try { await client.navigate(target); } catch { await self.clients.openWindow(target); }
+        }
+        return;
+      }
+    }
+    await self.clients.openWindow(target);
+  })());
+});

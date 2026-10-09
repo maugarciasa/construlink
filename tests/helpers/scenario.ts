@@ -75,6 +75,17 @@ export function getLocalCredentials(): LocalCredentials {
   return cachedLocalCredentials;
 }
 
+/** SQL direto no Postgres do stack efêmero do gate (app_private não é exposto pela API). */
+function runSql(statement: string) {
+  if (!NAVIGATION_ISOLATED) throw new Error("sql() só roda no stack efêmero (CONSTRULINK_E2E_NAVIGATION_ISOLATED=1)");
+  getLocalCredentials();
+  execFileSync(
+    "docker",
+    ["exec", `supabase_db_${PROJECT_ID}`, "psql", "-U", "postgres", "-d", "postgres", "-v", "ON_ERROR_STOP=1", "-c", statement],
+    { encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "pipe"] },
+  );
+}
+
 async function createAuthenticatedUser(
   admin: SupabaseClient<Database>,
   url: string,
@@ -103,6 +114,8 @@ export interface Scenario {
   workB: string;
   categoryA: string;
   categoryB: string;
+  /** Executa SQL como superusuário no stack efêmero. */
+  sql: (statement: string) => void;
   /** Usuário extra, apagado no cleanup. */
   addUser: () => Promise<TestUser>;
   cleanup: () => Promise<void>;
@@ -145,6 +158,7 @@ export async function createScenario(): Promise<Scenario> {
       workB: b.workId,
       categoryA: a.categoryId,
       categoryB: b.categoryId,
+      sql: runSql,
       addUser: async () => {
         const user = await createAuthenticatedUser(admin, credentials.url, credentials.publishableKey);
         userIds.push(user.id);

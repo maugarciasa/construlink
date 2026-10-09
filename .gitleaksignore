@@ -3,3 +3,7 @@
 # Valores de teste fictícios (segredo de job nos exemplos do plano 02), não são credenciais.
 21881a89fc34cf22b2d4bdf18948a2c0550ef005:docs/superpowers/plans/2026-10-10-02-alerta-vencimento-web-push.md:generic-api-key:639
 21881a89fc34cf22b2d4bdf18948a2c0550ef005:docs/superpowers/plans/2026-10-10-02-alerta-vencimento-web-push.md:generic-api-key:778
+# Fixtures de teste fictícias do cron de vencimentos (commit 8271a62), substituídas depois por valores de baixa entropia.
+8271a62a77b76fdaecac9918d01a543690e4f517:tests/unit/run-due-alerts.test.ts:generic-api-key:21
+8271a62a77b76fdaecac9918d01a543690e4f517:tests/integration/cron-vencimentos.test.ts:generic-api-key:12
+8271a62a77b76fdaecac9918d01a543690e4f517:tests/unit/cron-vencimentos-route.test.ts:generic-api-key:11

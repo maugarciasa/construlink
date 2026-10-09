@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeft, Calculator, FileDown, Images, LayoutDashboard, Receipt, Tags, House, HardHat } from "lucide-react";
+import { ArrowLeft, Bell, Calculator, FileDown, Images, LayoutDashboard, Receipt, Tags, House, HardHat } from "lucide-react";
 import { linkAllowed } from "./work-links";
 
 export type NavigationWork = { id: string; name: string };
@@ -68,6 +68,10 @@ export function NavigationLinks({
         <Link aria-current={pathname === "/obras" ? "page" : undefined} className="app-navigation-link" href="/obras" onClick={onNavigate}>
           <House aria-hidden="true" size={18} />
           <span>Obras</span>
+        </Link>
+        <Link aria-current={pathname === "/avisos" ? "page" : undefined} className="app-navigation-link" href="/avisos" onClick={onNavigate}>
+          <Bell aria-hidden="true" size={18} />
+          <span>Avisos</span>
         </Link>
       </div>
       {works.length > 0 ? (
