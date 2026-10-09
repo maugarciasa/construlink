@@ -5,12 +5,11 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/supabase/server";
 import { z } from "zod";
 import { formText } from "@/lib/form";
-import type { ActionState, ServiceResult } from "@/modules/shared/result";
+import { type ActionState, NOT_SIGNED_IN, type ServiceResult } from "@/modules/shared/result";
 import { READ_ONLY_ERROR } from "@/modules/sharing/invite";
 import { isReadOnlyWork } from "@/modules/sharing/service";
 import { archiveWork, createWork, deleteWork, unarchiveWork, updateWork, updateWorkExpectedEnd } from "./service";
 
-const NOT_SIGNED_IN: ActionState = { error: "Entre novamente para continuar." };
 
 function done(result: ServiceResult<{ id: string } | undefined>, success: string): ActionState {
   if (!result.ok) return { error: result.error };

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/supabase/server";
-import type { ActionState, ServiceResult } from "@/modules/shared/result";
+import { type ActionState, NOT_SIGNED_IN, type ServiceResult } from "@/modules/shared/result";
 import { READ_ONLY_ERROR } from "@/modules/sharing/invite";
 import { isReadOnlyWork } from "@/modules/sharing/service";
 import { brlToCents, formText } from "@/lib/form";
@@ -11,7 +11,6 @@ import { expenseFormToInput } from "./form-input";
 import { z } from "zod";
 import { attachReceipts, countReceipts, deleteExpenseWithReceipts, receiptFilesError, removeReceipt } from "./receipts";
 import { normalizeScanMimeType } from "@/modules/assistant/receipt-workflow";
-import { SIGNED_OUT_MESSAGE } from "./offline-draft";
 import { expenseInputSchema } from "./schema";
 import { ARCHIVED_WORK_ERROR, deleteCategory, findPossibleDuplicate, isArchivedWork, markExpensePaid, saveBudgetItem, saveCategory, saveExpense } from "./service";
 
@@ -21,7 +20,6 @@ function done(result: ServiceResult<{ id: string } | undefined>, workId: string,
   return { success, id: result.data?.id };
 }
 
-const NOT_SIGNED_IN: ActionState = { error: SIGNED_OUT_MESSAGE };
 
 export async function saveExpenseAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const s = await getSession();

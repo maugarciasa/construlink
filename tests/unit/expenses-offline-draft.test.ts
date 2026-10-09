@@ -7,7 +7,6 @@ import {
   failedDrafts,
   isBlockingError,
   MAX_AUTOMATIC_ATTEMPTS,
-  SIGNED_OUT_MESSAGE,
   syncableDrafts,
   draftToFormData,
   isNetworkFailure,
@@ -125,8 +124,8 @@ describe("rascunhos por usuário e com erro", () => {
   });
 
   it("só falta de sessão para a fila inteira", () => {
-    expect(isBlockingError(SIGNED_OUT_MESSAGE)).toBe(true);
-    expect(isBlockingError("Valor inválido")).toBe(false);
+    expect(isBlockingError({ code: "signed_out" })).toBe(true);
+    expect(isBlockingError({})).toBe(false);
   });
 
   it("envio automático ignora só os que esgotaram as tentativas e mantém a ordem", () => {

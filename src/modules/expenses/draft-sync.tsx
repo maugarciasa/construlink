@@ -46,7 +46,7 @@ export function DraftSync() {
           try {
             const result = await saveExpenseAction({}, draftToFormData(draft));
             if (result.error) {
-              if (isBlockingError(result.error)) {
+              if (isBlockingError(result)) {
                 setProblem(result.error);
                 break;
               }

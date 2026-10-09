@@ -4,15 +4,14 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getSession } from "@/lib/supabase/server";
 import { brlToCents, formText } from "@/lib/form";
-import { SIGNED_OUT_MESSAGE } from "@/modules/expenses/offline-draft";
-import type { ActionState } from "@/modules/shared/result";
+import { type ActionState, NOT_SIGNED_IN } from "@/modules/shared/result";
 import { READ_ONLY_ERROR } from "@/modules/sharing/invite";
 import { isReadOnlyWork } from "@/modules/sharing/service";
 import { deleteAgreement, saveAgreement } from "./service";
 
 export async function saveAgreementAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const s = await getSession();
-  if (!s) return { error: SIGNED_OUT_MESSAGE };
+  if (!s) return NOT_SIGNED_IN;
   const workId = formText(formData, "workId");
   if (await isReadOnlyWork(s.db, s.userId, workId)) return { error: READ_ONLY_ERROR };
   const result = await saveAgreement(s.db, s.userId, {
@@ -30,7 +29,7 @@ const deleteAgreementSchema = z.object({ workId: z.uuid(), id: z.uuid() });
 
 export async function deleteAgreementAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const s = await getSession();
-  if (!s) return { error: SIGNED_OUT_MESSAGE };
+  if (!s) return NOT_SIGNED_IN;
   const parsed = deleteAgreementSchema.safeParse({ workId: formText(formData, "workId"), id: formText(formData, "id") });
   if (!parsed.success) return { error: "Combinado não encontrado" };
   const { workId, id } = parsed.data;
