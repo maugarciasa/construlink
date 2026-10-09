@@ -23,6 +23,12 @@ describe("lançador", () => {
   it("lança com owner_id do dono, vê só o que lançou e não vê orçamento", async () => {
     await inviteB("launcher");
     expect(await getWorkAccess(s.userB.client, s.userB.id, s.workA)).toEqual({ role: "launcher", ownerId: s.userA.id });
+    const own = await saveExpense(s.userA.client, s.userA.id, {
+      workId: s.workA, categoryId: s.categoryA, occurredOn: "2026-10-09", amountCents: 9900, description: "Despesa do dono", paid: true,
+    });
+    expect(own.ok).toBe(true);
+    const planned = await s.userA.client.from("budget_items").insert({ owner_id: s.userA.id, work_id: s.workA, category_id: s.categoryA, planned_cents: 50000 });
+    expect(planned.error).toBeNull();
     const saved = await saveExpense(s.userB.client, s.userA.id, {
       workId: s.workA, categoryId: s.categoryA, occurredOn: "2026-10-10", amountCents: 1500, description: "Cimento do mestre", paid: true,
     });
@@ -31,6 +37,11 @@ describe("lançador", () => {
     expect(rows.data).toEqual([{ description: "Cimento do mestre", owner_id: s.userA.id, created_by: s.userB.id }]);
     const budget = await s.userB.client.from("budget_items").select("id").eq("work_id", s.workA);
     expect(budget.data).toEqual([]);
+    // controles positivos: o dono vê as duas despesas e o orçamento
+    const ownerRows = await s.userA.client.from("expenses").select("description").eq("work_id", s.workA);
+    expect(ownerRows.data?.map((r) => r.description).sort()).toEqual(["Cimento do mestre", "Despesa do dono"]);
+    const ownerBudget = await s.userA.client.from("budget_items").select("id").eq("work_id", s.workA);
+    expect(ownerBudget.data).toHaveLength(1);
   });
 
   it("reenvio com a mesma creationKey não duplica", async () => {
