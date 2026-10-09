@@ -143,4 +143,49 @@ test.describe("expense regression proofs", () => {
       await owner.dispose();
     }
   });
+
+  test("typing while a big photo is shrunk is not overwritten by the scan that follows", async ({ page }) => {
+    const owner = await createLocalE2EUser();
+    try {
+      await signIn(page, owner.email, owner.password);
+      const workId = await createWork(page, "Shrink race fixture");
+      await page.goto(`/obras/${workId}/despesas/nova`);
+      await page.route("**/*", async (route) => {
+        if (route.request().method() !== "POST" || !route.request().headers()["next-action"]) return route.continue();
+        const result = { ok: true, data: { totalCents: 1000, issueDate: "2026-10-07", description: "Scan", counterpartyName: "Scanned supplier", items: [] } };
+        await route.fulfill({ status: 200, contentType: "text/x-component", body: `0:{"a":"$@1","b":"","c":false}
+1:${JSON.stringify(result)}
+` });
+      });
+      // 4000x3000 noise: several MB, so the browser takes a moment to shrink it before the scan starts.
+      await page.getByLabel("Foto da nota (opcional)").evaluate(async (input: HTMLInputElement) => {
+        const canvas = document.createElement("canvas");
+        canvas.width = 4000;
+        canvas.height = 3000;
+        const context = canvas.getContext("2d")!;
+        const pixels = context.createImageData(4000, 3000);
+        let seed = 2463534242;
+        for (let i = 0; i < pixels.data.length; i += 1) {
+          seed ^= seed << 13;
+          seed ^= seed >>> 17;
+          seed ^= seed << 5;
+          pixels.data[i] = i % 4 === 3 ? 255 : seed & 255;
+        }
+        context.putImageData(pixels, 0, 0);
+        const blob = await new Promise<Blob>((resolve) => canvas.toBlob((b) => resolve(b!), "image/png"));
+        const transfer = new DataTransfer();
+        transfer.items.add(new File([blob], "note.png", { type: "image/png" }));
+        input.files = transfer.files;
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+      await expect(page.getByRole("button", { name: "Preparando fotos…" })).toBeVisible();
+      await page.getByLabel("Valor (R$)").fill("99,00");
+      // An untouched field still gets the extraction, proving the scan answered after the typing.
+      await expect(page.getByLabel("Fornecedor ou profissional")).toHaveValue("Scanned supplier");
+      await expect(page.getByLabel("Valor (R$)")).toHaveValue("99,00");
+    } finally {
+      await page.unrouteAll({ behavior: "wait" });
+      await owner.dispose();
+    }
+  });
 });

@@ -7,7 +7,6 @@ import { formText } from "@/lib/form";
 import { type ActionState, NOT_SIGNED_IN } from "@/modules/shared/result";
 import { acceptInvite, createInvite, removeMember, revokeInvite } from "./service";
 
-
 /** `id` devolve o token: a tela monta a URL com a origem do navegador. */
 export async function createInviteAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const s = await getSession();

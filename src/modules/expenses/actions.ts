@@ -20,7 +20,6 @@ function done(result: ServiceResult<{ id: string } | undefined>, workId: string,
   return { success, id: result.data?.id };
 }
 
-
 export async function saveExpenseAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const s = await getSession();
   if (!s) return NOT_SIGNED_IN;

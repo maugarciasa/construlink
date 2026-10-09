@@ -3,14 +3,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const saveExpense = vi.fn();
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
+let signedIn = true;
 vi.mock("@/lib/supabase/server", () => ({
-  getSession: async () => ({ db: {}, userId: "u1" }),
+  getSession: async () => (signedIn ? { db: {}, userId: "u1" } : undefined),
 }));
 vi.mock("@/modules/sharing/service", () => ({ isReadOnlyWork: async () => false }));
 vi.mock("@/modules/expenses/receipts", async (importOriginal) => ({ ...(await importOriginal<object>()), countReceipts: async () => 0 }));
 vi.mock("@/modules/expenses/service", () => ({ saveExpense: (...args: unknown[]) => saveExpense(...args), findPossibleDuplicate: vi.fn(), isArchivedWork: async () => false, ARCHIVED_WORK_ERROR: "arquivada" }));
 
 import { saveExpenseAction } from "@/modules/expenses/actions";
+import { isBlockingError } from "@/modules/expenses/offline-draft";
 
 const ID = "3f1c2b8e-6a4d-4c3b-9e2f-1a2b3c4d5e6f";
 const form = (fields: Record<string, string>) => {
@@ -45,5 +47,14 @@ describe("saveExpenseAction no reenvio de uma despesa já salva", () => {
     expect(result.id).toBe(ID);
     expect(result.error).toBeTruthy();
     expect(saveExpense).not.toHaveBeenCalled();
+  });
+
+  it("sem sessão devolve o estado que para a fila offline inteira, e não marca o rascunho como falho", async () => {
+    signedIn = false;
+    try {
+      expect(isBlockingError(await saveExpenseAction({}, form(resend)))).toBe(true);
+    } finally {
+      signedIn = true;
+    }
   });
 });
