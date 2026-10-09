@@ -27,7 +27,7 @@ export function ReceiptList({ workId, receipts, canRemove = true }: { workId: st
       <ul className="grid gap-2 text-base">
         {receipts.map((receipt, index) => (
           <li className="flex min-h-11 items-center justify-between gap-2" key={receipt.id}>
-            <a className="font-semibold text-[var(--accent)]" href={receipt.url} rel="noreferrer" target="_blank">
+            <a className="inline-flex min-h-11 items-center font-semibold text-[var(--accent)]" href={receipt.url} rel="noreferrer" target="_blank">
               Ver nota {index + 1}
             </a>
             {canRemove ? <ConfirmDialog

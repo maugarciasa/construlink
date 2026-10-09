@@ -1,6 +1,6 @@
 import { forwardRef, type ButtonHTMLAttributes } from "react";
 
-export type ButtonVariant = "primary" | "secondary" | "quiet" | "danger" | "outline";
+export type ButtonVariant = "primary" | "secondary" | "quiet" | "danger" | "danger-soft" | "outline";
 export type ButtonSize = "sm" | "md" | "lg";
 
 export const Button = forwardRef<

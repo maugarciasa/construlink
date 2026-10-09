@@ -69,7 +69,7 @@ export function VoiceRecorder({ workId, prepareResult }: { workId: string; prepa
   }
 
   return (
-    <div className="grid gap-2 rounded-xl border border-[var(--line)] p-3">
+    <div className="grid gap-2">
       <p className="text-sm font-semibold">Falar a despesa</p>
       <p className="text-xs text-[var(--muted)]">Ex.: “Comprei 3 sacos de cimento por 150 reais no Depósito Central, ontem.”</p>
       <div>

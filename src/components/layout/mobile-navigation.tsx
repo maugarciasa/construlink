@@ -1,6 +1,6 @@
 "use client";
 
-import { Menu, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useCallback, useEffect, useRef } from "react";
 import { LogoutButton } from "@/modules/auth/logout-button";
 import { NavigationLinks, type NavigationWork } from "./navigation-links";
@@ -46,17 +46,8 @@ export function MobileNavigation({ works, readOnlyWorkIds, launcherWorkIds }: { 
   }, [openNavigation]);
 
   return (
+    // Aberto só pelo "Mais" da barra inferior (alcance do polegar); evento open-mobile-drawer.
     <div className="mobile-navigation">
-      <button
-        aria-controls="mobile-navigation-dialog"
-        aria-haspopup="dialog"
-        className="app-action-button mobile-menu-trigger"
-        onClick={(event) => openNavigation(event.currentTarget)}
-        type="button"
-      >
-        <Menu aria-hidden="true" size={19} />
-        <span className="sr-only">Abrir navegação</span>
-      </button>
       <dialog
         aria-labelledby="mobile-navigation-title"
         className="mobile-drawer"

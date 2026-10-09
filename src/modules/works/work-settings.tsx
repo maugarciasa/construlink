@@ -94,7 +94,7 @@ export function WorkSettings({
           title="Excluir esta obra?"
           tone="danger"
           trigger={(open) => (
-            <Button disabled={deleting} onClick={open} type="button" variant="danger">
+            <Button disabled={deleting} onClick={open} type="button" variant="danger-soft">
               <Trash2 aria-hidden="true" size={15} />
               <span>Excluir</span>
             </Button>
