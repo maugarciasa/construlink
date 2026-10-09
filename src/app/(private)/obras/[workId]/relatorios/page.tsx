@@ -1,8 +1,9 @@
+import Form from "next/form";
 import Link from "next/link";
 import { FileSpreadsheet, FileText } from "lucide-react";
 import { SITUATIONS } from "@/modules/reports/build-report";
 import { parseReportQuery } from "@/modules/reports/params";
-import { loadWork } from "@/modules/works/queries";
+import { loadWorkData } from "@/modules/works/queries";
 
 export const metadata = { title: "Relatórios" };
 
@@ -15,8 +16,9 @@ export default async function ReportsPage({
 }) {
   const { workId } = await params;
   const filters = await searchParams;
-  const { db, work } = await loadWork(workId);
-  const { data: categories } = await db.from("categories").select("id, name").eq("work_id", work.id).order("position");
+  const { work, data: { data: categories } } = await loadWorkData(workId, (db) =>
+    db.from("categories").select("id, name").eq("work_id", workId).order("position"),
+  );
 
   const parsed = parseReportQuery(new URLSearchParams({ format: "xlsx", ...Object.fromEntries(Object.entries(filters).filter(([, v]) => typeof v === "string")) }));
   const query = new URLSearchParams();
@@ -42,7 +44,7 @@ export default async function ReportsPage({
         </div>
       </div>
 
-      <form className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end" method="get">
+      <Form action={`/obras/${work.id}/relatorios`} className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end" key={query.toString()}>
         <label className="grid min-w-0 gap-1.5 text-sm font-semibold">
           De (mês)
           <input className="ui-input w-full min-w-0" defaultValue={filters.de ?? ""} name="de" type="month" />
@@ -71,7 +73,7 @@ export default async function ReportsPage({
             <Link className="ui-button ui-button-quiet flex-1 sm:flex-none" href={`/obras/${work.id}/relatorios`}>Limpar</Link>
           ) : null}
         </div>
-      </form>
+      </Form>
 
       {parsed.ok ? (
         <section aria-labelledby="download-title" className="grid gap-3">

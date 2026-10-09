@@ -17,6 +17,7 @@ import { draftFromFormData, EDIT_OFFLINE_MESSAGE, isNetworkFailure, offlineDecis
 import { enqueueDraft } from "./offline-queue";
 import { PaymentFields } from "./payment-fields";
 import { ReceiptList } from "./receipt-list";
+import { shrinkPhoto } from "./shrink-photo";
 import { VoiceRecorder } from "./voice-recorder";
 
 const MAX_PHOTOS = 5;
@@ -107,6 +108,8 @@ export function ExpenseForm({
   const voiceGeneration = useRef(0);
   const [fileNames, setFileNames] = useState<string[]>([]);
   const [photoError, setPhotoError] = useState("");
+  const [preparingPhotos, setPreparingPhotos] = useState(false);
+  const photoPick = useRef(0);
   const [intent, setIntent] = useState("save");
   const [reviewed, setReviewed] = useState<ActionState | null>(null);
 
@@ -158,7 +161,7 @@ export function ExpenseForm({
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (photoError) return;
+    if (photoError || preparingPhotos) return;
     // FormData built here (not via `action`) so React does not reset the form: the photos survive an error.
     const submitter = (event.nativeEvent as SubmitEvent).submitter;
     const body = new FormData(event.currentTarget, submitter);
@@ -285,12 +288,25 @@ export function ExpenseForm({
               id="receipt"
               multiple
               name="receipt"
-              onChange={(event) => {
-                const picked = Array.from(event.target.files ?? []);
+              onChange={async (event) => {
+                const input = event.currentTarget;
+                const picked = Array.from(input.files ?? []);
+                const pick = ++photoPick.current;
                 setFileNames(picked.map((file) => file.name));
                 setScanError("");
-                setPhotoError(photosError(picked));
-                if (picked.length) readReceipt();
+                setPhotoError("");
+                setPreparingPhotos(true);
+                // Shrink once here: the reading and the save both send what the input holds.
+                const photos = await Promise.all(picked.map(shrinkPhoto));
+                if (pick !== photoPick.current) return;
+                if (photos.some((photo, index) => photo !== picked[index])) {
+                  const transfer = new DataTransfer();
+                  for (const photo of photos) transfer.items.add(photo);
+                  input.files = transfer.files;
+                }
+                setPreparingPhotos(false);
+                setPhotoError(photosError(photos));
+                if (photos.length) readReceipt();
               }}
               ref={fileRef}
               type="file"
@@ -375,9 +391,9 @@ export function ExpenseForm({
 
         <div className="grid gap-2 sm:flex sm:justify-between">
           <div className="grid gap-2 sm:flex">
-            <Button className="w-full sm:w-auto" disabled={saving} type="submit" variant="primary">{saving ? "Salvando…" : "Salvar despesa"}</Button>
+            <Button className="w-full sm:w-auto" disabled={saving || preparingPhotos} type="submit" variant="primary">{saving ? "Salvando…" : preparingPhotos ? "Preparando fotos…" : "Salvar despesa"}</Button>
             {!editing ? (
-              <Button className="w-full sm:w-auto" disabled={saving} name="intent" type="submit" value="another" variant="secondary">
+              <Button className="w-full sm:w-auto" disabled={saving || preparingPhotos} name="intent" type="submit" value="another" variant="secondary">
                 Salvar e lançar outra
               </Button>
             ) : null}

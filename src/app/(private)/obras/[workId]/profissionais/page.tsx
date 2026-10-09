@@ -4,7 +4,7 @@ import { listCounterparties } from "@/modules/expenses/service";
 import { AgreementForm } from "@/modules/professionals/agreement-form";
 import { DeleteAgreement } from "@/modules/professionals/delete-agreement";
 import { listProfessionals } from "@/modules/professionals/service";
-import { loadWork } from "@/modules/works/queries";
+import { loadWorkData } from "@/modules/works/queries";
 
 const KINDS: Record<string, string> = { diaria: "Diária", empreitada: "Empreitada" };
 
@@ -12,9 +12,10 @@ export const metadata = { title: "Profissionais" };
 
 export default async function ProfessionalsPage({ params }: { params: Promise<{ workId: string }> }) {
   const { workId } = await params;
-  const { db, work, role } = await loadWork(workId);
+  const { work, role, data: [result, counterparties] } = await loadWorkData(workId, (db) =>
+    Promise.all([listProfessionals(db, workId), listCounterparties(db, workId)]),
+  );
   const canEdit = role === "owner";
-  const [result, counterparties] = await Promise.all([listProfessionals(db, work.id), listCounterparties(db, work.id)]);
   const rows = result.ok ? result.data : [];
 
   return (

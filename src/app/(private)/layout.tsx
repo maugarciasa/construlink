@@ -14,9 +14,12 @@ export const dynamic = "force-dynamic";
 
 export default async function PrivateLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const supabase = await createSupabaseServerClient();
-  const { data: { user }, error } = await supabase.auth.getUser();
+  // Both at once: without a session RLS returns no works, and the redirect below still runs first.
+  const [{ data: { user }, error }, { data: sourceWorks }] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase.from("works").select("id, name, status, owner_id").order("created_at", { ascending: false }),
+  ]);
   if (error || !user) redirect("/entrar");
-  const { data: sourceWorks } = await supabase.from("works").select("id, name, status, owner_id").order("created_at", { ascending: false });
   const works: NavigationWork[] = (sourceWorks ?? []).filter((w) => w.status !== "archived").map(({ id, name }) => ({ id, name }));
   // obras compartilhadas comigo (convite): navegação sem atalhos de escrita
   const readOnlyWorkIds = (sourceWorks ?? []).filter((w) => w.owner_id !== user.id).map((w) => w.id);

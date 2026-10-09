@@ -58,4 +58,51 @@ test.describe("foto da nota na despesa", () => {
       await owner.dispose();
     }
   });
+
+  test("foto grande é reduzida no aparelho antes de subir", async ({ page }) => {
+    const owner = await createLocalE2EUser();
+    try {
+      await signIn(page, owner.email, owner.password);
+      const workId = await createWork(page, `Obra Foto Grande ${randomUUID()}`);
+      await page.goto(`/obras/${workId}/despesas/nova`);
+
+      // 4000×3000 de ruído vira um PNG de vários MB, como a foto de um celular.
+      const original = await page.getByLabel("Foto da nota (opcional)").evaluate(async (input: HTMLInputElement) => {
+        const canvas = document.createElement("canvas");
+        canvas.width = 4000;
+        canvas.height = 3000;
+        const context = canvas.getContext("2d")!;
+        const pixels = context.createImageData(4000, 3000);
+        // xorshift32: real noise, so the PNG cannot compress below the shrink threshold
+        let seed = 2463534242;
+        for (let i = 0; i < pixels.data.length; i += 1) {
+          seed ^= seed << 13;
+          seed ^= seed >>> 17;
+          seed ^= seed << 5;
+          pixels.data[i] = i % 4 === 3 ? 255 : seed & 255;
+        }
+        context.putImageData(pixels, 0, 0);
+        const blob = await new Promise<Blob>((resolve) => canvas.toBlob((b) => resolve(b!), "image/png"));
+        const transfer = new DataTransfer();
+        transfer.items.add(new File([blob], "nota.png", { type: "image/png" }));
+        input.files = transfer.files;
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+        return blob.size;
+      });
+      expect(original).toBeGreaterThan(1024 * 1024);
+
+      const input = page.getByLabel("Foto da nota (opcional)");
+      await expect.poll(() => input.evaluate((el: HTMLInputElement) => el.files?.[0]?.type)).toBe("image/jpeg");
+      const shrunk = await input.evaluate(async (el: HTMLInputElement) => {
+        const file = el.files![0];
+        const bitmap = await createImageBitmap(file);
+        return { name: file.name, size: file.size, width: bitmap.width, height: bitmap.height };
+      });
+      expect(shrunk).toMatchObject({ name: "nota.jpg", width: 2048, height: 1536 });
+      expect(shrunk.size).toBeLessThan(original);
+      await expect(page.getByRole("button", { name: "Salvar despesa" })).toBeEnabled();
+    } finally {
+      await owner.dispose();
+    }
+  });
 });

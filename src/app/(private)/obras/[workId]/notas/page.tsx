@@ -1,9 +1,10 @@
+import Form from "next/form";
 import Link from "next/link";
 import { FileText } from "lucide-react";
 import { EmptyState, NumericText } from "@/components/ui";
 import { formatBRL, formatDateBR } from "@/lib/format";
 import { listWorkReceipts } from "@/modules/expenses/receipt-gallery";
-import { loadWork } from "@/modules/works/queries";
+import { loadWorkData } from "@/modules/works/queries";
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
@@ -18,11 +19,12 @@ export default async function ReceiptGalleryPage({
 }) {
   const { workId } = await params;
   const { q, mes, pagina } = await searchParams;
-  const { db, work } = await loadWork(workId);
   const month = mes && MONTH.test(mes) ? mes : "";
   const search = q?.trim().slice(0, 100) ?? "";
   const requested = Number.parseInt(pagina ?? "1", 10);
-  const gallery = await listWorkReceipts(db, work.id, { q: search, month, page: Number.isFinite(requested) ? requested : 1 });
+  const { work, data: gallery } = await loadWorkData(workId, (db) =>
+    listWorkReceipts(db, workId, { q: search, month, page: Number.isFinite(requested) ? requested : 1 }),
+  );
   const base = `/obras/${work.id}/notas`;
 
   function pageHref(page: number) {
@@ -43,7 +45,7 @@ export default async function ReceiptGalleryPage({
         </div>
       </div>
 
-      <form className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end" method="get">
+      <Form action={base} className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end" key={`${search}|${month}`}>
         <label className="col-span-2 grid min-w-0 gap-1.5 text-sm font-semibold sm:col-span-1">
           Buscar
           <input className="ui-input w-full min-w-0" defaultValue={search} maxLength={100} name="q" placeholder="Fornecedor ou descrição" type="search" />
@@ -56,7 +58,7 @@ export default async function ReceiptGalleryPage({
           <button className="ui-button ui-button-secondary flex-1 sm:flex-none" type="submit">Filtrar</button>
           {search || month ? <Link className="ui-button ui-button-quiet flex-1 sm:flex-none" href={base}>Limpar</Link> : null}
         </div>
-      </form>
+      </Form>
 
       <p className="text-sm text-[var(--muted)]">
         {gallery.total} {gallery.total === 1 ? "nota" : "notas"}
