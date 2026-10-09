@@ -41,7 +41,7 @@ export default function PrivacyPage() {
 
       <section className="grid gap-2">
         <h2 className="text-lg font-bold">Por quanto tempo</h2>
-        <p>Enquanto sua conta existir. Ao excluir a conta, tudo é apagado na hora. Cópias de segurança são substituídas na rotação seguinte.</p>
+        <p>Enquanto sua conta existir. Ao excluir a conta, tudo é apagado na hora. Cópias de segurança feitas antes da exclusão podem conter seus dados até serem descartadas.</p>
       </section>
 
       <section className="grid gap-2">

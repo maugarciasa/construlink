@@ -17,7 +17,7 @@ export function DeleteAccountForm() {
     if (result.deleted) {
       // same cleanup as Sair: drafts and cached private shell do not outlive the account
       if (userId) await clearDrafts(userId).catch(() => undefined);
-      await clearPwaShellCache();
+      await clearPwaShellCache().catch(() => undefined);
       // Full navigation clears cached private RSC data at an authentication boundary.
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.assign("/entrar?conta=excluida");

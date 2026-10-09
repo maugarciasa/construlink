@@ -12,7 +12,11 @@ const PAGE = 1000;
  */
 export async function deleteAccount(db: Db, userId: string, email: string, password: string): Promise<ServiceResult> {
   const checked = await db.auth.signInWithPassword({ email, password });
-  if (checked.error) return fail(WRONG_PASSWORD);
+  if (checked.error) {
+    if (checked.error.code === "invalid_credentials") return fail(WRONG_PASSWORD);
+    logActionError("deleteAccount reauth", checked.error);
+    return fail(DELETE_ERROR);
+  }
 
   for (let from = 0; ; from += PAGE) {
     const rows = await db.from("receipts").select("storage_path").eq("owner_id", userId).order("id").range(from, from + PAGE - 1);
@@ -24,7 +28,7 @@ export async function deleteAccount(db: Db, userId: string, email: string, passw
         return fail(DELETE_ERROR);
       }
     }
-    if (rows.data.length < PAGE) break;
+    if (rows.data.length === 0) break;
   }
 
   const deleted = await db.rpc("delete_my_account");

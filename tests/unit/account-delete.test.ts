@@ -7,21 +7,29 @@ function fakeDb({ signInError = null as unknown, pages = [[] as string[]], remov
   const remove = vi.fn(async () => ({ data: [], error: removeError }));
   const rpc = vi.fn(async () => ({ data: null, error: rpcError }));
   const signOut = vi.fn(async () => ({ error: null }));
+  const signIn = vi.fn<(credentials: { email: string; password: string }) => Promise<{ data: object; error: unknown }>>(async () => ({ data: {}, error: signInError }));
   const db = {
-    auth: { signInWithPassword: vi.fn(async () => ({ data: {}, error: signInError })), signOut },
+    auth: { signInWithPassword: signIn, signOut },
     from: () => ({ select: () => ({ eq: () => ({ order: () => ({ range }) }) }) }),
     storage: { from: () => ({ remove }) },
     rpc,
   };
-  return { db: db as unknown as Db, range, remove, rpc, signOut };
+  return { db: db as unknown as Db, signIn, range, remove, rpc, signOut };
 }
 
 describe("exclusão de conta", () => {
   beforeEach(() => vi.clearAllMocks());
 
   it("senha errada não toca Storage nem banco", async () => {
-    const f = fakeDb({ signInError: new Error("Invalid login credentials") });
+    const f = fakeDb({ signInError: { code: "invalid_credentials", message: "Invalid login credentials" } });
     expect(await deleteAccount(f.db, "u1", "a@b.test", "errada")).toEqual({ ok: false, error: WRONG_PASSWORD });
+    expect(f.remove).not.toHaveBeenCalled();
+    expect(f.rpc).not.toHaveBeenCalled();
+  });
+
+  it("outro erro na reautenticação devolve erro genérico, sem tocar Storage nem banco", async () => {
+    const f = fakeDb({ signInError: { code: "over_request_rate_limit", message: "rate limit" } });
+    expect(await deleteAccount(f.db, "u1", "a@b.test", "certa")).toEqual({ ok: false, error: DELETE_ERROR });
     expect(f.remove).not.toHaveBeenCalled();
     expect(f.rpc).not.toHaveBeenCalled();
   });
@@ -36,6 +44,7 @@ describe("exclusão de conta", () => {
     const full = Array.from({ length: 1000 }, (_, i) => `u1/e/${i}.jpg`);
     const f = fakeDb({ pages: [full, ["u1/e/ultima.jpg"]] });
     expect(await deleteAccount(f.db, "u1", "a@b.test", "certa")).toEqual({ ok: true, data: undefined });
+    expect(f.signIn).toHaveBeenCalledWith({ email: "a@b.test", password: "certa" });
     expect(f.remove).toHaveBeenCalledTimes(2);
     expect(f.remove).toHaveBeenLastCalledWith(["u1/e/ultima.jpg"]);
     expect(f.rpc).toHaveBeenCalledWith("delete_my_account");
