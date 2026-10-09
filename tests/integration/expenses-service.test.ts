@@ -30,6 +30,16 @@ describe("expenses service", () => {
     expect((await saveExpense(s.userA.client, s.userA.id, { ...base(), categoryId: s.categoryB })).ok).toBe(false);
   });
 
+  it("saveExpense with a category deleted in another tab says so, not 'Categoria tem despesas'", async () => {
+    const cat = await saveCategory(s.userA.client, s.userA.id, { workId: s.workA, name: "Apagada", kind: "other" });
+    if (!cat.ok) throw new Error("setup");
+    expect((await deleteCategory(s.userA.client, cat.data.id)).ok).toBe(true);
+    expect(await saveExpense(s.userA.client, s.userA.id, { ...base(), categoryId: cat.data.id })).toEqual({
+      ok: false,
+      error: "A categoria ou a obra não existe mais. Recarregue a página.",
+    });
+  });
+
   it("saveExpense cannot touch another user's work or edit another user's expense", async () => {
     expect((await saveExpense(s.userB.client, s.userB.id, base())).ok).toBe(false);
     const mine = await saveExpense(s.userA.client, s.userA.id, base());

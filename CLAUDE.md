@@ -2,7 +2,7 @@
 
 # Construlink — Instruções e Convenções para IA
 
-Controle pessoal de gastos de obra (versão 1.0 simplificada): obras, despesas, orçamento por categoria e foto da nota.
+Controle pessoal de gastos de obra: obras, despesas (com parcelas), orçamento por categoria, foto da nota com leitura por IA, profissionais, relatórios e compartilhamento só-leitura por convite. Produção no ar em `https://construlink.nallon.com.br`.
 
 ## Stack & Versões
 Versões exatas em `package.json`; aqui só as linhas principais.
@@ -21,13 +21,13 @@ npm run test:unit     # Vitest testes unitários
 npm run test:db       # pgTAP no Supabase local
 npm run test:integration # Vitest testes de integração
 CONSTRULINK_E2E_CONFIG=valid npm run test:e2e # Playwright autenticado
-npm run test:navigation  # gate de navegação (o script de merge roda)
+npm run test:navigation  # gate do merge: Supabase descartável, E2E de navegação, pgTAP e integração
 npm run build         # Next.js build
 ```
 
 ## Arquitetura & Convenções
 1. **Estrutura Modular**:
-   - `src/modules/<dominio>/`: Lógica de domínio segregada (um diretório por domínio; ver `src/modules/`). Regras de negócio em `service.ts` (funções sobre um `SupabaseClient`); `actions.ts` só valida o formulário e chama o serviço.
+   - `src/modules/<dominio>/`: Lógica de domínio segregada (um diretório por domínio; ver `src/modules/`). Regras de negócio em `service.ts` (funções sobre um `SupabaseClient`); `actions.ts` só valida o formulário e chama o serviço. `works/queries.ts` concentra leituras de página (`loadWorkData`, com `notFound()`).
    - `actions.ts`: Server Actions (`"use server"`). Toda entrada DEVE ser validada com Zod antes de qualquer query ou mutação.
    - Componentes interativos recebem `"use client"` estrito e ficam isolados dos Server Components que realizam data fetching.
 2. **Banco & RLS**:
@@ -40,5 +40,6 @@ npm run build         # Next.js build
    - Rotas de redirecionamento pós-auth devem usar `safeNextPath` para evitar open redirects.
 4. **Git & Deploy**:
    - Commits e pushes diretos na `main` são bloqueados por hooks (`.githooks/`).
-   - O fluxo oficial é: branch -> PR -> `bash scripts/merge-sem-actions.sh <pr>`.
-   - PR que toca `supabase/` só recebe `--banco-conferido` depois de `test:db`, `test:integration` e `test:e2e` verdes com o código da PR.
+   - O fluxo oficial é: branch -> PR -> `bash scripts/merge-sem-actions.sh <pr>`. No GitHub, a `main` só aceita PR com squash.
+   - PR que toca `supabase/` só recebe `--banco-conferido` depois de tipos gerados sem diferença e `test:e2e` verde com o código da PR (pgTAP e integração já rodam no gate).
+   - Migrations em produção: só pelo dono, na ordem de `docs/operations/deploy.md#migrations-em-produção`, antes da imagem.

@@ -1,34 +1,38 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { cleanup, deleteExpense, redirect } = vi.hoisted(() => ({ cleanup: vi.fn(), deleteExpense: vi.fn(), redirect: vi.fn() }));
+const { deleteWithReceipts, redirect } = vi.hoisted(() => ({ deleteWithReceipts: vi.fn(), redirect: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect }));
 vi.mock("@/lib/supabase/server", () => ({ createSupabaseServerClient: async () => ({ auth: { getUser: async () => ({ data: { user: { id: "owner" } } }) } }) }));
 vi.mock("@/modules/sharing/service", () => ({ isReadOnlyWork: async () => false }));
-vi.mock("@/modules/expenses/receipts", () => ({ removeReceiptObjects: cleanup }));
-vi.mock("@/modules/expenses/service", () => ({ deleteExpense }));
+vi.mock("@/modules/expenses/receipts", () => ({ deleteExpenseWithReceipts: deleteWithReceipts }));
 
 import { deleteExpenseAction } from "@/modules/expenses/actions";
 
+const WORK = "11111111-1111-4111-8111-111111111111";
+const EXPENSE = "22222222-2222-4222-8222-222222222222";
+
 describe("expense deletion with receipts", () => {
   beforeEach(() => vi.clearAllMocks());
-  const form = () => {
+  const form = (expenseId = EXPENSE) => {
     const data = new FormData();
-    data.set("workId", "work");
-    data.set("expenseId", "expense");
+    data.set("workId", WORK);
+    data.set("expenseId", expenseId);
     return data;
   };
-  it("does not delete or redirect when Storage cleanup fails", async () => {
-    cleanup.mockResolvedValue({ ok: false, error: "Unavailable" });
-    expect(await deleteExpenseAction({}, form())).toEqual({ error: "Não foi possível remover as notas. Tente de novo." });
-    expect(deleteExpense).not.toHaveBeenCalled();
+  it("rejects a malformed id before touching the database", async () => {
+    expect(await deleteExpenseAction({}, form("expense"))).toEqual({ error: "Despesa inválida." });
+    expect(deleteWithReceipts).not.toHaveBeenCalled();
+  });
+  it("does not redirect when the delete fails", async () => {
+    deleteWithReceipts.mockResolvedValue({ ok: false, error: "Não foi possível salvar. Tente de novo." });
+    expect(await deleteExpenseAction({}, form())).toEqual({ error: "Não foi possível salvar. Tente de novo." });
     expect(redirect).not.toHaveBeenCalled();
   });
-  it("deletes and redirects after Storage cleanup succeeds", async () => {
-    cleanup.mockResolvedValue({ ok: true });
-    deleteExpense.mockResolvedValue({ ok: true });
+  it("deletes and redirects", async () => {
+    deleteWithReceipts.mockResolvedValue({ ok: true });
     await deleteExpenseAction({}, form());
-    expect(deleteExpense).toHaveBeenCalledWith(expect.anything(), "expense");
-    expect(redirect).toHaveBeenCalledWith("/obras/work/despesas");
+    expect(deleteWithReceipts).toHaveBeenCalledWith(expect.anything(), EXPENSE);
+    expect(redirect).toHaveBeenCalledWith(`/obras/${WORK}/despesas`);
   });
 });

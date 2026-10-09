@@ -1,6 +1,6 @@
 # Construlink — runbook de implantação e recuperação
 
-Atualizado em 29/09/2026. As fases 0–5 têm implementação local; implantação remota, restore integral e credenciais continuam pendentes. O estado de release e as evidências recentes estão em [release.md](../validation/release.md) e [acceptance.md](../validation/acceptance.md).
+Atualizado em 08/10/2026. A produção está no ar em `https://construlink.nallon.com.br` (VPS `nexus` com `docker compose` em `/opt/construlink` e projeto Supabase próprio); o commit publicado e o histórico de deploys estão em [environment-record.md](environment-record.md). Staging, restore integral comprovado e rollback praticado continuam pendentes.
 
 ## 1. Ambientes independentes
 
@@ -9,9 +9,9 @@ Atualizado em 29/09/2026. As fases 0–5 têm implementação local; implantaç�
 | Desenvolvimento | Next.js local | Supabase local com project_id e portas próprios | Implementação e testes com dados fictícios |
 | Gate local (`merge-sem-actions.sh`) | Worktree efêmero isolado | Supabase efêmero / local compartilhado | Validar ci, audit, lint, types, unit, build, Docker e gitleaks antes do merge |
 | Staging | Serviço EasyPanel independente | Projeto Supabase exclusivo de homologação | Validar imagem, autenticação, Storage, restauração e E2E |
-| Produção | Serviço EasyPanel Construlink | Projeto Supabase exclusivo de produção | Dados reais do proprietário |
+| Produção | VPS `nexus`, compose em `/opt/construlink` (container `construlink-app`) | Projeto Supabase exclusivo de produção | Dados reais do proprietário |
 
-O CI no GitHub Actions (`.github/workflows/ci.yml`) está desativado (`# DISABLED`). O gate real de integridade e merge é o script local `scripts/merge-sem-actions.sh`, executado pelo mantenedor em worktree descartável isolado.
+O GitHub Actions está desligado no repositório; `.github/workflows/ci.yml` só serviria por disparo manual. O gate real de integridade e merge é o script local `scripts/merge-sem-actions.sh`, executado pelo mantenedor em worktree descartável isolado.
 
 Não usar banco, bucket, chave, domínio, serviço, rede privilegiada ou configuração do Nallon. Compartilhar fisicamente o VPS só será possível se houver capacidade e autorização para o novo serviço; nenhum serviço existente deve ser reiniciado como parte desse deploy.
 
@@ -41,11 +41,10 @@ O ambiente usa estas variáveis, sem incluir credenciais nos args de build:
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Build da imagem e cliente | Chave publicável, protegida por RLS |
 | `NEXT_PUBLIC_APP_URL` | Build e runtime servidor | Origem canônica e validação de redirects |
 | `CONSTRULINK_SUPABASE_INTERNAL_URL` | Runtime servidor, opcional | URL alcançável pelo container para sondar PostgREST; vazia, usa a URL pública |
-| `OPENAI_API_KEY`, `CONSTRULINK_AI_MODEL` | Runtime servidor, opcional | Ligam a leitura de nota por IA ("Ler nota"); sem elas o formulário funciona à mão |
-| `OPENAI_API_KEY` | Runtime servidor, opcional | Chave de API OpenAI do assistente de IA (quando habilitado) |
-| `CONSTRULINK_AI_PROVIDER` | Runtime servidor, opcional | Provedor do assistente ("disabled" por padrão, "openai", etc.) |
-| `CONSTRULINK_AI_DAILY_BUDGET_CENTS` | Runtime servidor, opcional | Teto diário de custo em centavos para a assistente |
-| `CONSTRULINK_AI_MONTHLY_BUDGET_CENTS` | Runtime servidor, opcional | Teto mensal de custo em centavos para a assistente |
+| `OPENAI_API_KEY`, `CONSTRULINK_AI_MODEL` | Runtime servidor, opcional | Provedor principal de "Ler nota" e "Gravar áudio"; sem elas o formulário funciona à mão |
+| `OPENROUTER_API_KEY`, `CONSTRULINK_OPENROUTER_MODEL` | Runtime servidor, opcional | Provedor reserva da leitura |
+| `CONSTRULINK_TRANSCRIBE_MODEL` | Runtime servidor, opcional | Modelo de transcrição do áudio (padrão `gpt-4o-mini-transcribe`) |
+| `CONSTRULINK_AI_MAX_OUTPUT_TOKENS` | Runtime servidor, opcional | Limite de saída, 1 a 4096 (padrão 1024) |
 | `APP_RELEASE_SHA` | Imagem/runtime | Conferir versão publicada |
 | `PORT` | Runtime servidor | 3000 no container |
 | `BACKUP_DATABASE_URL` | Somente job de backup | Acesso restrito ao dump |
@@ -95,7 +94,7 @@ Instalação não deve depender de comandos, arquivos ou segredos existentes em 
 
 ## 6. Pipeline e publicação
 
-1. Portão local (`scripts/merge-sem-actions.sh`) valida em worktree efêmero isolado: `npm ci`, `npm audit`, `npm run lint`, `npm run typecheck`, `npm run test:unit`, `npm run build`, build da imagem Docker (`docker compose --env-file .env.example build app` quando arquivos de container/build são alterados) e `gitleaks` sobre o range de commits da PR. Testes de banco (`test:db`), integração (`test:integration`) e E2E (`test:e2e`) são comprovados com o Supabase local antes da flag `--banco-conferido`.
+1. Portão local (`scripts/merge-sem-actions.sh`) valida em worktree efêmero isolado: `npm ci`, `npm audit`, `npm run lint`, `npm run typecheck`, `npm run test:unit`, `npm run build`, build da imagem Docker (`docker compose --env-file .env.example build app` quando arquivos de container/build são alterados) e `gitleaks` sobre o range de commits da PR. O gate de navegação recria um Supabase descartável a partir das migrations e roda nele o E2E de navegação, pgTAP (`test:db`) e integração (`test:integration`). PR que toca `supabase/` ainda exige tipos gerados e E2E completo antes da flag `--banco-conferido`.
 2. Construir imagem de staging com configuração pública correta; registrar digest e publicar em registro próprio.
 3. Aplicar migrations de staging após revisar diff e permissões, verificando project ref e histórico. Gerar tipos a partir do schema efetivo e conferir divergências.
 4. EasyPanel executa a imagem por digest, TLS, env adequado e health checks. Validar domínio, redirects de Auth e SMTP.
@@ -108,12 +107,12 @@ Instalação não deve depender de comandos, arquivos ou segredos existentes em 
 11. Validar persistência com os primeiros dados reais fornecidos pelo usuário, comparando saldos e comprovantes.
 12. Registrar release, migrations aplicadas, resultados, falhas e limitações.
 
-Comandos de aplicação remota só devem ser determinados depois de consultar ajuda da CLI/MCP efetivamente disponível e conferir destino. Não oferecer comando genérico que possa operar no banco errado. Não aplicar migration a cada inicialização do container.
+Comandos de aplicação remota: sequência fixa em [deploy.md](deploy.md#migrations-em-produção), sempre conferindo o project ref. Não aplicar migration a cada inicialização do container.
 
 ## 7. Health checks e observabilidade
 
 - `/api/health/live`: processo vivo, sem credenciais ou consulta a dados privados.
-- `/api/health/ready`: configuração válida e endpoint OpenAPI do PostgREST acessível; não confirma versão nem compatibilidade do schema. Migration status deve ser validado separadamente antes da release; timeout curto, HTTP 503 quando indisponível.
+- `/api/health/ready`: configuração válida e endpoint OpenAPI do PostgREST acessível (com 401 do PostgREST, cai para `/auth/v1/health`); não confirma versão nem compatibilidade do schema. Migration status deve ser validado separadamente antes da release; timeout curto, HTTP 503 quando indisponível.
 - Sonda nativa `HEALTHCHECK` no container: o `Dockerfile` define verificação periódica no estágio `runner` consultando `http://127.0.0.1:3000/api/health/ready` (`--interval=30s --timeout=5s --start-period=20s --retries=3`), permitindo que o Docker daemon e o EasyPanel monitorem a prontidão do container nativamente.
 - Release SHA consultável sem expor tokens, hosts privados ou configuração completa.
 - Logs com requestId/eventId/operationType/duração/código de erro; sem comprovantes, senhas, signed URLs, payload financeiro integral ou documentos pessoais.
@@ -122,7 +121,7 @@ Comandos de aplicação remota só devem ser determinados depois de consultar aj
 
 ## 8. Rollback e compatibilidade
 
-- Guardar digest anterior, versão do schema e env por referência segura.
+- Guardar digest anterior, versão do schema e env por referência segura: uma linha por deploy no registro de [environment-record.md](environment-record.md).
 - Migration de release deve ser compatível com imagem anterior sempre que possível: adicionar antes de remover; não renomear coluna consumida pela versão anterior na mesma publicação.
 - Se aplicação falhar e schema continuar compatível, retornar ao digest anterior e verificar readiness e fluxos de leitura.
 - Não tentar “desfazer” migration apagando tabela/coluna ou dados financeiros.
@@ -183,6 +182,6 @@ Se a restauração falhar, impedir declaração de “backup validado”; corrig
 
 ## 12. Estado local e evidências
 
-O código, as migrations e os módulos das fases 0–5 foram exercitados no Supabase local isolado. A matriz [acceptance.md](../validation/acceptance.md) registra resultados atuais de unit, database, integration, Playwright, build e Docker; o backlog [backlog.md](../validation/backlog.md) separa validações externas ainda abertas. O container Next.js também foi iniciado em um projeto Compose isolado: liveness/readiness responderam 200 e o próprio Docker marcou o healthcheck `healthy`, mantendo a URL pública do cliente separada da URL interna usada pela sonda.
+O código e as migrations são exercitados no Supabase local isolado e no banco descartável do gate de merge. O container Next.js também foi iniciado em um projeto Compose isolado: liveness/readiness responderam 200 e o próprio Docker marcou o healthcheck `healthy`, mantendo a URL pública do cliente separada da URL interna usada pela sonda.
 
-Não foram provisionados staging, produção, domínio ou serviço EasyPanel. Nenhuma migration foi aplicada fora do banco local e nenhuma imagem foi publicada. Restore integrado de Auth/Storage, login após restore, ponto de corte e RPO/RTO continuam sem prova remota.
+A produção existe (VPS `nexus` com compose e projeto Supabase próprio) e roda o commit registrado em [environment-record.md](environment-record.md). Staging não foi provisionado. Restore integrado de Auth/Storage, login após restore, ponto de corte e RPO/RTO continuam sem prova: ver [backup.md](backup.md).

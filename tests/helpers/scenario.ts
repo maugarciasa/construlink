@@ -5,8 +5,10 @@ import { resolve } from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "../../src/types/database.generated";
 
-const PROJECT_ID = "construlink-local-20260928-a83d";
-const API_PORT = "56321";
+// The merge gate runs these tests against its own throwaway stack, like the E2E (playwright.config.ts).
+const NAVIGATION_ISOLATED = process.env.CONSTRULINK_E2E_NAVIGATION_ISOLATED === "1";
+const PROJECT_ID = NAVIGATION_ISOLATED ? "construlink-navigation-gate" : "construlink-local-20260928-a83d";
+const API_PORT = NAVIGATION_ISOLATED ? "57421" : "56321";
 let cachedLocalCredentials: LocalCredentials | undefined;
 
 interface LocalCredentials {
@@ -36,7 +38,8 @@ function parseStatusEnvironment(output: string): Map<string, string> {
 
 export function getLocalCredentials(): LocalCredentials {
   const projectRoot = process.cwd();
-  const config = readFileSync(resolve(projectRoot, "supabase/config.toml"), "utf8");
+  const workdir = NAVIGATION_ISOLATED ? resolve(projectRoot, ".superpowers/navigation-gate") : projectRoot;
+  const config = readFileSync(resolve(workdir, "supabase/config.toml"), "utf8");
   const projectId = config.match(/^project_id\s*=\s*"([^"]+)"/m)?.[1];
   if (projectId !== PROJECT_ID) {
     throw new Error(`Integration tests require ephemeral project ${PROJECT_ID}; got ${projectId ?? "no project_id"}`);
@@ -44,7 +47,7 @@ export function getLocalCredentials(): LocalCredentials {
   if (cachedLocalCredentials) return cachedLocalCredentials;
 
   const cli = resolve(projectRoot, "node_modules/supabase/dist/supabase.js");
-  const output = execFileSync(process.execPath, [cli, "status", "--workdir", projectRoot, "-o", "env"], {
+  const output = execFileSync(process.execPath, [cli, "status", "--workdir", workdir, "-o", "env"], {
     cwd: projectRoot,
     encoding: "utf8",
     windowsHide: true,

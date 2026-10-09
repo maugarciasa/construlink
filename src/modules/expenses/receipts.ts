@@ -1,5 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
+import { logActionError } from "@/lib/log";
 import { fail, GENERIC_ERROR, type Db, type ServiceResult } from "@/modules/shared/result";
+import { deleteExpense } from "./service";
 
 export const MAX_RECEIPT_BYTES = 15 * 1024 * 1024;
 export const MAX_RECEIPT_FILES = 5;
@@ -86,14 +88,20 @@ export async function listReceipts(db: Db, expenseId: string) {
   return receipts;
 }
 
-/** Deletes the expense's stored objects. Call before deleting the expense (rows cascade, objects do not). */
-export async function removeReceiptObjects(db: Db, expenseId: string): Promise<ServiceResult> {
+/**
+ * Deletes the expense (receipt rows cascade), then its stored objects.
+ * Row first: if Storage fails afterwards, only invisible orphan objects remain; the reverse order left an expense with lost photos.
+ */
+export async function deleteExpenseWithReceipts(db: Db, expenseId: string): Promise<ServiceResult> {
   const rows = await db.from("receipts").select("storage_path").eq("expense_id", expenseId);
   if (rows.error) return fail(GENERIC_ERROR);
-  const paths = (rows.data ?? []).map((row) => row.storage_path);
+  const deleted = await deleteExpense(db, expenseId);
+  if (!deleted.ok) return deleted;
+  const paths = rows.data.map((row) => row.storage_path);
   if (paths.length) {
     const removed = await db.storage.from("receipts").remove(paths);
-    if (removed.error) return fail(GENERIC_ERROR);
+    // ponytail: orphans are only logged; add a sweep job if the log shows them piling up
+    if (removed.error) logActionError("deleteExpenseWithReceipts", removed.error);
   }
   return { ok: true, data: undefined };
 }

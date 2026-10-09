@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Database } from "@/types/database.generated";
-import { attachReceipts, removeReceipt, removeReceiptObjects } from "@/modules/expenses/receipts";
+import { attachReceipts, deleteExpenseWithReceipts, removeReceipt } from "@/modules/expenses/receipts";
 import { saveExpense } from "@/modules/expenses/service";
 import { createScenario, getLocalCredentials, type Scenario } from "../helpers/scenario";
 
@@ -85,9 +85,11 @@ describe("receipt retries", () => {
     expect((await s.userA.client.storage.from("receipts").download(path)).error).not.toBeNull();
   });
 
-  it("reports bulk cleanup failure so expense deletion can be stopped", async () => {
+  it("a Storage failure after the delete leaves only an orphan object, never an expense without its photos", async () => {
     await attachReceipts(s.userA.client, s.userA.id, expenseId, files.slice(0, 1));
-    expect(await removeReceiptObjects(await failingStorage(), expenseId)).toMatchObject({ ok: false });
-    expect((await s.userA.client.from("receipts").select("id").eq("expense_id", expenseId)).data).toHaveLength(1);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await deleteExpenseWithReceipts(await failingStorage(), expenseId)).toEqual({ ok: true, data: undefined });
+    expect((await s.userA.client.from("expenses").select("id").eq("id", expenseId)).data).toEqual([]);
+    expect((await s.userA.client.from("receipts").select("id").eq("expense_id", expenseId)).data).toEqual([]);
   });
 });

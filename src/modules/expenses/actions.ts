@@ -8,11 +8,11 @@ import { READ_ONLY_ERROR } from "@/modules/sharing/invite";
 import { isReadOnlyWork } from "@/modules/sharing/service";
 import { brlToCents, expenseFormToInput, formText } from "./form-input";
 import { z } from "zod";
-import { attachReceipts, countReceipts, receiptFilesError, removeReceipt, removeReceiptObjects } from "./receipts";
+import { attachReceipts, countReceipts, deleteExpenseWithReceipts, receiptFilesError, removeReceipt } from "./receipts";
 import { normalizeScanMimeType } from "@/modules/assistant/receipt-workflow";
 import { SIGNED_OUT_MESSAGE } from "./offline-draft";
 import { expenseInputSchema } from "./schema";
-import { ARCHIVED_WORK_ERROR, deleteCategory, deleteExpense, findPossibleDuplicate, isArchivedWork, markExpensePaid, saveBudgetItem, saveCategory, saveExpense } from "./service";
+import { ARCHIVED_WORK_ERROR, deleteCategory, findPossibleDuplicate, isArchivedWork, markExpensePaid, saveBudgetItem, saveCategory, saveExpense } from "./service";
 
 async function session() {
   const db = await createSupabaseServerClient();
@@ -72,15 +72,16 @@ export async function saveExpenseAction(_prev: ActionState, formData: FormData):
   return done(saved, String(input.workId), "Despesa salva");
 }
 
+const expenseRefSchema = z.object({ workId: z.uuid(), expenseId: z.uuid() });
+
 export async function deleteExpenseAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const s = await session();
   if (!s) return NOT_SIGNED_IN;
-  const expenseId = formText(formData, "expenseId");
-  const workId = formText(formData, "workId");
+  const parsed = expenseRefSchema.safeParse({ workId: formText(formData, "workId"), expenseId: formText(formData, "expenseId") });
+  if (!parsed.success) return { error: "Despesa inválida." };
+  const { workId, expenseId } = parsed.data;
   if (await isReadOnlyWork(s.db, s.userId, workId)) return { error: READ_ONLY_ERROR };
-  const cleanup = await removeReceiptObjects(s.db, expenseId);
-  if (!cleanup.ok) return { error: "Não foi possível remover as notas. Tente de novo." };
-  const result = await deleteExpense(s.db, expenseId);
+  const result = await deleteExpenseWithReceipts(s.db, expenseId);
   if (!result.ok) return { error: result.error };
   // redirect on the server: the revalidated edit page for a deleted expense is a 404
   revalidatePath(`/obras/${workId}`, "layout");
@@ -101,12 +102,10 @@ export async function removeReceiptAction(_prev: ActionState, formData: FormData
   return { success: "Nota removida." };
 }
 
-const markPaidSchema = z.object({ workId: z.uuid(), expenseId: z.uuid() });
-
 export async function markExpensePaidAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const s = await session();
   if (!s) return NOT_SIGNED_IN;
-  const parsed = markPaidSchema.safeParse({ workId: formText(formData, "workId"), expenseId: formText(formData, "expenseId") });
+  const parsed = expenseRefSchema.safeParse({ workId: formText(formData, "workId"), expenseId: formText(formData, "expenseId") });
   if (!parsed.success) return { error: "Despesa inválida." };
   if (await isReadOnlyWork(s.db, s.userId, parsed.data.workId)) return { error: READ_ONLY_ERROR };
   const result = await markExpensePaid(s.db, parsed.data.expenseId);
@@ -128,11 +127,15 @@ export async function saveCategoryAction(_prev: ActionState, formData: FormData)
   return done(await saveCategory(s.db, s.userId, input), input.workId, "Categoria salva");
 }
 
+const categoryRefSchema = z.object({ workId: z.uuid(), categoryId: z.uuid() });
+
 export async function deleteCategoryAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const s = await session();
   if (!s) return NOT_SIGNED_IN;
-  if (await isReadOnlyWork(s.db, s.userId, formText(formData, "workId"))) return { error: READ_ONLY_ERROR };
-  return done(await deleteCategory(s.db, formText(formData, "categoryId")), formText(formData, "workId"), "Categoria excluída");
+  const parsed = categoryRefSchema.safeParse({ workId: formText(formData, "workId"), categoryId: formText(formData, "categoryId") });
+  if (!parsed.success) return { error: "Categoria inválida." };
+  if (await isReadOnlyWork(s.db, s.userId, parsed.data.workId)) return { error: READ_ONLY_ERROR };
+  return done(await deleteCategory(s.db, parsed.data.categoryId), parsed.data.workId, "Categoria excluída");
 }
 
 export async function saveBudgetItemAction(_prev: ActionState, formData: FormData): Promise<ActionState> {

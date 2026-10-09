@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createRateLimiter } from "@/lib/rate-limit";
+import { logActionError } from "@/lib/log";
 
 const recoveryRateLimiter = createRateLimiter({
   windowMs: 15 * 60_000,
@@ -45,9 +46,11 @@ export async function requestPasswordRecoveryAction(
     }
     try {
       const supabase = await createSupabaseServerClient();
-      await supabase.auth.resetPasswordForEmail(email.data, { redirectTo: recoveryRedirectUrl() });
-    } catch {
-      // The public response remains generic to avoid account enumeration.
+      const { error } = await supabase.auth.resetPasswordForEmail(email.data, { redirectTo: recoveryRedirectUrl() });
+      if (error) logActionError("requestPasswordRecoveryAction", error);
+    } catch (error) {
+      // The public response remains generic to avoid account enumeration; only the server log sees the failure.
+      logActionError("requestPasswordRecoveryAction", error);
     }
   }
   return { sent: true };

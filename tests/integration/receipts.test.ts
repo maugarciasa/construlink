@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createScenario, type Scenario } from "../helpers/scenario";
-import { deleteExpense, saveExpense } from "@/modules/expenses/service";
-import { attachReceipt, attachReceipts, countReceipts, listReceipts, removeReceipt, removeReceiptObjects } from "@/modules/expenses/receipts";
+import { saveExpense } from "@/modules/expenses/service";
+import { attachReceipt, attachReceipts, countReceipts, listReceipts, deleteExpenseWithReceipts, removeReceipt } from "@/modules/expenses/receipts";
 
 const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
 
@@ -74,11 +74,11 @@ describe("receipts", () => {
     if (ok.ok) await removeReceipt(s.userA.client, ok.data.ids[0]);
   });
 
-  it("removeReceiptObjects clears storage before the expense is deleted", async () => {
+  it("deleteExpenseWithReceipts deletes the expense and its stored objects", async () => {
     const list = await listReceipts(s.userA.client, expenseId);
     const path = decodeURIComponent(new URL(list[0].url).pathname.split("/sign/receipts/")[1]);
-    await removeReceiptObjects(s.userA.client, expenseId);
-    expect((await deleteExpense(s.userA.client, expenseId)).ok).toBe(true);
+    expect((await deleteExpenseWithReceipts(s.userA.client, expenseId)).ok).toBe(true);
+    expect((await s.userA.client.from("expenses").select("id").eq("id", expenseId)).data).toEqual([]);
     const gone = await s.userA.client.storage.from("receipts").download(path);
     expect(gone.error).not.toBeNull();
   });
