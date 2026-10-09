@@ -22,6 +22,7 @@ Uma linha por publicação, escrita na hora (o rollback volta para a linha anter
 | 2026-10-09 | `981a3a4` (`deploy-2026-10-09-2`) | `sha256:5f2cdecd4f32` | `20261009010000` (aplicadas `20261009000000` e `20261009010000` antes, pelo dono, com backup) | Script `release-981a3a4-deploy.py` na VPS (saúde e smoke test) e `verify-release.mjs` passaram; rollback para `sha256:02d917cb27d7` |
 | 2026-10-09 | `8d8d0e7` (`deploy-2026-10-09-3`) | `sha256:81e49ace9526` | `20261009010000` (sem migration nova) | Script `release-8d8d0e7-deploy.py` na VPS (saúde e smoke test) e `verify-release.mjs` passaram; rollback para `sha256:5f2cdecd4f32` |
 | 2026-10-09 | sem troca de imagem | — | `20261009020000` (aplicada pelo agente via CLI, `--project-ref`, depois do dump em `construlink-backup-2026-10-09b`) | `migration list` confirma; `verify-release.mjs` da release em produção passou |
+| 2026-10-09 | `090e007` (`deploy-2026-10-09-4`) | `sha256:9d5cd37e868a` | `20261009020000` (sem migration nova) | Script `release-090e007-deploy.py` na VPS (saúde e smoke test) e `verify-release.mjs` passaram; CSP com nonce conferida (12 de 12 scripts com o nonce em `/`, `/entrar` e `/recuperar-senha`; service worker registrado); inclui os achados menores do #43; rollback para `sha256:81e49ace9526` |
 
 ## Histórico (anterior à 1.0.0)
 
