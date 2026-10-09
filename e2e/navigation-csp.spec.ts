@@ -28,15 +28,15 @@ test("pages run only scripts with the per-request nonce and still hydrate", asyn
     expect(nonceOf(response?.headers()["content-security-policy"])).toBeTruthy();
     expect(violations).toEqual([]);
 
-    // an inline script without the nonce, as an XSS would inject, does not run
-    const ran = await page.evaluate(async () => {
-      const script = document.createElement("script");
-      script.textContent = "window.__injected = true";
-      document.body.append(script);
-      await new Promise((resolve) => setTimeout(resolve, 100));
-      return (window as { __injected?: boolean }).__injected === true;
+    // an inline script in the HTML without the nonce, as a reflected XSS would arrive, does not run
+    await page.route("**/recuperar-senha", async (route) => {
+      const original = await route.fetch();
+      const body = (await original.text()).replace("</body>", "<script>window.__injected = true</script></body>");
+      await route.fulfill({ response: original, body });
     });
-    expect(ran).toBe(false);
+    await page.goto("/recuperar-senha");
+    expect(await page.evaluate(() => (window as { __injected?: boolean }).__injected === true)).toBe(false);
+    expect(violations.some((text) => text.includes("script-src"))).toBe(true);
   } finally {
     await owner.dispose();
   }
