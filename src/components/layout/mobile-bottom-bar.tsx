@@ -10,10 +10,12 @@ export interface MobileBottomBarProps {
   works?: NavigationWork[];
   /** Obras compartilhadas comigo: sem atalho de "Nova despesa". */
   readOnlyWorkIds?: string[];
+  /** Obras onde lanço despesas: "Nova despesa" sim, Orçamento não. */
+  launcherWorkIds?: string[];
   onOpenMore?: () => void;
 }
 
-export function MobileBottomBar({ onOpenMore, readOnlyWorkIds = [] }: MobileBottomBarProps) {
+export function MobileBottomBar({ onOpenMore, readOnlyWorkIds = [], launcherWorkIds = [] }: MobileBottomBarProps) {
   const pathname = usePathname();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
@@ -78,10 +80,12 @@ export function MobileBottomBar({ onOpenMore, readOnlyWorkIds = [] }: MobileBott
             </Link>
           </div>
         )}
-        <Link aria-current={isBudget ? "page" : undefined} className={`mobile-bottom-item ${isBudget ? "mobile-bottom-active" : ""}`} href={`${base}/orcamento`}>
-          <Calculator aria-hidden="true" size={20} />
-          <span className="mobile-bottom-label">Orçamento</span>
-        </Link>
+        {launcherWorkIds.includes(activeWorkId) ? null : (
+          <Link aria-current={isBudget ? "page" : undefined} className={`mobile-bottom-item ${isBudget ? "mobile-bottom-active" : ""}`} href={`${base}/orcamento`}>
+            <Calculator aria-hidden="true" size={20} />
+            <span className="mobile-bottom-label">Orçamento</span>
+          </Link>
+        )}
         {moreButton}
       </nav>
     );

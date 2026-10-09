@@ -43,6 +43,15 @@ describe("MobileBottomBar", () => {
     expect(html).toContain("Mais");
   });
 
+  it("keeps the new-expense FAB but drops the budget tab for a launcher", () => {
+    currentPath = "/obras/obra-123/despesas";
+    const html = renderToStaticMarkup(React.createElement(MobileBottomBar, { launcherWorkIds: ["obra-123"] }));
+    expect(html).toContain('href="/obras/obra-123/despesas/nova"');
+    expect(html).toContain('href="/obras/obra-123/despesas"');
+    expect(html).not.toContain("/orcamento");
+    expect(html).not.toContain("Orçamento");
+  });
+
   it("renders the works link and navigation menu outside a work", () => {
     currentPath = "/obras";
     const html = renderToStaticMarkup(React.createElement(MobileBottomBar, { works: [] }));

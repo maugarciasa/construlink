@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import { Badge, EmptyState, NumericText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
 import { formatBRL } from "@/lib/format";
 import { listCounterparties } from "@/modules/expenses/service";
@@ -15,6 +16,7 @@ export default async function ProfessionalsPage({ params }: { params: Promise<{ 
   const { work, role, data: [result, counterparties] } = await loadWorkData(workId, (db) =>
     Promise.all([listProfessionals(db, workId), listCounterparties(db, workId)]),
   );
+  if (role === "launcher") notFound();
   const canEdit = role === "owner";
   const rows = result.ok ? result.data : [];
 

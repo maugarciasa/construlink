@@ -9,6 +9,7 @@ import { paymentBadge } from "@/modules/dashboard/payables";
 import { MarkPaidButton } from "@/modules/expenses/mark-paid-button";
 import { listExpenses } from "@/modules/expenses/service";
 import { SITUATIONS } from "@/modules/reports/build-report";
+import { canLaunchExpense } from "@/modules/sharing/access";
 import { loadWorkData } from "@/modules/works/queries";
 
 type Situation = keyof typeof SITUATIONS;
@@ -38,7 +39,8 @@ export default async function ExpensesPage({
       db.from("categories").select("id, name").eq("work_id", workId).order("position"),
     ]),
   );
-  const canEdit = role === "owner";
+  const canEdit = role === "owner"; // marcar como paga
+  const canLaunch = canLaunchExpense(role);
   const expenses = loadedExpenses ?? [];
   const loadFailed = loadedExpenses === null;
   const categories = categoriesResult.data ?? [];
@@ -67,7 +69,7 @@ export default async function ExpensesPage({
           <p className="ui-page-eyebrow">{work.name}</p>
           <h1 className="ui-page-title">Despesas</h1>
         </div>
-        {canEdit && work.status === "active" ? (
+        {canLaunch && work.status === "active" ? (
           <div className="ui-page-actions">
             <Link className="ui-button ui-button-primary" href={newHref}>
               <Plus aria-hidden="true" size={18} />
@@ -147,7 +149,7 @@ export default async function ExpensesPage({
         </Table>
       ) : (
         <EmptyState
-          action={canEdit ? <Link className="ui-button ui-button-primary" href={newHref}>Lançar despesa</Link> : undefined}
+          action={canLaunch ? <Link className="ui-button ui-button-primary" href={newHref}>Lançar despesa</Link> : undefined}
           description="Nenhuma despesa encontrada para este filtro."
           title="Sem despesas"
         />

@@ -3,16 +3,21 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowLeft, Calculator, FileDown, Images, LayoutDashboard, Receipt, Tags, House, HardHat } from "lucide-react";
+import { linkAllowed } from "./work-links";
 
 export type NavigationWork = { id: string; name: string };
 
 export function NavigationLinks({
   works,
   readOnlyWorkIds = [],
+  launcherWorkIds = [],
   onNavigate,
 }: {
   works: NavigationWork[];
+  /** Obras onde sou só acompanhante. */
   readOnlyWorkIds?: string[];
+  /** Obras onde sou lançador: só Resumo e Despesas. */
+  launcherWorkIds?: string[];
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
@@ -30,7 +35,7 @@ export function NavigationLinks({
       { href: `${base}/notas`, label: "Notas", icon: Images, active: pathname.startsWith(`${base}/notas`) },
       { href: `${base}/relatorios`, label: "Relatórios", icon: FileDown, active: pathname.startsWith(`${base}/relatorios`) },
       { href: `${base}/categorias`, label: "Categorias", icon: Tags, active: pathname.startsWith(`${base}/categorias`) },
-    ].filter((link) => !(link.label === "Categorias" && readOnlyWorkIds.includes(activeWorkId)));
+    ].filter((link) => linkAllowed(link.label, launcherWorkIds.includes(activeWorkId) ? "launcher" : readOnlyWorkIds.includes(activeWorkId) ? "viewer" : "owner"));
     return (
       <nav aria-label="Navegação da obra" className="app-navigation">
         <div className="app-obra-context">

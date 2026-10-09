@@ -6,7 +6,7 @@ import { Button, ConfirmDialog, FieldError } from "@/components/ui";
 import { removeReceiptAction } from "./actions";
 
 /** Notas já anexadas (edição): abrir ou remover uma. Sem <form> próprio porque fica dentro do form da despesa. */
-export function ReceiptList({ workId, receipts }: { workId: string; receipts: { id: string; url: string }[] }) {
+export function ReceiptList({ workId, receipts, canRemove = true }: { workId: string; receipts: { id: string; url: string }[]; canRemove?: boolean }) {
   const [removing, startRemove] = useTransition();
   const [error, setError] = useState("");
 
@@ -30,7 +30,7 @@ export function ReceiptList({ workId, receipts }: { workId: string; receipts: { 
             <a className="font-semibold text-[var(--accent)]" href={receipt.url} rel="noreferrer" target="_blank">
               Ver nota {index + 1}
             </a>
-            <ConfirmDialog
+            {canRemove ? <ConfirmDialog
               confirmLabel="Remover nota"
               description="A foto será apagada. Não dá para desfazer."
               onConfirm={() => remove(receipt.id)}
@@ -42,7 +42,7 @@ export function ReceiptList({ workId, receipts }: { workId: string; receipts: { 
                   <span>Remover</span>
                 </Button>
               )}
-            />
+            /> : null}
           </li>
         ))}
       </ul>

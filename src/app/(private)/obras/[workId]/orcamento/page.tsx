@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import { NumericText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
 import { centsToInput, formatBRL } from "@/lib/format";
 import { BudgetAlert } from "@/modules/dashboard/budget-alert";
@@ -14,6 +15,7 @@ export default async function BudgetPage({ params }: { params: Promise<{ workId:
     .eq("work_id", workId)
     .order("position"),
   );
+  if (role === "launcher") notFound();
   const canEdit = role === "owner";
   const rows = data ?? [];
 
