@@ -7,6 +7,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ### Corrigido
 - O limite de pedidos de recuperação de senha usa o endereço que o proxy viu (último valor do `X-Forwarded-For`), e a memória do limitador tem teto.
 - As chaves de criação idempotente só apontam para despesa do próprio dono, e as com mais de 90 dias são apagadas.
+- A limpeza dessas chaves roda numa função do banco: ninguém consegue apagar a própria chave pela API para forçar uma despesa duplicada numa retentativa.
 - Contraste de cor (WCAG 2.2 AA): texto de destaque, status e botão de perigo nos temas claro e escuro agora chegam a 4,5:1 (novos tokens `--danger-text`, `--success-text`, `--warning-text`, `--danger-solid`).
 - Formulário de despesa: o rótulo "Fotografar ou escolher a nota" não estoura mais a tela a 320 px.
 - Ajustes da obra e categorias: o botão "Salvar" não quebra em duas linhas, e os campos passam para a linha de baixo com texto grande.
