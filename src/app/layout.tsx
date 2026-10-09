@@ -2,6 +2,9 @@ import type { Metadata, Viewport } from "next";
 import { PwaRuntime } from "@/modules/pwa/runtime";
 import "./globals.css";
 
+// Every page renders per request: the CSP nonce from src/proxy.ts exists only then.
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: { default: "Construlink", template: "%s · Construlink" },
   description: "Controle pessoal da construção da sua casa.",

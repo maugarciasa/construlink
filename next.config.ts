@@ -1,34 +1,5 @@
 import type { NextConfig } from "next";
 
-function getSupabaseOrigin(): string {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  if (!url) return "";
-  try {
-    return new URL(url).origin;
-  } catch {
-    return "";
-  }
-}
-
-function buildContentSecurityPolicy(): string {
-  const supabaseOrigin = getSupabaseOrigin();
-  const connectSrc = ["'self'", supabaseOrigin].filter(Boolean).join(" ");
-  const imgSrc = ["'self'", "data:", "blob:", supabaseOrigin].filter(Boolean).join(" ");
-
-  return [
-    "default-src 'self'",
-    "frame-ancestors 'none'",
-    `connect-src ${connectSrc}`,
-    `img-src ${imgSrc}`,
-    "script-src 'self' 'unsafe-inline'",
-    "style-src 'self' 'unsafe-inline'",
-    "font-src 'self' data:",
-    "object-src 'none'",
-    "base-uri 'self'",
-    "form-action 'self'",
-  ].join("; ");
-}
-
 const nextConfig: NextConfig = {
   output: "standalone",
   experimental: {
@@ -41,7 +12,6 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     const isProduction = process.env.NODE_ENV === "production";
-    const cspPolicy = buildContentSecurityPolicy();
 
     const securityHeaders = [
       {
@@ -59,10 +29,6 @@ const nextConfig: NextConfig = {
       {
         key: "Permissions-Policy",
         value: "camera=(self), microphone=(self), geolocation=()",
-      },
-      {
-        key: isProduction ? "Content-Security-Policy" : "Content-Security-Policy-Report-Only",
-        value: cspPolicy,
       },
     ];
 

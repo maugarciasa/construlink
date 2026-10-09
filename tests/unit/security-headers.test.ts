@@ -16,12 +16,6 @@ describe("next.config headers", () => {
     expect(headerMap["referrer-policy"]).toBe("strict-origin-when-cross-origin");
     expect(headerMap["x-frame-options"]).toBe("DENY");
     expect(headerMap["permissions-policy"]).toBe("camera=(self), microphone=(self), geolocation=()");
-    expect(headerMap["content-security-policy-report-only"]).toBeDefined();
-    expect(headerMap["content-security-policy-report-only"]).toContain("default-src 'self'");
-    expect(headerMap["content-security-policy-report-only"]).toContain("frame-ancestors 'none'");
-    expect(headerMap["content-security-policy-report-only"]).toContain("form-action 'self'");
-    expect(headerMap["content-security-policy-report-only"]).toContain("connect-src 'self'");
-    expect(headerMap["content-security-policy-report-only"]).toContain("img-src 'self' data: blob:");
   });
 
   it("adds Strict-Transport-Security in production and omits it otherwise", async () => {
@@ -45,27 +39,15 @@ describe("next.config headers", () => {
     }
   });
 
-  it("enforces Content-Security-Policy in production and uses Report-Only in development", async () => {
+  it("leaves Content-Security-Policy to the proxy, which adds the per-request nonce", async () => {
     const originalEnv = process.env.NODE_ENV;
     try {
-      (process.env as Record<string, string | undefined>)["NODE_ENV"] = "production";
-      const prodHeaders = await nextConfig.headers!();
-      const prodMap = Object.fromEntries(
-        prodHeaders[0].headers.map((h) => [h.key.toLowerCase(), h.value]),
-      );
-      expect(prodMap["content-security-policy"]).toBeDefined();
-      expect(prodMap["content-security-policy"]).toContain("default-src 'self'");
-      expect(prodMap["content-security-policy"]).toContain("frame-ancestors 'none'");
-      expect(prodMap["content-security-policy"]).toContain("form-action 'self'");
-      expect(prodMap["content-security-policy-report-only"]).toBeUndefined();
-
-      (process.env as Record<string, string | undefined>)["NODE_ENV"] = "development";
-      const devHeaders = await nextConfig.headers!();
-      const devMap = Object.fromEntries(
-        devHeaders[0].headers.map((h) => [h.key.toLowerCase(), h.value]),
-      );
-      expect(devMap["content-security-policy-report-only"]).toBeDefined();
-      expect(devMap["content-security-policy"]).toBeUndefined();
+      for (const env of ["production", "development"]) {
+        (process.env as Record<string, string | undefined>)["NODE_ENV"] = env;
+        const keys = (await nextConfig.headers!())[0].headers.map((h) => h.key.toLowerCase());
+        expect(keys).not.toContain("content-security-policy");
+        expect(keys).not.toContain("content-security-policy-report-only");
+      }
     } finally {
       (process.env as Record<string, string | undefined>)["NODE_ENV"] = originalEnv;
     }

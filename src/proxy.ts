@@ -1,18 +1,37 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { contentSecurityPolicy } from "@/lib/csp";
 import { readPublicEnvironment } from "@/lib/environment";
 import { getSupabaseCookieOptions } from "@/lib/supabase/cookie-options";
 import { safeNextPath } from "@/lib/safe-next-path";
 
 // Quem já tem sessão válida não precisa ver a landing nem o login.
 const ENTRY_PATHS = new Set(["/", "/entrar", "/cadastrar"]);
+// Rotas que leem ou renovam a sessão; as demais só recebem a CSP.
+const SESSION_PATHS = /^\/(?:entrar|cadastrar|atualizar-senha)?$|^\/(?:obras|api\/obras|convite)(?:\/|$)/;
 
 export async function proxy(request: NextRequest) {
   const environment = readPublicEnvironment({
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
   });
-  let response = NextResponse.next({ request });
+  const csp = contentSecurityPolicy({
+    nonce: btoa(crypto.randomUUID()),
+    supabaseUrl: environment.NEXT_PUBLIC_SUPABASE_URL,
+    dev: process.env.NODE_ENV === "development",
+  });
+  // Produção aplica a CSP; desenvolvimento só relata. O Next tira o nonce do cabeçalho da requisição.
+  const cspHeader = process.env.NODE_ENV === "production" ? "Content-Security-Policy" : "Content-Security-Policy-Report-Only";
+  // Lê request.headers na hora: os cookies renovados pelo Supabase entram nele.
+  const next = () => {
+    const headers = new Headers(request.headers);
+    headers.set(cspHeader, csp);
+    const response = NextResponse.next({ request: { headers } });
+    response.headers.set(cspHeader, csp);
+    return response;
+  };
+  let response = next();
+  if (!SESSION_PATHS.test(request.nextUrl.pathname)) return response;
   const supabase = createServerClient(
     environment.NEXT_PUBLIC_SUPABASE_URL,
     environment.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
@@ -24,7 +43,7 @@ export async function proxy(request: NextRequest) {
         },
         setAll(cookiesToSet, headers) {
           for (const { name, value } of cookiesToSet) request.cookies.set(name, value);
-          response = NextResponse.next({ request });
+          response = next();
           for (const { name, value, options } of cookiesToSet) {
             response.cookies.set(name, value, options);
           }
@@ -53,5 +72,6 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/", "/entrar", "/cadastrar", "/obras/:path*", "/api/obras/:path*", "/atualizar-senha", "/convite/:path*"],
+  // Toda página, para a CSP; fora ficam os arquivos estáticos e as rotas de API sem sessão.
+  matcher: ["/((?!api/|_next/static|_next/image|icons/|favicon.ico|robots.txt).*)", "/api/obras/:path*"],
 };

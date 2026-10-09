@@ -34,6 +34,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 - Teste E2E `frontend-audit.spec.ts`: axe (WCAG 2.2 AA) e rolagem lateral em todas as páginas, a 320, 390 e 768 px, nos dois temas.
 
 ### Mudado
+- A CSP de produção deixa de aceitar script inline qualquer (`'unsafe-inline'`): cada resposta leva um nonce novo, gerado no `src/proxy.ts`, e só os scripts com esse nonce rodam (`'strict-dynamic'`). Todas as páginas passam a renderizar por requisição.
 - O papel `anon` não tem mais privilégio em nenhuma tabela ou view de `public`, e `authenticated` perdeu `TRUNCATE`, `TRIGGER` e `REFERENCES`. Um pgTAP de catálogo fixa isso e confere o `search_path` das funções `SECURITY DEFINER`.
 - Os totais por categoria e a leitura de foto por convidado passam a usar os índices; uma pasta de foto que não é uuid não gera mais erro.
 - CSP com `form-action 'self'`.
