@@ -7,8 +7,10 @@ alter table public.work_invites drop constraint work_invites_role_check;
 alter table public.work_invites add constraint work_invites_role_check check (role in ('viewer', 'launcher'));
 
 -- Quem lançou. Linhas antigas ficam NULL (lançadas pelo dono, que vê tudo).
+-- Sem default na criação da coluna: auth.uid() é STABLE e seria avaliado uma vez no ALTER.
 alter table public.expenses
-  add column created_by uuid references auth.users (id) on delete set null default auth.uid();
+  add column created_by uuid references auth.users (id) on delete set null;
+alter table public.expenses alter column created_by set default auth.uid();
 create index expenses_created_by_idx on public.expenses (work_id, created_by);
 
 -- Mesmo cuidado de is_work_member: definer para não recursar na policy de work_members.
@@ -57,6 +59,24 @@ create policy expenses_launcher_update on public.expenses for update to authenti
     and created_by = (select auth.uid())
     and owner_id = (select w.owner_id from public.works w where w.id = work_id)
   );
+
+-- O lançador edita descrição, valor etc., mas não move a despesa de obra nem troca dono/autor
+-- (a WITH CHECK da policy só vê a linha nova). O dono da despesa continua podendo tudo.
+create function app_private.reject_non_owner_expense_identity_change() returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if (select auth.uid()) is distinct from old.owner_id then
+    raise exception 'Only the owner can change work, owner or author of an expense' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+revoke all on function app_private.reject_non_owner_expense_identity_change() from public, anon, authenticated;
+create trigger expenses_reject_non_owner_identity_change before update on public.expenses
+  for each row
+  when (new.work_id is distinct from old.work_id or new.owner_id is distinct from old.owner_id
+        or new.created_by is distinct from old.created_by)
+  execute function app_private.reject_non_owner_expense_identity_change();
 
 -- Fotos de nota (tabela).
 drop policy receipts_member_select on public.receipts;
@@ -139,7 +159,7 @@ alter table public.expenses add constraint expenses_id_work_key unique (id, work
 alter table public.expense_creation_requests
   add constraint expense_creation_requests_work_fkey foreign key (work_id) references public.works (id) on delete cascade,
   add constraint expense_creation_requests_expense_fkey foreign key (expense_id, work_id)
-    references public.expenses (id, work_id) on delete set null (expense_id);
+    references public.expenses (id, work_id) on update cascade on delete set null (expense_id);
 
 create or replace function public.create_expense_once(p_creation_key uuid, p_rows jsonb) returns uuid
 language plpgsql security invoker set search_path = ''
