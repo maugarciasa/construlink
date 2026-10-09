@@ -7,7 +7,7 @@ type Suite = { file?: string; suites?: Suite[]; specs?: { tests: { status: strin
 export function validateNavigationGate(report: { suites: Suite[]; errors?: unknown[] }, data: { summary: Summary }, reference: Summary) {
   assert.deepEqual(Object.keys(reference).sort(), ["Resumo", "Despesas", "Orçamento", "Categorias", "Nova despesa"].sort(), "Reference must cover all five routes");
   assert.equal(report.errors?.length ?? 0, 0, "Playwright reported errors");
-  const expected = new Set(["loading", "mobile", "security", "performance"].map((name) => `navigation-${name}.spec.ts`));
+  const expected = new Set(["loading", "mobile", "security", "performance", "csp"].map((name) => `navigation-${name}.spec.ts`));
   let tests = 0;
   function visit(suite: Suite, parentFile = "") {
     const file = suite.file?.replaceAll("\\", "/").split("/").pop() ?? parentFile;
@@ -21,7 +21,7 @@ export function validateNavigationGate(report: { suites: Suite[]; errors?: unkno
     for (const child of suite.suites ?? []) visit(child, file);
   }
   for (const suite of report.suites) visit(suite);
-  assert.equal(tests, 4, "Navigation gate requires all four tests");
+  assert.equal(tests, 5, "Navigation gate requires all five tests");
   assert.equal(expected.size, 0, "Missing navigation tests");
   for (const [route, budget] of Object.entries(reference)) {
     assert.ok(Number.isFinite(budget.content.median) && budget.content.median > 0 && Number.isFinite(budget.content.p95) && budget.content.p95 >= budget.content.median, `Invalid reference: ${route}`);

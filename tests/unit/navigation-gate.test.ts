@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import baseline from "../../docs/validation/navigation-benchmark.json";
 import { validateNavigationGate } from "../../scripts/navigation-gate-validation";
 
-const files = ["loading", "mobile", "security", "performance"];
+const files = ["loading", "mobile", "security", "performance", "csp"];
 const report = () => ({ suites: files.map((name) => ({ file: `e2e/navigation-${name}.spec.ts`, specs: [{ tests: [{ status: "expected", results: [{ status: "passed" }] }] }] })), errors: [] });
 const measurements = () => ({ summary: structuredClone(baseline.after) });
 
