@@ -10,7 +10,6 @@ import { READ_ONLY_ERROR } from "@/modules/sharing/invite";
 import { isReadOnlyWork } from "@/modules/sharing/service";
 import { archiveWork, createWork, deleteWork, unarchiveWork, updateWork, updateWorkExpectedEnd } from "./service";
 
-
 function done(result: ServiceResult<{ id: string } | undefined>, success: string): ActionState {
   if (!result.ok) return { error: result.error };
   revalidatePath("/obras", "layout");

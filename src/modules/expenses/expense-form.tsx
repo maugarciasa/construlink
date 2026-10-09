@@ -21,7 +21,6 @@ import { MAX_RECEIPT_FILES } from "./receipt-limits";
 import { useReceiptPhotos } from "./use-receipt-photos";
 import { VoiceRecorder } from "./voice-recorder";
 
-
 export interface ExpenseFormValues {
   id?: string;
   categoryId?: string;
