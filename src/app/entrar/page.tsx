@@ -12,11 +12,12 @@ export const metadata = { title: "Entrar" };
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ recuperacao?: string; senha?: string; next?: string | string[] }>;
+  searchParams?: Promise<{ recuperacao?: string; senha?: string; conta?: string; next?: string | string[] }>;
 }) {
   const params = await searchParams;
   const isRecoveryExpired = params?.recuperacao === "expirada";
   const isPasswordUpdated = params?.senha === "atualizada";
+  const isAccountDeleted = params?.conta === "excluida";
   const next = typeof params?.next === "string" && params.next ? safeNextPath(params.next, PATH_BASE) : undefined;
   const isInvite = next?.startsWith("/convite/") ?? false;
 
@@ -60,6 +61,14 @@ export default async function LoginPage({
                 role="status"
               >
                 Senha atualizada com sucesso! Acesse sua conta com a nova senha.
+              </div>
+            ) : null}
+            {isAccountDeleted ? (
+              <div
+                className="mb-4 rounded-xl border border-[color-mix(in_srgb,var(--success)_30%,transparent)] bg-[color-mix(in_srgb,var(--success)_10%,var(--surface))] p-3.5 text-sm font-medium text-[var(--success)]"
+                role="status"
+              >
+                Sua conta foi excluída.
               </div>
             ) : null}
             {isInvite ? (

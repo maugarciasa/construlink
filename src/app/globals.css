@@ -646,6 +646,8 @@ textarea[aria-invalid="true"] {
 
 .mobile-drawer-footer {
   display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
   justify-content: flex-start;
   margin-top: 0.75rem;
   border-top: 1px solid var(--line);

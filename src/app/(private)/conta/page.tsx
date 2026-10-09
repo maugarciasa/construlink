@@ -1,0 +1,48 @@
+import Link from "next/link";
+import { Download } from "lucide-react";
+import { Card } from "@/components/ui";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { DeleteAccountForm } from "@/modules/account/delete-account-form";
+
+export const metadata = { title: "Minha conta" };
+
+export default async function AccountPage() {
+  const db = await createSupabaseServerClient();
+  const { data } = await db.auth.getUser();
+
+  return (
+    <div className="grid gap-8">
+      <div className="ui-page-header">
+        <div>
+          <p className="ui-page-eyebrow">Conta</p>
+          <h1 className="ui-page-title">Minha conta</h1>
+          <p className="ui-page-description">{data.user?.email}</p>
+        </div>
+      </div>
+
+      <Card className="grid gap-3">
+        <h2 className="text-base font-bold">Exportar meus dados</h2>
+        <p className="text-sm text-[var(--muted)]">
+          Baixe um arquivo JSON com suas obras, categorias, despesas, orçamento, profissionais e convites. As fotos das notas não entram; baixe cada uma na despesa.
+        </p>
+        {/* plain <a>: a route handler download, not a page navigation */}
+        <a className="ui-button ui-button-secondary w-fit" download href="/api/conta/exportar">
+          <Download aria-hidden="true" size={15} />
+          <span>Baixar meus dados</span>
+        </a>
+      </Card>
+
+      <Card className="grid gap-3">
+        <h2 className="text-base font-bold">Excluir minha conta</h2>
+        <p className="text-sm text-[var(--muted)]">
+          Apaga na hora sua conta e tudo o que ela guarda. Quem você convidou perde o acesso. Confirme com a sua senha.
+        </p>
+        <DeleteAccountForm />
+      </Card>
+
+      <p className="text-sm text-[var(--muted)]">
+        Como seus dados são tratados: <Link className="font-semibold text-[var(--accent)] hover:underline" href="/privacidade">política de privacidade</Link>.
+      </p>
+    </div>
+  );
+}
