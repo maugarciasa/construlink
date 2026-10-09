@@ -5,12 +5,13 @@
 Controle pessoal de gastos de obra (versão 1.0 simplificada): obras, despesas, orçamento por categoria e foto da nota.
 
 ## Stack & Versões
+Versões exatas em `package.json`; aqui só as linhas principais.
 - **Node.js**: 24.x
-- **Framework**: Next.js 16.3.6 (App Router, standalone output), React 19.3.0
-- **Linguagem**: TypeScript 5.9.3 (strict mode)
-- **Estilização**: Tailwind CSS 4.3.3
-- **Banco/Auth/Storage**: Supabase Postgres 17, Supabase CLI 2.118.0, `@supabase/ssr` 0.12.7
-- **Testes**: Vitest 5.0.2 (unit e integração), Playwright 1.63.0 (E2E), pgTAP (SQL)
+- **Framework**: Next.js 16 (App Router, standalone output), React 19
+- **Linguagem**: TypeScript 5 (strict mode)
+- **Estilização**: Tailwind CSS 4
+- **Banco/Auth/Storage**: Supabase Postgres 17, Supabase CLI do projeto (`node_modules/.bin/supabase`), `@supabase/ssr`
+- **Testes**: Vitest (unit e integração), Playwright (E2E), pgTAP (SQL)
 
 ## Comandos de Verificação
 ```bash
@@ -19,12 +20,14 @@ npm run typecheck     # tsc --noEmit
 npm run test:unit     # Vitest testes unitários
 npm run test:db       # pgTAP no Supabase local
 npm run test:integration # Vitest testes de integração
+CONSTRULINK_E2E_CONFIG=valid npm run test:e2e # Playwright autenticado
+npm run test:navigation  # gate de navegação (o script de merge roda)
 npm run build         # Next.js build
 ```
 
 ## Arquitetura & Convenções
 1. **Estrutura Modular**:
-   - `src/modules/<dominio>/`: Lógica de domínio segregada (works, expenses, assistant, auth, pwa). Regras de negócio em `service.ts` (funções sobre um `SupabaseClient`); `actions.ts` só valida o formulário e chama o serviço.
+   - `src/modules/<dominio>/`: Lógica de domínio segregada (um diretório por domínio; ver `src/modules/`). Regras de negócio em `service.ts` (funções sobre um `SupabaseClient`); `actions.ts` só valida o formulário e chama o serviço.
    - `actions.ts`: Server Actions (`"use server"`). Toda entrada DEVE ser validada com Zod antes de qualquer query ou mutação.
    - Componentes interativos recebem `"use client"` estrito e ficam isolados dos Server Components que realizam data fetching.
 2. **Banco & RLS**:
@@ -38,3 +41,4 @@ npm run build         # Next.js build
 4. **Git & Deploy**:
    - Commits e pushes diretos na `main` são bloqueados por hooks (`.githooks/`).
    - O fluxo oficial é: branch -> PR -> `bash scripts/merge-sem-actions.sh <pr>`.
+   - PR que toca `supabase/` só recebe `--banco-conferido` depois de `test:db`, `test:integration` e `test:e2e` verdes com o código da PR.
