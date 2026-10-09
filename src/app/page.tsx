@@ -22,7 +22,7 @@ export default function Home() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--canvas)] text-[var(--text)]">
+    <div className="min-h-dvh flex flex-col bg-[var(--canvas)] text-[var(--text)]">
       {/* Top Navigation */}
       <header className="sticky top-0 z-30 border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--canvas)_92%,transparent)] backdrop-blur-md">
         <div className="h-1 w-full bg-gradient-to-r from-[var(--action)] via-[#38bdf8] to-[var(--accent-soft)]" />
