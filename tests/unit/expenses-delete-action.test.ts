@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const { deleteWithReceipts, redirect } = vi.hoisted(() => ({ deleteWithReceipts: vi.fn(), redirect: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect }));
-vi.mock("@/lib/supabase/server", () => ({ createSupabaseServerClient: async () => ({ auth: { getUser: async () => ({ data: { user: { id: "owner" } } }) } }) }));
+vi.mock("@/lib/supabase/server", () => ({ getSession: async () => ({ db: {}, userId: "owner" }) }));
 vi.mock("@/modules/sharing/service", () => ({ isReadOnlyWork: async () => false }));
 vi.mock("@/modules/expenses/receipts", () => ({ deleteExpenseWithReceipts: deleteWithReceipts }));
 
