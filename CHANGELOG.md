@@ -4,6 +4,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 
 ## [Não lançado]
 
+### Adicionado
+- Página "Minha conta": baixar todos os dados em JSON e excluir a conta com a senha atual (apaga fotos, obras, despesas e acessos de convidados).
+- Política de privacidade pública em `/privacidade`, com link na landing, no cadastro e na conta.
+- Cada erro de servidor gera uma linha JSON `request_error` no log do container, sem query string; o log do Docker passa a rodar em 5 arquivos de 10 MB.
+
 ### Corrigido
 - O limite de pedidos de recuperação de senha usa o endereço que o proxy viu (último valor do `X-Forwarded-For`), e a memória do limitador tem teto.
 - As chaves de criação idempotente só apontam para despesa do próprio dono, e as com mais de 90 dias são apagadas.
