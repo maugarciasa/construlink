@@ -85,3 +85,31 @@ self.addEventListener("fetch", (event) => {
     }));
   }
 });
+
+self.addEventListener("push", (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch { /* payload inválido: mostra o aviso genérico */ }
+  // só caminho relativo ao site ("/x", nunca "//host"): payload forjado não leva para fora
+  const url = typeof data.url === "string" && data.url.startsWith("/") && !data.url.startsWith("//") ? data.url : "/obras";
+  event.waitUntil(self.registration.showNotification(data.title || "Construlink", {
+    body: data.body || "Você tem contas a pagar.",
+    icon: "/icons/icon-192.png",
+    badge: "/icons/icon-192.png",
+    tag: data.tag || "vencimento",
+    data: { url },
+  }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const raw = event.notification.data?.url;
+  const safe = typeof raw === "string" && raw.startsWith("/") && !raw.startsWith("//") ? raw : "/obras";
+  const target = new URL(safe, self.location.origin).href;
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const client of windows) {
+      if ("focus" in client) { await client.focus(); if ("navigate" in client) await client.navigate(target); return; }
+    }
+    await self.clients.openWindow(target);
+  })());
+});
