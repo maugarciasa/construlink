@@ -20,6 +20,7 @@ Uma linha por publicação, escrita na hora (o rollback volta para a linha anter
 | 2026-10-08 | `c0c98de` (`deploy-2026-10-08-2`) | `sha256:990a91e97c84` | `20261008060000` | Script `release-c0c98de-deploy.py` na VPS (saúde e smoke test) e `verify-release.mjs` passaram; rollback para `sha256:13b8f04fc87c` |
 | 2026-10-09 | `78e13de` (`deploy-2026-10-09`) | `sha256:02d917cb27d7` | `20261008060000` (sem migration nova) | Script `release-78e13de-deploy.py` na VPS (saúde e smoke test) e `verify-release.mjs` passaram; rollback para `sha256:990a91e97c84` |
 | 2026-10-09 | `981a3a4` (`deploy-2026-10-09-2`) | `sha256:5f2cdecd4f32` | `20261009010000` (aplicadas `20261009000000` e `20261009010000` antes, pelo dono, com backup) | Script `release-981a3a4-deploy.py` na VPS (saúde e smoke test) e `verify-release.mjs` passaram; rollback para `sha256:02d917cb27d7` |
+| 2026-10-09 | `8d8d0e7` (`deploy-2026-10-09-3`) | `sha256:81e49ace9526` | `20261009010000` (sem migration nova) | Script `release-8d8d0e7-deploy.py` na VPS (saúde e smoke test) e `verify-release.mjs` passaram; rollback para `sha256:5f2cdecd4f32` |
 
 ## Histórico (anterior à 1.0.0)
 
