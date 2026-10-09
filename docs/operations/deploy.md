@@ -38,7 +38,7 @@ Ordem fixa, sempre antes de trocar a imagem: o `/ready` não confere o schema, e
 3. `supabase migration list --linked`. As versões da coluna Remote devem ser um prefixo das da coluna Local. Se o remoto listar versões que não estão no repositório (anteriores à baseline da 1.0.0), pare e investigue; não use `--include-all` às cegas.
 4. `supabase db push --linked --dry-run` deve mostrar só as migrations novas.
 5. `supabase db push --linked`. Nunca com `--include-seed`: o seed cria um usuário com senha conhecida.
-6. Gere a imagem do commit da `main` e troque o serviço no EasyPanel por digest.
+6. Gere a imagem do commit da `main` localmente, envie com `docker save | ssh nexus docker load` e suba com `docker compose up -d` em `/opt/construlink` (container `construlink-app`), definindo `APP_RELEASE_SHA`. Mantenha a imagem anterior com tag própria para o rollback.
 7. Rode `node scripts/verify-release.mjs https://construlink.nallon.com.br <SHA>` e acrescente a linha do deploy em [environment-record.md](environment-record.md).
 
 ## Cabeçalhos de segurança e autenticação
@@ -64,7 +64,7 @@ No Supabase remoto (Dashboard -> Authentication), configure obrigatoriamente:
 - Os três endpoints usam `Cache-Control: no-store` e não retornam URLs, chaves ou detalhes internos.
 - **Sonda nativa no container**: O `Dockerfile` define instrução nativa `HEALTHCHECK` no estágio `runner` executando `fetch('http://127.0.0.1:3000/api/health/ready')` com `--interval=30s --timeout=5s --start-period=20s --retries=3`, permitindo que orchestrators (Docker, EasyPanel) monitorem o estado de readiness do container nativamente.
 
-O EasyPanel deve executar a imagem aprovada por digest, fornecer as duas variáveis públicas no build e runtime, configurar `APP_RELEASE_SHA` no runtime e consultar `/api/health/ready`. Use HTTPS no proxy, mantenha segredos fora da imagem e mantenha a rede do banco privada. Não aplique migrations na inicialização do container.
+A produção roda na VPS `nexus` por `docker compose` em `/opt/construlink`; o host deve executar a imagem aprovada, fornecer as duas variáveis públicas no build e runtime, configurar `APP_RELEASE_SHA` no runtime e consultar `/api/health/ready`. Use HTTPS no proxy, mantenha segredos fora da imagem e mantenha a rede do banco privada. Não aplique migrations na inicialização do container.
 
 ## Verificações locais e gate de qualidade
 

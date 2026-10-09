@@ -5,14 +5,14 @@
 | Item | Valor |
 | --- | --- |
 | Domínio | `https://construlink.nallon.com.br` |
-| Aplicação | Serviço Construlink no EasyPanel, imagem por digest |
+| Aplicação | VPS `nexus`, `docker compose` em `/opt/construlink`, container `construlink-app`; imagem enviada por `docker save \| ssh` (registro do host em `/root/VPS.md`) |
 | Banco, Auth e Storage | Projeto Supabase exclusivo de produção (ref só no painel e no `supabase link`; bucket privado `receipts`) |
 | Backup gerenciado / PITR | A confirmar no painel (Database → Backups) |
 | Cópia externa | A fazer: rotina em [backup.md](backup.md) |
 
 ## Registro de deploys
 
-Uma linha por publicação, escrita na hora (o rollback volta para a linha anterior). Digest e migrations vêm do EasyPanel e de `supabase migration list --linked`.
+Uma linha por publicação, escrita na hora (o rollback volta para a linha anterior). O ID da imagem vem de `docker inspect construlink-app --format {{.Image}}` na VPS; as migrations, de `supabase migration list --linked`.
 
 | Data | Commit (tag) | Digest da imagem | Última migration aplicada | Verificação |
 | --- | --- | --- | --- | --- |

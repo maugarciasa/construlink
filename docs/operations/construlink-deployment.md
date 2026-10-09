@@ -1,6 +1,6 @@
 # Construlink — runbook de implantação e recuperação
 
-Atualizado em 08/10/2026. A produção está no ar em `https://construlink.nallon.com.br` (EasyPanel e projeto Supabase próprio); o commit publicado e o histórico de deploys estão em [environment-record.md](environment-record.md). Staging, restore integral comprovado e rollback praticado continuam pendentes.
+Atualizado em 08/10/2026. A produção está no ar em `https://construlink.nallon.com.br` (VPS `nexus` com `docker compose` em `/opt/construlink` e projeto Supabase próprio); o commit publicado e o histórico de deploys estão em [environment-record.md](environment-record.md). Staging, restore integral comprovado e rollback praticado continuam pendentes.
 
 ## 1. Ambientes independentes
 
@@ -9,7 +9,7 @@ Atualizado em 08/10/2026. A produção está no ar em `https://construlink.nallo
 | Desenvolvimento | Next.js local | Supabase local com project_id e portas próprios | Implementação e testes com dados fictícios |
 | Gate local (`merge-sem-actions.sh`) | Worktree efêmero isolado | Supabase efêmero / local compartilhado | Validar ci, audit, lint, types, unit, build, Docker e gitleaks antes do merge |
 | Staging | Serviço EasyPanel independente | Projeto Supabase exclusivo de homologação | Validar imagem, autenticação, Storage, restauração e E2E |
-| Produção | Serviço EasyPanel Construlink | Projeto Supabase exclusivo de produção | Dados reais do proprietário |
+| Produção | VPS `nexus`, compose em `/opt/construlink` (container `construlink-app`) | Projeto Supabase exclusivo de produção | Dados reais do proprietário |
 
 O GitHub Actions está desligado no repositório; `.github/workflows/ci.yml` só serviria por disparo manual. O gate real de integridade e merge é o script local `scripts/merge-sem-actions.sh`, executado pelo mantenedor em worktree descartável isolado.
 
@@ -184,4 +184,4 @@ Se a restauração falhar, impedir declaração de “backup validado”; corrig
 
 O código e as migrations são exercitados no Supabase local isolado e no banco descartável do gate de merge. O container Next.js também foi iniciado em um projeto Compose isolado: liveness/readiness responderam 200 e o próprio Docker marcou o healthcheck `healthy`, mantendo a URL pública do cliente separada da URL interna usada pela sonda.
 
-A produção existe (EasyPanel e projeto Supabase próprios) e roda o commit registrado em [environment-record.md](environment-record.md). Staging não foi provisionado. Restore integrado de Auth/Storage, login após restore, ponto de corte e RPO/RTO continuam sem prova: ver [backup.md](backup.md).
+A produção existe (VPS `nexus` com compose e projeto Supabase próprio) e roda o commit registrado em [environment-record.md](environment-record.md). Staging não foi provisionado. Restore integrado de Auth/Storage, login após restore, ponto de corte e RPO/RTO continuam sem prova: ver [backup.md](backup.md).
