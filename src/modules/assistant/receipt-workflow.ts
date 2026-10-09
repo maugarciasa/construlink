@@ -2,7 +2,6 @@ import type { AssistantProvider } from "./provider-transport";
 import { parseReceiptExtraction, ReceiptScanError } from "./receipt-scanner";
 import type { ReceiptExtractionOutput } from "./schemas";
 
-export const MAX_SCAN_RECEIPT_BYTES = 15 * 1024 * 1024;
 export const SCAN_MIME_TYPES = ["image/jpeg", "image/png", "image/webp", "application/pdf"] as const;
 
 export function normalizeScanMimeType(filename: string, mimeType?: string): string {

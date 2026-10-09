@@ -17,10 +17,10 @@ import { draftFromFormData, EDIT_OFFLINE_MESSAGE, isNetworkFailure, offlineDecis
 import { enqueueDraft } from "./offline-queue";
 import { PaymentFields } from "./payment-fields";
 import { ReceiptList } from "./receipt-list";
+import { MAX_RECEIPT_FILES } from "./receipt-limits";
 import { shrinkPhoto } from "./shrink-photo";
 import { VoiceRecorder } from "./voice-recorder";
 
-const MAX_PHOTOS = 5;
 
 export interface ExpenseFormValues {
   id?: string;
@@ -37,7 +37,7 @@ export interface ExpenseFormValues {
 }
 
 function photosError(files: File[]) {
-  if (files.length > MAX_PHOTOS) return `Escolha no máximo ${MAX_PHOTOS} fotos.`;
+  if (files.length > MAX_RECEIPT_FILES) return `Escolha no máximo ${MAX_RECEIPT_FILES} fotos.`;
   if (files.reduce((sum, file) => sum + file.size, 0) > MAX_REQUEST_PHOTO_BYTES) return "As fotos juntas passam de 15 MiB. Escolha menos fotos.";
   return "";
 }
@@ -280,7 +280,7 @@ export function ExpenseForm({
 
           <div className="grid gap-2">
             <FieldLabel htmlFor="receipt">Foto da nota (opcional)</FieldLabel>
-            <p className="text-xs text-[var(--muted)]">Até {MAX_PHOTOS} fotos. A leitura da primeira começa assim que ela é escolhida.</p>
+            <p className="text-xs text-[var(--muted)]">Até {MAX_RECEIPT_FILES} fotos. A leitura da primeira começa assim que ela é escolhida.</p>
             {/* plain <input>: .ui-input's width:100% beats sr-only and pushed the page sideways at 375px */}
             <input
               accept="image/jpeg,image/png,image/webp,application/pdf"
