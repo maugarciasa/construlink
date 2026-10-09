@@ -85,7 +85,7 @@ export function LoginForm({ onSwitchToSignUp, next = "/obras" }: { onSwitchToSig
           <button
             type="button"
             onClick={onSwitchToSignUp}
-            className="font-bold text-[var(--accent)] hover:underline focus:outline-none"
+            className="px-1.5 font-bold text-[var(--accent)] hover:underline"
           >
             Criar conta
           </button>
@@ -243,7 +243,7 @@ export function SignUpForm({ onSwitchToLogin, next }: { onSwitchToLogin?: () => 
           <button
             type="button"
             onClick={onSwitchToLogin}
-            className="font-bold text-[var(--accent)] hover:underline focus:outline-none"
+            className="px-1.5 font-bold text-[var(--accent)] hover:underline"
           >
             Entrar
           </button>

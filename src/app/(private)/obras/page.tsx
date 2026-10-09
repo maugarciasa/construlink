@@ -43,7 +43,7 @@ export default async function WorksPage() {
       {active.length ? (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {active.map((work) => (
-            <Card className="grid gap-4" key={work.id}>
+            <Card className="relative grid gap-4" key={work.id}>
               <div className="flex items-center justify-between gap-2">
                 <span aria-hidden="true" className="grid h-10 w-10 place-items-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]">
                   <Building2 size={20} />
@@ -52,11 +52,12 @@ export default async function WorksPage() {
               </div>
               <div>
                 <h2 className="text-xl font-bold tracking-tight">
-                  <Link href={`/obras/${work.id}`}>{work.name}</Link>
+                  {/* O link do nome cobre o cartão inteiro; "Abrir" (relative) continua acima dele. */}
+                  <Link className="after:absolute after:inset-0 after:rounded-2xl" href={`/obras/${work.id}`}>{work.name}</Link>
                 </h2>
                 <p className="mt-1 text-sm text-[var(--muted)]">Gasto total: <strong>{formatBRL(spentByWork.get(work.id) ?? 0)}</strong></p>
               </div>
-              <Link className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-bold text-[var(--accent)]" href={`/obras/${work.id}`}>
+              <Link className="relative inline-flex min-h-[44px] items-center gap-1.5 justify-self-start text-sm font-bold text-[var(--accent)]" href={`/obras/${work.id}`}>
                 <span>Abrir</span>
                 <ArrowRight aria-hidden="true" size={15} />
               </Link>

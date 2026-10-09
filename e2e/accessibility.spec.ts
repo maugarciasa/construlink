@@ -95,7 +95,7 @@ test.describe("design system responsivo e acessível", () => {
       await page.setViewportSize({ width: 720, height: 450 });
       const overflowingAt200Percent = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
       expect(overflowingAt200Percent, "200% equivalent viewport must reflow without horizontal overflow").toBe(false);
-      await expect(page.getByRole("button", { name: "Abrir navegação" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Mais opções de navegação" })).toBeVisible();
 
       // formulário de despesa no celular: sem rolagem lateral e chips de categoria com alvo de 44px
       await page.setViewportSize({ width: 375, height: 812 });
@@ -110,7 +110,7 @@ test.describe("design system responsivo e acessível", () => {
       await page.goto("/obras");
 
       await page.setViewportSize({ width: 390, height: 844 });
-      const menu = page.getByRole("button", { name: "Abrir navegação" });
+      const menu = page.getByRole("button", { name: "Mais opções de navegação" });
       await menu.focus();
       await page.keyboard.press("Enter");
       const drawer = page.getByRole("dialog", { name: "Navegação principal" });

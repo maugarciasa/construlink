@@ -373,7 +373,7 @@ export function ExpenseForm({
               </Button>
             ) : null}
           </div>
-          <Button className="w-full sm:w-auto" onClick={() => router.push(listHref)} type="button" variant="secondary">Cancelar</Button>
+          <Button className="w-full sm:w-auto" onClick={() => router.push(listHref)} type="button" variant="quiet">Cancelar</Button>
         </div>
       </form>
 
@@ -392,7 +392,7 @@ export function ExpenseForm({
             title="Excluir esta despesa?"
             tone="danger"
             trigger={(open) => (
-              <Button disabled={deleting} onClick={open} type="button" variant="danger">
+              <Button disabled={deleting} onClick={open} type="button" variant="danger-soft">
                 <Trash2 aria-hidden="true" size={15} />
                 <span>Excluir despesa</span>
               </Button>

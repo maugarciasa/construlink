@@ -22,7 +22,7 @@ export function DeleteAgreement({ workId, id, name }: { workId: string; id: stri
         title={`Excluir combinado de ${name}?`}
         tone="danger"
         trigger={(open) => (
-          <Button aria-label={`Excluir combinado de ${name}`} disabled={pending} onClick={open} type="button" variant="danger">
+          <Button aria-label={`Excluir combinado de ${name}`} disabled={pending} className="ui-button-icon" onClick={open} type="button" variant="danger-soft">
             <Trash2 aria-hidden="true" size={15} />
           </Button>
         )}

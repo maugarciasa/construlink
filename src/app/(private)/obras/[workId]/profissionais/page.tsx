@@ -66,7 +66,7 @@ export default async function ProfessionalsPage({ params }: { params: Promise<{ 
                   )}
                 </TableCell>
                 {canEdit ? (
-                  <TableCell label="Ações">
+                  <TableCell data-actions label="Ações">
                     {row.agreement ? <DeleteAgreement id={row.agreement.id} name={row.name} workId={work.id} /> : "—"}
                   </TableCell>
                 ) : null}
