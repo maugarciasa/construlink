@@ -41,6 +41,43 @@ Quem aplica: o dono ou o agente, que tem autorização permanente desde 2026-10-
 6. Gere a imagem do commit da `main` localmente, envie com `docker save | ssh nexus docker load` e suba com `docker compose up -d` em `/opt/construlink` (container `construlink-app`), definindo `APP_RELEASE_SHA`. Mantenha a imagem anterior com tag própria para o rollback.
 7. Rode `node scripts/verify-release.mjs https://construlink.nallon.com.br <SHA>` e acrescente a linha do deploy em [environment-record.md](environment-record.md).
 
+## Alerta de vencimento
+
+Aviso por Web Push de despesa a vencer, disparado pela rota `POST /api/cron/vencimentos`, chamada por um cron do host. A rota responde 503 sem as quatro variáveis, 401 com segredo errado e 200 com `{groups, sent, gone, failed}`.
+
+Variáveis (só runtime servidor, nenhuma `NEXT_PUBLIC_`; tabela em [construlink-deployment.md](construlink-deployment.md)): `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (`npx web-push generate-vapid-keys`), `VAPID_SUBJECT` (`mailto:` do dono) e `CRON_SECRET`.
+
+`CRON_SECRET` deve ter pelo menos 32 bytes aleatórios: `openssl rand -hex 32`. A função do banco que lista os avisos é chamável por `anon` apenas com a chave pública e não tem limite de tentativas; a entropia do segredo é a proteção. A função só rejeita segredos com menos de 16 caracteres, então não confie nisso. Nunca digite o segredo em chat, ticket ou commit.
+
+### Primeiro deploy, em ordem
+
+1. Aplique a migration `20261010010000` conforme [Migrations em produção](#migrations-em-produção).
+2. Grave `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` e `CRON_SECRET` no `.env` da VPS (`/opt/construlink`).
+3. Faça o deploy da imagem.
+4. Grave o hash do segredo no banco, depois da migration e antes do primeiro disparo (troque `<CRON_SECRET>` pelo valor, sem deixá-lo em histórico compartilhado):
+
+```sql
+insert into app_private.job_secrets (name, secret_sha256)
+values ('vencimentos', encode(sha256(convert_to('<CRON_SECRET>', 'UTF8')), 'hex'))
+on conflict (name) do update set secret_sha256 = excluded.secret_sha256;
+```
+
+5. Agende no host (troque a URL se o domínio mudar):
+
+```bash
+0 8 * * * curl -fsS -m 60 -X POST -H "Authorization: Bearer $CRON_SECRET" https://construlink.nallon.com.br/api/cron/vencimentos >> /var/log/construlink-cron.log 2>&1
+```
+
+O cron do host usa o fuso do servidor. As regras de "hoje" não dependem dele (o banco calcula em São Paulo), mas 08:00 do servidor deve cair de manhã no Brasil.
+
+6. Teste com um `curl` manual igual ao do cron. A resposta esperada é `{"groups":N,"sent":N,"gone":N,"failed":N}`: `groups` são os pares destino/aviso, `gone` são inscrições expiradas e `failed` são falhas de envio.
+
+### Comportamento a conhecer
+
+- Dia de cron perdido perde o aviso "antes" daquele dia, que só dispara com `due_on = hoje + antecedência`. Os avisos "hoje" e "vencida" (até 3 dias de atraso) continuam saindo.
+- Aviso cujo envio push falha não é reenviado no mesmo dia: a linha do log é gravada antes do envio.
+- No iOS o push só funciona com o PWA instalado na tela de início (iOS 16.4 ou superior).
+
 ## Cabeçalhos de segurança e autenticação
 
 O servidor Next.js emite cabeçalhos de segurança estritos em todas as rotas (`next.config.ts`):

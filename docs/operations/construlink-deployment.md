@@ -45,6 +45,9 @@ O ambiente usa estas variáveis, sem incluir credenciais nos args de build:
 | `OPENROUTER_API_KEY`, `CONSTRULINK_OPENROUTER_MODEL` | Runtime servidor, opcional | Provedor reserva da leitura |
 | `CONSTRULINK_TRANSCRIBE_MODEL` | Runtime servidor, opcional | Modelo de transcrição do áudio (padrão `gpt-4o-mini-transcribe`) |
 | `CONSTRULINK_AI_MAX_OUTPUT_TOKENS` | Runtime servidor, opcional | Limite de saída, 1 a 4096 (padrão 1024) |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Runtime servidor, apenas servidor | Chaves VAPID do Web Push do alerta de vencimento (nenhuma é `NEXT_PUBLIC_`) |
+| `VAPID_SUBJECT` | Runtime servidor, apenas servidor | `mailto:` do dono, exigido pelo Web Push |
+| `CRON_SECRET` | Runtime servidor, apenas servidor | Segredo do job `/api/cron/vencimentos`; o hash SHA-256 fica em `app_private.job_secrets` |
 | `APP_RELEASE_SHA` | Imagem/runtime | Conferir versão publicada |
 | `PORT` | Runtime servidor | 3000 no container |
 | `BACKUP_DATABASE_URL` | Somente job de backup | Acesso restrito ao dump |
