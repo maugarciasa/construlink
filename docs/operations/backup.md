@@ -4,7 +4,7 @@
 
 A produção guarda dados reais desde a 0.2.0 e, até 2026-10-08, não tinha backup demonstrado. O backup gerenciado do Supabase cobre só o banco: as fotos do bucket `receipts` ficam de fora. O script local (`scripts/backup.mjs`, abaixo) recusa banco remoto de propósito, então a rotina de produção usa a CLI do Supabase do projeto (`node_modules/.bin/supabase`, 2.118).
 
-1. **Painel do Supabase → Database → Backups.** Confira se o plano tem backup diário ou PITR e anote a retenção em `environment-record.md`. Sem PITR, a rotina abaixo é a única cópia fora do Supabase.
+1. **Backup gerenciado: não há.** Em 2026-10-09, `supabase backups list --project-ref rghklwmvjolbgjpsqaiv` respondeu `pitr_enabled: false` e nenhum backup físico. O plano atual não guarda cópia; a rotina abaixo é a única. Para ter backup diário gerenciado, mude o plano do projeto.
 2. **Cópia externa, semanal e antes de toda migration em produção.** Num terminal protegido, numa pasta vazia fora do repositório (`$BACKUP_ROOT`), com a CLI autenticada e ligada ao projeto de produção (`supabase link --project-ref <ref>`; confira o ref no painel antes):
 
    ```powershell

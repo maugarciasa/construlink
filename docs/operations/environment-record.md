@@ -7,7 +7,7 @@
 | Domínio | `https://construlink.nallon.com.br` |
 | Aplicação | VPS `nexus`, `docker compose` em `/opt/construlink`, container `construlink-app`; imagem enviada por `docker save \| ssh` (registro do host em `/root/VPS.md`) |
 | Banco, Auth e Storage | Projeto Supabase exclusivo de produção (ref só no painel e no `supabase link`; bucket privado `receipts`) |
-| Backup gerenciado / PITR | A confirmar no painel (Database → Backups) |
+| Backup gerenciado / PITR | Nenhum: `pitr_enabled: false` e lista de backups físicos vazia (`supabase backups list`, 2026-10-09) |
 | Cópia externa | Banco em 2026-10-08 (roles, schema e dados por `db dump --db-url`), guardado pelo dono fora do repositório e sem criptografia ainda; fotos do bucket `receipts` ainda não copiadas. Rotina em [backup.md](backup.md) |
 
 ## Registro de deploys
