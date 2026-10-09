@@ -12,7 +12,7 @@ export async function createInviteAction(_prev: ActionState, formData: FormData)
   const s = await getSession();
   if (!s) return NOT_SIGNED_IN;
   const workId = formText(formData, "workId");
-  const result = await createInvite(s.db, workId);
+  const result = await createInvite(s.db, workId, formText(formData, "role"));
   if (!result.ok) return { error: result.error };
   revalidatePath(`/obras/${workId}`);
   return { success: "Link criado", id: result.data.token };

@@ -8,7 +8,7 @@ import { projectFinalCost } from "@/modules/dashboard/projection";
 import { loadPayables } from "@/modules/dashboard/service";
 import { PayablesCard, ProjectionCard, StatCard } from "@/modules/dashboard/summary-cards";
 import { monthSeries } from "@/modules/expenses/totals";
-import { INVITE_ACCEPTED_NOTICE } from "@/modules/sharing/invite";
+import { inviteAcceptedNotice } from "@/modules/sharing/invite";
 import { listMembers, listPendingInvites } from "@/modules/sharing/service";
 import { loadWorkData } from "@/modules/works/queries";
 import { WorkSettings } from "@/modules/works/work-settings";
@@ -71,7 +71,7 @@ export default async function WorkSummaryPage({
       </div>
 
       {convite === "aceito" && !isOwner ? (
-        <p className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3.5 text-sm font-medium" role="status">{INVITE_ACCEPTED_NOTICE}</p>
+        <p className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3.5 text-sm font-medium" role="status">{inviteAcceptedNotice(role === "launcher" ? "launcher" : "viewer")}</p>
       ) : null}
 
       <div className="stat-grid">

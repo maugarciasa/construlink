@@ -1,16 +1,17 @@
 import { z } from "zod";
 import { fail, GENERIC_ERROR, type Db, type ServiceResult } from "@/modules/shared/result";
-import { acceptInviteErrorMessage, invitePath, READ_ONLY_ERROR } from "./invite";
+import { acceptInviteErrorMessage, type InviteRole, invitePath, READ_ONLY_ERROR } from "./invite";
 
 const workIdSchema = z.uuid();
 const tokenSchema = z.uuid();
 const memberSchema = z.object({ workId: z.uuid(), userId: z.uuid() });
+const roleSchema = z.enum(["viewer", "launcher"]);
 
 const INVALID_WORK = "Obra inválida.";
 const INVALID_LINK = "Link de convite inválido. Confira se copiou o endereço inteiro.";
 
 export interface PendingInvite { token: string; expiresAt: string }
-export interface WorkMember { userId: string; joinedAt: string }
+export interface WorkMember { userId: string; role: InviteRole; joinedAt: string }
 
 /** true quando a obra é visível (membro) mas não é do usuário: escrita deve falhar com aviso de leitura. */
 export async function isReadOnlyWork(db: Db, userId: string, workId: string): Promise<boolean> {
@@ -19,11 +20,13 @@ export async function isReadOnlyWork(db: Db, userId: string, workId: string): Pr
   return Boolean(data && data.owner_id !== userId);
 }
 
-export async function createInvite(db: Db, workId: unknown): Promise<ServiceResult<{ token: string; path: string; expiresAt: string }>> {
+export async function createInvite(db: Db, workId: unknown, role: unknown): Promise<ServiceResult<{ token: string; path: string; expiresAt: string }>> {
   const parsed = workIdSchema.safeParse(workId);
   if (!parsed.success) return fail(INVALID_WORK);
+  const parsedRole = roleSchema.safeParse(role);
+  if (!parsedRole.success) return fail("Papel inválido.");
   // owner_id vem de auth.uid(); a FK (work_id, owner_id) recusa obra que não é do usuário.
-  const res = await db.from("work_invites").insert({ work_id: parsed.data }).select("token, expires_at").single();
+  const res = await db.from("work_invites").insert({ work_id: parsed.data, role: parsedRole.data }).select("token, expires_at").single();
   if (res.error) return fail(res.error.code === "23503" || res.error.code === "42501" ? READ_ONLY_ERROR : GENERIC_ERROR);
   return { ok: true, data: { token: res.data.token, path: invitePath(res.data.token), expiresAt: res.data.expires_at } };
 }
@@ -45,9 +48,9 @@ export async function listPendingInvites(db: Db, workId: unknown): Promise<Servi
 export async function listMembers(db: Db, workId: unknown): Promise<ServiceResult<WorkMember[]>> {
   const parsed = workIdSchema.safeParse(workId);
   if (!parsed.success) return fail(INVALID_WORK);
-  const res = await db.from("work_members").select("user_id, created_at").eq("work_id", parsed.data).order("created_at");
+  const res = await db.from("work_members").select("user_id, role, created_at").eq("work_id", parsed.data).order("created_at");
   if (res.error) return fail("Não foi possível carregar quem tem acesso.");
-  return { ok: true, data: res.data.map((row) => ({ userId: row.user_id, joinedAt: row.created_at })) };
+  return { ok: true, data: res.data.map((row) => ({ userId: row.user_id, role: roleSchema.catch("viewer").parse(row.role), joinedAt: row.created_at })) };
 }
 
 export async function removeMember(db: Db, workId: unknown, userId: unknown): Promise<ServiceResult> {

@@ -15,13 +15,13 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
     <div className="grid max-w-xl gap-6">
       <div>
         <p className="ui-page-eyebrow">Convite</p>
-        <h1 className="ui-page-title">Acompanhar uma obra</h1>
+        <h1 className="ui-page-title">Participar de uma obra</h1>
       </div>
       <Card className="grid gap-4">
         {valid ? (
           <>
             <p className="text-base">
-              Alguém compartilhou uma obra com você. Ao aceitar, você passa a ver despesas, orçamento e notas dessa obra, sem poder editar.
+              Alguém compartilhou uma obra com você. Ao aceitar, você acompanha a obra sem editar ou lança despesas nela, conforme o que o dono escolheu para você.
             </p>
             <p className="text-sm text-[var(--muted)]">O link funciona uma vez e vale 7 dias.</p>
             <AcceptInviteForm token={token} />

@@ -1,0 +1,47 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createScenario, type Scenario } from "../helpers/scenario";
+import { createInvite, acceptInvite } from "@/modules/sharing/service";
+import { getWorkAccess } from "@/modules/sharing/access";
+import { saveExpense } from "@/modules/expenses/service";
+
+describe("lançador", () => {
+  let s: Scenario;
+  beforeAll(async () => { s = await createScenario(); });
+  afterAll(async () => { await s?.cleanup(); });
+
+  async function inviteB(role: "viewer" | "launcher") {
+    const invite = await createInvite(s.userA.client, s.workA, role);
+    if (!invite.ok) throw new Error(invite.error);
+    const accepted = await acceptInvite(s.userB.client, invite.data.token);
+    if (!accepted.ok) throw new Error(accepted.error);
+  }
+
+  it("convite recusa papel fora de viewer e launcher", async () => {
+    expect((await createInvite(s.userA.client, s.workA, "owner")).ok).toBe(false);
+  });
+
+  it("lança com owner_id do dono, vê só o que lançou e não vê orçamento", async () => {
+    await inviteB("launcher");
+    expect(await getWorkAccess(s.userB.client, s.userB.id, s.workA)).toEqual({ role: "launcher", ownerId: s.userA.id });
+    const saved = await saveExpense(s.userB.client, s.userA.id, {
+      workId: s.workA, categoryId: s.categoryA, occurredOn: "2026-10-10", amountCents: 1500, description: "Cimento do mestre", paid: true,
+    });
+    expect(saved.ok).toBe(true);
+    const rows = await s.userB.client.from("expenses").select("description, owner_id, created_by").eq("work_id", s.workA);
+    expect(rows.data).toEqual([{ description: "Cimento do mestre", owner_id: s.userA.id, created_by: s.userB.id }]);
+    const budget = await s.userB.client.from("budget_items").select("id").eq("work_id", s.workA);
+    expect(budget.data).toEqual([]);
+  });
+
+  it("reenvio com a mesma creationKey não duplica", async () => {
+    const input = { workId: s.workA, categoryId: s.categoryA, occurredOn: "2026-10-10", amountCents: 700, description: "Offline", paid: true, creationKey: crypto.randomUUID() };
+    const a = await saveExpense(s.userB.client, s.userA.id, input);
+    const b = await saveExpense(s.userB.client, s.userA.id, input);
+    expect(a.ok && b.ok && a.data.id === b.data.id).toBe(true);
+  });
+
+  it("removido, o lançador deixa de ver a obra", async () => {
+    await s.userA.client.from("work_members").delete().eq("work_id", s.workA).eq("user_id", s.userB.id);
+    expect(await getWorkAccess(s.userB.client, s.userB.id, s.workA)).toBeNull();
+  });
+});
