@@ -1,3 +1,5 @@
+const MAX_KEYS = 1000;
+
 interface RateLimitRecord {
   count: number;
   resetAt: number;
@@ -19,11 +21,12 @@ export function createRateLimiter({ windowMs, maxRequests }: RateLimiterOptions)
 
   return {
     check(key: string, now: number = Date.now()): RateLimitResult {
-      if (store.size > 1000) {
-        for (const [k, v] of store.entries()) {
-          if (v.resetAt <= now) {
-            store.delete(k);
-          }
+      if (store.size > MAX_KEYS) {
+        for (const [k, v] of store) if (v.resetAt <= now) store.delete(k);
+        // Still full of live keys (someone rotating keys): drop the oldest, so memory stays bounded.
+        for (const k of store.keys()) {
+          if (store.size <= MAX_KEYS) break;
+          store.delete(k);
         }
       }
 

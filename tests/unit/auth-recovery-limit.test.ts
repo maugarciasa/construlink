@@ -29,4 +29,12 @@ describe("limite da recuperação de senha", () => {
     await requestPasswordRecoveryAction({}, form("vitima@exemplo.com"));
     expect(resetPasswordForEmail).toHaveBeenCalledTimes(1);
   });
+
+  it("trocar o primeiro valor do X-Forwarded-For não fura o limite: vale o endereço que o proxy viu", async () => {
+    for (let i = 0; i < 6; i++) {
+      forwardedFor = `203.0.113.${i}, 10.7.7.7`;
+      await requestPasswordRecoveryAction({}, form(`outro${i}@exemplo.com`));
+    }
+    expect(resetPasswordForEmail).toHaveBeenCalledTimes(5);
+  });
 });
