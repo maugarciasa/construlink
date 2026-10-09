@@ -5,6 +5,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Corrigido
+- O limite de pedidos de recuperação de senha usa o endereço que o proxy viu (último valor do `X-Forwarded-For`), e a memória do limitador tem teto.
+- As chaves de criação idempotente só apontam para despesa do próprio dono, e as com mais de 90 dias são apagadas.
 - Contraste de cor (WCAG 2.2 AA): texto de destaque, status e botão de perigo nos temas claro e escuro agora chegam a 4,5:1 (novos tokens `--danger-text`, `--success-text`, `--warning-text`, `--danger-solid`).
 - Formulário de despesa: o rótulo "Fotografar ou escolher a nota" não estoura mais a tela a 320 px.
 - Ajustes da obra e categorias: o botão "Salvar" não quebra em duas linhas, e os campos passam para a linha de baixo com texto grande.
@@ -31,6 +33,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 - Teste E2E `frontend-audit.spec.ts`: axe (WCAG 2.2 AA) e rolagem lateral em todas as páginas, a 320, 390 e 768 px, nos dois temas.
 
 ### Mudado
+- O papel `anon` não tem mais privilégio em nenhuma tabela ou view de `public`, e `authenticated` perdeu `TRUNCATE`, `TRIGGER` e `REFERENCES`. Um pgTAP de catálogo fixa isso e confere o `search_path` das funções `SECURITY DEFINER`.
+- Os totais por categoria e a leitura de foto por convidado passam a usar os índices; uma pasta de foto que não é uuid não gera mais erro.
+- CSP com `form-action 'self'`.
+- Interno: `getSession`, `formText`/`brlToCents`, mês (`monthRange`, `MONTH_PATTERN`), limites de foto e paginação com uma fonte só; a fila offline para pelo código `signed_out`, e a escolha de fotos virou o hook `useReceiptPhotos`.
 - Fotos de nota acima de 1 MiB são reduzidas no aparelho (até 2048 px, JPEG) antes da leitura e do envio; PDF e foto pequena seguem como estão.
 - Lista de despesas paginada em 50 por página; o total continua cobrindo todo o filtro.
 - Edição de despesa, Notas, Profissionais e Relatórios carregam obra e conteúdo em paralelo, e as fotos da despesa são assinadas numa chamada só.
