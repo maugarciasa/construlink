@@ -62,9 +62,9 @@ No Supabase remoto (Dashboard -> Authentication), configure obrigatoriamente:
 - `GET /api/health/ready` exige URL e chave publicável válidas e consulta a raiz OpenAPI do PostgREST com timeout de 2 segundos; se o PostgREST recusar a chave com 401, consulta `/auth/v1/health`. O corpo da OpenAPI não é repassado. A sonda evita depender de `SELECT` anônimo em uma tabela de negócio.
 - Readiness confirma que o endpoint PostgREST está acessível. Não comprova a versão das migrations, Auth, Storage, SMTP ou uma operação financeira.
 - Os três endpoints usam `Cache-Control: no-store` e não retornam URLs, chaves ou detalhes internos.
-- **Sonda nativa no container**: O `Dockerfile` define instrução nativa `HEALTHCHECK` no estágio `runner` executando `fetch('http://127.0.0.1:3000/api/health/ready')` com `--interval=30s --timeout=5s --start-period=20s --retries=3`, permitindo que orchestrators (Docker, EasyPanel) monitorem o estado de readiness do container nativamente.
+- **Sonda nativa no container**: o `Dockerfile` e o `compose.yaml` executam `fetch('http://127.0.0.1:3000/api/health/live')` com `--interval=30s --timeout=5s --start-period=20s --retries=3`. É liveness de propósito: com readiness, uma queda do Supabase virava um loop de reinícios do app.
 
-A produção roda na VPS `nexus` por `docker compose` em `/opt/construlink`; o host deve executar a imagem aprovada, fornecer as duas variáveis públicas no build e runtime, configurar `APP_RELEASE_SHA` no runtime e consultar `/api/health/ready`. Use HTTPS no proxy, mantenha segredos fora da imagem e mantenha a rede do banco privada. Não aplique migrations na inicialização do container.
+A produção roda na VPS `nexus` por `docker compose` em `/opt/construlink`; o host deve executar a imagem aprovada, fornecer as duas variáveis públicas no build e runtime, configurar `APP_RELEASE_SHA` no runtime e usar `/api/health/live` como healthcheck (o `/ready` serve para conferir a release). Use HTTPS no proxy, mantenha segredos fora da imagem e mantenha a rede do banco privada. Não aplique migrations na inicialização do container.
 
 ## Verificações locais e gate de qualidade
 

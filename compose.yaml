@@ -14,6 +14,13 @@ services:
       NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:?Set the public application URL}
       CONSTRULINK_SUPABASE_INTERNAL_URL: ${CONSTRULINK_SUPABASE_INTERNAL_URL:-}
       APP_RELEASE_SHA: ${APP_RELEASE_SHA:-local}
+      # Opcionais: sem chave, "Ler nota" e "Gravar áudio" ficam desligados.
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      CONSTRULINK_AI_MODEL: ${CONSTRULINK_AI_MODEL:-}
+      CONSTRULINK_TRANSCRIBE_MODEL: ${CONSTRULINK_TRANSCRIBE_MODEL:-}
+      CONSTRULINK_AI_MAX_OUTPUT_TOKENS: ${CONSTRULINK_AI_MAX_OUTPUT_TOKENS:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      CONSTRULINK_OPENROUTER_MODEL: ${CONSTRULINK_OPENROUTER_MODEL:-}
     ports:
       - "127.0.0.1:${APP_PORT:-3000}:3000"
     healthcheck:
@@ -21,7 +28,7 @@ services:
         - CMD
         - node
         - -e
-        - "fetch('http://127.0.0.1:3000/api/health/ready').then((response) => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))"
+        - "fetch('http://127.0.0.1:3000/api/health/live').then((response) => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))"
       interval: 30s
       timeout: 5s
       retries: 3
