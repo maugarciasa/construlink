@@ -3,6 +3,7 @@ import { centsToInput, formatBRL, formatDateBR } from "@/lib/format";
 import { ExpenseForm } from "@/modules/expenses/expense-form";
 import { listReceipts } from "@/modules/expenses/receipts";
 import { listCounterparties } from "@/modules/expenses/service";
+import { canLaunchExpense } from "@/modules/sharing/access";
 import { loadWorkData } from "@/modules/works/queries";
 
 export const metadata = { title: "Despesa" };
@@ -18,7 +19,7 @@ export default async function EditExpensePage({ params }: { params: Promise<{ wo
   if (!expense.data) notFound();
   const e = expense.data;
 
-  if (role !== "owner") {
+  if (!canLaunchExpense(role)) {
     const category = (categories.data ?? []).find((c) => c.id === e.category_id)?.name ?? "";
     const rows: [string, string][] = [
       ["Valor", formatBRL(e.amount_cents)],
@@ -64,6 +65,7 @@ export default async function EditExpensePage({ params }: { params: Promise<{ wo
         <h1 className="ui-page-title">Editar despesa</h1>
       </div>
       <ExpenseForm
+        canDelete={role === "owner"}
         categories={categories.data ?? []}
         counterparties={counterparties}
         values={{

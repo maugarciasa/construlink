@@ -67,28 +67,28 @@ isOneToOne: false
                   }
                   Relationships: [
                     {
-      foreignKeyName: "expense_creation_requests_expense_owner_fkey"
-      columns: ["expense_id","owner_id"]
+      foreignKeyName: "expense_creation_requests_expense_fkey"
+      columns: ["expense_id","work_id"]
 isOneToOne: false
       referencedRelation: "expenses"
-      referencedColumns: ["id","owner_id"]
+      referencedColumns: ["id","work_id"]
     },{
-      foreignKeyName: "expense_creation_requests_work_id_owner_id_fkey"
-      columns: ["work_id","owner_id"]
+      foreignKeyName: "expense_creation_requests_work_fkey"
+      columns: ["work_id"]
 isOneToOne: false
       referencedRelation: "works"
-      referencedColumns: ["id","owner_id"]
+      referencedColumns: ["id"]
     }
                   ]
                 },"expenses": {
                   Row: {
-                    "amount_cents": number,"category_id": string,"counterparty": string | null,"created_at": string,"description": string,"due_on": string | null,"id": string,"installment_count": number | null,"installment_group": string | null,"installment_number": number | null,"notes": string | null,"occurred_on": string,"owner_id": string,"paid": boolean,"updated_at": string,"work_id": string
+                    "amount_cents": number,"category_id": string,"counterparty": string | null,"created_at": string,"created_by": string | null,"description": string,"due_on": string | null,"id": string,"installment_count": number | null,"installment_group": string | null,"installment_number": number | null,"notes": string | null,"occurred_on": string,"owner_id": string,"paid": boolean,"updated_at": string,"work_id": string
                   }
                   Insert: {
-                    "amount_cents": number,"category_id": string,"counterparty"?: string | null,"created_at"?: string,"description": string,"due_on"?: string | null,"id"?: string,"installment_count"?: number | null,"installment_group"?: string | null,"installment_number"?: number | null,"notes"?: string | null,"occurred_on"?: string,"owner_id": string,"paid"?: boolean,"updated_at"?: string,"work_id": string
+                    "amount_cents": number,"category_id": string,"counterparty"?: string | null,"created_at"?: string,"created_by"?: string | null,"description": string,"due_on"?: string | null,"id"?: string,"installment_count"?: number | null,"installment_group"?: string | null,"installment_number"?: number | null,"notes"?: string | null,"occurred_on"?: string,"owner_id": string,"paid"?: boolean,"updated_at"?: string,"work_id": string
                   }
                   Update: {
-                    "amount_cents"?: number,"category_id"?: string,"counterparty"?: string | null,"created_at"?: string,"description"?: string,"due_on"?: string | null,"id"?: string,"installment_count"?: number | null,"installment_group"?: string | null,"installment_number"?: number | null,"notes"?: string | null,"occurred_on"?: string,"owner_id"?: string,"paid"?: boolean,"updated_at"?: string,"work_id"?: string
+                    "amount_cents"?: number,"category_id"?: string,"counterparty"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string,"due_on"?: string | null,"id"?: string,"installment_count"?: number | null,"installment_group"?: string | null,"installment_number"?: number | null,"notes"?: string | null,"occurred_on"?: string,"owner_id"?: string,"paid"?: boolean,"updated_at"?: string,"work_id"?: string
                   }
                   Relationships: [
                     {

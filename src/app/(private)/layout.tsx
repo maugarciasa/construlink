@@ -15,14 +15,17 @@ export const dynamic = "force-dynamic";
 export default async function PrivateLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const supabase = await createSupabaseServerClient();
   // Both at once: without a session RLS returns no works, and the redirect below still runs first.
-  const [{ data: { user }, error }, { data: sourceWorks }] = await Promise.all([
+  const [{ data: { user }, error }, { data: sourceWorks }, { data: memberships }] = await Promise.all([
     supabase.auth.getUser(),
     supabase.from("works").select("id, name, status, owner_id").order("created_at", { ascending: false }),
+    // RLS também mostra ao dono os membros das obras dele: filtro pelo meu user_id abaixo
+    supabase.from("work_members").select("work_id, role, user_id"),
   ]);
   if (error || !user) redirect("/entrar");
   const works: NavigationWork[] = (sourceWorks ?? []).filter((w) => w.status !== "archived").map(({ id, name }) => ({ id, name }));
-  // obras compartilhadas comigo (convite): navegação sem atalhos de escrita
-  const readOnlyWorkIds = (sourceWorks ?? []).filter((w) => w.owner_id !== user.id).map((w) => w.id);
+  // obras de convite: lançador lança despesa e não vê o resto; acompanhante só lê
+  const launcherWorkIds = (memberships ?? []).filter((m) => m.user_id === user.id && m.role === "launcher").map((m) => m.work_id);
+  const readOnlyWorkIds = (sourceWorks ?? []).filter((w) => w.owner_id !== user.id && !launcherWorkIds.includes(w.id)).map((w) => w.id);
 
   return (
     <DraftUserProvider userId={user.id}>
@@ -36,7 +39,7 @@ export default async function PrivateLayout({ children }: Readonly<{ children: R
             <span className="app-brand-caption">Acompanhamento pessoal</span>
           </span>
         </Link>
-        <NavigationLinks readOnlyWorkIds={readOnlyWorkIds} works={works} />
+        <NavigationLinks launcherWorkIds={launcherWorkIds} readOnlyWorkIds={readOnlyWorkIds} works={works} />
         <div className="app-sidebar-footer">
           <span className="app-sidebar-user" title={user.email ?? undefined}>{user.email ?? "Sessão ativa"}</span>
           <LogoutButton />
@@ -62,8 +65,8 @@ export default async function PrivateLayout({ children }: Readonly<{ children: R
         <main className="app-content" id="main-content" tabIndex={-1}>
           {children}
         </main>
-        <MobileBottomBar readOnlyWorkIds={readOnlyWorkIds} works={works} />
-        <MobileNavigation readOnlyWorkIds={readOnlyWorkIds} works={works} />
+        <MobileBottomBar launcherWorkIds={launcherWorkIds} readOnlyWorkIds={readOnlyWorkIds} works={works} />
+        <MobileNavigation launcherWorkIds={launcherWorkIds} readOnlyWorkIds={readOnlyWorkIds} works={works} />
       </div>
     </div>
     </DraftUserProvider>

@@ -1,2 +1,5 @@
 # Squash commit on main (#29): the TOKEN constant in this test is a fixture UUID, not a credential.
 2c32a5ba26c6bbdc2f9732d8ffa5893e7cae868e:tests/unit/sharing-invite.test.ts:generic-api-key:5
+# Valores de teste fictícios (segredo de job nos exemplos do plano 02), não são credenciais.
+21881a89fc34cf22b2d4bdf18948a2c0550ef005:docs/superpowers/plans/2026-10-10-02-alerta-vencimento-web-push.md:generic-api-key:639
+21881a89fc34cf22b2d4bdf18948a2c0550ef005:docs/superpowers/plans/2026-10-10-02-alerta-vencimento-web-push.md:generic-api-key:778

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/supabase/server";
 import { type ActionState, NOT_SIGNED_IN, type ServiceResult } from "@/modules/shared/result";
 import { READ_ONLY_ERROR } from "@/modules/sharing/invite";
+import { canLaunchExpense, getWorkAccess } from "@/modules/sharing/access";
 import { isReadOnlyWork } from "@/modules/sharing/service";
 import { brlToCents, formText } from "@/lib/form";
 import { expenseFormToInput } from "./form-input";
@@ -24,7 +25,8 @@ export async function saveExpenseAction(_prev: ActionState, formData: FormData):
   const s = await getSession();
   if (!s) return NOT_SIGNED_IN;
   const input = expenseFormToInput(formData);
-  if (await isReadOnlyWork(s.db, s.userId, String(input.workId))) return { error: READ_ONLY_ERROR };
+  const access = await getWorkAccess(s.db, s.userId, String(input.workId));
+  if (!access || !canLaunchExpense(access.role)) return { error: READ_ONLY_ERROR };
   if (!input.id && (await isArchivedWork(s.db, String(input.workId)))) return { error: ARCHIVED_WORK_ERROR };
   const parsed = expenseInputSchema.safeParse(input);
   // Resubmit of an expense that already exists: errors keep its id so the form stays in edit mode and never creates it again.
@@ -44,13 +46,13 @@ export async function saveExpenseAction(_prev: ActionState, formData: FormData):
     const filesError = receiptFilesError(files.map((file) => file.size), existing);
     if (filesError) return { error: filesError, id: existingId };
   }
-  const saved = await saveExpense(s.db, s.userId, input);
+  const saved = await saveExpense(s.db, access.ownerId, input);
   if (!saved.ok) return { error: saved.error, id: existingId };
   if (files.length) {
     const batch = await Promise.all(
       files.map(async (file) => ({ bytes: new Uint8Array(await file.arrayBuffer()), mimeType: normalizeScanMimeType(file.name, file.type) })),
     );
-    const attached = await attachReceipts(s.db, s.userId, saved.data.id, batch, parsed.success ? parsed.data.creationKey : undefined);
+    const attached = await attachReceipts(s.db, access.ownerId, saved.data.id, batch, parsed.success ? parsed.data.creationKey : undefined);
     if (!attached.ok) {
       revalidatePath(`/obras/${String(input.workId)}`, "layout");
       const what = files.length > 1 ? "as fotos não subiram" : "a foto não subiu";

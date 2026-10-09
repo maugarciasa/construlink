@@ -3,12 +3,13 @@ import { Plus } from "lucide-react";
 import { Badge, NumericText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
 import { formatBRL, todayISO } from "@/lib/format";
 import { BudgetAlert } from "@/modules/dashboard/budget-alert";
+import { LauncherHome } from "@/modules/dashboard/launcher-home";
 import { MonthChart } from "@/modules/dashboard/month-chart";
 import { projectFinalCost } from "@/modules/dashboard/projection";
 import { loadPayables } from "@/modules/dashboard/service";
 import { PayablesCard, ProjectionCard, StatCard } from "@/modules/dashboard/summary-cards";
 import { monthSeries } from "@/modules/expenses/totals";
-import { INVITE_ACCEPTED_NOTICE } from "@/modules/sharing/invite";
+import { inviteAcceptedNotice } from "@/modules/sharing/invite";
 import { listMembers, listPendingInvites } from "@/modules/sharing/service";
 import { loadWorkData } from "@/modules/works/queries";
 import { WorkSettings } from "@/modules/works/work-settings";
@@ -25,7 +26,9 @@ export default async function WorkSummaryPage({
   const { workId } = await params;
   const { convite } = await searchParams;
   const today = todayISO();
-  const { work, role, data: [categoriesResult, monthsResult, payables, members, invites] } = await loadWorkData(workId, (db) => Promise.all([
+  // Carga da obra e consultas em paralelo (uma ida ao banco só). Para o lançador a RLS já limita
+  // estas consultas às despesas dele e nada delas é renderizado: o resultado é descartado abaixo.
+  const { db, work, role, data: [categoriesResult, monthsResult, payables, members, invites] } = await loadWorkData(workId, (db) => Promise.all([
     db.from("work_category_totals").select("category_id, name, spent_cents, planned_cents, position").eq("work_id", workId).order("position"),
     db.from("work_month_totals").select("month, spent_cents, paid_cents, pending_cents").eq("work_id", workId),
     loadPayables(db, workId, today),
@@ -33,6 +36,7 @@ export default async function WorkSummaryPage({
     listMembers(db, workId),
     listPendingInvites(db, workId),
   ]));
+  if (role === "launcher") return <LauncherHome accepted={convite === "aceito"} db={db} work={work} />;
   const isOwner = role === "owner";
   const categories = categoriesResult.data ?? [];
   const monthRows = monthsResult.data ?? [];
@@ -71,7 +75,7 @@ export default async function WorkSummaryPage({
       </div>
 
       {convite === "aceito" && !isOwner ? (
-        <p className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3.5 text-sm font-medium" role="status">{INVITE_ACCEPTED_NOTICE}</p>
+        <p className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3.5 text-sm font-medium" role="status">{inviteAcceptedNotice("viewer")}</p>
       ) : null}
 
       <div className="stat-grid">

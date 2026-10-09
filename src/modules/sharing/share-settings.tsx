@@ -5,8 +5,10 @@ import { Copy, Link2, UserMinus, X } from "lucide-react";
 import { Button, ConfirmDialog, FieldError, FieldLabel, Input } from "@/components/ui";
 import type { ActionState } from "@/modules/shared/result";
 import { createInviteAction, removeMemberAction, revokeInviteAction } from "./actions";
-import { formatTimestampBR, inviteUrl, memberLabel } from "./invite";
+import { formatTimestampBR, type InviteRole, inviteUrl, memberLabel, ROLE_LABEL } from "./invite";
 import type { PendingInvite, WorkMember } from "./service";
+
+const INVITE_ROLES: InviteRole[] = ["viewer", "launcher"];
 
 function NewInviteLink({ token }: { token: string }) {
   const url = inviteUrl(window.location.origin, token);
@@ -47,7 +49,7 @@ function MemberRow({ workId, member, index }: { workId: string; member: WorkMemb
         <input name="userId" type="hidden" value={member.userId} />
         <span className="text-sm">
           <strong>{label}</strong>
-          <span className="text-[var(--muted)]"> · entrou em {formatTimestampBR(member.joinedAt)}</span>
+          <span className="text-[var(--muted)]"> · {ROLE_LABEL[member.role]} · entrou em {formatTimestampBR(member.joinedAt)}</span>
         </span>
         <ConfirmDialog
           confirmLabel="Remover acesso"
@@ -96,12 +98,18 @@ export function ShareSettings({ workId, members, invites }: { workId: string; me
       <div className="grid gap-1">
         <h3 className="text-base font-bold" id="share-title">Compartilhar</h3>
         <p className="text-sm text-[var(--muted)]">
-          Quem abrir o link vê a obra, sem editar. O link funciona uma vez e vale 7 dias. A pessoa precisa entrar com uma conta do Construlink.
+          Escolha o que a pessoa pode fazer: acompanhar a obra sem editar, ou só lançar despesas (sem ver orçamento nem relatórios). O link funciona uma vez e vale 7 dias. A pessoa precisa entrar com uma conta do Construlink.
         </p>
       </div>
 
-      <form action={create}>
+      <form action={create} className="grid gap-3">
         <input name="workId" type="hidden" value={workId} />
+        <div className="grid gap-1.5">
+          <FieldLabel htmlFor="invite-role">Papel da pessoa</FieldLabel>
+          <select defaultValue="viewer" id="invite-role" name="role">
+            {INVITE_ROLES.map((role) => <option key={role} value={role}>{ROLE_LABEL[role]}</option>)}
+          </select>
+        </div>
         <Button className="w-full sm:w-auto" disabled={creating} type="submit" variant="secondary">
           <Link2 aria-hidden="true" size={16} />
           <span>{creating ? "Gerando…" : "Gerar link de convite"}</span>

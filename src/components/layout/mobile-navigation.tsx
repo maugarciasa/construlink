@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { LogoutButton } from "@/modules/auth/logout-button";
 import { NavigationLinks, type NavigationWork } from "./navigation-links";
 
-export function MobileNavigation({ works, readOnlyWorkIds }: { works: NavigationWork[]; readOnlyWorkIds?: string[] }) {
+export function MobileNavigation({ works, readOnlyWorkIds, launcherWorkIds }: { works: NavigationWork[]; readOnlyWorkIds?: string[]; launcherWorkIds?: string[] }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
   const previousOverflow = useRef("");
@@ -72,7 +72,7 @@ export function MobileNavigation({ works, readOnlyWorkIds }: { works: Navigation
             <X aria-hidden="true" size={19} />
           </button>
         </div>
-        <NavigationLinks readOnlyWorkIds={readOnlyWorkIds} works={works} onNavigate={() => dialogRef.current?.close()} />
+        <NavigationLinks launcherWorkIds={launcherWorkIds} readOnlyWorkIds={readOnlyWorkIds} works={works} onNavigate={() => dialogRef.current?.close()} />
         <div className="mobile-drawer-footer">
           <LogoutButton />
         </div>
