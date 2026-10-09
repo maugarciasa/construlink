@@ -19,7 +19,7 @@ Manrope variável, pesos 400–800, é distribuída localmente pelo pacote OFL. 
 
 ## Estrutura
 
-Desktop mantém navegação fixa, contexto no cabeçalho e conteúdo em fluxo à esquerda. Em largura móvel, a navegação passa para drawer modal e o conteúdo ocupa a tela. Os rótulos apontam somente para rotas existentes.
+Desktop mantém navegação fixa, contexto no cabeçalho e conteúdo em fluxo à esquerda. Em largura móvel (< 768 px), a navegação vai para a barra inferior (Resumo, Despesas, botão central Nova despesa, Orçamento, Mais); o "Mais" abre o drawer modal com as demais seções. O cabeçalho móvel só tem marca e tema. Ações que o botão central já oferece não se repetem no topo da página. Tabelas viram lista de cartões abaixo de 1024 px; na lista de despesas e na de obras o cartão inteiro abre o item, e só os botões dentro dele ficam por cima. Os rótulos apontam somente para rotas existentes.
 
 ```text
 1440 px
@@ -34,11 +34,13 @@ Desktop mantém navegação fixa, contexto no cabeçalho e conteúdo em fluxo à
 
 360 px
 ┌──────────────────────────────────────────┐
-│ menu   Construlink                 tema    │
+│ Construlink                        tema    │
 ├──────────────────────────────────────────┤
 │ título e conteúdo em coluna única         │
+├──────────────────────────────────────────┤
+│ Resumo  Despesas  (+)  Orçamento  Mais    │
 └──────────────────────────────────────────┘
-          drawer modal sobre a página
+     "Mais" abre o drawer modal sobre a página
 ```
 
 ## Tokens semânticos
@@ -62,15 +64,15 @@ Playwright calcula os pares com os tokens CSS computados em cada tema e reprova 
 
 ## Componentes e conteúdo
 
-`src/components/ui/` oferece botão, campo, mensagem de erro, estado vazio, skeleton, tabela horizontalmente rolável e texto numérico tabular. Labels permanecem visíveis; `FieldError` deve ter `id` único, e o controle deve referenciá-lo em `aria-describedby` e marcar `aria-invalid`.
+`src/components/ui/` oferece botão (`danger-soft` para o gatilho de exclusão; o vermelho sólido fica na confirmação), campo, mensagem de erro, estado vazio, skeleton, tabela horizontalmente rolável e texto numérico tabular. Labels permanecem visíveis; `FieldError` deve ter `id` único, e o controle deve referenciá-lo em `aria-describedby` e marcar `aria-invalid`.
 
 Skeleton comunica carregamento sem mostrar valor estimado. Estados vazios explicam próxima ação. Erros dizem o que falhou e como continuar. Valores financeiros não são inventados para preencher gráficos ou tabelas.
 
 ## Teclado, tema e movimento
 
-O primeiro foco da área privada é “Ir para conteúdo”. O drawer usa `<dialog>.showModal()`, inicia o foco na primeira rota, retém Tab, fecha com Escape e devolve foco ao botão. Controle de tema é um switch nomeado; guarda `light` ou `dark` em `localStorage`.
+O primeiro foco da área privada é “Ir para conteúdo”. O drawer usa `<dialog>.showModal()`, inicia o foco na primeira rota, retém Tab, fecha com Escape e devolve foco ao "Mais". Controle de tema é um switch nomeado; guarda `light` ou `dark` em `localStorage`.
 
-Playwright verifica quatro larguras: 360, 390, 768 e 1440 CSS px, nos dois temas. A verificação de zoom usa 720 CSS px como equivalente de reflow a 200% sobre viewport de 1440 px; Playwright não controla diretamente o zoom da interface do navegador. Movimento reduzido limita animações e transições a duração imperceptível.
+Playwright verifica 360, 390, 768 e 1440 CSS px nos dois temas (`accessibility.spec.ts`) e, em `frontend-audit.spec.ts`, 320, 375, 390, 430 e 768 px: axe WCAG 2.2 AA, rolagem lateral, controles com menos de 44 px de altura, valores partidos em duas linhas e células de cartão que se sobrepõem. A verificação de zoom usa 720 CSS px como equivalente de reflow a 200% sobre viewport de 1440 px; Playwright não controla diretamente o zoom da interface do navegador. Movimento reduzido limita animações e transições a duração imperceptível.
 
 ## Crítica da direção
 

@@ -1,0 +1,13 @@
+import { expect, it } from "vitest";
+import { linkAllowed } from "@/components/layout/work-links";
+
+it("lançador só vê Resumo e Despesas", () => {
+  for (const label of ["Orçamento", "Profissionais", "Notas", "Relatórios", "Categorias"]) expect(linkAllowed(label, "launcher")).toBe(false);
+  for (const label of ["Resumo", "Despesas"]) expect(linkAllowed(label, "launcher")).toBe(true);
+});
+
+it("dono vê tudo; acompanhante vê tudo menos Categorias", () => {
+  for (const label of ["Resumo", "Despesas", "Orçamento", "Profissionais", "Notas", "Relatórios", "Categorias"]) expect(linkAllowed(label, "owner")).toBe(true);
+  for (const label of ["Resumo", "Despesas", "Orçamento", "Profissionais", "Notas", "Relatórios"]) expect(linkAllowed(label, "viewer")).toBe(true);
+  expect(linkAllowed("Categorias", "viewer")).toBe(false);
+});

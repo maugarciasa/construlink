@@ -3,7 +3,8 @@ SELECT no_plan();
 
 INSERT INTO auth.users (id, email) VALUES
   ('12000000-0000-4000-8000-0000000000a1', 'conta-a@construlink.test'),
-  ('12000000-0000-4000-8000-0000000000b1', 'conta-b@construlink.test');
+  ('12000000-0000-4000-8000-0000000000b1', 'conta-b@construlink.test'),
+  ('12000000-0000-4000-8000-0000000000c1', 'conta-c@construlink.test');
 
 -- A tem obra com categoria e despesa; B tem obra própria e é convidado na obra de A.
 INSERT INTO public.works (id, owner_id, name) VALUES
@@ -15,6 +16,11 @@ INSERT INTO public.expenses (id, owner_id, work_id, category_id, description, am
   VALUES ('12000000-0000-4000-8000-0000000e0a01', '12000000-0000-4000-8000-0000000000a1', '12000000-0000-4000-8000-00000000a0a1', '12000000-0000-4000-8000-0000000c0a01', 'Cimento', 1000);
 INSERT INTO public.work_members (work_id, user_id) VALUES
   ('12000000-0000-4000-8000-00000000a0a1', '12000000-0000-4000-8000-0000000000b1');
+-- C é lançador na obra de A e lançou uma despesa (dona: A).
+INSERT INTO public.work_members (work_id, user_id, role) VALUES
+  ('12000000-0000-4000-8000-00000000a0a1', '12000000-0000-4000-8000-0000000000c1', 'launcher');
+INSERT INTO public.expenses (id, owner_id, work_id, category_id, description, amount_cents, created_by)
+  VALUES ('12000000-0000-4000-8000-0000000e0c01', '12000000-0000-4000-8000-0000000000a1', '12000000-0000-4000-8000-00000000a0a1', '12000000-0000-4000-8000-0000000c0a01', 'Areia', 500, '12000000-0000-4000-8000-0000000000c1');
 INSERT INTO public.work_invites (work_id, owner_id) VALUES
   ('12000000-0000-4000-8000-00000000a0a1', '12000000-0000-4000-8000-0000000000a1');
 INSERT INTO app_private.ai_call_counters (scope, usage_day, calls) VALUES
@@ -37,8 +43,8 @@ SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claims', '{"sub":"12000000-0000-4000-8000-0000000000a1","role":"authenticated"}', true);
 SELECT is(jsonb_array_length(public.export_my_data() -> 'works'), 1, 'A exporta só a própria obra');
 SELECT is(public.export_my_data() -> 'works' -> 0 ->> 'name', 'Obra A', 'a obra exportada é a de A');
-SELECT is(jsonb_array_length(public.export_my_data() -> 'expenses'), 1, 'A exporta a própria despesa');
-SELECT is(jsonb_array_length(public.export_my_data() -> 'work_members'), 1, 'A vê o convidado da própria obra');
+SELECT is(jsonb_array_length(public.export_my_data() -> 'expenses'), 2, 'A exporta as despesas da própria obra, inclusive a lançada por C');
+SELECT is(jsonb_array_length(public.export_my_data() -> 'work_members'), 2, 'A vê os convidados da própria obra');
 SELECT is(jsonb_array_length(public.export_my_data() -> 'work_invites'), 1, 'A exporta o próprio convite');
 SELECT ok(NOT (public.export_my_data() -> 'work_invites' -> 0 ? 'token'), 'convite exportado sem token');
 SELECT is(jsonb_array_length(public.export_my_data() -> 'receipts'), 1, 'A exporta a própria foto');
@@ -50,7 +56,14 @@ SELECT is(jsonb_array_length(public.export_my_data() -> 'expenses'), 0, 'B não 
 SELECT is(public.export_my_data() -> 'receipts', '[]'::jsonb, 'tabela sem linhas vira lista vazia');
 SELECT is(jsonb_array_length(public.export_my_data() -> 'work_members'), 1, 'B exporta a própria participação');
 
+-- Exportação de C (lançador): só a despesa que lançou, nada mais da obra de A.
+SELECT set_config('request.jwt.claims', '{"sub":"12000000-0000-4000-8000-0000000000c1","role":"authenticated"}', true);
+SELECT is(jsonb_array_length(public.export_my_data() -> 'expenses'), 1, 'C exporta a despesa que lançou');
+SELECT is(public.export_my_data() -> 'expenses' -> 0 ->> 'description', 'Areia', 'a despesa exportada por C é a dele');
+SELECT is(jsonb_array_length(public.export_my_data() -> 'works'), 0, 'C não exporta a obra de A');
+
 -- B (convidado) exclui a conta: some B, a obra de A fica.
+SELECT set_config('request.jwt.claims', '{"sub":"12000000-0000-4000-8000-0000000000b1","role":"authenticated"}', true);
 SELECT lives_ok($$SELECT public.delete_my_account()$$, 'B exclui a própria conta');
 RESET ROLE;
 SELECT is((SELECT count(*) FROM auth.users WHERE id = '12000000-0000-4000-8000-0000000000b1'), 0::bigint, 'usuário B apagado');
@@ -59,7 +72,15 @@ SELECT is((SELECT count(*) FROM public.work_members WHERE user_id = '12000000-00
 SELECT is((SELECT count(*) FROM app_private.ai_call_counters WHERE scope = 'user:12000000-0000-4000-8000-0000000000b1'), 0::bigint, 'contador de IA de B apagado');
 SELECT is((SELECT count(*) FROM app_private.ai_call_counters WHERE scope = 'user:12000000-0000-4000-8000-0000000000a1' AND usage_day = current_date), 1::bigint, 'contador de IA de A intacto');
 SELECT is((SELECT count(*) FROM auth.users WHERE id = '12000000-0000-4000-8000-0000000000a1'), 1::bigint, 'usuário A intacto');
-SELECT is((SELECT count(*) FROM public.expenses WHERE owner_id = '12000000-0000-4000-8000-0000000000a1'), 1::bigint, 'despesa de A intacta');
+SELECT is((SELECT count(*) FROM public.expenses WHERE owner_id = '12000000-0000-4000-8000-0000000000a1'), 2::bigint, 'despesas de A intactas');
+
+-- C (lançador) exclui a conta: a despesa que lançou fica com A, sem autor.
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claims', '{"sub":"12000000-0000-4000-8000-0000000000c1","role":"authenticated"}', true);
+SELECT lives_ok($$SELECT public.delete_my_account()$$, 'C (lançador) exclui a própria conta');
+RESET ROLE;
+SELECT is((SELECT count(*) FROM auth.users WHERE id = '12000000-0000-4000-8000-0000000000c1'), 0::bigint, 'usuário C apagado');
+SELECT is((SELECT created_by FROM public.expenses WHERE id = '12000000-0000-4000-8000-0000000e0c01'), NULL::uuid, 'despesa lançada por C fica com A, sem autor');
 
 -- A (dono com todos os dados) exclui a conta: tudo some, inclusive a despesa que
 -- trava a categoria (expenses -> categories é RESTRICT dentro da cascata da obra).

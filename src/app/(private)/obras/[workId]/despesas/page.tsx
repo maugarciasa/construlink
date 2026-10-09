@@ -9,6 +9,7 @@ import { paymentBadge } from "@/modules/dashboard/payables";
 import { MarkPaidButton } from "@/modules/expenses/mark-paid-button";
 import { listExpenses } from "@/modules/expenses/service";
 import { SITUATIONS } from "@/modules/reports/build-report";
+import { canLaunchExpense } from "@/modules/sharing/access";
 import { loadWorkData } from "@/modules/works/queries";
 
 type Situation = keyof typeof SITUATIONS;
@@ -38,13 +39,15 @@ export default async function ExpensesPage({
       db.from("categories").select("id, name").eq("work_id", workId).order("position"),
     ]),
   );
-  const canEdit = role === "owner";
+  const canEdit = role === "owner"; // marcar como paga
+  const canLaunch = canLaunchExpense(role);
   const expenses = loadedExpenses ?? [];
   const loadFailed = loadedExpenses === null;
   const categories = categoriesResult.data ?? [];
   const categoryName = new Map(categories.map((c) => [c.id, c.name]));
   const total = expenses.reduce((sum, e) => sum + e.amount_cents, 0);
   const newHref = `/obras/${work.id}/despesas/nova`;
+  const filtered = Boolean(month || categoryId || situation);
   const pageCount = Math.max(1, Math.ceil(expenses.length / PAGE_SIZE));
   const requested = Number.parseInt(pagina ?? "1", 10);
   const page = Math.min(Math.max(1, Number.isFinite(requested) ? requested : 1), pageCount);
@@ -67,8 +70,8 @@ export default async function ExpensesPage({
           <p className="ui-page-eyebrow">{work.name}</p>
           <h1 className="ui-page-title">Despesas</h1>
         </div>
-        {canEdit && work.status === "active" ? (
-          <div className="ui-page-actions">
+        {canLaunch && work.status === "active" ? (
+          <div className="ui-page-actions desktop-only">
             <Link className="ui-button ui-button-primary" href={newHref}>
               <Plus aria-hidden="true" size={18} />
               <span>Nova despesa</span>
@@ -89,21 +92,22 @@ export default async function ExpensesPage({
             {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </label>
-        <label className="col-span-2 grid min-w-0 gap-1.5 text-sm font-semibold sm:col-span-1">
+        {/* Sem filtro ativo, Situação e Filtrar dividem a linha: menos rolagem no celular. */}
+        <label className={`${filtered ? "col-span-2" : ""} grid min-w-0 gap-1.5 text-sm font-semibold sm:col-span-1`}>
           Situação
           <select className="w-full min-w-0" defaultValue={situation} name="situacao">
             <option value="">Todas</option>
             {Object.entries(SITUATIONS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </label>
-        <div className="col-span-2 flex gap-3">
+        <div className={`${filtered ? "col-span-2" : ""} flex items-end gap-3`}>
           <button className="ui-button ui-button-secondary flex-1 sm:flex-none" type="submit">Filtrar</button>
-          {month || categoryId || situation ? <Link className="ui-button ui-button-quiet flex-1 sm:flex-none" href={`/obras/${work.id}/despesas`}>Limpar</Link> : null}
+          {filtered ? <Link className="ui-button ui-button-quiet flex-1 sm:flex-none" href={`/obras/${work.id}/despesas`}>Limpar</Link> : null}
         </div>
       </Form>
 
       <p className="text-sm text-[var(--muted)]" hidden={loadFailed}>
-        {expenses.length} {expenses.length === 1 ? "despesa" : "despesas"} · Total: <strong><NumericText>{formatBRL(total)}</NumericText></strong>
+        {expenses.length} {expenses.length === 1 ? "despesa" : "despesas"}{role === "launcher" ? null : <> · Total: <strong><NumericText>{formatBRL(total)}</NumericText></strong></>}
       </p>
 
       {loadFailed ? (
@@ -147,7 +151,7 @@ export default async function ExpensesPage({
         </Table>
       ) : (
         <EmptyState
-          action={canEdit ? <Link className="ui-button ui-button-primary" href={newHref}>Lançar despesa</Link> : undefined}
+          action={canLaunch ? <Link className="ui-button ui-button-primary" href={newHref}>Lançar despesa</Link> : undefined}
           description="Nenhuma despesa encontrada para este filtro."
           title="Sem despesas"
         />

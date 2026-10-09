@@ -1,5 +1,6 @@
 import Form from "next/form";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { FileSpreadsheet, FileText } from "lucide-react";
 import { SITUATIONS } from "@/modules/reports/build-report";
 import { parseReportQuery } from "@/modules/reports/params";
@@ -16,9 +17,10 @@ export default async function ReportsPage({
 }) {
   const { workId } = await params;
   const filters = await searchParams;
-  const { work, data: { data: categories } } = await loadWorkData(workId, (db) =>
+  const { work, role, data: { data: categories } } = await loadWorkData(workId, (db) =>
     db.from("categories").select("id, name").eq("work_id", workId).order("position"),
   );
+  if (role === "launcher") notFound();
 
   const parsed = parseReportQuery(new URLSearchParams({ format: "xlsx", ...Object.fromEntries(Object.entries(filters).filter(([, v]) => typeof v === "string")) }));
   const query = new URLSearchParams();

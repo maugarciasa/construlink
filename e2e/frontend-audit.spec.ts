@@ -5,11 +5,14 @@ import { createLocalE2EUser } from "./local-supabase";
 import { createWork, signIn } from "./helpers";
 
 const axeSource = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
-const widths = [320, 390, 768] as const;
+const widths = [320, 375, 390, 430, 768] as const;
 const themes = ["light", "dark"] as const;
 const publicPages = ["/entrar", "/cadastrar", "/recuperar-senha", "/", "/rota-que-nao-existe"];
 
-/** Violações WCAG 2.2 AA (e boas práticas do axe) mais rolagem lateral da página aberta. */
+/**
+ * Violações WCAG 2.2 AA (e boas práticas do axe), rolagem lateral, controles abaixo de 44px de altura,
+ * valores e datas partidos em duas linhas e células de um mesmo cartão sobrepostas.
+ */
 async function problems(page: Page) {
   await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
   return page.evaluate(async (source) => {
@@ -18,9 +21,47 @@ async function problems(page: Page) {
     const { violations } = await axe.run(document, {
       runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] },
     });
+    const shown = (element: Element) => element.getClientRects().length > 0 && getComputedStyle(element).visibility !== "hidden";
+    const name = (element: Element) => `${element.tagName.toLowerCase()} "${(element.getAttribute("aria-label") ?? element.textContent ?? "").trim().slice(0, 30)}"`;
+    const smallControls = [...document.querySelectorAll("button, select, input:not([type=checkbox]):not([type=radio]):not([type=hidden]), [role=switch]")]
+      .filter((element) => shown(element) && !element.closest(".sr-only") && element.getBoundingClientRect().height < 44)
+      .map(name);
+    // linhas de texto ocupadas: um retângulo por linha de cada nó de texto
+    const lines = (element: Element) => {
+      const tops = new Set<number>();
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        for (const rect of range.getClientRects()) if (rect.width > 0) tops.add(Math.round(rect.top));
+      }
+      return tops.size;
+    };
+    const brokenValues = [...document.querySelectorAll(".data-table [data-numeric], .stat-value")]
+      .filter((element) => shown(element) && lines(element) > 1)
+      .map(name);
+    const overlaps: string[] = [];
+    for (const row of document.querySelectorAll(".data-table tbody tr")) {
+      // a ação da linha (excluir) fica de propósito no canto do cartão, sobre o recuo do título
+      const cells = [...row.children].filter((cell) => shown(cell) && !cell.hasAttribute("data-actions")).map((cell) => ({ cell, rect: cell.getBoundingClientRect() }));
+      // texto que vaza da própria célula sem reticências cobre a vizinha
+      for (const { cell } of cells) {
+        if (getComputedStyle(cell).overflowX === "visible" && cell.scrollWidth > cell.clientWidth + 1) overlaps.push(`${name(cell)} vaza`);
+      }
+      for (const [index, a] of cells.entries()) {
+        for (const b of cells.slice(index + 1)) {
+          const width = Math.min(a.rect.right, b.rect.right) - Math.max(a.rect.left, b.rect.left);
+          const height = Math.min(a.rect.bottom, b.rect.bottom) - Math.max(a.rect.top, b.rect.top);
+          if (width > 1 && height > 1) overlaps.push(`${name(a.cell)} × ${name(b.cell)}`);
+        }
+      }
+    }
     return {
       axe: violations.map((violation) => `${violation.id}: ${violation.nodes[0].target.join(" ")}`),
       overflow: document.documentElement.scrollWidth > window.innerWidth,
+      smallControls,
+      brokenValues,
+      overlaps,
     };
   }, axeSource);
 }
@@ -35,7 +76,7 @@ async function sweep(page: Page, paths: string[]) {
         await page.evaluate((value) => { document.documentElement.dataset.theme = value; }, theme);
         await page.waitForTimeout(300); // as cores têm transição de 120 ms; o axe lê a cor já assentada
         const found = await problems(page);
-        expect(found, `${path} a ${width}px no tema ${theme}`).toEqual({ axe: [], overflow: false });
+        expect(found, `${path} a ${width}px no tema ${theme}`).toEqual({ axe: [], overflow: false, smallControls: [], brokenValues: [], overlaps: [] });
       }
     }
   }
@@ -57,9 +98,18 @@ test.describe("auditoria de frontend", () => {
       await page.goto(`/obras/${workId}/despesas/nova`);
       await page.getByLabel("Valor (R$)").fill("1.234,56");
       await page.getByLabel("Descrição").fill("Cimento CP-II 50kg para a laje do segundo pavimento");
+      await page.getByText("Documentação", { exact: true }).click();
+      await page.getByLabel("Fornecedor ou profissional").fill("Depósito Material de Construção Albuquerque Ltda");
+      await page.getByText("Vou pagar depois", { exact: true }).click();
+      await page.getByLabel("Vencimento").fill(new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10));
       await page.getByRole("button", { name: "Salvar despesa" }).click();
       await expect(page).toHaveURL(new RegExp(`/obras/${workId}/despesas$`));
       const expensePath = (await page.getByRole("link", { name: /Cimento/ }).first().getAttribute("href"))!;
+      // combinado com nome longo: exercita o cartão de profissional com a ação no canto
+      const agreement = await owner.client.from("professional_agreements").insert({
+        owner_id: owner.id, work_id: workId, name: "João da Silva Pereira Albuquerque (pedreiro)", kind: "empreitada", agreed_cents: 1_800_000,
+      });
+      if (agreement.error) throw agreement.error;
 
       await sweep(page, [
         "/obras",

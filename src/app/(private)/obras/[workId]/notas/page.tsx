@@ -1,5 +1,6 @@
 import Form from "next/form";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { FileText } from "lucide-react";
 import { EmptyState, NumericText } from "@/components/ui";
 import { MONTH_PATTERN } from "@/lib/dates";
@@ -21,9 +22,10 @@ export default async function ReceiptGalleryPage({
   const month = mes && MONTH_PATTERN.test(mes) ? mes : "";
   const search = q?.trim().slice(0, 100) ?? "";
   const requested = Number.parseInt(pagina ?? "1", 10);
-  const { work, data: gallery } = await loadWorkData(workId, (db) =>
+  const { work, role, data: gallery } = await loadWorkData(workId, (db) =>
     listWorkReceipts(db, workId, { q: search, month, page: Number.isFinite(requested) ? requested : 1 }),
   );
+  if (role === "launcher") notFound();
   const base = `/obras/${work.id}/notas`;
 
   function pageHref(page: number) {
@@ -49,11 +51,11 @@ export default async function ReceiptGalleryPage({
           Buscar
           <input className="ui-input w-full min-w-0" defaultValue={search} maxLength={100} name="q" placeholder="Fornecedor ou descrição" type="search" />
         </label>
-        <label className="col-span-2 grid min-w-0 gap-1.5 text-sm font-semibold sm:col-span-1">
+        <label className={`${search || month ? "col-span-2" : ""} grid min-w-0 gap-1.5 text-sm font-semibold sm:col-span-1`}>
           Mês
           <input className="ui-input w-full min-w-0" defaultValue={month} name="mes" type="month" />
         </label>
-        <div className="col-span-2 flex gap-3">
+        <div className={`${search || month ? "col-span-2" : ""} flex items-end gap-3`}>
           <button className="ui-button ui-button-secondary flex-1 sm:flex-none" type="submit">Filtrar</button>
           {search || month ? <Link className="ui-button ui-button-quiet flex-1 sm:flex-none" href={base}>Limpar</Link> : null}
         </div>

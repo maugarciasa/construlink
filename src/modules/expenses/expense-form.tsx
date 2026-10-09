@@ -64,12 +64,15 @@ export function ExpenseForm({
   counterparties,
   values,
   receipts = [],
+  canDelete = true,
 }: {
   workId: string;
   categories: CategoryOption[];
   counterparties: string[];
   values: ExpenseFormValues;
   receipts?: { id: string; url: string; mimeType: string }[];
+  /** Excluir despesa e remover nota: só o dono (o lançador só cria e edita). */
+  canDelete?: boolean;
 }) {
   const router = useRouter();
   const userId = useDraftUser();
@@ -298,7 +301,7 @@ export function ExpenseForm({
             ) : null}
             {photos.photoError ? <FieldError id="photo-error">{photos.photoError}</FieldError> : null}
             {scanError ? <FieldError id="scan-error">{scanError}</FieldError> : null}
-            <ReceiptList receipts={receipts} workId={workId} />
+            <ReceiptList canRemove={canDelete} receipts={receipts} workId={workId} />
           </div>
         </div>
 
@@ -373,11 +376,11 @@ export function ExpenseForm({
               </Button>
             ) : null}
           </div>
-          <Button className="w-full sm:w-auto" onClick={() => router.push(listHref)} type="button" variant="secondary">Cancelar</Button>
+          <Button className="w-full sm:w-auto" onClick={() => router.push(listHref)} type="button" variant="quiet">Cancelar</Button>
         </div>
       </form>
 
-      {values.id ? (
+      {values.id && canDelete ? (
         <form
           action={remove}
           className="border-t border-[var(--line)] pt-4"
@@ -392,7 +395,7 @@ export function ExpenseForm({
             title="Excluir esta despesa?"
             tone="danger"
             trigger={(open) => (
-              <Button disabled={deleting} onClick={open} type="button" variant="danger">
+              <Button disabled={deleting} onClick={open} type="button" variant="danger-soft">
                 <Trash2 aria-hidden="true" size={15} />
                 <span>Excluir despesa</span>
               </Button>

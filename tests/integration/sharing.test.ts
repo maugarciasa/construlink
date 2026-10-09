@@ -46,7 +46,7 @@ describe("sharing service", () => {
   });
 
   it("dono cria convite e B aceita, passando a ler obra, despesas, categorias, orçamento e notas", async () => {
-    const invite = await createInvite(s.userA.client, s.workA);
+    const invite = await createInvite(s.userA.client, s.workA, "viewer");
     expect(invite.ok).toBe(true);
     if (!invite.ok) return;
     expect(invite.data.path).toBe(`/convite/${invite.data.token}`);
@@ -106,9 +106,9 @@ describe("sharing service", () => {
   });
 
   it("B não cria convites, não vê convites nem remove membros da obra de A", async () => {
-    const invite = await createInvite(s.userB.client, s.workA);
+    const invite = await createInvite(s.userB.client, s.workA, "viewer");
     expect(invite).toEqual({ ok: false, error: READ_ONLY_ERROR });
-    await createInvite(s.userA.client, s.workA);
+    await createInvite(s.userA.client, s.workA, "viewer");
     const seen = await s.userB.client.from("work_invites").select("token").eq("work_id", s.workA);
     expect(seen.data).toEqual([]);
     const pending = await listPendingInvites(s.userB.client, s.workA);
@@ -118,7 +118,7 @@ describe("sharing service", () => {
   });
 
   it("convite reusado, expirado, inexistente ou malformado falha", async () => {
-    const used = await createInvite(s.userA.client, s.workA);
+    const used = await createInvite(s.userA.client, s.workA, "viewer");
     if (!used.ok) throw new Error(used.error);
     const c = await s.addUser();
     expect((await acceptInvite(c.client, used.data.token)).ok).toBe(true);
@@ -142,7 +142,7 @@ describe("sharing service", () => {
   });
 
   it("dono não consome o próprio convite", async () => {
-    const own = await createInvite(s.userA.client, s.workA);
+    const own = await createInvite(s.userA.client, s.workA, "viewer");
     if (!own.ok) throw new Error(own.error);
     const result = await acceptInvite(s.userA.client, own.data.token);
     expect(result.ok).toBe(false);
@@ -151,7 +151,7 @@ describe("sharing service", () => {
   });
 
   it("cancelar link impede o aceite", async () => {
-    const invite = await createInvite(s.userA.client, s.workA);
+    const invite = await createInvite(s.userA.client, s.workA, "viewer");
     if (!invite.ok) throw new Error(invite.error);
     expect((await revokeInvite(s.userB.client, invite.data.token)).ok).toBe(false);
     expect(await revokeInvite(s.userA.client, invite.data.token)).toEqual({ ok: true, data: undefined });

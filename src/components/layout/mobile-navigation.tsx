@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { Menu, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useCallback, useEffect, useRef } from "react";
 import { LogoutButton } from "@/modules/auth/logout-button";
 import { NavigationLinks, type NavigationWork } from "./navigation-links";
 
-export function MobileNavigation({ works, readOnlyWorkIds }: { works: NavigationWork[]; readOnlyWorkIds?: string[] }) {
+export function MobileNavigation({ works, readOnlyWorkIds, launcherWorkIds }: { works: NavigationWork[]; readOnlyWorkIds?: string[]; launcherWorkIds?: string[] }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
   const previousOverflow = useRef("");
@@ -47,17 +47,8 @@ export function MobileNavigation({ works, readOnlyWorkIds }: { works: Navigation
   }, [openNavigation]);
 
   return (
+    // Aberto só pelo "Mais" da barra inferior (alcance do polegar); evento open-mobile-drawer.
     <div className="mobile-navigation">
-      <button
-        aria-controls="mobile-navigation-dialog"
-        aria-haspopup="dialog"
-        className="app-action-button mobile-menu-trigger"
-        onClick={(event) => openNavigation(event.currentTarget)}
-        type="button"
-      >
-        <Menu aria-hidden="true" size={19} />
-        <span className="sr-only">Abrir navegação</span>
-      </button>
       <dialog
         aria-labelledby="mobile-navigation-title"
         className="mobile-drawer"
@@ -82,7 +73,7 @@ export function MobileNavigation({ works, readOnlyWorkIds }: { works: Navigation
             <X aria-hidden="true" size={19} />
           </button>
         </div>
-        <NavigationLinks readOnlyWorkIds={readOnlyWorkIds} works={works} onNavigate={() => dialogRef.current?.close()} />
+        <NavigationLinks launcherWorkIds={launcherWorkIds} readOnlyWorkIds={readOnlyWorkIds} works={works} onNavigate={() => dialogRef.current?.close()} />
         <div className="mobile-drawer-footer">
           <Link className="ui-button ui-button-secondary" href="/conta" onClick={() => dialogRef.current?.close()}>Minha conta</Link>
           <LogoutButton />

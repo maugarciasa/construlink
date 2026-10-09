@@ -53,7 +53,7 @@ export default function Home() {
       {/* Main Content */}
       <main className="flex-1">
         {/* Hero Section */}
-        <section className="relative overflow-hidden border-b border-[var(--line)] bg-[radial-gradient(ellipse_at_top,_color-mix(in_srgb,var(--accent-soft)_90%,transparent)_0%,_var(--canvas)_70%)] py-20 lg:py-28">
+        <section className="relative overflow-hidden border-b border-[var(--line)] bg-[radial-gradient(ellipse_at_top,_color-mix(in_srgb,var(--accent-soft)_90%,transparent)_0%,_var(--canvas)_70%)] py-14 sm:py-20 lg:py-28">
           <div className="mx-auto max-w-5xl px-6 text-center">
             <span className="inline-flex items-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--accent)_30%,transparent)] bg-[var(--accent-soft)] px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-[var(--accent)]">
               <ShieldCheck size={14} />
@@ -100,7 +100,7 @@ export default function Home() {
         </section>
 
         {/* Pillars / Feature Grid */}
-        <section className="py-20 lg:py-24" id="pilares">
+        <section className="py-14 sm:py-20 lg:py-24" id="pilares">
           <div className="mx-auto max-w-6xl px-6">
             <div className="text-center max-w-2xl mx-auto">
               <span className="text-xs font-bold uppercase tracking-widest text-[var(--accent)]">Engenharia e Controle</span>
@@ -112,7 +112,7 @@ export default function Home() {
               </p>
             </div>
 
-            <div className="mt-14 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-10 grid gap-4 sm:mt-14 sm:grid-cols-2 sm:gap-8 lg:grid-cols-3">
               <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 shadow-sm">
                 <div className="grid h-12 w-12 place-items-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]">
                   <FileCheck2 size={24} />
