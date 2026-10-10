@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeft, Bell, BookOpen, Calculator, FileDown, Images, LayoutDashboard, Receipt, Tags, House, HardHat } from "lucide-react";
+import { ArrowLeft, Bell, BookOpen, Calculator, CalendarRange, FileDown, Images, LayoutDashboard, Receipt, Tags, House, HardHat } from "lucide-react";
 import { linkAllowed } from "./work-links";
 
 export type NavigationWork = { id: string; name: string };
@@ -33,6 +33,7 @@ export function NavigationLinks({
       { href: `${base}/orcamento`, label: "Orçamento", icon: Calculator, active: pathname.startsWith(`${base}/orcamento`) },
       { href: `${base}/profissionais`, label: "Profissionais", icon: HardHat, active: pathname.startsWith(`${base}/profissionais`) },
       { href: `${base}/diario`, label: "Diário", icon: BookOpen, active: pathname.startsWith(`${base}/diario`) },
+      { href: `${base}/cronograma`, label: "Cronograma", icon: CalendarRange, active: pathname.startsWith(`${base}/cronograma`) },
       { href: `${base}/notas`, label: "Notas", icon: Images, active: pathname.startsWith(`${base}/notas`) },
       { href: `${base}/relatorios`, label: "Relatórios", icon: FileDown, active: pathname.startsWith(`${base}/relatorios`) },
       { href: `${base}/categorias`, label: "Categorias", icon: Tags, active: pathname.startsWith(`${base}/categorias`) },
