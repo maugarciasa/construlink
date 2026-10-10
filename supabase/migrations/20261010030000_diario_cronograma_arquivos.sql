@@ -36,6 +36,7 @@ create table public.work_files (
   check (kind <> 'document' or doc_type is not null),
   check (kind <> 'diary' or ref_id is not null),
   check (kind <> 'document' or ref_id is null),
+  unique (storage_path),
   check (storage_path like owner_id::text || '/' || work_id::text || '/%')
 );
 create index work_files_work_idx on public.work_files (work_id, kind, created_at desc);
@@ -87,6 +88,7 @@ create policy work_files_launcher_insert on public.work_files for insert to auth
   with check (
     kind = 'diary' and app_private.is_work_launcher(work_id) and created_by = (select auth.uid())
     and owner_id = (select w.owner_id from public.works w where w.id = work_id)
+    and exists (select 1 from public.work_diary_entries e where e.id = ref_id and e.created_by = (select auth.uid()))
   );
 
 -- Storage: pasta <donoDaObra>/<obra>/<uuid>.<ext>.
@@ -102,7 +104,8 @@ create policy work_files_viewer_select on storage.objects for select to authenti
 create policy work_files_launcher_select_obj on storage.objects for select to authenticated
   using (bucket_id = 'work-files' and exists (
     select 1 from public.work_files f
-    where f.storage_path = name and f.kind = 'diary' and f.created_by = (select auth.uid()) and app_private.is_work_launcher(f.work_id)));
+    where f.storage_path = objects.name and f.kind = 'diary' and f.created_by = (select auth.uid()) and app_private.is_work_launcher(f.work_id))
+    and objects.owner_id = (select auth.uid())::text);
 create policy work_files_launcher_insert_obj on storage.objects for insert to authenticated
   with check (bucket_id = 'work-files' and exists (
     select 1 from public.works w
