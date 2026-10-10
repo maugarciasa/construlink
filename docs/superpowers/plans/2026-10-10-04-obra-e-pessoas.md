@@ -6,7 +6,7 @@
 
 **Architecture:** Cinco módulos independentes em `src/modules/` (`diary`, `schedule`, `measurements`, `documents`, `quotes`, `stock`), cada um com `schema.ts` (Zod), `service.ts` (regra, sobre um `Db`), `actions.ts` (valida e chama o serviço) e componentes. Fotos do diário e documentos compartilham uma tabela `work_files` e um bucket privado `work-files` (caminho `<dono>/<obra>/<uuid>.<ext>`). Todas as tabelas seguem o padrão do projeto: `owner_id` com FK composta `(work_id, owner_id)` para `works`, RLS do dono, leitura do acompanhante por `app_private.is_work_viewer` (plano 01). O lançador só escreve no diário (e nas fotos dele). Liberar uma medição cria uma despesa "a pagar" com `create_expense_once`, usando o id da medição como chave de idempotência.
 
-**Tech Stack:** Postgres/RLS (migrations `20261010030000` a `20261010065000`), Supabase Storage, Next.js Server Components e Actions, Zod 4, Vitest, pgTAP.
+**Tech Stack:** Postgres/RLS (migrations `20261010031000` a `20261010065000`), Supabase Storage, Next.js Server Components e Actions, Zod 4, Vitest, pgTAP.
 
 **Spec:** pedido do dono (2026-10-10): "Obra e pessoas completo": cronograma e diário de obra, medição por profissional (avanço do serviço e liberação do pagamento por etapa), contratos e documentos (alvará, ART, projetos), cotações (comparar orçamentos de fornecedores antes de comprar), lista de compras e estoque (material comprado e o que sobrou).
 
@@ -36,7 +36,7 @@ Valem as de [2026-10-10-roadmap-funcionalidades.md](2026-10-10-roadmap-funcional
 ### Task 1: Migration de arquivos, diário e cronograma
 
 **Files:**
-- Create: `supabase/migrations/20261010030000_diario_cronograma_arquivos.sql`
+- Create: `supabase/migrations/20261010031000_diario_cronograma_arquivos.sql`
 - Create: `supabase/tests/diario_arquivos.test.sql`
 - Modify: `src/types/database.generated.ts` (gerado)
 
