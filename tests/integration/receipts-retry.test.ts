@@ -73,15 +73,16 @@ describe("receipt retries", () => {
     });
   }
 
-  it("preserves the receipt and reports failure when Storage deletion fails, then allows retry", async () => {
+  it("removes the receipt row when Storage cleanup fails, leaving an orphan that can be cleaned later", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
     const attached = await attachReceipts(s.userA.client, s.userA.id, expenseId, files.slice(0, 1));
     if (!attached.ok) throw new Error(attached.error);
     const id = attached.data.ids[0];
     const path = (await s.userA.client.from("receipts").select("storage_path").eq("id", id).single()).data!.storage_path;
-    expect((await removeReceipt(await failingStorage(), id)).ok).toBe(false);
-    expect((await s.userA.client.from("receipts").select("id").eq("id", id)).data).toHaveLength(1);
+    expect((await removeReceipt(await failingStorage(), id)).ok).toBe(true);
+    expect((await s.userA.client.from("receipts").select("id").eq("id", id)).data).toEqual([]);
     expect((await s.userA.client.storage.from("receipts").download(path)).error).toBeNull();
-    expect((await removeReceipt(s.userA.client, id)).ok).toBe(true);
+    expect((await s.userA.client.storage.from("receipts").remove([path])).error).toBeNull();
     expect((await s.userA.client.storage.from("receipts").download(path)).error).not.toBeNull();
   });
 

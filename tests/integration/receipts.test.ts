@@ -21,7 +21,8 @@ describe("receipts", () => {
   it("attaches a receipt and lists a signed url for the owner", async () => {
     const res = await attachReceipt(s.userA.client, s.userA.id, expenseId, { bytes: png, mimeType: "image/png" });
     expect(res.ok).toBe(true);
-    const list = await listReceipts(s.userA.client, expenseId);
+    const { items: list, failed } = await listReceipts(s.userA.client, expenseId);
+    expect(failed).toBe(false);
     expect(list).toHaveLength(1);
     const fetched = await fetch(list[0].url);
     expect(fetched.ok).toBe(true);
@@ -30,13 +31,13 @@ describe("receipts", () => {
   it("rejects unsupported type and oversize files without storing anything", async () => {
     expect((await attachReceipt(s.userA.client, s.userA.id, expenseId, { bytes: png, mimeType: "text/html" })).ok).toBe(false);
     expect((await attachReceipt(s.userA.client, s.userA.id, expenseId, { bytes: new Uint8Array(0), mimeType: "image/png" })).ok).toBe(false);
-    expect(await listReceipts(s.userA.client, expenseId)).toHaveLength(1);
+    expect((await listReceipts(s.userA.client, expenseId)).items).toHaveLength(1);
   });
 
   it("another user cannot attach to or see the receipts", async () => {
     const res = await attachReceipt(s.userB.client, s.userB.id, expenseId, { bytes: png, mimeType: "image/png" });
     expect(res.ok).toBe(false);
-    expect(await listReceipts(s.userB.client, expenseId)).toEqual([]);
+    expect(await listReceipts(s.userB.client, expenseId)).toEqual({ items: [], failed: false });
   });
 
   it("cannot upload under another user's storage prefix", async () => {
@@ -75,7 +76,7 @@ describe("receipts", () => {
   });
 
   it("deleteExpenseWithReceipts deletes the expense and its stored objects", async () => {
-    const list = await listReceipts(s.userA.client, expenseId);
+    const { items: list } = await listReceipts(s.userA.client, expenseId);
     const path = decodeURIComponent(new URL(list[0].url).pathname.split("/sign/receipts/")[1]);
     expect((await deleteExpenseWithReceipts(s.userA.client, expenseId)).ok).toBe(true);
     expect((await s.userA.client.from("expenses").select("id").eq("id", expenseId)).data).toEqual([]);

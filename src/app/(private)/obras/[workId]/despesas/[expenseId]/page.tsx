@@ -18,6 +18,9 @@ export default async function EditExpensePage({ params }: { params: Promise<{ wo
   ]));
   if (!expense.data) notFound();
   const e = expense.data;
+  const receiptError = receipts.failed ? (
+    <p className="field-error" role="alert">Não foi possível carregar as notas. Tente novamente.</p>
+  ) : null;
 
   if (!canLaunchExpense(role)) {
     const category = (categories.data ?? []).find((c) => c.id === e.category_id)?.name ?? "";
@@ -37,6 +40,7 @@ export default async function EditExpensePage({ params }: { params: Promise<{ wo
           <h1 className="ui-page-title break-words">{e.description}</h1>
           <p className="ui-page-description">Somente leitura.</p>
         </div>
+        {receiptError}
         <dl className="grid gap-3">
           {rows.filter(([, value]) => value).map(([label, value]) => (
             <div className="grid gap-0.5" key={label}>
@@ -45,9 +49,9 @@ export default async function EditExpensePage({ params }: { params: Promise<{ wo
             </div>
           ))}
         </dl>
-        {receipts.length ? (
+        {receipts.items.length ? (
           <ul className="grid gap-2 text-base">
-            {receipts.map((receipt, index) => (
+            {receipts.items.map((receipt, index) => (
               <li className="flex min-h-11 items-center" key={receipt.id}>
                 <a className="font-semibold text-[var(--accent)]" href={receipt.url} rel="noreferrer" target="_blank">Ver nota {index + 1}</a>
               </li>
@@ -64,6 +68,7 @@ export default async function EditExpensePage({ params }: { params: Promise<{ wo
         <p className="ui-page-eyebrow">{work.name}</p>
         <h1 className="ui-page-title">Editar despesa</h1>
       </div>
+      {receiptError}
       <ExpenseForm
         canDelete={role === "owner"}
         categories={categories.data ?? []}
@@ -81,7 +86,7 @@ export default async function EditExpensePage({ params }: { params: Promise<{ wo
           installmentNumber: e.installment_number ?? undefined,
           installmentCount: e.installment_count ?? undefined,
         }}
-        receipts={receipts}
+        receipts={receipts.items}
         workId={work.id}
       />
     </div>

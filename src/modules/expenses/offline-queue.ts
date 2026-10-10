@@ -19,8 +19,12 @@ async function run<T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) =>
   const db = await open();
   try {
     return await new Promise<T>((resolve, reject) => {
-      const request = work(db.transaction(STORE, mode).objectStore(STORE));
-      request.onsuccess = () => resolve(request.result);
+      const transaction = db.transaction(STORE, mode);
+      const request = work(transaction.objectStore(STORE));
+      // Request success precedes commit; an abort must never confirm a saved draft.
+      transaction.oncomplete = () => resolve(request.result);
+      transaction.onabort = () => reject(transaction.error ?? new DOMException("Gravação cancelada.", "AbortError"));
+      transaction.onerror = () => reject(transaction.error ?? request.error);
       request.onerror = () => reject(request.error);
     });
   } finally {
