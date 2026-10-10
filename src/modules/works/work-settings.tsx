@@ -6,6 +6,8 @@ import { Button, Card, ConfirmDialog, FieldError, FieldLabel, Input } from "@/co
 import type { ActionState } from "@/modules/shared/result";
 import { ShareSettings } from "@/modules/sharing/share-settings";
 import type { PendingInvite, WorkMember } from "@/modules/sharing/service";
+import { PublicLinkSettings } from "@/modules/transparency/public-link-settings";
+import type { PublicLink } from "@/modules/transparency/service";
 import { archiveWorkAction, deleteWorkAction, unarchiveWorkAction, updateWorkAction, updateWorkExpectedEndAction } from "./actions";
 
 export function WorkSettings({
@@ -15,6 +17,7 @@ export function WorkSettings({
   expectedEndOn,
   members,
   invites,
+  publicLinks,
 }: {
   workId: string;
   name: string;
@@ -22,6 +25,7 @@ export function WorkSettings({
   expectedEndOn: string | null;
   members: WorkMember[];
   invites: PendingInvite[];
+  publicLinks: PublicLink[];
 }) {
   const [renameState, rename, renaming] = useActionState<ActionState, FormData>(updateWorkAction, {});
   const [endState, saveEnd, savingEnd] = useActionState<ActionState, FormData>(updateWorkExpectedEndAction, {});
@@ -67,6 +71,8 @@ export function WorkSettings({
       </form>
 
       <ShareSettings invites={invites} members={members} workId={workId} />
+
+      <PublicLinkSettings links={publicLinks} workId={workId} />
 
       <form action={setStatus} className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] pt-4">
         <input name="workId" type="hidden" value={workId} />
