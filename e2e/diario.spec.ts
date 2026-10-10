@@ -55,9 +55,10 @@ test.describe("diário de obra", () => {
       await expect.poll(() => own.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBe(1);
       await expect(guest.getByText("Concretagem da laje")).toHaveCount(0);
       await expect(guest.getByRole("button", { name: /^Excluir registro/ })).toHaveCount(0);
-      // lançador não enxerga o cronograma
-      const schedule = await guest.goto(`/obras/${workId}/cronograma`);
-      expect(schedule?.status()).toBe(404);
+      // lançador não enxerga o cronograma (com streaming, o notFound() vem com status 200)
+      await guest.goto(`/obras/${workId}/cronograma`);
+      await expect(guest.getByRole("heading", { name: "Página não encontrada" })).toBeVisible();
+      await expect(guest.getByRole("heading", { name: "Cronograma", level: 1 })).toHaveCount(0);
 
       // o dono vê as duas e pode excluir
       await page.goto(`/obras/${workId}/diario`);
