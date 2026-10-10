@@ -24,12 +24,12 @@ INSERT INTO public.categories (id, owner_id, work_id, name, kind, position) VALU
   ('34000000-0000-4000-8000-000000000005', '14000000-0000-4000-8000-000000000005', '24000000-0000-4000-8000-000000000005', 'M', 'material', 0),
   ('34000000-0000-4000-8000-000000000006', '14000000-0000-4000-8000-000000000006', '24000000-0000-4000-8000-000000000006', 'M', 'material', 0);
 INSERT INTO public.push_subscriptions (user_id, endpoint, p256dh, auth) VALUES
-  ('14000000-0000-4000-8000-000000000001', 'https://push.example/aparelho-1', repeat('a', 30), repeat('b', 12)),
-  ('14000000-0000-4000-8000-000000000001', 'https://push.example/aparelho-2', repeat('c', 30), repeat('d', 12)),
-  ('14000000-0000-4000-8000-000000000003', 'https://push.example/desligado', repeat('a', 30), repeat('b', 12)),
-  ('14000000-0000-4000-8000-000000000004', 'https://push.example/zero', repeat('a', 30), repeat('b', 12)),
-  ('14000000-0000-4000-8000-000000000005', 'https://push.example/sete', repeat('a', 30), repeat('b', 12)),
-  ('14000000-0000-4000-8000-000000000006', 'https://push.example/arquivada', repeat('a', 30), repeat('b', 12));
+  ('14000000-0000-4000-8000-000000000001', 'https://fcm.googleapis.com/fcm/send/aparelho-1', repeat('a', 30), repeat('b', 12)),
+  ('14000000-0000-4000-8000-000000000001', 'https://fcm.googleapis.com/fcm/send/aparelho-2', repeat('c', 30), repeat('d', 12)),
+  ('14000000-0000-4000-8000-000000000003', 'https://fcm.googleapis.com/fcm/send/desligado', repeat('a', 30), repeat('b', 12)),
+  ('14000000-0000-4000-8000-000000000004', 'https://fcm.googleapis.com/fcm/send/zero', repeat('a', 30), repeat('b', 12)),
+  ('14000000-0000-4000-8000-000000000005', 'https://fcm.googleapis.com/fcm/send/sete', repeat('a', 30), repeat('b', 12)),
+  ('14000000-0000-4000-8000-000000000006', 'https://fcm.googleapis.com/fcm/send/arquivada', repeat('a', 30), repeat('b', 12));
 INSERT INTO public.notification_prefs (user_id, enabled, days_before) VALUES
   ('14000000-0000-4000-8000-000000000003', false, 3),
   ('14000000-0000-4000-8000-000000000004', true, 0),
@@ -72,7 +72,7 @@ SELECT is((SELECT count(*)::int FROM pg_class c JOIN pg_namespace n ON n.oid = c
 
 SET LOCAL ROLE anon;
 SELECT throws_ok($$SELECT * FROM public.claim_due_alerts('segredo-qualquer-123456')$$, '42501', 'Forbidden', 'no secret row: forbidden');
-SELECT throws_ok($$SELECT public.drop_dead_subscriptions('segredo-qualquer-123456', ARRAY['https://push.example/aparelho-1'])$$, '42501', 'Forbidden', 'no secret row: drop forbidden');
+SELECT throws_ok($$SELECT public.drop_dead_subscriptions('segredo-qualquer-123456', ARRAY['https://fcm.googleapis.com/fcm/send/aparelho-1'])$$, '42501', 'Forbidden', 'no secret row: drop forbidden');
 RESET ROLE;
 
 INSERT INTO app_private.job_secrets (name, secret_sha256) VALUES ('vencimentos', encode(sha256(convert_to('segredo-de-teste-123456', 'UTF8')), 'hex'));
@@ -81,7 +81,7 @@ SET LOCAL ROLE anon;
 SELECT throws_ok($$SELECT * FROM public.claim_due_alerts('segredo-errado-1234567')$$, '42501', 'Forbidden', 'wrong secret: forbidden');
 SELECT throws_ok($$SELECT * FROM public.claim_due_alerts('curto')$$, '42501', 'Forbidden', 'short secret: forbidden');
 SELECT throws_ok($$SELECT * FROM public.claim_due_alerts(NULL)$$, '42501', 'Forbidden', 'null secret: forbidden');
-SELECT throws_ok($$SELECT public.drop_dead_subscriptions('segredo-errado-1234567', ARRAY['https://push.example/aparelho-1'])$$, '42501', 'Forbidden', 'wrong secret: drop forbidden');
+SELECT throws_ok($$SELECT public.drop_dead_subscriptions('segredo-errado-1234567', ARRAY['https://fcm.googleapis.com/fcm/send/aparelho-1'])$$, '42501', 'Forbidden', 'wrong secret: drop forbidden');
 INSERT INTO primeira SELECT * FROM public.claim_due_alerts('segredo-de-teste-123456');
 RESET ROLE;
 
@@ -103,7 +103,7 @@ SELECT is((SELECT count(*)::int FROM app_private.notification_log), 5, 'log has 
 
 SET LOCAL ROLE anon;
 SELECT is((SELECT count(*)::int FROM public.claim_due_alerts('segredo-de-teste-123456')), 0, 'second call the same day returns nothing');
-SELECT is(public.drop_dead_subscriptions('segredo-de-teste-123456', ARRAY['https://push.example/aparelho-2']), 1, 'dead endpoint removed');
+SELECT is(public.drop_dead_subscriptions('segredo-de-teste-123456', ARRAY['https://fcm.googleapis.com/fcm/send/aparelho-2']), 1, 'dead endpoint removed');
 SELECT is(public.drop_dead_subscriptions('segredo-de-teste-123456', ARRAY[]::text[]), 0, 'empty list removes nothing');
 RESET ROLE;
 SELECT is((SELECT count(*)::int FROM public.push_subscriptions WHERE user_id = '14000000-0000-4000-8000-000000000001'), 1, 'other device kept');

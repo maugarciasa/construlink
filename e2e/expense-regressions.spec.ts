@@ -13,6 +13,7 @@ test.describe("expense regression proofs", () => {
       await signIn(page, owner.email, owner.password);
       const workId = await createWork(page, "Attachment replay fixture");
       await page.goto(`/obras/${workId}/despesas/nova`);
+      await page.waitForLoadState("networkidle"); // input before hydration fires no React handler
       await page.getByLabel("Valor (R$)").fill("77,00");
       await page.getByLabel("Descrição", { exact: true }).fill("Photo retry");
       await page.route("**/*", async (route) => {
@@ -56,6 +57,7 @@ test.describe("expense regression proofs", () => {
       await signIn(page, owner.email, owner.password);
       const workId = await createWork(page, "Delayed voice fixture");
       await page.goto(`/obras/${workId}/despesas/nova`);
+      await page.waitForLoadState("networkidle"); // input before hydration fires no React handler
       await page.route("**/*", async (route) => {
         if (route.request().method() !== "POST" || !route.request().headers()["next-action"]) return route.continue();
         started();
@@ -85,6 +87,7 @@ test.describe("expense regression proofs", () => {
       await signIn(page, owner.email, owner.password);
       const workId = await createWork(page, "Lost response fixture");
       await page.goto(`/obras/${workId}/despesas/nova`);
+      await page.waitForLoadState("networkidle"); // input before hydration fires no React handler
       await page.getByLabel("Valor (R$)").fill("77,00");
       await page.getByLabel("Descrição", { exact: true }).fill("Only once");
       let dropped = false;
@@ -121,6 +124,7 @@ test.describe("expense regression proofs", () => {
       await signIn(page, owner.email, owner.password);
       const workId = await createWork(page, "Delayed scan fixture");
       await page.goto(`/obras/${workId}/despesas/nova`);
+      await page.waitForLoadState("networkidle"); // input before hydration fires no React handler
       await page.route("**/*", async (route) => {
         if (route.request().method() !== "POST" || !route.request().headers()["next-action"]) return route.continue();
         started();
@@ -150,6 +154,7 @@ test.describe("expense regression proofs", () => {
       await signIn(page, owner.email, owner.password);
       const workId = await createWork(page, "Shrink race fixture");
       await page.goto(`/obras/${workId}/despesas/nova`);
+      await page.waitForLoadState("networkidle"); // input before hydration fires no React handler
       await page.route("**/*", async (route) => {
         if (route.request().method() !== "POST" || !route.request().headers()["next-action"]) return route.continue();
         const result = { ok: true, data: { totalCents: 1000, issueDate: "2026-10-07", description: "Scan", counterpartyName: "Scanned supplier", items: [] } };
