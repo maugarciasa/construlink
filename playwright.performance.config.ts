@@ -9,6 +9,8 @@ process.env.CONSTRULINK_E2E_PRODUCTION = "1";
 export default defineConfig({
   ...base,
   testMatch: /navigation-.*\.spec\.ts/,
+  // the gate validates an exact navigation test list: only the desktop project runs here
+  projects: base.projects?.filter((project) => project.name === "desktop"),
   timeout: 60_000,
   use: { ...base.use, trace: "retain-on-failure" },
   webServer: {

@@ -2,6 +2,7 @@
 
 import { startTransition, useActionState, useState } from "react";
 import { Button, Card, CardContent, CardHeader, FieldError, FieldLabel } from "@/components/ui";
+import { keepFieldsOnSubmit } from "@/modules/shared/keep-fields";
 import type { ActionState } from "@/modules/shared/result";
 import { savePrefsAction, subscribeAction, unsubscribeAction } from "./actions";
 
@@ -68,7 +69,10 @@ export function AlertsForm({ vapidPublicKey, enabled, daysBefore, devices }: {
     try {
       const reg = await navigator.serviceWorker.ready;
       const sub = await reg.pushManager.getSubscription();
-      if (!sub) return;
+      if (!sub) {
+        setLocalError("Este aparelho não tem avisos ativos.");
+        return;
+      }
       const endpoint = sub.endpoint;
       await sub.unsubscribe();
       const data = new FormData();
@@ -100,7 +104,8 @@ export function AlertsForm({ vapidPublicKey, enabled, daysBefore, devices }: {
           </div>
           {localError ? <FieldError id="avisos-device-error">{localError}</FieldError> : null}
           {deviceState.error ? <FieldError id="avisos-device-server-error">{deviceState.error}</FieldError> : null}
-          {deviceState.success ? <p className="text-sm text-[var(--muted)]" role="status">{deviceState.success}</p> : null}
+          {/* Status regions stay mounted (absolute while empty, so no grid gap) so the text change is announced. */}
+          <p className="text-sm text-[var(--muted)] empty:absolute" role="status">{deviceState.success}</p>
         </CardContent>
       </Card>
 
@@ -109,7 +114,7 @@ export function AlertsForm({ vapidPublicKey, enabled, daysBefore, devices }: {
           <h2 className="ui-card-title">Quando avisar</h2>
         </CardHeader>
         <CardContent>
-          <form action={savePrefs} className="grid gap-3">
+          <form action={savePrefs} className="grid gap-3" onSubmit={keepFieldsOnSubmit(savePrefs)}>
             <label className="flex items-center gap-2 text-sm font-semibold">
               <input defaultChecked={enabled} name="enabled" type="checkbox" />
               Receber avisos de contas a pagar
@@ -122,7 +127,7 @@ export function AlertsForm({ vapidPublicKey, enabled, daysBefore, devices }: {
               </select>
             </div>
             {prefsState.error ? <FieldError id="avisos-prefs-error">{prefsState.error}</FieldError> : null}
-            {prefsState.success ? <p className="text-sm text-[var(--muted)]" role="status">{prefsState.success}</p> : null}
+            <p className="text-sm text-[var(--muted)] empty:absolute" role="status">{prefsState.success}</p>
             <Button disabled={prefsPending} type="submit" variant="primary">Salvar preferências</Button>
           </form>
         </CardContent>

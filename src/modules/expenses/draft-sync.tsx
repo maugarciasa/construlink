@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button, ConfirmDialog } from "@/components/ui";
+import { formatBRL } from "@/lib/format";
+import { parseBRL } from "@/lib/money";
 import { saveExpenseAction } from "./actions";
 import { useDraftUser } from "./draft-user";
 import {
@@ -15,6 +17,15 @@ import {
   type ExpenseDraft,
 } from "./offline-draft";
 import { DRAFTS_CHANGED, listDrafts, markDraftFailed, removeDraft, resetDraftAttempts } from "./offline-queue";
+
+// Draft amounts are raw typed text: format when parseable, else show as typed.
+function draftAmount(text: string) {
+  try {
+    return formatBRL(Number(parseBRL(text)));
+  } catch {
+    return `R$ ${text}`;
+  }
+}
 
 /** Envia os rascunhos guardados sem sinal e mostra uma faixa discreta (no fluxo da página, sem cobrir a barra inferior). */
 export function DraftSync() {
@@ -120,7 +131,7 @@ export function DraftSync() {
             {failed.map((draft) => (
               <li className="grid gap-2 sm:flex sm:items-center sm:justify-between" key={draft.id}>
                 <span className="min-w-0">
-                  {draft.description || "Sem descrição"} · R$ {draft.amount}
+                  {draft.description || "Sem descrição"} · {draftAmount(draft.amount)}
                   <span className="block text-[var(--muted)]">{draft.lastError}</span>
                 </span>
                 <div className="grid gap-2 sm:flex">

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { readdirSync } from "node:fs";
 import { NextRequest } from "next/server";
 
 const getClaims = vi.fn(async () => ({ data: null }));
@@ -33,5 +34,15 @@ describe("CSP com nonce no proxy", () => {
     expect(nonceOf(csp)).toBeTruthy();
     expect(response.headers.get("x-middleware-request-content-security-policy")).toBe(csp);
     expect(getClaims).toHaveBeenCalledTimes(1);
+  });
+
+  it("toda rota da área privada lê a sessão, para gravar os cookies renovados", async () => {
+    const folders = readdirSync("src/app/(private)", { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name);
+    expect(folders).toContain("avisos");
+    for (const folder of folders) {
+      getClaims.mockClear();
+      await proxy(request(`/${folder}`));
+      expect(getClaims, folder).toHaveBeenCalledTimes(1);
+    }
   });
 });

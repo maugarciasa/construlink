@@ -47,3 +47,20 @@ it("propagates a failed content read rather than hanging", async () => {
   createClient.mockResolvedValue({ auth, from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: "work", owner_id: "other-user" } }) }) }) }) });
   await expect(loadWorkData("work", async () => { throw new Error("network failed"); })).rejects.toThrow("network failed");
 });
+
+it("reads the guest's work_members role alongside the work, not after it", async () => {
+  const work = deferred<{ data: { id: string; owner_id: string } }>();
+  const started: string[] = [];
+  const db = {
+    auth,
+    from: (table: string) => ({ select: () => ({ eq: () => ({ maybeSingle: () => {
+      started.push(table);
+      return table === "works" ? work.promise : Promise.resolve({ data: { role: "launcher" } });
+    } }) }) }),
+  };
+  createClient.mockResolvedValue(db);
+  const result = loadWorkData("work", async () => null);
+  await vi.waitFor(() => expect(started).toEqual(["works", "work_members"]));
+  work.resolve({ data: { id: "work", owner_id: "owner-user" } });
+  expect(await result).toMatchObject({ role: "launcher" });
+});

@@ -97,6 +97,15 @@ export default defineConfig({
     baseURL: appUrl,
     ...devices["Desktop Chrome"],
   },
+  projects: [
+    { name: "desktop" },
+    // the phone is the main device on site: the core flows also run with touch and a mobile viewport
+    {
+      name: "mobile",
+      use: { ...devices["Pixel 7"] },
+      testMatch: /(expenses|expense-regressions|work-lifecycle|conta|receipt-scanner)\.spec\.ts/,
+    },
+  ],
   webServer: {
     command: `npm run dev -- --hostname 127.0.0.1 --port ${e2ePort}`,
     url: appUrl,

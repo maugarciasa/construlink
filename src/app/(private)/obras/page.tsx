@@ -4,17 +4,17 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { Badge, Card } from "@/components/ui";
 import { formatBRL } from "@/lib/format";
 import { NewWorkDialog } from "@/modules/works/new-work-dialog";
+import { loadWorkList } from "@/modules/works/queries";
 
 export const metadata = { title: "Suas obras" };
 
 export default async function WorksPage() {
   const db = await createSupabaseServerClient();
-  const [worksResult, totalsResult, { data: claims }, { data: memberships }] = await Promise.all([
-    db.from("works").select("id, name, status, owner_id").order("created_at", { ascending: false }),
+  // works and memberships come from the layout's read (same request, deduped by cache())
+  const [{ works: worksResult, memberships: { data: memberships } }, totalsResult, { data: claims }] = await Promise.all([
+    loadWorkList(),
     db.from("work_month_totals").select("work_id, spent_cents"),
     db.auth.getClaims(),
-    // RLS também mostra ao dono os membros das obras dele: filtro pelo meu user_id abaixo
-    db.from("work_members").select("work_id, role, user_id"),
   ]);
   const userId = claims?.claims.sub;
   // lançador não vê agregados de dinheiro
@@ -23,6 +23,8 @@ export default async function WorksPage() {
   for (const row of totalsResult.data ?? []) {
     if (row.work_id) spentByWork.set(row.work_id, (spentByWork.get(row.work_id) ?? 0) + (row.spent_cents ?? 0));
   }
+  // failed totals render no amount instead of R$ 0,00
+  const totalsFailed = Boolean(totalsResult.error);
   const works = worksResult.data ?? [];
   const active = works.filter((work) => work.status !== "archived");
   const archived = works.filter((work) => work.status === "archived");
@@ -42,9 +44,11 @@ export default async function WorksPage() {
 
       {worksResult.error ? (
         <p className="field-error" role="alert">Não foi possível carregar suas obras. Atualize a página.</p>
+      ) : totalsFailed ? (
+        <p className="field-error" role="alert">Não foi possível carregar os gastos das obras. Atualize a página.</p>
       ) : null}
 
-      {active.length ? (
+      {worksResult.error ? null : active.length ? (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {active.map((work) => (
             <Card className="relative grid gap-4" key={work.id}>
@@ -59,7 +63,7 @@ export default async function WorksPage() {
                   {/* O link do nome cobre o cartão inteiro; "Abrir" (relative) continua acima dele. */}
                   <Link className="after:absolute after:inset-0 after:rounded-2xl" href={`/obras/${work.id}`}>{work.name}</Link>
                 </h2>
-                {launcherWorkIds.has(work.id) ? null : <p className="mt-1 text-sm text-[var(--muted)]">Gasto total: <strong>{formatBRL(spentByWork.get(work.id) ?? 0)}</strong></p>}
+                {launcherWorkIds.has(work.id) || totalsFailed ? null : <p className="mt-1 text-sm text-[var(--muted)]">Gasto total: <strong>{formatBRL(spentByWork.get(work.id) ?? 0)}</strong></p>}
               </div>
               <Link className="relative inline-flex min-h-[44px] items-center gap-1.5 justify-self-start text-sm font-bold text-[var(--accent)]" href={`/obras/${work.id}`}>
                 <span>Abrir</span>
@@ -85,7 +89,7 @@ export default async function WorksPage() {
                   <Link className="text-sm font-semibold" href={`/obras/${work.id}`}>{work.name}</Link>
                   {work.owner_id === userId ? null : <Badge variant="info">Compartilhada</Badge>}
                 </span>
-                {launcherWorkIds.has(work.id) ? null : <span className="text-sm text-[var(--muted)]">{formatBRL(spentByWork.get(work.id) ?? 0)}</span>}
+                {launcherWorkIds.has(work.id) || totalsFailed ? null : <span className="text-sm text-[var(--muted)]">{formatBRL(spentByWork.get(work.id) ?? 0)}</span>}
               </li>
             ))}
           </ul>

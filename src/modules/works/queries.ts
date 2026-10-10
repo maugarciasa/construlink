@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { WorkRole } from "@/modules/sharing/access";
@@ -6,18 +7,17 @@ export type { WorkRole } from "@/modules/sharing/access";
 
 export async function loadWork(workId: string, client?: Awaited<ReturnType<typeof createSupabaseServerClient>>) {
   const db = client ?? await createSupabaseServerClient();
-  const [{ data: work }, { data: claims }] = await Promise.all([
+  // work_members in the same round trip: RLS shows a guest only their own row; for the owner it is ignored.
+  const [{ data: work }, { data: claims }, member] = await Promise.all([
     db.from("works").select("id, name, status, expected_end_on, owner_id").eq("id", workId).maybeSingle(),
     db.auth.getClaims(),
+    db.from("work_members").select("role").eq("work_id", workId).maybeSingle(),
   ]);
   if (!work) notFound();
   // obra visível que não é do usuário só pode ter vindo de convite (work_members): acompanhar ou lançar.
   const sub = claims?.claims.sub;
   let role: WorkRole = "owner";
-  if (work.owner_id !== sub) {
-    const member = await db.from("work_members").select("role").eq("work_id", work.id).eq("user_id", sub ?? "").maybeSingle();
-    role = member.data?.role === "launcher" ? "launcher" : "viewer";
-  }
+  if (work.owner_id !== sub) role = member.data?.role === "launcher" ? "launcher" : "viewer";
   return { db, work, role };
 }
 
@@ -33,3 +33,14 @@ export async function loadWorkData<T>(
   ]);
   return { ...loaded, data };
 }
+
+/** Works and memberships for the private layout and the works list, read once per request. */
+export const loadWorkList = cache(async () => {
+  const db = await createSupabaseServerClient();
+  const [works, memberships] = await Promise.all([
+    db.from("works").select("id, name, status, owner_id").order("created_at", { ascending: false }),
+    // RLS também mostra ao dono os membros das obras dele: quem usa filtra pelo próprio user_id
+    db.from("work_members").select("work_id, role, user_id"),
+  ]);
+  return { works, memberships };
+});

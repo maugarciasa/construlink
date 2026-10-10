@@ -9,5 +9,5 @@ export function FieldHint({ children, id }: { children: ReactNode; id?: string }
 }
 
 export function FieldError({ children, id }: { children: ReactNode; id: string }) {
-  return <p aria-live="polite" className="field-error" id={id} role="alert">{children}</p>;
+  return <p className="field-error" id={id} role="alert">{children}</p>;
 }

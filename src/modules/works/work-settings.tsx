@@ -3,6 +3,7 @@
 import { useActionState, useRef } from "react";
 import { Archive, RotateCcw, Trash2 } from "lucide-react";
 import { Button, Card, ConfirmDialog, FieldError, FieldLabel, Input } from "@/components/ui";
+import { keepFieldsOnSubmit } from "@/modules/shared/keep-fields";
 import type { ActionState } from "@/modules/shared/result";
 import { ShareSettings } from "@/modules/sharing/share-settings";
 import type { PendingInvite, WorkMember } from "@/modules/sharing/service";
@@ -36,7 +37,7 @@ export function WorkSettings({
     <Card className="grid gap-5">
       <h2 className="text-base font-bold">Ajustes da obra</h2>
 
-      <form action={rename} className="grid gap-2">
+      <form action={rename} className="grid gap-2" onSubmit={keepFieldsOnSubmit(rename)}>
         <input name="workId" type="hidden" value={workId} />
         <FieldLabel htmlFor="work-name">Nome</FieldLabel>
         <div className="flex flex-wrap gap-2">
@@ -44,10 +45,11 @@ export function WorkSettings({
           <Button className="shrink-0" disabled={renaming} type="submit" variant="secondary">Salvar</Button>
         </div>
         {renameState.error ? <FieldError id="rename-error">{renameState.error}</FieldError> : null}
-        {renameState.success ? <p className="text-xs text-[var(--muted)]">{renameState.success}</p> : null}
+        {/* Status regions stay mounted (absolute while empty, so no grid gap) so the text change is announced. */}
+        <p className="text-xs text-[var(--muted)] empty:absolute" role="status">{renameState.success}</p>
       </form>
 
-      <form action={saveEnd} className="grid gap-2 border-t border-[var(--line)] pt-4">
+      <form action={saveEnd} className="grid gap-2 border-t border-[var(--line)] pt-4" onSubmit={keepFieldsOnSubmit(saveEnd)}>
         <input name="workId" type="hidden" value={workId} />
         <FieldLabel htmlFor="work-expected-end">Previsão de término</FieldLabel>
         <div className="flex flex-wrap gap-2">
@@ -63,7 +65,7 @@ export function WorkSettings({
         </div>
         <p className="text-xs text-[var(--muted)]" id="work-expected-end-hint">Usada para projetar o custo final. Deixe vazio para remover.</p>
         {endState.error ? <FieldError id="expected-end-error">{endState.error}</FieldError> : null}
-        {endState.success ? <p className="text-xs text-[var(--muted)]" role="status">{endState.success}</p> : null}
+        <p className="text-xs text-[var(--muted)] empty:absolute" role="status">{endState.success}</p>
       </form>
 
       <ShareSettings invites={invites} members={members} workId={workId} />

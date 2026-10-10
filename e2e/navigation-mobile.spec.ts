@@ -22,7 +22,7 @@ test("mobile navigation can interrupt a pending page and keeps query filters", a
     });
     const bar = page.getByRole("navigation", { name: "Navegação inferior móvel" });
     await bar.getByRole("link", { name: "Despesas", exact: true }).click();
-    await expect(page.getByRole("status")).toContainText("Carregando");
+    await expect(page.getByRole("status").filter({ hasText: "Carregando" })).toBeVisible();
     await bar.getByRole("link", { name: "Orçamento", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Orçamento", exact: true })).toBeVisible();
     release();

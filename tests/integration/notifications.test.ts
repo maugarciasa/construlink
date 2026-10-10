@@ -9,7 +9,7 @@ describe("preferências e inscrições de aviso", () => {
   const keys = { p256dh: "a".repeat(30), auth: "b".repeat(12) };
 
   it("assina, reassina sem duplicar e remove", async () => {
-    const sub = { endpoint: "https://push.example/dev-1", keys };
+    const sub = { endpoint: "https://fcm.googleapis.com/fcm/send/dev-1", keys };
     expect((await saveSubscription(s.userA.client, s.userA.id, sub)).ok).toBe(true);
     expect((await saveSubscription(s.userA.client, s.userA.id, sub)).ok).toBe(true);
     expect((await loadPrefs(s.userA.client)).devices).toBe(1);

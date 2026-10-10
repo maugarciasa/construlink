@@ -20,13 +20,34 @@ export function VoiceRecorder({ workId, prepareResult }: { workId: string; prepa
   const [error, setError] = useState("");
   const recorderRef = useRef<MediaRecorder | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const mountedRef = useRef(true);
+  const startingRef = useRef(false);
 
-  useEffect(() => () => {
-    if (timerRef.current) clearTimeout(timerRef.current);
-    recorderRef.current?.stream.getTracks().forEach((track) => track.stop());
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (timerRef.current) clearTimeout(timerRef.current);
+      const recorder = recorderRef.current;
+      if (!recorder) return;
+      // leaving the screen discards the recording: no paid transcription without an owner
+      recorder.onstop = null;
+      if (recorder.state !== "inactive") recorder.stop();
+      recorder.stream.getTracks().forEach((track) => track.stop());
+    };
   }, []);
 
   async function start() {
+    if (startingRef.current) return;
+    startingRef.current = true;
+    try {
+      await record();
+    } finally {
+      startingRef.current = false;
+    }
+  }
+
+  async function record() {
     setError("");
     const onResult = prepareResult();
     if (typeof MediaRecorder === "undefined" || !navigator.mediaDevices?.getUserMedia) {
@@ -38,6 +59,10 @@ export function VoiceRecorder({ workId, prepareResult }: { workId: string; prepa
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
       setError("Sem acesso ao microfone. Libere a permissão no navegador.");
+      return;
+    }
+    if (!mountedRef.current) {
+      stream.getTracks().forEach((track) => track.stop());
       return;
     }
     const mimeType = pickMimeType();

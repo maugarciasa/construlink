@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import { Button, FieldError, FieldLabel, Input } from "@/components/ui";
+import { keepFieldsOnSubmit } from "@/modules/shared/keep-fields";
 import type { ActionState } from "@/modules/shared/result";
 import { createWorkAction } from "./actions";
 
@@ -33,11 +34,15 @@ export function NewWorkDialog() {
         }}
         ref={dialogRef}
       >
-        <form action={action} className="grid gap-4 p-5">
+        <form action={action} className="grid gap-4 p-5" onSubmit={keepFieldsOnSubmit(action)}>
           <h2 className="text-lg font-bold" id="new-work-title">Nova obra</h2>
           <div className="grid gap-1.5">
             <FieldLabel htmlFor="new-work-name">Nome da obra</FieldLabel>
-            <Input autoFocus id="new-work-name" maxLength={120} name="name" required />
+            <Input
+              aria-describedby={state.error ? "new-work-error" : undefined}
+              aria-invalid={state.error ? true : undefined}
+              autoFocus
+              id="new-work-name" maxLength={120} name="name" required />
             {state.error ? <FieldError id="new-work-error">{state.error}</FieldError> : null}
           </div>
           <div className="flex justify-end gap-2">
