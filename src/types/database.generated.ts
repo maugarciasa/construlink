@@ -175,6 +175,50 @@ isOneToOne: false
       referencedColumns: ["id","owner_id"]
     }
                   ]
+                },"work_diary_entries": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"entry_on": string,"id": string,"note": string,"owner_id": string,"progress_pct": number | null,"updated_at": string,"weather": string | null,"work_id": string,"workers": number | null
+                  }
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"entry_on"?: string,"id"?: string,"note": string,"owner_id": string,"progress_pct"?: number | null,"updated_at"?: string,"weather"?: string | null,"work_id": string,"workers"?: number | null
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"entry_on"?: string,"id"?: string,"note"?: string,"owner_id"?: string,"progress_pct"?: number | null,"updated_at"?: string,"weather"?: string | null,"work_id"?: string,"workers"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "work_diary_entries_work_id_owner_id_fkey"
+      columns: ["work_id","owner_id"]
+isOneToOne: false
+      referencedRelation: "works"
+      referencedColumns: ["id","owner_id"]
+    }
+                  ]
+                },"work_files": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"doc_type": string | null,"expires_on": string | null,"id": string,"kind": string,"mime_type": string,"owner_id": string,"ref_id": string | null,"size_bytes": number,"storage_path": string,"title": string,"work_id": string
+                  }
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"doc_type"?: string | null,"expires_on"?: string | null,"id"?: string,"kind": string,"mime_type": string,"owner_id": string,"ref_id"?: string | null,"size_bytes": number,"storage_path": string,"title": string,"work_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"doc_type"?: string | null,"expires_on"?: string | null,"id"?: string,"kind"?: string,"mime_type"?: string,"owner_id"?: string,"ref_id"?: string | null,"size_bytes"?: number,"storage_path"?: string,"title"?: string,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "work_files_ref_id_work_id_fkey"
+      columns: ["ref_id","work_id"]
+isOneToOne: false
+      referencedRelation: "work_diary_entries"
+      referencedColumns: ["id","work_id"]
+    },{
+      foreignKeyName: "work_files_work_id_owner_id_fkey"
+      columns: ["work_id","owner_id"]
+isOneToOne: false
+      referencedRelation: "works"
+      referencedColumns: ["id","owner_id"]
+    }
+                  ]
                 },"work_invites": {
                   Row: {
                     "accepted_by": string | null,"created_at": string,"expires_at": string,"owner_id": string,"role": string,"token": string,"work_id": string
@@ -211,6 +255,25 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "works"
       referencedColumns: ["id"]
+    }
+                  ]
+                },"work_phases": {
+                  Row: {
+                    "created_at": string,"id": string,"name": string,"owner_id": string,"percent_done": number,"planned_end": string,"planned_start": string,"position": number,"updated_at": string,"work_id": string
+                  }
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"name": string,"owner_id": string,"percent_done"?: number,"planned_end": string,"planned_start": string,"position"?: number,"updated_at"?: string,"work_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"name"?: string,"owner_id"?: string,"percent_done"?: number,"planned_end"?: string,"planned_start"?: string,"position"?: number,"updated_at"?: string,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "work_phases_work_id_owner_id_fkey"
+      columns: ["work_id","owner_id"]
+isOneToOne: false
+      referencedRelation: "works"
+      referencedColumns: ["id","owner_id"]
     }
                   ]
                 },"work_public_links": {
