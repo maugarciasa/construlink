@@ -4,7 +4,20 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 
 ## [Não lançado]
 
+## [1.2.0] - 2026-10-10
+
+### Segurança
+- Endpoint de Web Push restrito a serviços de push conhecidos no app, no envio do cron e no banco (constraint), com no máximo 10 inscrições por usuário: impede o servidor de fazer requisições a endereços arbitrários (#59, #60).
+- `/avisos` passa a renovar a sessão no proxy, como as demais rotas privadas (#59).
+
 ### Corrigido
+- Formulários (combinado, categorias, nova obra, ajustes da obra, orçamento, avisos) não apagam mais o que foi digitado quando o servidor recusa o envio (#59).
+- O link de confirmação do cadastro levava a uma página inexistente; agora abre a lista de obras (#59).
+- Gravar áudio: o microfone desliga e a transcrição não é chamada ao sair da tela; toque duplo não abre duas gravações (#59).
+- A transcrição por voz não sobrescreve mais valores preenchidos pela leitura da nota, pela calculadora ou pela chave NF-e enquanto gravava (#59).
+- Erro ao carregar dados aparece como aviso, não como R$ 0,00 ou lista vazia, em Obras, no resumo da obra e em Notas; página de Notas além da última volta para a última (#59).
+- Obra arquivada: o botão "Nova despesa" do rodapé some e a tela de nova despesa redireciona (#59).
+- Contraste e acessibilidade (WCAG 2.2 AA): texto de sucesso, botão contornado no tema escuro, hover do botão principal e borda dos campos (3:1); o link "Ir para conteúdo" não fica visível com movimento reduzido; abas de entrar/cadastrar com teclado; erros ligados aos campos; avisos de status anunciados por leitor de tela (#59).
 - O limite de pedidos de recuperação de senha usa o endereço que o proxy viu (último valor do `X-Forwarded-For`), e a memória do limitador tem teto.
 - As chaves de criação idempotente só apontam para despesa do próprio dono, e as com mais de 90 dias são apagadas.
 - A limpeza dessas chaves roda numa função do banco: ninguém consegue apagar a própria chave pela API para forçar uma despesa duplicada numa retentativa.
@@ -25,6 +38,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 - `.gitleaksignore` aponta para o commit que está na `main`, e a varredura do histórico inteiro volta a passar.
 
 ### Adicionado
+- Papel lançador (mestre de obras): lança e edita as próprias despesas, com foto da nota, sem ver orçamento, combinados, relatórios nem despesas de outras pessoas (#50).
+- Alerta de vencimento por Web Push: aviso por obra de contas a pagar que vencem em N dias, no dia ou vencidas, no máximo uma vez por dia por despesa e tipo; tela "Avisos" para ativar no aparelho e escolher a antecedência (#54).
+- Link público de transparência: `/transparencia/<token>` mostra, sem login, um resumo da obra (gasto total, pago e a pagar, por categoria e, se ligado, o previsto), e o dono desliga quando quiser (#57).
+- Miniaturas WebP na galeria de Notas, geradas no envio: a galeria deixa de baixar a foto inteira para cada quadrado; notas antigas e PDFs continuam com o original (#62).
+- Projeto `mobile` (Pixel 7) no Playwright para os fluxos centrais de despesa, conta e leitura de nota (#59).
 - Página "Minha conta": baixar todos os dados em JSON e excluir a conta com a senha atual (apaga fotos, obras, despesas e acessos de convidados).
 - Política de privacidade pública em `/privacidade`, com link na landing, no cadastro e na conta.
 - Cada erro de servidor gera uma linha JSON `request_error` no log do container, sem query string; o log do Docker passa a rodar em 5 arquivos de 10 MB.
