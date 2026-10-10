@@ -12,10 +12,12 @@ export interface MobileBottomBarProps {
   readOnlyWorkIds?: string[];
   /** Obras onde lanço despesas: "Nova despesa" sim, Orçamento não. */
   launcherWorkIds?: string[];
+  /** Obras arquivadas: sem atalho de "Nova despesa". */
+  archivedWorkIds?: string[];
   onOpenMore?: () => void;
 }
 
-export function MobileBottomBar({ onOpenMore, readOnlyWorkIds = [], launcherWorkIds = [] }: MobileBottomBarProps) {
+export function MobileBottomBar({ onOpenMore, readOnlyWorkIds = [], launcherWorkIds = [], archivedWorkIds = [] }: MobileBottomBarProps) {
   const pathname = usePathname();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
@@ -70,7 +72,7 @@ export function MobileBottomBar({ onOpenMore, readOnlyWorkIds = [], launcherWork
           <Receipt aria-hidden="true" size={20} />
           <span className="mobile-bottom-label">Despesas</span>
         </Link>
-        {readOnlyWorkIds.includes(activeWorkId) ? null : (
+        {readOnlyWorkIds.includes(activeWorkId) || archivedWorkIds.includes(activeWorkId) ? null : (
           <div className="mobile-bottom-fab-wrap">
             <Link aria-label="Nova despesa" className="mobile-bottom-fab-trigger" href={`${base}/despesas/nova`}>
               <span className="mobile-bottom-fab">

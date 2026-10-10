@@ -167,6 +167,11 @@ export function ExpenseForm({
     startTransition(() => save(body));
   }
 
+  // Every programmatic write bumps the fields it touches, so a pending voice or receipt result skips them.
+  function bump(...fields: string[]) {
+    for (const field of fields) fieldRevisions.current[field] = (fieldRevisions.current[field] ?? 0) + 1;
+  }
+
   function readReceipt() {
     const file = fileRef.current?.files?.[0];
     if (!file) return;
@@ -189,6 +194,7 @@ export function ExpenseForm({
       if (unchanged("occurredOn") && issueDate && occurredOn === values.occurredOn) { setOccurredOn(issueDate); filled.push("occurredOn"); }
       if (unchanged("description") && summary && !description.trim()) { setDescription(summary); filled.push("description"); }
       if (unchanged("counterparty") && counterpartyName && !counterparty.trim()) { setCounterparty(counterpartyName); filled.push("counterparty"); }
+      bump(...filled);
       setAiFilled(filled);
     });
   }
@@ -206,7 +212,7 @@ export function ExpenseForm({
       if (unchanged("description") && data.description && !description.trim()) { setDescription(data.description); filled.push("description"); }
       if (unchanged("counterparty") && data.counterparty && !counterparty.trim()) { setCounterparty(data.counterparty); filled.push("counterparty"); }
       if (unchanged("categoryId") && data.categoryId) { setCategoryId(data.categoryId); filled.push("categoryId"); }
-      for (const field of filled) fieldRevisions.current[field] = (fieldRevisions.current[field] ?? 0) + 1;
+      bump(...filled);
       setAiFilled(filled);
     };
   }
@@ -214,8 +220,12 @@ export function ExpenseForm({
   function fillFromNfeKey(nfe: NfeKey) {
     setNfeText(nfe.key);
     const line = `NF-e ${nfe.key}`;
+    bump("notes");
     setNotes((current) => (!current.trim() || current.startsWith("NF-e ") ? line : `${current} · ${line}`));
-    if (!values.id && occurredOn === values.occurredOn) setOccurredOn(`${nfe.issueMonth}-01`);
+    if (!values.id && occurredOn === values.occurredOn) {
+      bump("occurredOn");
+      setOccurredOn(`${nfe.issueMonth}-01`);
+    }
     setNfeNotice(NFE_VALUE_NOTICE);
   }
 
@@ -234,7 +244,7 @@ export function ExpenseForm({
         <input name="workId" type="hidden" value={workId} />
         {expenseId ? <input name="id" type="hidden" value={expenseId} /> : null}
 
-        <p className="text-sm font-semibold empty:hidden" role="status">{state.again ? "Despesa salva." : state.queued ? QUEUED_MESSAGE : ""}</p>
+        <p className="text-sm font-semibold empty:absolute" role="status">{state.again ? "Despesa salva." : state.queued ? QUEUED_MESSAGE : ""}</p>
 
         <div className="grid gap-1.5">
           <FieldLabel htmlFor="amount">Valor (R$)</FieldLabel>
@@ -263,7 +273,7 @@ export function ExpenseForm({
           <CategoryPicker categories={categories} onChange={setCategoryId} value={categoryId} />
           {hint("categoryId")}
         </div>
-        {labor ? <LaborCalculator onUse={setAmount} /> : null}
+        {labor ? <LaborCalculator onUse={(value) => { bump("amount"); setAmount(value); }} /> : null}
 
         <div className="grid gap-3 rounded-xl border border-[var(--line)] p-3">
           <p className="text-sm font-semibold">Preencher com foto ou voz</p>

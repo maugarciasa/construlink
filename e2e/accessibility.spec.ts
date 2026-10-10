@@ -44,6 +44,8 @@ async function readThemeContrast(page: import("@playwright/test").Page) {
       focusOnCanvas: contrast(tokenColor("focus"), tokenColor("canvas")),
       lineOnSurface: contrast(tokenColor("line"), tokenColor("surface")),
       lineOnCanvas: contrast(tokenColor("line"), tokenColor("canvas")),
+      inputBorderOnSurface: contrast(tokenColor("input-border"), tokenColor("surface")),
+      inputBorderOnCanvas: contrast(tokenColor("input-border"), tokenColor("canvas")),
     };
   });
 }
@@ -80,6 +82,9 @@ test.describe("design system responsivo e acessível", () => {
           expect(contrast.whiteOnAction).toBeGreaterThanOrEqual(4.5);
           expect(contrast.focusOnCanvas).toBeGreaterThanOrEqual(3);
           expect(contrast.lineOnSurface).toBeGreaterThanOrEqual(1.2);
+          // WCAG 1.4.11: the boundary that identifies a form control needs 3:1.
+          expect(contrast.inputBorderOnSurface).toBeGreaterThanOrEqual(3);
+          expect(contrast.inputBorderOnCanvas).toBeGreaterThanOrEqual(3);
           const overflowing = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
           expect(overflowing, `${theme} theme at ${width}px must not overflow horizontally`).toBe(false);
           await page.screenshot({
@@ -140,8 +145,11 @@ test.describe("design system responsivo e acessível", () => {
       });
       expect(skeletonMotionDuration).toBeLessThan(0.001);
       await page.reload();
+      // the reduced-motion reset clears transforms; the skip link must stay hidden until focused
+      await expect(page.getByRole("link", { name: "Ir para conteúdo" })).not.toBeInViewport();
       await page.keyboard.press("Tab");
       await expect(page.getByRole("link", { name: "Ir para conteúdo" })).toBeFocused();
+      await expect(page.getByRole("link", { name: "Ir para conteúdo" })).toBeInViewport();
 
       await page.evaluate(() => localStorage.setItem("construlink-theme", "dark"));
       await page.reload();

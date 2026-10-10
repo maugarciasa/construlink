@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { Trash2 } from "lucide-react";
 import { Button, Card, FieldError, FieldLabel, Input } from "@/components/ui";
+import { keepFieldsOnSubmit, useSuccessKey } from "@/modules/shared/keep-fields";
 import type { ActionState } from "@/modules/shared/result";
 import { deleteCategoryAction, saveCategoryAction } from "./actions";
 
@@ -20,7 +21,7 @@ function CategoryRow({ workId, id, name, kind }: { workId: string; id: string; n
   return (
     <li className="grid gap-1 !rounded-none !bg-transparent py-3">
       {/* Excluir envia o form de exclusão abaixo (atributo form) e fica na mesma linha do Salvar. */}
-      <form action={save} className="flex flex-wrap gap-2">
+      <form action={save} className="flex flex-wrap gap-2" onSubmit={keepFieldsOnSubmit(save)}>
         <input name="workId" type="hidden" value={workId} />
         <input name="id" type="hidden" value={id} />
         <Input aria-label={`Nome da categoria ${name}`} className="min-w-0 flex-[1_1_100%] sm:flex-[1_1_10rem]" defaultValue={name} maxLength={80} name="name" required />
@@ -43,6 +44,7 @@ function CategoryRow({ workId, id, name, kind }: { workId: string; id: string; n
 
 export function CategoryManager({ workId, categories }: { workId: string; categories: { id: string; name: string; kind: string }[] }) {
   const [state, add, adding] = useActionState<ActionState, FormData>(saveCategoryAction, {});
+  const formKey = useSuccessKey(state);
   return (
     <div className="grid gap-6">
       <Card>
@@ -53,12 +55,16 @@ export function CategoryManager({ workId, categories }: { workId: string; catego
         </ul>
       </Card>
       <Card>
-        <form action={add} className="grid gap-3" key={state.id ?? "new"}>
+        <form action={add} className="grid gap-3" key={formKey} onSubmit={keepFieldsOnSubmit(add)}>
           <input name="workId" type="hidden" value={workId} />
           <div className="grid gap-1.5">
             <FieldLabel htmlFor="new-category-name">Nova categoria</FieldLabel>
             <div className="flex flex-wrap gap-2">
-              <Input className="min-w-0 flex-[1_1_100%] sm:flex-[1_1_10rem]" id="new-category-name" maxLength={80} name="name" required />
+              <Input
+                aria-describedby={state.error ? "new-category-error" : undefined}
+                aria-invalid={state.error ? true : undefined}
+                className="min-w-0 flex-[1_1_100%] sm:flex-[1_1_10rem]"
+                id="new-category-name" maxLength={80} name="name" required />
               <select aria-label="Tipo da nova categoria" className="min-w-0 flex-1 sm:flex-none" defaultValue="other" name="kind">
                 {kinds.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
               </select>

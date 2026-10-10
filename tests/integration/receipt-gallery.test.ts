@@ -76,5 +76,8 @@ describe("listWorkReceipts", () => {
     expect(second.items).toHaveLength(2);
     const ids = new Set([...first.items, ...second.items].map((i) => i.id));
     expect(ids.size).toBe(GALLERY_PAGE_SIZE + 2);
+    const past = await listWorkReceipts(s.userA.client, s.workA, { page: 99 });
+    expect(past).toMatchObject({ page: 2, pageCount: 2, failed: false });
+    expect(past.items).toHaveLength(2);
   });
 });

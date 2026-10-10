@@ -20,6 +20,7 @@ const subscribeNever = () => () => undefined;
 const cameraReaderSupported = () => detectorConstructor() !== null && Boolean(navigator.mediaDevices?.getUserMedia);
 
 export const NFE_VALUE_NOTICE = "A chave não traz o valor; confira os campos.";
+const INVALID_KEY = "Chave inválida. Confira os 44 números.";
 
 /** Campo "Chave da nota": digite, cole ou leia o QR. Só valida a chave no aparelho; nunca consulta a SEFAZ. */
 export function NfeKeyField({
@@ -134,13 +135,18 @@ export function NfeKeyField({
   }
 
   function check() {
-    if (value.trim() && !parseNfeKey(value).ok) setError("Chave inválida. Confira os 44 números.");
+    if (value.trim() && !parseNfeKey(value).ok) setError(INVALID_KEY);
   }
+
+  // Only the typed-key error marks the input invalid; camera errors are not about its value.
+  const invalid = error === INVALID_KEY;
 
   return (
     <div className="grid gap-2">
       <FieldLabel htmlFor="nfe-key">Chave da nota (opcional)</FieldLabel>
       <Input
+        aria-describedby={invalid ? "nfe-key-error" : undefined}
+        aria-invalid={invalid || undefined}
         autoComplete="off"
         id="nfe-key"
         inputMode="numeric"
@@ -157,7 +163,8 @@ export function NfeKeyField({
       ) : null}
       {scanning ? <video aria-label="Câmera para ler o QR da nota" className="aspect-square w-full rounded-lg bg-black object-cover" muted playsInline ref={videoRef} /> : null}
       {error ? <FieldError id="nfe-key-error">{error}</FieldError> : null}
-      {notice ? <p className="text-xs text-[var(--muted)]" role="status">{notice}</p> : null}
+      {/* Always mounted (absolute while empty, so no grid gap) so the notice is announced. */}
+      <p className="text-xs text-[var(--muted)] empty:absolute" role="status">{notice}</p>
     </div>
   );
 }

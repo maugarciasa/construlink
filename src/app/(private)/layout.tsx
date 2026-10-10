@@ -9,23 +9,23 @@ import { NavigationLinks, type NavigationWork } from "@/components/layout/naviga
 import { DraftUserProvider } from "@/modules/expenses/draft-user";
 import { DraftSync } from "@/modules/expenses/draft-sync";
 import { ThemeSwitch } from "@/components/layout/theme-switch";
+import { loadWorkList } from "@/modules/works/queries";
 
 export const dynamic = "force-dynamic";
 
 export default async function PrivateLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const supabase = await createSupabaseServerClient();
   // Both at once: without a session RLS returns no works, and the redirect below still runs first.
-  const [{ data: { user }, error }, { data: sourceWorks }, { data: memberships }] = await Promise.all([
+  const [{ data: { user }, error }, { works: { data: sourceWorks }, memberships: { data: memberships } }] = await Promise.all([
     supabase.auth.getUser(),
-    supabase.from("works").select("id, name, status, owner_id").order("created_at", { ascending: false }),
-    // RLS também mostra ao dono os membros das obras dele: filtro pelo meu user_id abaixo
-    supabase.from("work_members").select("work_id, role, user_id"),
+    loadWorkList(),
   ]);
   if (error || !user) redirect("/entrar");
   const works: NavigationWork[] = (sourceWorks ?? []).filter((w) => w.status !== "archived").map(({ id, name }) => ({ id, name }));
   // obras de convite: lançador lança despesa e não vê o resto; acompanhante só lê
   const launcherWorkIds = (memberships ?? []).filter((m) => m.user_id === user.id && m.role === "launcher").map((m) => m.work_id);
   const readOnlyWorkIds = (sourceWorks ?? []).filter((w) => w.owner_id !== user.id && !launcherWorkIds.includes(w.id)).map((w) => w.id);
+  const archivedWorkIds = (sourceWorks ?? []).filter((w) => w.status === "archived").map((w) => w.id);
 
   return (
     <DraftUserProvider userId={user.id}>
@@ -65,7 +65,7 @@ export default async function PrivateLayout({ children }: Readonly<{ children: R
         <main className="app-content" id="main-content" tabIndex={-1}>
           {children}
         </main>
-        <MobileBottomBar launcherWorkIds={launcherWorkIds} readOnlyWorkIds={readOnlyWorkIds} works={works} />
+        <MobileBottomBar archivedWorkIds={archivedWorkIds} launcherWorkIds={launcherWorkIds} readOnlyWorkIds={readOnlyWorkIds} works={works} />
         <MobileNavigation launcherWorkIds={launcherWorkIds} readOnlyWorkIds={readOnlyWorkIds} works={works} />
       </div>
     </div>

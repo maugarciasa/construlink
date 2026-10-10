@@ -17,7 +17,7 @@ describe("cron de vencimentos (banco real)", () => {
     s = await createScenario();
     // app_private não é exposto pela API: o segredo do job entra por SQL direto no stack efêmero.
     s.sql(`insert into app_private.job_secrets (name, secret_sha256) values ('vencimentos', '${createHash("sha256").update(JOB_PASS_FIXTURE).digest("hex")}') on conflict (name) do update set secret_sha256 = excluded.secret_sha256`);
-    await saveSubscription(s.userA.client, s.userA.id, { endpoint: "https://push.example/integ-1", keys: { p256dh: "a".repeat(30), auth: "b".repeat(12) } });
+    await saveSubscription(s.userA.client, s.userA.id, { endpoint: "https://fcm.googleapis.com/fcm/send/integ-1", keys: { p256dh: "a".repeat(30), auth: "b".repeat(12) } });
     await saveExpense(s.userA.client, s.userA.id, { workId: s.workA, categoryId: s.categoryA, occurredOn: todayISO(), amountCents: 3000, description: "Vence hoje", paid: false, dueOn: todayISO() });
   });
   afterAll(async () => { await s?.cleanup(); });
@@ -27,7 +27,7 @@ describe("cron de vencimentos (banco real)", () => {
   it("avisa uma vez e não repete no mesmo dia", async () => {
     const first = await runDueAlerts(anon() as never, JOB_PASS_FIXTURE, send);
     expect(first.sent).toBeGreaterThanOrEqual(1);
-    expect(sent).toContain("https://push.example/integ-1");
+    expect(sent).toContain("https://fcm.googleapis.com/fcm/send/integ-1");
     const second = await runDueAlerts(anon() as never, JOB_PASS_FIXTURE, send);
     expect(second).toEqual({ groups: 0, sent: 0, gone: 0, failed: 0 });
   });

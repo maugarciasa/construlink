@@ -41,6 +41,8 @@ export default async function WorkSummaryPage({
   ]));
   if (role === "launcher") return <LauncherHome accepted={convite === "aceito"} db={db} work={work} />;
   const isOwner = role === "owner";
+  // a failed read must not render as R$ 0,00 or an empty budget
+  const loadFailed = Boolean(categoriesResult.error || monthsResult.error);
   const categories = categoriesResult.data ?? [];
   const monthRows = monthsResult.data ?? [];
   const history = monthRows.flatMap((row) => (row.month ? [{ month: row.month, spent_cents: row.spent_cents ?? 0 }] : []));
@@ -81,61 +83,69 @@ export default async function WorkSummaryPage({
         <p className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3.5 text-sm font-medium" role="status">{inviteAcceptedNotice("viewer")}</p>
       ) : null}
 
-      <div className="stat-grid">
-        <StatCard cents={total} label="Gasto total">
-          <p className="stat-sub">
-            <span>Pago <NumericText>{formatBRL(paid)}</NumericText></span>
-            <span>A pagar <NumericText>{formatBRL(pending)}</NumericText></span>
-          </p>
-        </StatCard>
-        <StatCard cents={currentMonth} label="Gasto neste mês" />
-      </div>
+      {loadFailed ? (
+        <p className="field-error" role="alert">Não foi possível carregar os totais da obra. Recarregue a página.</p>
+      ) : (
+        <div className="stat-grid">
+          <StatCard cents={total} label="Gasto total">
+            <p className="stat-sub">
+              <span>Pago <NumericText>{formatBRL(paid)}</NumericText></span>
+              <span>A pagar <NumericText>{formatBRL(pending)}</NumericText></span>
+            </p>
+          </StatCard>
+          <StatCard cents={currentMonth} label="Gasto neste mês" />
+        </div>
+      )}
 
       <PayablesCard payables={payables} workId={work.id} />
 
-      {projection && work.expected_end_on ? (
+      {!loadFailed && projection && work.expected_end_on ? (
         <ProjectionCard budgetCents={budget} expectedEndOn={work.expected_end_on} projection={projection} />
       ) : null}
 
-      <Table caption="Previsto e gasto por categoria" className="data-table-stack">
-        <TableHead>
-          <TableRow>
-            <TableHeader>Categoria</TableHeader>
-            <TableHeader numeric>Previsto</TableHeader>
-            <TableHeader numeric>Gasto</TableHeader>
-            <TableHeader>Progresso</TableHeader>
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {categories.map((category) => {
-            const planned = category.planned_cents ?? 0;
-            const spent = category.spent_cents ?? 0;
-            const percent = planned > 0 ? Math.min(100, Math.round((spent / planned) * 100)) : 0;
-            const over = planned > 0 && spent > planned;
-            return (
-              <TableRow key={category.category_id}>
-                <TableCell label="Categoria">
-                  <span className="category-name">
-                    {category.name}
-                    <BudgetAlert plannedCents={planned} spentCents={spent} />
-                  </span>
-                </TableCell>
-                <TableCell label="Previsto" numeric>{formatBRL(planned)}</TableCell>
-                <TableCell label="Gasto" numeric>{formatBRL(spent)}</TableCell>
-                <TableCell label="Progresso" wide>
-                  {planned > 0 ? (
-                    <progress aria-label={`${category.name}: ${percent}% do previsto`} className="budget-progress" data-over={over || undefined} max={100} value={percent} />
-                  ) : (
-                    <span className="text-xs text-[var(--muted)]">Sem previsão</span>
-                  )}
-                </TableCell>
-              </TableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
+      {loadFailed ? null : (
+        <>
+        <Table caption="Previsto e gasto por categoria" className="data-table-stack">
+          <TableHead>
+            <TableRow>
+              <TableHeader>Categoria</TableHeader>
+              <TableHeader numeric>Previsto</TableHeader>
+              <TableHeader numeric>Gasto</TableHeader>
+              <TableHeader>Progresso</TableHeader>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {categories.map((category) => {
+              const planned = category.planned_cents ?? 0;
+              const spent = category.spent_cents ?? 0;
+              const percent = planned > 0 ? Math.min(100, Math.round((spent / planned) * 100)) : 0;
+              const over = planned > 0 && spent > planned;
+              return (
+                <TableRow key={category.category_id}>
+                  <TableCell label="Categoria">
+                    <span className="category-name">
+                      {category.name}
+                      <BudgetAlert plannedCents={planned} spentCents={spent} />
+                    </span>
+                  </TableCell>
+                  <TableCell label="Previsto" numeric>{formatBRL(planned)}</TableCell>
+                  <TableCell label="Gasto" numeric>{formatBRL(spent)}</TableCell>
+                  <TableCell label="Progresso" wide>
+                    {planned > 0 ? (
+                      <progress aria-label={`${category.name}: ${percent}% do previsto`} className="budget-progress" data-over={over || undefined} max={100} value={percent} />
+                    ) : (
+                      <span className="text-xs text-[var(--muted)]">Sem previsão</span>
+                    )}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
 
-      <MonthChart months={months} />
+        <MonthChart months={months} />
+        </>
+      )}
 
       {isOwner ? (
         <WorkSettings

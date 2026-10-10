@@ -2,11 +2,13 @@
 
 import { useActionState } from "react";
 import { Button, Card, CardContent, CardHeader, FieldError, FieldLabel, Input } from "@/components/ui";
+import { keepFieldsOnSubmit, useSuccessKey } from "@/modules/shared/keep-fields";
 import type { ActionState } from "@/modules/shared/result";
 import { saveAgreementAction } from "./actions";
 
 export function AgreementForm({ workId, names }: { workId: string; names: string[] }) {
   const [state, save, pending] = useActionState<ActionState, FormData>(saveAgreementAction, {});
+  const formKey = useSuccessKey(state);
   return (
     <Card>
       <CardHeader>
@@ -14,7 +16,7 @@ export function AgreementForm({ workId, names }: { workId: string; names: string
         <h2 className="ui-card-title">Combinar valor</h2>
       </CardHeader>
       <CardContent>
-        <form action={save} className="grid gap-3" key={state.success ? (state.id ?? "ok") : "new"}>
+        <form action={save} className="grid gap-3" key={formKey} onSubmit={keepFieldsOnSubmit(save)}>
           <input name="workId" type="hidden" value={workId} />
           <div className="grid gap-1.5">
             <FieldLabel htmlFor="agreement-name">Profissional</FieldLabel>
