@@ -37,7 +37,7 @@ export async function deletePhaseAction(_prev: ActionState, formData: FormData):
   if (!parsed.success) return { error: "Fase não encontrada" };
   const { workId, id } = parsed.data;
   if (await isReadOnlyWork(s.db, s.userId, workId)) return { error: READ_ONLY_ERROR };
-  const result = await deletePhase(s.db, id);
+  const result = await deletePhase(s.db, workId, id);
   if (!result.ok) return { error: result.error };
   revalidatePath(`/obras/${workId}`, "layout");
   return { success: "Fase excluída" };

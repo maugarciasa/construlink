@@ -48,8 +48,9 @@ describe("cronograma por fases", () => {
     expect(stranger.ok && stranger.data).toEqual([]);
     const mine = await listPhases(s.userA.client, s.workA);
     const id = mine.ok ? mine.data[0].id : "";
-    expect((await deletePhase(viewer.client, id)).ok).toBe(false);
-    expect((await deletePhase(s.userB.client, id)).ok).toBe(false);
+    expect((await deletePhase(viewer.client, s.workA, id)).ok).toBe(false);
+    expect((await deletePhase(s.userB.client, s.workA, id)).ok).toBe(false);
+    expect((await deletePhase(s.userA.client, s.workB, id)).ok).toBe(false); // obra errada
     const still = await listPhases(s.userA.client, s.workA);
     expect(still.ok && still.data).toHaveLength(2);
   });
@@ -57,7 +58,7 @@ describe("cronograma por fases", () => {
   it("dono apaga a fase", async () => {
     const mine = await listPhases(s.userA.client, s.workA);
     if (!mine.ok) throw new Error("setup");
-    for (const p of mine.data) expect((await deletePhase(s.userA.client, p.id)).ok).toBe(true);
+    for (const p of mine.data) expect((await deletePhase(s.userA.client, s.workA, p.id)).ok).toBe(true);
     const after = await listPhases(s.userA.client, s.workA);
     expect(after.ok && after.data).toEqual([]);
   });

@@ -40,12 +40,13 @@ export async function savePhase(db: Db, ownerId: string, input: unknown): Promis
         .from("work_phases")
         .insert({ owner_id: ownerId, work_id: workId, name, planned_start: plannedStart, planned_end: plannedEnd, percent_done: percentDone, position: existing.data.length })
         .select("id");
+  if (res.error?.code === "23505") return fail("Já existe uma fase com esse nome.");
   if (res.error || res.data.length === 0) return fail(GENERIC_ERROR);
   return { ok: true, data: { id: res.data[0].id } };
 }
 
-export async function deletePhase(db: Db, phaseId: string): Promise<ServiceResult> {
-  const res = await db.from("work_phases").delete().eq("id", phaseId).select("id");
+export async function deletePhase(db: Db, workId: string, phaseId: string): Promise<ServiceResult> {
+  const res = await db.from("work_phases").delete().eq("id", phaseId).eq("work_id", workId).select("id");
   if (res.error || res.data.length === 0) return fail(GENERIC_ERROR);
   return { ok: true, data: undefined };
 }

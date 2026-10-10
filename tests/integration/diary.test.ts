@@ -116,4 +116,5 @@ describe("diário de obra", () => {
     // controle positivo: o dono lê as três
     const ownerUrls = await signedWorkFileUrls(s.userA.client, [ownerPhoto, docPath, l1Photo]);
     expect(Object.keys(ownerUrls).sort()).toEqual([ownerPhoto, docPath, l1Photo].sort());
-  });});
+  });
+});

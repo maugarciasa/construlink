@@ -78,7 +78,6 @@ export function DiaryForm({ workId, today }: { workId: string; today: string }) 
             <p className="text-xs text-[var(--muted)]">Até {MAX_PHOTOS} fotos.</p>
             <input
               accept="image/jpeg,image/png,image/webp"
-              capture="environment"
               className="peer sr-only"
               id="diary-photo"
               multiple
