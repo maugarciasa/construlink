@@ -49,7 +49,12 @@ describe("arquivos da obra", () => {
     expect((await attachWorkFile(s.userA.client, s.userA.id, s.workA, meta, { bytes: PNG, mimeType: "application/x-msdownload" })).ok).toBe(false);
     expect((await attachWorkFile(s.userA.client, s.userA.id, s.workA, { ...meta, title: "  " }, { bytes: PNG, mimeType: "image/png" })).ok).toBe(false);
     expect((await attachWorkFile(s.userA.client, s.userA.id, "nao-uuid", meta, { bytes: PNG, mimeType: "image/png" })).ok).toBe(false);
+    // conteúdo que não confere com o tipo declarado (exe/html renomeado)
+    const html = new TextEncoder().encode("<html><script>alert(1)</script></html>");
+    expect((await attachWorkFile(s.userA.client, s.userA.id, s.workA, meta, { bytes: html, mimeType: "application/pdf" })).ok).toBe(false);
+    expect((await attachWorkFile(s.userA.client, s.userA.id, s.workA, meta, { bytes: html, mimeType: "image/png" })).ok).toBe(false);
     expect(await listObjects()).toHaveLength(before);
+    expect((await s.userA.client.from("work_files").select("id").eq("title", "X")).data).toEqual([]);
   });
 
   it("estranho não anexa na obra alheia", async () => {

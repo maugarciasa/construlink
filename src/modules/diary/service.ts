@@ -1,3 +1,4 @@
+import { logActionError } from "@/lib/log";
 import { fail, GENERIC_ERROR, type Db, type ServiceResult } from "@/modules/shared/result";
 import { WORK_FILES_BUCKET } from "@/modules/documents/work-files";
 import { diaryEntryInputSchema } from "./schema";
@@ -37,13 +38,16 @@ export async function listDiary(db: Db, workId: string, limit = 60): Promise<Ser
   };
 }
 
-export async function deleteDiaryEntry(db: Db, id: string): Promise<ServiceResult> {
+export async function deleteDiaryEntry(db: Db, workId: string, id: string): Promise<ServiceResult> {
   // as linhas de work_files caem por ON DELETE CASCADE; os objetos do Storage saem aqui.
-  const files = await db.from("work_files").select("storage_path").eq("kind", "diary").eq("ref_id", id);
+  const files = await db.from("work_files").select("storage_path").eq("kind", "diary").eq("work_id", workId).eq("ref_id", id);
   if (files.error) return fail(GENERIC_ERROR);
-  const res = await db.from("work_diary_entries").delete().eq("id", id).select("id");
+  const res = await db.from("work_diary_entries").delete().eq("id", id).eq("work_id", workId).select("id");
   if (res.error || res.data.length === 0) return fail(GENERIC_ERROR);
   const paths = files.data.map((f) => f.storage_path);
-  if (paths.length) await db.storage.from(WORK_FILES_BUCKET).remove(paths);
+  if (paths.length) {
+    const removed = await db.storage.from(WORK_FILES_BUCKET).remove(paths);
+    if (removed.error) logActionError("deleteDiaryEntry storage", removed.error);
+  }
   return { ok: true, data: undefined };
 }

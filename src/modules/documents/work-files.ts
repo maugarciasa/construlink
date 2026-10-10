@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { fail, GENERIC_ERROR, type Db, type ServiceResult } from "@/modules/shared/result";
 import { MAX_RECEIPT_BYTES } from "@/modules/expenses/receipt-limits";
-import { FILE_EXTENSIONS, isAllowedFileType } from "@/modules/shared/file-types";
+import { logActionError } from "@/lib/log";
+import { FILE_EXTENSIONS, isAllowedFileType, matchesDeclaredType } from "@/modules/shared/file-types";
 
 export const WORK_FILES_BUCKET = "work-files";
 export type DocType = "alvara" | "art" | "projeto" | "contrato" | "outro";
@@ -21,6 +22,7 @@ export async function attachWorkFile(
   if (!ids.safeParse({ ownerId, workId, refId: meta.refId }).success) return fail("Dados inválidos");
   if (!isAllowedFileType(file.mimeType)) return fail("Formato não suportado. Envie PDF, JPEG, PNG ou WebP.");
   if (file.bytes.byteLength < 1 || file.bytes.byteLength > MAX_RECEIPT_BYTES) return fail("O arquivo deve ter entre 1 byte e 15 MiB.");
+  if (!matchesDeclaredType(file.bytes, file.mimeType)) return fail("O conteúdo do arquivo não confere com o formato. Envie PDF, JPEG, PNG ou WebP de verdade.");
   const title = meta.title.trim();
   if (!title || title.length > 150) return fail("Informe um título de até 150 letras.");
   const path = `${ownerId}/${workId}/${randomUUID()}.${FILE_EXTENSIONS[file.mimeType]}`;
@@ -31,7 +33,8 @@ export async function attachWorkFile(
     title, storage_path: path, mime_type: file.mimeType, size_bytes: file.bytes.byteLength, expires_on: meta.expiresOn ?? null,
   }).select("id").single();
   if (row.error) {
-    await db.storage.from(WORK_FILES_BUCKET).remove([path]).catch(() => undefined);
+    const removed = await db.storage.from(WORK_FILES_BUCKET).remove([path]);
+    if (removed.error) logActionError("attachWorkFile cleanup", removed.error);
     return fail(GENERIC_ERROR);
   }
   return { ok: true, data: { id: row.data.id } };
@@ -41,6 +44,7 @@ export async function attachWorkFile(
 export async function signedWorkFileUrls(db: Db, paths: string[], seconds = 60): Promise<Record<string, string>> {
   if (!paths.length) return {};
   const res = await db.storage.from(WORK_FILES_BUCKET).createSignedUrls(paths, seconds);
+  if (res.error) logActionError("signedWorkFileUrls", res.error);
   const out: Record<string, string> = {};
   for (const item of res.data ?? []) if (item.path && item.signedUrl) out[item.path] = item.signedUrl;
   return out;
@@ -50,6 +54,7 @@ export async function signedWorkFileUrls(db: Db, paths: string[], seconds = 60):
 export async function deleteWorkFile(db: Db, fileId: string): Promise<ServiceResult> {
   const row = await db.from("work_files").delete().eq("id", fileId).select("storage_path");
   if (row.error || row.data.length === 0) return fail(GENERIC_ERROR);
-  await db.storage.from(WORK_FILES_BUCKET).remove([row.data[0].storage_path]);
+  const removed = await db.storage.from(WORK_FILES_BUCKET).remove([row.data[0].storage_path]);
+  if (removed.error) logActionError("deleteWorkFile storage", removed.error);
   return { ok: true, data: undefined };
 }

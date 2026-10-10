@@ -42,7 +42,7 @@ export function DiaryForm({ workId, today }: { workId: string; today: string }) 
         <form
           action={(data) => { setPhotoLabel(""); setPhotoError(""); save(data); }}
           className="grid gap-3"
-          key={state.success ? (state.id ?? "ok") : "new"}
+          key={state.id ?? "new"}
         >
           <input name="workId" type="hidden" value={workId} />
           <div className="grid gap-1.5">
