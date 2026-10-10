@@ -42,7 +42,6 @@ test.describe("link público de transparência", () => {
       await expect(guest.getByText(marker)).toHaveCount(0);
       await expect(guest.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
       await expect(guest.locator('meta[name="referrer"]')).toHaveAttribute("content", "no-referrer");
-      console.log("cache-control:", response?.headers()["cache-control"]);
 
       const unknown = await guest.goto("/transparencia/00000000-0000-4000-8000-000000000000");
       await expect(guest.getByRole("heading", { name: "Página não encontrada" })).toBeVisible();

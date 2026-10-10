@@ -57,9 +57,9 @@ function LinkRow({ workId, link }: { workId: string; link: PublicLink }) {
           </span>
         </span>
         <span className="flex flex-wrap gap-2">
-          <Button aria-expanded={open} aria-label={`Copiar link ${name}`} onClick={() => setOpen((v) => !v)} type="button" variant="quiet">
-            <Copy aria-hidden="true" size={16} />
-            <span>Copiar link</span>
+          <Button aria-controls={`public-url-${link.token}`} aria-expanded={open} aria-label={`Mostrar link ${name}`} onClick={() => setOpen((v) => !v)} type="button" variant="quiet">
+            <Link2 aria-hidden="true" size={16} />
+            <span>Mostrar link</span>
           </Button>
           <ConfirmDialog
             confirmLabel="Desligar link"
@@ -95,7 +95,7 @@ export function PublicLinkSettings({ workId, links }: { workId: string; links: P
         </p>
       </div>
 
-      <form action={create} className="grid gap-3">
+      <form action={create} className="grid gap-3" key={state.id ?? "new"}>
         <input name="workId" type="hidden" value={workId} />
         <div className="grid gap-1.5">
           <FieldLabel htmlFor="public-link-title-input">Título do link</FieldLabel>

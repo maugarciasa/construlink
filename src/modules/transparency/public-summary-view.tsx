@@ -75,7 +75,7 @@ export function PublicSummaryView({ summary }: { summary: PublicSummary }) {
       ) : null}
 
       <p className="text-xs text-[var(--muted)]">
-        Resumo somente leitura, atualizado em tempo real. Para sua segurança, descrições, fornecedores e notas fiscais não aparecem aqui.
+        Resumo somente leitura, atualizado ao abrir a página. Para sua segurança, descrições, fornecedores e notas fiscais não aparecem aqui.
       </p>
     </div>
   );
