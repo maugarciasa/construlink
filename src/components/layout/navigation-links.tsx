@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeft, Bell, Calculator, FileDown, Images, LayoutDashboard, Receipt, Tags, House, HardHat } from "lucide-react";
+import { ArrowLeft, Bell, BookOpen, Calculator, FileDown, Images, LayoutDashboard, Receipt, Tags, House, HardHat } from "lucide-react";
 import { linkAllowed } from "./work-links";
 
 export type NavigationWork = { id: string; name: string };
@@ -16,7 +16,7 @@ export function NavigationLinks({
   works: NavigationWork[];
   /** Obras onde sou só acompanhante. */
   readOnlyWorkIds?: string[];
-  /** Obras onde sou lançador: só Resumo e Despesas. */
+  /** Obras onde sou lançador: só Resumo, Despesas e Diário. */
   launcherWorkIds?: string[];
   onNavigate?: () => void;
 }) {
@@ -32,6 +32,7 @@ export function NavigationLinks({
       { href: `${base}/despesas`, label: "Despesas", icon: Receipt, active: pathname.startsWith(`${base}/despesas`) },
       { href: `${base}/orcamento`, label: "Orçamento", icon: Calculator, active: pathname.startsWith(`${base}/orcamento`) },
       { href: `${base}/profissionais`, label: "Profissionais", icon: HardHat, active: pathname.startsWith(`${base}/profissionais`) },
+      { href: `${base}/diario`, label: "Diário", icon: BookOpen, active: pathname.startsWith(`${base}/diario`) },
       { href: `${base}/notas`, label: "Notas", icon: Images, active: pathname.startsWith(`${base}/notas`) },
       { href: `${base}/relatorios`, label: "Relatórios", icon: FileDown, active: pathname.startsWith(`${base}/relatorios`) },
       { href: `${base}/categorias`, label: "Categorias", icon: Tags, active: pathname.startsWith(`${base}/categorias`) },
