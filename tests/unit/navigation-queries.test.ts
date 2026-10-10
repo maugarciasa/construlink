@@ -48,19 +48,16 @@ it("propagates a failed content read rather than hanging", async () => {
   await expect(loadWorkData("work", async () => { throw new Error("network failed"); })).rejects.toThrow("network failed");
 });
 
-it("reads the guest's work_members role alongside the work, not after it", async () => {
-  const work = deferred<{ data: { id: string; owner_id: string } }>();
-  const started: string[] = [];
+it("the owner path reads no work_members row (RLS would return every member)", async () => {
+  const tables: string[] = [];
   const db = {
     auth,
-    from: (table: string) => ({ select: () => ({ eq: () => ({ maybeSingle: () => {
-      started.push(table);
-      return table === "works" ? work.promise : Promise.resolve({ data: { role: "launcher" } });
-    } }) }) }),
+    from: (table: string) => {
+      tables.push(table);
+      return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: "work", owner_id: "other-user" } }) }) }) };
+    },
   };
   createClient.mockResolvedValue(db);
-  const result = loadWorkData("work", async () => null);
-  await vi.waitFor(() => expect(started).toEqual(["works", "work_members"]));
-  work.resolve({ data: { id: "work", owner_id: "owner-user" } });
-  expect(await result).toMatchObject({ role: "launcher" });
+  expect(await loadWorkData("work", async () => null)).toMatchObject({ role: "owner" });
+  expect(tables).toEqual(["works"]);
 });
