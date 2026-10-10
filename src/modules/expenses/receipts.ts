@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { logActionError } from "@/lib/log";
 import { fail, GENERIC_ERROR, type Db, type ServiceResult } from "@/modules/shared/result";
 import { MAX_RECEIPT_BYTES, MAX_RECEIPT_FILES } from "./receipt-limits";
+import { makeThumbnail, thumbnailPath } from "./receipt-thumbnail";
 import { deleteExpense } from "./service";
 
 const EXTENSIONS: Record<string, string> = {
@@ -16,7 +17,10 @@ export interface ReceiptFileInput {
   mimeType: string;
 }
 
-/** Uploads to `<ownerId>/<expenseId>/<uuid>.<ext>` and records it; removes the object if the row fails. */
+/** Original and, when one exists, its thumbnail: every removal must take both. */
+const storedObjects = (storagePath: string) => [storagePath, thumbnailPath(storagePath)];
+
+/** Uploads to `<ownerId>/<expenseId>/<uuid>.<ext>` (plus a gallery thumbnail) and records it; removes the objects if the row fails. */
 export async function attachReceipt(db: Db, ownerId: string, expenseId: string, file: ReceiptFileInput, receiptId: string = randomUUID()): Promise<ServiceResult<{ id: string }>> {
   const extension = EXTENSIONS[file.mimeType];
   if (!extension) return fail("Formato não suportado. Envie PDF, JPEG, PNG ou WebP.");
@@ -28,6 +32,12 @@ export async function attachReceipt(db: Db, ownerId: string, expenseId: string, 
   const storagePath = `${ownerId}/${expenseId}/${receiptId}.${extension}`;
   const uploaded = await db.storage.from("receipts").upload(storagePath, file.bytes, { contentType: file.mimeType, upsert: true });
   if (uploaded.error) return fail(GENERIC_ERROR);
+  // The thumbnail only saves bandwidth in the gallery: without it the original is shown, so a failure here is not fatal.
+  const thumbnail = await makeThumbnail(file.bytes, file.mimeType);
+  if (thumbnail) {
+    const thumbUploaded = await db.storage.from("receipts").upload(thumbnailPath(storagePath), thumbnail, { contentType: "image/webp", upsert: true });
+    if (thumbUploaded.error) logActionError("attachReceipt thumbnail", thumbUploaded.error);
+  }
 
   const row = await db
     .from("receipts")
@@ -38,7 +48,7 @@ export async function attachReceipt(db: Db, ownerId: string, expenseId: string, 
     // Another retry may have recorded this exact object while our upload was in flight.
     const replay = await db.from("receipts").select("id").eq("id", receiptId).eq("storage_path", storagePath).eq("owner_id", ownerId).maybeSingle();
     if (replay.data) return { ok: true, data: { id: replay.data.id } };
-    await db.storage.from("receipts").remove([storagePath]);
+    await db.storage.from("receipts").remove(storedObjects(storagePath));
     return fail(GENERIC_ERROR);
   }
   return { ok: true, data: { id: row.data.id } };
@@ -98,7 +108,7 @@ export async function deleteExpenseWithReceipts(db: Db, expenseId: string): Prom
   if (rows.error) return fail(GENERIC_ERROR);
   const deleted = await deleteExpense(db, expenseId);
   if (!deleted.ok) return deleted;
-  const paths = rows.data.map((row) => row.storage_path);
+  const paths = rows.data.flatMap((row) => storedObjects(row.storage_path));
   if (paths.length) {
     const removed = await db.storage.from("receipts").remove(paths);
     // ponytail: orphans are only logged; add a sweep job if the log shows them piling up
@@ -111,7 +121,7 @@ export async function deleteExpenseWithReceipts(db: Db, expenseId: string): Prom
 export async function removeReceipt(db: Db, receiptId: string): Promise<ServiceResult> {
   const row = await db.from("receipts").select("storage_path").eq("id", receiptId).maybeSingle();
   if (row.error || !row.data) return fail(GENERIC_ERROR);
-  const object = await db.storage.from("receipts").remove([row.data.storage_path]);
+  const object = await db.storage.from("receipts").remove(storedObjects(row.data.storage_path));
   if (object.error) return fail(GENERIC_ERROR);
   const removed = await db.from("receipts").delete().eq("id", receiptId).select("id");
   if (removed.error || removed.data.length === 0) return fail(GENERIC_ERROR);
