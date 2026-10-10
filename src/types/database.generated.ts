@@ -238,6 +238,37 @@ isOneToOne: false
       referencedColumns: ["id","owner_id"]
     }
                   ]
+                },"work_measurements": {
+                  Row: {
+                    "agreement_id": string,"amount_cents": number,"created_at": string,"expense_id": string | null,"id": string,"measured_on": string,"note": string | null,"owner_id": string,"percent_cumulative": number,"released_at": string | null,"work_id": string
+                  }
+                  Insert: {
+                    "agreement_id": string,"amount_cents": number,"created_at"?: string,"expense_id"?: string | null,"id"?: string,"measured_on"?: string,"note"?: string | null,"owner_id": string,"percent_cumulative": number,"released_at"?: string | null,"work_id": string
+                  }
+                  Update: {
+                    "agreement_id"?: string,"amount_cents"?: number,"created_at"?: string,"expense_id"?: string | null,"id"?: string,"measured_on"?: string,"note"?: string | null,"owner_id"?: string,"percent_cumulative"?: number,"released_at"?: string | null,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "work_measurements_agreement_id_work_id_fkey"
+      columns: ["agreement_id","work_id"]
+isOneToOne: false
+      referencedRelation: "professional_agreements"
+      referencedColumns: ["id","work_id"]
+    },{
+      foreignKeyName: "work_measurements_expense_id_owner_id_fkey"
+      columns: ["expense_id","owner_id"]
+isOneToOne: false
+      referencedRelation: "expenses"
+      referencedColumns: ["id","owner_id"]
+    },{
+      foreignKeyName: "work_measurements_work_id_owner_id_fkey"
+      columns: ["work_id","owner_id"]
+isOneToOne: false
+      referencedRelation: "works"
+      referencedColumns: ["id","owner_id"]
+    }
+                  ]
                 },"work_members": {
                   Row: {
                     "created_at": string,"role": string,"user_id": string,"work_id": string
