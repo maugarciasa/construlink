@@ -1,12 +1,16 @@
 import { monthRange } from "@/lib/dates";
 import type { Db } from "@/modules/shared/result";
+import { thumbnailPath } from "./receipt-thumbnail";
 
 export const GALLERY_PAGE_SIZE = 30;
 const SIGNED_URL_SECONDS = 300;
 
 export interface GalleryItem {
   id: string;
+  /** The original, opened by the tile. */
   url: string;
+  /** Small WebP for the tile; the original when the receipt has none (older uploads, unreadable images). */
+  thumbUrl: string;
   mimeType: string;
   expenseId: string;
   description: string;
@@ -66,10 +70,12 @@ export async function listWorkReceipts(db: Db, workId: string, filters: GalleryF
   const rows = res.data ?? [];
   const total = res.count ?? 0;
 
-  const signed = rows.length
-    ? await db.storage.from("receipts").createSignedUrls(rows.map((row) => row.storage_path), SIGNED_URL_SECONDS)
+  // One request signs originals and thumbnails; a missing thumbnail comes back with an error entry and no URL.
+  const paths = rows.flatMap((row) => (row.mime_type.startsWith("image/") ? [row.storage_path, thumbnailPath(row.storage_path)] : [row.storage_path]));
+  const signed = paths.length
+    ? await db.storage.from("receipts").createSignedUrls(paths, SIGNED_URL_SECONDS)
     : { data: [], error: null };
-  const urlByPath = new Map((signed.data ?? []).map((entry) => [entry.path, entry.signedUrl]));
+  const urlByPath = new Map((signed.data ?? []).flatMap((entry) => (entry.signedUrl && entry.path ? [[entry.path, entry.signedUrl] as const] : [])));
 
   const items: GalleryItem[] = rows.flatMap((row) => {
     const url = urlByPath.get(row.storage_path);
@@ -78,6 +84,7 @@ export async function listWorkReceipts(db: Db, workId: string, filters: GalleryF
     return [{
       id: row.id,
       url,
+      thumbUrl: urlByPath.get(thumbnailPath(row.storage_path)) ?? url,
       mimeType: row.mime_type,
       expenseId: e.id,
       description: e.description,

@@ -1,5 +1,6 @@
 import { logActionError } from "@/lib/log";
 import { fail, type Db, type ServiceResult } from "@/modules/shared/result";
+import { thumbnailPath } from "@/modules/expenses/receipt-thumbnail";
 
 export const WRONG_PASSWORD = "Senha incorreta.";
 export const DELETE_ERROR = "Não foi possível excluir a conta. Tente de novo.";
@@ -22,7 +23,7 @@ export async function deleteAccount(db: Db, userId: string, email: string, passw
     const rows = await db.from("receipts").select("storage_path").eq("owner_id", userId).order("id").range(from, from + PAGE - 1);
     if (rows.error) return fail(DELETE_ERROR);
     if (rows.data.length) {
-      const removed = await db.storage.from("receipts").remove(rows.data.map((row) => row.storage_path));
+      const removed = await db.storage.from("receipts").remove(rows.data.flatMap((row) => [row.storage_path, thumbnailPath(row.storage_path)]));
       if (removed.error) {
         logActionError("deleteAccount storage", removed.error);
         return fail(DELETE_ERROR);

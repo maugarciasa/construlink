@@ -85,7 +85,7 @@ export default async function ReceiptGalleryPage({
                   </span>
                 ) : (
                   // eslint-disable-next-line @next/next/no-img-element -- URL assinada privada e temporária; o otimizador do Next não serve
-                  <img alt="" className="h-full w-full object-cover" height={200} loading="lazy" src={item.url} width={200} />
+                  <img alt="" className="h-full w-full object-cover" height={200} loading="lazy" src={item.thumbUrl} width={200} />
                 )}
               </a>
               <div className="grid min-w-0 gap-0.5 text-sm">
