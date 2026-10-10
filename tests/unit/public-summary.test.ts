@@ -1,0 +1,43 @@
+import { describe, expect, it } from "vitest";
+import { parsePublicSummary, percentSpent } from "@/modules/transparency/summary";
+import { publicLinkInputSchema } from "@/modules/transparency/schemas";
+
+describe("parsePublicSummary", () => {
+  it("aceita o JSON mínimo e o completo", () => {
+    expect(parsePublicSummary({ title: null, workName: "Casa", status: "active", expectedEndOn: null })).not.toBeNull();
+    const full = parsePublicSummary({
+      title: "Família", workName: "Casa", status: "archived", expectedEndOn: "2027-03-01",
+      totals: { spentCents: 13000, paidCents: 10000, pendingCents: 3000 },
+      budget: { plannedCents: 50000 },
+      categories: [{ name: "Fundação", spentCents: 13000, plannedCents: 50000 }],
+    });
+    expect(full?.categories?.[0].name).toBe("Fundação");
+  });
+  it("recusa lixo e null", () => {
+    expect(parsePublicSummary(null)).toBeNull();
+    expect(parsePublicSummary({ workName: 1 })).toBeNull();
+    expect(parsePublicSummary("texto")).toBeNull();
+  });
+});
+
+describe("percentSpent", () => {
+  it("arredonda e não divide por zero", () => {
+    expect(percentSpent(13000, 50000)).toBe(26);
+    expect(percentSpent(60000, 50000)).toBe(120);
+    expect(percentSpent(100, 0)).toBeNull();
+  });
+});
+
+describe("publicLinkInputSchema", () => {
+  const base = { workId: "8f14e45f-ceea-4e7a-9a3b-1c2d3e4f5a6b", title: "  Família ", showTotals: true, showCategories: false, showBudget: false, expiresInDays: 30 };
+  it("normaliza título e vazio vira null", () => {
+    expect(publicLinkInputSchema.parse(base).title).toBe("Família");
+    expect(publicLinkInputSchema.parse({ ...base, title: "  " }).title).toBeNull();
+  });
+  it("recusa nada para mostrar, validade fora da lista e título longo", () => {
+    expect(publicLinkInputSchema.safeParse({ ...base, showTotals: false }).success).toBe(false);
+    expect(publicLinkInputSchema.safeParse({ ...base, expiresInDays: 5 }).success).toBe(false);
+    expect(publicLinkInputSchema.safeParse({ ...base, title: "x".repeat(81) }).success).toBe(false);
+    expect(publicLinkInputSchema.safeParse({ ...base, showTotals: false, showBudget: true }).success).toBe(true);
+  });
+});
