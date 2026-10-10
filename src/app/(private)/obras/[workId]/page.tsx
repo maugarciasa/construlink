@@ -11,6 +11,7 @@ import { PayablesCard, ProjectionCard, StatCard } from "@/modules/dashboard/summ
 import { monthSeries } from "@/modules/expenses/totals";
 import { inviteAcceptedNotice } from "@/modules/sharing/invite";
 import { listMembers, listPendingInvites } from "@/modules/sharing/service";
+import { listPublicLinks } from "@/modules/transparency/service";
 import { loadWorkData } from "@/modules/works/queries";
 import { WorkSettings } from "@/modules/works/work-settings";
 
@@ -28,13 +29,15 @@ export default async function WorkSummaryPage({
   const today = todayISO();
   // Carga da obra e consultas em paralelo (uma ida ao banco só). Para o lançador a RLS já limita
   // estas consultas às despesas dele e nada delas é renderizado: o resultado é descartado abaixo.
-  const { db, work, role, data: [categoriesResult, monthsResult, payables, members, invites] } = await loadWorkData(workId, (db) => Promise.all([
+  const { db, work, role, data: [categoriesResult, monthsResult, payables, members, invites, publicLinks] } = await loadWorkData(workId, (db) => Promise.all([
     db.from("work_category_totals").select("category_id, name, spent_cents, planned_cents, position").eq("work_id", workId).order("position"),
     db.from("work_month_totals").select("month, spent_cents, paid_cents, pending_cents").eq("work_id", workId),
     loadPayables(db, workId, today),
     // RLS: convites só do dono; membros, só a própria linha para convidado. Resultado usado só se isOwner.
     listMembers(db, workId),
     listPendingInvites(db, workId),
+    // RLS: links públicos só do dono. Resultado usado só se isOwner.
+    listPublicLinks(db, workId),
   ]));
   if (role === "launcher") return <LauncherHome accepted={convite === "aceito"} db={db} work={work} />;
   const isOwner = role === "owner";
@@ -151,6 +154,7 @@ export default async function WorkSummaryPage({
           invites={invites?.ok ? invites.data : []}
           members={members?.ok ? members.data : []}
           name={work.name}
+          publicLinks={publicLinks?.ok ? publicLinks.data : []}
           workId={work.id}
         />
       ) : null}

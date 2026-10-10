@@ -213,6 +213,25 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"work_public_links": {
+                  Row: {
+                    "created_at": string,"expires_at": string | null,"owner_id": string,"show_budget": boolean,"show_categories": boolean,"show_totals": boolean,"title": string | null,"token": string,"work_id": string
+                  }
+                  Insert: {
+                    "created_at"?: string,"expires_at"?: string | null,"owner_id"?: string,"show_budget"?: boolean,"show_categories"?: boolean,"show_totals"?: boolean,"title"?: string | null,"token"?: string,"work_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"expires_at"?: string | null,"owner_id"?: string,"show_budget"?: boolean,"show_categories"?: boolean,"show_totals"?: boolean,"title"?: string | null,"token"?: string,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "work_public_links_work_id_owner_id_fkey"
+      columns: ["work_id","owner_id"]
+isOneToOne: false
+      referencedRelation: "works"
+      referencedColumns: ["id","owner_id"]
+    }
+                  ]
                 },"works": {
                   Row: {
                     "created_at": string,"expected_end_on": string | null,"id": string,"name": string,"owner_id": string,"status": string,"updated_at": string
@@ -274,6 +293,9 @@ isOneToOne: false
                            },
 "export_my_data":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"get_public_summary":
+{ Args: { "p_token": string }; Returns: Json
                            }
           }
           Enums: {
