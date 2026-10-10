@@ -46,7 +46,7 @@ describe("exclusão de conta", () => {
     expect(await deleteAccount(f.db, "u1", "a@b.test", "certa")).toEqual({ ok: true, data: undefined });
     expect(f.signIn).toHaveBeenCalledWith({ email: "a@b.test", password: "certa" });
     expect(f.remove).toHaveBeenCalledTimes(2);
-    expect(f.remove).toHaveBeenLastCalledWith(["u1/e/ultima.jpg"]);
+    expect(f.remove).toHaveBeenLastCalledWith(["u1/e/ultima.jpg", "u1/e/ultima.jpg.thumb.webp"]);
     expect(f.rpc).toHaveBeenCalledWith("delete_my_account");
     expect(f.signOut).toHaveBeenCalledWith({ scope: "local" });
   });
