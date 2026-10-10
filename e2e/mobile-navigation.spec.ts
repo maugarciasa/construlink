@@ -35,9 +35,12 @@ test.describe("navegação mobile com uma mão", () => {
           }).toPass();
           expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
           await expect(close).toBeInViewport();
-          const target = (await close.boundingBox())!;
-          expect(target.width).toBeGreaterThanOrEqual(44);
-          expect(target.height).toBeGreaterThanOrEqual(44);
+          // measured until the drawer settles: mid-animation boxes come out a sub-pixel short
+          await expect(async () => {
+            const target = (await close.boundingBox())!;
+            expect(target.width).toBeGreaterThanOrEqual(44);
+            expect(target.height).toBeGreaterThanOrEqual(44);
+          }).toPass();
           expect(await close.evaluate((button) => {
             const rect = button.getBoundingClientRect();
             return button.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));

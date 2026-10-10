@@ -61,11 +61,13 @@ export default async function ReceiptGalleryPage({
         </div>
       </Form>
 
-      <p className="text-sm text-[var(--muted)]">
+      <p className="text-sm text-[var(--muted)]" hidden={gallery.failed}>
         {gallery.total} {gallery.total === 1 ? "nota" : "notas"}
       </p>
 
-      {gallery.items.length ? (
+      {gallery.failed ? (
+        <p className="field-error" role="alert">Não foi possível carregar as notas. Recarregue a página.</p>
+      ) : gallery.items.length ? (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {gallery.items.map((item) => (
             <li className="grid min-w-0 content-start gap-2 rounded-xl border border-[var(--line)] p-2" key={item.id}>

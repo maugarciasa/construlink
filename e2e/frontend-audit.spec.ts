@@ -73,8 +73,9 @@ async function sweep(page: Page, paths: string[]) {
       for (const path of paths) {
         await page.goto(path);
         await page.locator("h1").first().waitFor();
+        // sem transição, a troca de tema assenta na hora e o axe lê a cor final (sem espera fixa)
+        await page.addStyleTag({ content: "*,*::before,*::after{transition:none!important}" });
         await page.evaluate((value) => { document.documentElement.dataset.theme = value; }, theme);
-        await page.waitForTimeout(300); // as cores têm transição de 120 ms; o axe lê a cor já assentada
         const found = await problems(page);
         expect(found, `${path} a ${width}px no tema ${theme}`).toEqual({ axe: [], overflow: false, smallControls: [], brokenValues: [], overlaps: [] });
       }

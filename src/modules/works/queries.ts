@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { WorkRole } from "@/modules/sharing/access";
@@ -12,6 +13,7 @@ export async function loadWork(workId: string, client?: Awaited<ReturnType<typeo
   ]);
   if (!work) notFound();
   // obra visível que não é do usuário só pode ter vindo de convite (work_members): acompanhar ou lançar.
+  // Sequential on purpose: the owner (most visits) pays no member read; RLS shows the owner every member row.
   const sub = claims?.claims.sub;
   let role: WorkRole = "owner";
   if (work.owner_id !== sub) {
@@ -33,3 +35,14 @@ export async function loadWorkData<T>(
   ]);
   return { ...loaded, data };
 }
+
+/** Works and memberships for the private layout and the works list, read once per request. */
+export const loadWorkList = cache(async () => {
+  const db = await createSupabaseServerClient();
+  const [works, memberships] = await Promise.all([
+    db.from("works").select("id, name, status, owner_id").order("created_at", { ascending: false }),
+    // RLS também mostra ao dono os membros das obras dele: quem usa filtra pelo próprio user_id
+    db.from("work_members").select("work_id, role, user_id"),
+  ]);
+  return { works, memberships };
+});

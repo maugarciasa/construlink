@@ -57,7 +57,7 @@ export default async function LoginPage({
             ) : null}
             {isPasswordUpdated ? (
               <div
-                className="mb-4 rounded-xl border border-[color-mix(in_srgb,var(--success)_30%,transparent)] bg-[color-mix(in_srgb,var(--success)_10%,var(--surface))] p-3.5 text-sm font-medium text-[var(--success)]"
+                className="mb-4 rounded-xl border border-[color-mix(in_srgb,var(--success)_30%,transparent)] bg-[color-mix(in_srgb,var(--success)_10%,var(--surface))] p-3.5 text-sm font-medium text-[var(--success-text)]"
                 role="status"
               >
                 Senha atualizada com sucesso! Acesse sua conta com a nova senha.
@@ -65,7 +65,7 @@ export default async function LoginPage({
             ) : null}
             {isAccountDeleted ? (
               <div
-                className="mb-4 rounded-xl border border-[color-mix(in_srgb,var(--success)_30%,transparent)] bg-[color-mix(in_srgb,var(--success)_10%,var(--surface))] p-3.5 text-sm font-medium text-[var(--success)]"
+                className="mb-4 rounded-xl border border-[color-mix(in_srgb,var(--success)_30%,transparent)] bg-[color-mix(in_srgb,var(--success)_10%,var(--surface))] p-3.5 text-sm font-medium text-[var(--success-text)]"
                 role="status"
               >
                 Sua conta foi excluída.

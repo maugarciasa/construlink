@@ -47,3 +47,17 @@ it("propagates a failed content read rather than hanging", async () => {
   createClient.mockResolvedValue({ auth, from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: "work", owner_id: "other-user" } }) }) }) }) });
   await expect(loadWorkData("work", async () => { throw new Error("network failed"); })).rejects.toThrow("network failed");
 });
+
+it("the owner path reads no work_members row (RLS would return every member)", async () => {
+  const tables: string[] = [];
+  const db = {
+    auth,
+    from: (table: string) => {
+      tables.push(table);
+      return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: "work", owner_id: "other-user" } }) }) }) };
+    },
+  };
+  createClient.mockResolvedValue(db);
+  expect(await loadWorkData("work", async () => null)).toMatchObject({ role: "owner" });
+  expect(tables).toEqual(["works"]);
+});

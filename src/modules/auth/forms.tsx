@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useActionState, useState } from "react";
+import { FormEvent, KeyboardEvent, useActionState, useState } from "react";
 import Link from "next/link";
 import { clearPwaShellCache } from "@/modules/pwa/runtime";
 import { Button, FieldError, FieldLabel, Input } from "@/components/ui";
@@ -13,6 +13,7 @@ const browserClient = async () => (await import("@/lib/supabase/client")).create
 export function LoginForm({ onSwitchToSignUp, next = "/obras" }: { onSwitchToSignUp?: () => void; next?: string } = {}) {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  const errorProps = error ? { "aria-describedby": "login-error", "aria-invalid": true } : {};
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -41,6 +42,7 @@ export function LoginForm({ onSwitchToSignUp, next = "/obras" }: { onSwitchToSig
           autoComplete="username"
           id="email"
           name="email"
+          {...errorProps}
           placeholder="seu@email.com"
           required
           type="email"
@@ -61,6 +63,7 @@ export function LoginForm({ onSwitchToSignUp, next = "/obras" }: { onSwitchToSig
           autoComplete="current-password"
           id="password"
           name="password"
+          {...errorProps}
           placeholder="Sua senha segura"
           required
           type="password"
@@ -103,6 +106,7 @@ export function SignUpForm({ onSwitchToLogin, next }: { onSwitchToLogin?: () => 
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const [pending, setPending] = useState(false);
+  const errorProps = error ? { "aria-describedby": "signup-error", "aria-invalid": true } : {};
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -125,7 +129,7 @@ export function SignUpForm({ onSwitchToLogin, next }: { onSwitchToLogin?: () => 
     const supabase = await browserClient();
     const emailRedirectTo =
       typeof window !== "undefined"
-        ? `${window.location.origin}/auth/callback?next=${encodeURIComponent(next ?? "/obras/nova")}`
+        ? `${window.location.origin}/auth/callback?next=${encodeURIComponent(next ?? "/obras")}`
         : undefined;
 
     const { data, error: signUpError } = await supabase.auth.signUp({
@@ -136,10 +140,12 @@ export function SignUpForm({ onSwitchToLogin, next }: { onSwitchToLogin?: () => 
     setPending(false);
 
     if (signUpError) {
+      // error.code is the stable contract; the English message is only a fallback for older Auth servers
+      const code = signUpError.code;
       const msg = signUpError.message.toLowerCase();
-      if (msg.includes("already registered") || msg.includes("user already exists")) {
+      if (code === "user_already_exists" || code === "email_exists" || msg.includes("already registered") || msg.includes("user already exists")) {
         setError("Este e-mail já está cadastrado. Tente entrar ou recupere sua senha.");
-      } else if (msg.includes("signups not allowed")) {
+      } else if (code === "signup_disabled" || code === "email_provider_disabled" || msg.includes("signups not allowed")) {
         setError("Cadastro desativado. Peça acesso a quem administra o Construlink.");
       } else {
         setError("Não foi possível criar a conta. Tente novamente mais tarde.");
@@ -165,6 +171,7 @@ export function SignUpForm({ onSwitchToLogin, next }: { onSwitchToLogin?: () => 
         <Input
           autoComplete="username"
           id="signup-email"
+          {...errorProps}
           name="email"
           placeholder="seu@email.com"
           required
@@ -177,6 +184,7 @@ export function SignUpForm({ onSwitchToLogin, next }: { onSwitchToLogin?: () => 
         <Input
           autoComplete="new-password"
           id="signup-password"
+          {...errorProps}
           minLength={6}
           name="password"
           placeholder="Crie sua senha"
@@ -190,6 +198,7 @@ export function SignUpForm({ onSwitchToLogin, next }: { onSwitchToLogin?: () => 
         <Input
           autoComplete="new-password"
           id="signup-confirmation"
+          {...errorProps}
           minLength={6}
           name="confirmation"
           placeholder="Repita sua senha"
@@ -200,32 +209,34 @@ export function SignUpForm({ onSwitchToLogin, next }: { onSwitchToLogin?: () => 
 
       {error ? <FieldError id="signup-error">{error}</FieldError> : null}
 
-      {successMessage ? (
-        <div
-          className="rounded-xl border border-[color-mix(in_srgb,var(--success)_30%,transparent)] bg-[color-mix(in_srgb,var(--success)_10%,var(--surface))] p-4 text-sm font-medium text-[var(--success)] grid gap-3"
-          role="status"
-        >
-          <span>{successMessage}</span>
-          {onSwitchToLogin ? (
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={onSwitchToLogin}
-              className="w-full bg-[var(--surface)] text-[var(--text)] shadow-xs"
-            >
-              Ir para o Login →
-            </Button>
-          ) : (
-            <Link
-              href="/entrar"
-              className="inline-flex h-9 items-center justify-center rounded-lg bg-[var(--surface)] text-xs font-bold text-[var(--text)] shadow-xs hover:bg-[var(--surface-soft)]"
-            >
-              Ir para o Login →
-            </Link>
-          )}
-        </div>
-      ) : null}
+      {/* Always-mounted live region: text inserted into it is announced; empty, it takes no grid gap. */}
+      <div className="empty:absolute" role="status">
+        {successMessage ? (
+          <div
+            className="rounded-xl border border-[color-mix(in_srgb,var(--success)_30%,transparent)] bg-[color-mix(in_srgb,var(--success)_10%,var(--surface))] p-4 text-sm font-medium text-[var(--success-text)] grid gap-3"
+          >
+            <span>{successMessage}</span>
+            {onSwitchToLogin ? (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={onSwitchToLogin}
+                className="w-full bg-[var(--surface)] text-[var(--text)] shadow-xs"
+              >
+                Ir para o Login →
+              </Button>
+            ) : (
+              <Link
+                href="/entrar"
+                className="inline-flex h-9 items-center justify-center rounded-lg bg-[var(--surface)] text-xs font-bold text-[var(--text)] shadow-xs hover:bg-[var(--surface-soft)]"
+              >
+                Ir para o Login →
+              </Link>
+            )}
+          </div>
+        ) : null}
+      </div>
 
       <Button
         className="w-full mt-1"
@@ -267,6 +278,20 @@ export function SignUpForm({ onSwitchToLogin, next }: { onSwitchToLogin?: () => 
 
 export function AuthCard({ initialTab = "login", next }: { initialTab?: "login" | "signup"; next?: string }) {
   const [tab, setTab] = useState<"login" | "signup">(initialTab);
+  const tabs = [
+    { id: "login", label: "Entrar" },
+    { id: "signup", label: "Criar conta" },
+  ] as const;
+
+  // ARIA tabs pattern: only the selected tab is in the tab order; arrows/Home/End move between tabs.
+  function onTabKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
+    const keys: Record<string, "login" | "signup"> = { ArrowLeft: "login", ArrowRight: "signup", Home: "login", End: "signup" };
+    const target = keys[event.key];
+    if (!target) return;
+    event.preventDefault();
+    setTab(target);
+    document.getElementById(`auth-tab-${target}`)?.focus();
+  }
 
   return (
     <div>
@@ -276,39 +301,35 @@ export function AuthCard({ initialTab = "login", next }: { initialTab?: "login" 
         className="mb-6 flex rounded-xl bg-black/[0.05] dark:bg-white/[0.08] p-1 text-sm font-semibold"
         role="tablist"
       >
-        <button
-          aria-selected={tab === "login"}
-          className={`flex-1 rounded-lg py-2 text-center transition-all duration-150 active:scale-[0.98] ${
-            tab === "login"
-              ? "bg-[var(--surface)] text-[var(--text)] shadow-sm font-bold"
-              : "text-[var(--muted)] hover:text-[var(--text)]"
-          }`}
-          onClick={() => setTab("login")}
-          role="tab"
-          type="button"
-        >
-          Entrar
-        </button>
-        <button
-          aria-selected={tab === "signup"}
-          className={`flex-1 rounded-lg py-2 text-center transition-all duration-150 active:scale-[0.98] ${
-            tab === "signup"
-              ? "bg-[var(--surface)] text-[var(--text)] shadow-sm font-bold"
-              : "text-[var(--muted)] hover:text-[var(--text)]"
-          }`}
-          onClick={() => setTab("signup")}
-          role="tab"
-          type="button"
-        >
-          Criar conta
-        </button>
+        {tabs.map(({ id, label }) => (
+          <button
+            aria-controls="auth-tabpanel"
+            aria-selected={tab === id}
+            className={`flex-1 rounded-lg py-2 text-center transition-all duration-150 active:scale-[0.98] ${
+              tab === id
+                ? "bg-[var(--surface)] text-[var(--text)] shadow-sm font-bold"
+                : "text-[var(--muted)] hover:text-[var(--text)]"
+            }`}
+            id={`auth-tab-${id}`}
+            key={id}
+            onClick={() => setTab(id)}
+            onKeyDown={onTabKeyDown}
+            role="tab"
+            tabIndex={tab === id ? 0 : -1}
+            type="button"
+          >
+            {label}
+          </button>
+        ))}
       </div>
 
-      {tab === "login" ? (
-        <LoginForm next={next} onSwitchToSignUp={() => setTab("signup")} />
-      ) : (
-        <SignUpForm next={next} onSwitchToLogin={() => setTab("login")} />
-      )}
+      <div aria-labelledby={`auth-tab-${tab}`} id="auth-tabpanel" role="tabpanel">
+        {tab === "login" ? (
+          <LoginForm next={next} onSwitchToSignUp={() => setTab("signup")} />
+        ) : (
+          <SignUpForm next={next} onSwitchToLogin={() => setTab("login")} />
+        )}
+      </div>
     </div>
   );
 }
@@ -330,14 +351,13 @@ export function RecoveryForm() {
         />
       </div>
 
-      {state.sent ? (
-        <div
-          className="rounded-xl border border-[color-mix(in_srgb,var(--success)_30%,transparent)] bg-[color-mix(in_srgb,var(--success)_10%,var(--surface))] p-3.5 text-sm font-medium text-[var(--success)]"
-          role="status"
-        >
-          Se o e-mail estiver cadastrado, você receberá um link com as instruções para redefinir sua senha.
-        </div>
-      ) : null}
+      <div className="empty:absolute" role="status">
+        {state.sent ? (
+          <div className="rounded-xl border border-[color-mix(in_srgb,var(--success)_30%,transparent)] bg-[color-mix(in_srgb,var(--success)_10%,var(--surface))] p-3.5 text-sm font-medium text-[var(--success-text)]">
+            Se o e-mail estiver cadastrado, você receberá um link com as instruções para redefinir sua senha.
+          </div>
+        ) : null}
+      </div>
 
       <Button
         className="w-full mt-1"
@@ -411,18 +431,19 @@ export function PasswordUpdateForm() {
         />
       </div>
 
-      {message ? (
-        <div
-          className={`rounded-xl border p-3.5 text-sm font-medium ${
-            isError
-              ? "border-[color-mix(in_srgb,var(--danger)_30%,transparent)] bg-[color-mix(in_srgb,var(--danger)_10%,var(--surface))] text-[var(--danger-text)]"
-              : "border-[color-mix(in_srgb,var(--success)_30%,transparent)] bg-[color-mix(in_srgb,var(--success)_10%,var(--surface))] text-[var(--success)]"
-          }`}
-          role="status"
-        >
-          {message}
-        </div>
-      ) : null}
+      <div className="empty:absolute" role="status">
+        {message ? (
+          <div
+            className={`rounded-xl border p-3.5 text-sm font-medium ${
+              isError
+                ? "border-[color-mix(in_srgb,var(--danger)_30%,transparent)] bg-[color-mix(in_srgb,var(--danger)_10%,var(--surface))] text-[var(--danger-text)]"
+                : "border-[color-mix(in_srgb,var(--success)_30%,transparent)] bg-[color-mix(in_srgb,var(--success)_10%,var(--surface))] text-[var(--success-text)]"
+            }`}
+          >
+            {message}
+          </div>
+        ) : null}
+      </div>
 
       <Button
         className="w-full mt-1"

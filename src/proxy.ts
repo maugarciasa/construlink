@@ -8,7 +8,7 @@ import { safeNextPath } from "@/lib/safe-next-path";
 // Quem já tem sessão válida não precisa ver a landing nem o login.
 const ENTRY_PATHS = new Set(["/", "/entrar", "/cadastrar"]);
 // Rotas que leem ou renovam a sessão; as demais só recebem a CSP.
-const SESSION_PATHS = /^\/(?:entrar|cadastrar|atualizar-senha)?$|^\/(?:obras|api\/obras|api\/conta|conta|convite)(?:\/|$)/;
+const SESSION_PATHS = /^\/(?:entrar|cadastrar|atualizar-senha)?$|^\/(?:obras|api\/obras|api\/conta|conta|convite|avisos)(?:\/|$)/;
 
 export async function proxy(request: NextRequest) {
   const environment = readPublicEnvironment({

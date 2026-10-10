@@ -22,7 +22,8 @@ test("navigation gives feedback while the dynamic response is held", async ({ pa
       });
       try {
         await page.getByRole("link", { name: label, exact: true }).click();
-        const loading = page.getByRole("status");
+        // pages keep other live regions mounted (empty until they have news): pick the loading one
+        const loading = page.getByRole("status").filter({ hasText: "Carregando" });
         await expect(loading).toContainText("Carregando");
         await expect(loading.locator(".skeleton").first()).toBeVisible();
         await expect(page.getByRole("link", { name: "Construlink, início", exact: true }).first()).toBeEnabled();
@@ -30,7 +31,7 @@ test("navigation gives feedback while the dynamic response is held", async ({ pa
         release();
       }
       await expect(page.getByRole("heading", { name: label === "Abrir" ? "Navegação controlada" : label, exact: true })).toBeVisible();
-      await expect(page.getByRole("status")).toHaveCount(0);
+      await expect(page.getByRole("status").filter({ hasText: "Carregando" })).toHaveCount(0);
       await page.unrouteAll({ behavior: "wait" });
     }
   } finally {

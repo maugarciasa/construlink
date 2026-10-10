@@ -13,7 +13,7 @@ export default async function NewExpensePage({ params }: { params: Promise<{ wor
     db.from("categories").select("id, name, kind").eq("work_id", workId).order("position"),
     listCounterparties(db, workId),
   ]));
-  if (!canLaunchExpense(role)) redirect(`/obras/${work.id}/despesas`);
+  if (!canLaunchExpense(role) || work.status === "archived") redirect(`/obras/${work.id}/despesas`);
 
   return (
     <div className="grid max-w-2xl gap-6">

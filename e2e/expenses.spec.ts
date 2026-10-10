@@ -88,7 +88,7 @@ test.describe("despesas da obra", () => {
       await page.getByLabel("Valor (R$)").fill("80,00");
       await page.getByLabel("Descrição").fill("Frete");
       await page.getByRole("button", { name: "Salvar e lançar outra" }).click();
-      await expect(page.getByRole("status")).toHaveText("Despesa salva.");
+      await expect(page.getByRole("status").filter({ hasText: "Despesa salva." })).toBeVisible();
       await expect(page).toHaveURL(/\/despesas\/nova$/);
       await expect(page.getByLabel("Valor (R$)")).toHaveValue("");
       await expect(page.getByLabel("Descrição")).toHaveValue("");
