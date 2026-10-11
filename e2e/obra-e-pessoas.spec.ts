@@ -50,13 +50,21 @@ test.describe("obra e pessoas (fumaça)", () => {
       await page.getByLabel("Quantidade", { exact: true }).fill("3");
       await page.getByRole("button", { name: "Saída de Cimento" }).click();
       await expect(table.getByRole("cell", { name: "5", exact: true })).toBeVisible();
-      await expect(table.getByText("Abaixo do mínimo")).toBeVisible();
+      await expect(table.getByText("Abaixo do mínimo", { exact: true })).toBeVisible();
       await expect(page.getByRole("list", { name: "Itens para comprar" })).toHaveText("Cimento — 5 saco");
 
       await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
       await page.getByRole("button", { name: "Copiar lista" }).click();
       await expect(page.getByText("Lista copiada")).toBeVisible();
       expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("Cimento — 5 saco");
+
+      // histórico e edição do item: mínimo 3 tira o cimento da lista
+      const history = page.getByRole("table", { name: "Movimentações recentes" });
+      await expect(history.getByRole("row")).toHaveCount(3);
+      await page.getByText("Editar Cimento").click();
+      await table.getByLabel("Mínimo").fill("3");
+      await page.getByRole("button", { name: "Salvar item" }).click();
+      await expect(page.getByText("Nada a comprar: nenhum item está abaixo do mínimo.")).toBeVisible();
 
       await page.goto(`/obras/${workId}`);
       await page.getByLabel("Papel da pessoa").selectOption("launcher");

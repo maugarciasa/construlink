@@ -73,7 +73,8 @@ export async function createMeasurement(db: Db, ownerId: string, input: unknown)
   // e a soma das medições ainda fecha o combinado em 100%.
   const measuredCents = previous.data.reduce((sum, m) => sum + m.amount_cents, 0);
   const amountCents = measurementAmount(agreement.data.agreed_cents, 0, percentCumulative) - measuredCents;
-  if (amountCents < 0) return fail("O valor combinado ficou menor que o já medido. Ajuste o combinado em Profissionais.");
+  const BELOW_MEASURED = "O valor combinado ficou menor que o já medido. Ajuste o combinado em Profissionais.";
+  if (amountCents < 0) return fail(BELOW_MEASURED);
   const res = await db
     .from("work_measurements")
     .insert({
@@ -85,12 +86,13 @@ export async function createMeasurement(db: Db, ownerId: string, input: unknown)
       amount_cents: amountCents,
       note,
     })
-    .select("id")
+    .select("id, amount_cents")
     .single();
-  // P0001 (gatilho) e 23505 (mesmo percentual): outra aba mediu primeiro
+  // o gatilho recalcula o valor sob o lock do combinado; P0001 e 23505: outra aba mediu primeiro
+  if (res.error?.code === "P0001" && res.error.message.includes("já medido")) return fail(BELOW_MEASURED);
   if (res.error?.code === "P0001" || res.error?.code === "23505") return fail(progressError());
   if (res.error) return fail(GENERIC_ERROR);
-  return { ok: true, data: { id: res.data.id, amountCents } };
+  return { ok: true, data: { id: res.data.id, amountCents: res.data.amount_cents } };
 }
 
 const RELEASED_WITHOUT_EXPENSE = "Esta medição já foi liberada, mas a despesa dela foi excluída.";
