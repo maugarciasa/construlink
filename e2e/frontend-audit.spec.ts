@@ -127,7 +127,7 @@ test.describe("auditoria de frontend", () => {
       }).select("id").single();
       if (quote.error) throw quote.error;
       const offers = await owner.client.from("work_quote_offers").insert([
-        { owner_id: owner.id, work_id: workId, quote_id: quote.data.id, supplier: "Depósito Material de Construção Albuquerque Ltda", total_cents: 1_234_567, delivery_days: 7 },
+        { owner_id: owner.id, work_id: workId, quote_id: quote.data.id, supplier: "Depósito Material de Construção Albuquerque Ltda", total_cents: 1_234_567, delivery_days: 7, chosen: false },
         { owner_id: owner.id, work_id: workId, quote_id: quote.data.id, supplier: "Casa do Construtor", total_cents: 1_100_000, delivery_days: null, chosen: true },
       ]);
       if (offers.error) throw offers.error;
