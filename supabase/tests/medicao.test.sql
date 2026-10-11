@@ -84,5 +84,14 @@ DELETE FROM public.expenses WHERE id = '58000000-0000-4000-8000-000000000001';
 SELECT is((SELECT expense_id FROM public.work_measurements WHERE id = '68000000-0000-4000-8000-000000000001'), NULL, 'deleting the expense nulls expense_id');
 SELECT isnt((SELECT released_at FROM public.work_measurements WHERE id = '68000000-0000-4000-8000-000000000001'), NULL, 'and keeps released_at');
 
+-- O valor da etapa vem do banco, não do cliente: 90% de 9.000,00 menos os 5.400,00 medidos
+INSERT INTO public.work_measurements (id, owner_id, work_id, agreement_id, percent_cumulative, amount_cents)
+  VALUES ('68000000-0000-4000-8000-000000000003', '18000000-0000-4000-8000-000000000001', '28000000-0000-4000-8000-000000000001', '48000000-0000-4000-8000-000000000001', 90, 1);
+SELECT is((SELECT amount_cents FROM public.work_measurements WHERE id = '68000000-0000-4000-8000-000000000003'), 270000::bigint, 'trigger computes the stage amount');
+UPDATE public.professional_agreements SET agreed_cents = 100000 WHERE id = '48000000-0000-4000-8000-000000000001';
+SELECT throws_ok($$INSERT INTO public.work_measurements (owner_id, work_id, agreement_id, percent_cumulative, amount_cents)
+  VALUES ('18000000-0000-4000-8000-000000000001', '28000000-0000-4000-8000-000000000001', '48000000-0000-4000-8000-000000000001', 95, 0)$$,
+  'P0001', 'O valor combinado ficou menor que o já medido.', 'agreed value below what was measured is refused');
+
 SELECT * FROM finish();
 ROLLBACK;
