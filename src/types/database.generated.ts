@@ -326,6 +326,56 @@ isOneToOne: false
       referencedColumns: ["id","owner_id"]
     }
                   ]
+                },"work_quote_offers": {
+                  Row: {
+                    "chosen": boolean,"created_at": string,"delivery_days": number | null,"id": string,"note": string | null,"owner_id": string,"quote_id": string,"supplier": string,"total_cents": number,"work_id": string
+                  }
+                  Insert: {
+                    "chosen"?: boolean,"created_at"?: string,"delivery_days"?: number | null,"id"?: string,"note"?: string | null,"owner_id": string,"quote_id": string,"supplier": string,"total_cents": number,"work_id": string
+                  }
+                  Update: {
+                    "chosen"?: boolean,"created_at"?: string,"delivery_days"?: number | null,"id"?: string,"note"?: string | null,"owner_id"?: string,"quote_id"?: string,"supplier"?: string,"total_cents"?: number,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "work_quote_offers_quote_id_work_id_fkey"
+      columns: ["quote_id","work_id"]
+isOneToOne: false
+      referencedRelation: "work_quotes"
+      referencedColumns: ["id","work_id"]
+    },{
+      foreignKeyName: "work_quote_offers_work_id_owner_id_fkey"
+      columns: ["work_id","owner_id"]
+isOneToOne: false
+      referencedRelation: "works"
+      referencedColumns: ["id","owner_id"]
+    }
+                  ]
+                },"work_quotes": {
+                  Row: {
+                    "created_at": string,"expense_id": string | null,"id": string,"item": string,"owner_id": string,"quantity": number,"status": string,"unit": string,"updated_at": string,"work_id": string
+                  }
+                  Insert: {
+                    "created_at"?: string,"expense_id"?: string | null,"id"?: string,"item": string,"owner_id": string,"quantity"?: number,"status"?: string,"unit"?: string,"updated_at"?: string,"work_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"expense_id"?: string | null,"id"?: string,"item"?: string,"owner_id"?: string,"quantity"?: number,"status"?: string,"unit"?: string,"updated_at"?: string,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "work_quotes_expense_id_work_id_fkey"
+      columns: ["expense_id","work_id"]
+isOneToOne: false
+      referencedRelation: "expenses"
+      referencedColumns: ["id","work_id"]
+    },{
+      foreignKeyName: "work_quotes_work_id_owner_id_fkey"
+      columns: ["work_id","owner_id"]
+isOneToOne: false
+      referencedRelation: "works"
+      referencedColumns: ["id","owner_id"]
+    }
+                  ]
                 },"works": {
                   Row: {
                     "created_at": string,"expected_end_on": string | null,"id": string,"name": string,"owner_id": string,"status": string,"updated_at": string
@@ -367,6 +417,9 @@ isOneToOne: false
           Functions: {
             "accept_work_invite":
 { Args: { "p_token": string }; Returns: string
+                           },
+"choose_quote_offer":
+{ Args: { "p_offer_id": string }; Returns: undefined
                            },
 "claim_due_alerts":
 { Args: { "p_secret": string }; Returns: {
