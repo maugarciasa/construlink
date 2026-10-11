@@ -1,9 +1,10 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge, Card, CardContent, CardHeader, EmptyState, NumericText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
-import { todayISO } from "@/lib/format";
+import { formatDateBR, todayISO } from "@/lib/format";
 import { quantityText } from "@/modules/quotes/service";
 import { shoppingList, stockLevel } from "@/modules/stock/balance";
-import { listStock } from "@/modules/stock/service";
+import { listMoves, listStock, recentExpenseOptions } from "@/modules/stock/service";
 import { CopyShoppingList, DeleteItem, ItemForm, MoveForm } from "@/modules/stock/stock-forms";
 import { loadWorkData } from "@/modules/works/queries";
 
@@ -13,7 +14,8 @@ const LEVEL_COLOR = { negative: "text-[var(--danger-text)]", low: "text-[var(--w
 
 export default async function StockPage({ params }: { params: Promise<{ workId: string }> }) {
   const { workId } = await params;
-  const { work, role, data: result } = await loadWorkData(workId, (db) => listStock(db, workId));
+  const { work, role, data: [result, moves, expenses] } = await loadWorkData(workId, (db) =>
+    Promise.all([listStock(db, workId), listMoves(db, workId), recentExpenseOptions(db, workId)]));
   if (role === "launcher") notFound();
   const canEdit = role === "owner";
   const items = result.ok ? result.data : [];
@@ -64,6 +66,14 @@ export default async function StockPage({ params }: { params: Promise<{ workId: 
                       {level === "negative" ? <Badge className="ml-2" variant="danger">Saldo negativo</Badge> : null}
                       {level === "low" ? <Badge className="ml-2" variant="warning">Abaixo do mínimo</Badge> : null}
                       <span className="block text-sm font-normal text-[var(--muted)]">Unidade: {item.unit}</span>
+                      {canEdit ? (
+                        <details className="mt-2">
+                          <summary className="cursor-pointer text-sm font-medium underline">Editar {item.name}</summary>
+                          <div className="mt-2">
+                            <ItemForm item={item} workId={work.id} />
+                          </div>
+                        </details>
+                      ) : null}
                     </TableCell>
                     <TableCell label="Saldo" numeric>
                       <NumericText className={LEVEL_COLOR[level]}>{quantityText(item.balance)}</NumericText>
@@ -71,7 +81,7 @@ export default async function StockPage({ params }: { params: Promise<{ workId: 
                     <TableCell label="Mínimo" numeric>{quantityText(item.minQty)}</TableCell>
                     {canEdit ? (
                       <TableCell label="Entrada ou saída" wide>
-                        <MoveForm itemId={item.id} name={item.name} today={today} workId={work.id} />
+                        <MoveForm expenses={expenses} itemId={item.id} name={item.name} today={today} workId={work.id} />
                       </TableCell>
                     ) : null}
                     {canEdit ? (
@@ -106,6 +116,33 @@ export default async function StockPage({ params }: { params: Promise<{ workId: 
               )}
             </CardContent>
           </Card>
+
+          {moves.ok && moves.data.length ? (
+            <Table caption="Movimentações recentes" className="data-table-stack">
+              <TableHead>
+                <TableRow>
+                  <TableHeader>Data</TableHeader>
+                  <TableHeader>Item</TableHeader>
+                  <TableHeader>Tipo</TableHeader>
+                  <TableHeader numeric>Quantidade</TableHeader>
+                  <TableHeader>Despesa</TableHeader>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {moves.data.map((m) => (
+                  <TableRow key={m.id}>
+                    <TableCell label="Data">{formatDateBR(m.movedOn)}</TableCell>
+                    <TableCell className="break-words" label="Item">{items.find((i) => i.id === m.itemId)?.name ?? "Item"}</TableCell>
+                    <TableCell label="Tipo">{m.kind === "in" ? "Entrada" : "Saída"}</TableCell>
+                    <TableCell label="Quantidade" numeric><NumericText>{quantityText(m.qty)}</NumericText></TableCell>
+                    <TableCell label="Despesa">
+                      {m.expenseId ? <Link href={`/obras/${work.id}/despesas/${m.expenseId}`}>Ver despesa</Link> : "—"}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          ) : null}
         </>
       )}
     </div>

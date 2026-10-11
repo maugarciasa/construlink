@@ -7,7 +7,7 @@ import { formText } from "@/lib/form";
 import { type ActionState, type Db, NOT_SIGNED_IN } from "@/modules/shared/result";
 import { getWorkAccess } from "@/modules/sharing/access";
 import { READ_ONLY_ERROR } from "@/modules/sharing/invite";
-import { createItem, deleteItem, registerMove } from "./service";
+import { createItem, deleteItem, registerMove, updateItem } from "./service";
 
 // Estoque é só do dono: acompanhante só lê e lançador nem vê a página.
 
@@ -42,6 +42,23 @@ export async function createItemAction(_prev: ActionState, formData: FormData): 
   return done(workId, { success: "Item criado", id: result.data.id });
 }
 
+export async function updateItemAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const workId = formText(formData, "workId");
+  const s = await ownerSession(workId);
+  if (!("db" in s)) return s;
+  const itemId = z.uuid().safeParse(formText(formData, "itemId"));
+  if (!itemId.success) return { error: "Item não encontrado." };
+  const minQty = formText(formData, "minQty");
+  const result = await updateItem(s.db, workId, itemId.data, {
+    workId,
+    name: formText(formData, "name"),
+    unit: formText(formData, "unit"),
+    minQty: minQty.trim() === "" ? 0 : Number(minQty),
+  });
+  if (!result.ok) return { error: result.error };
+  return done(workId, { success: "Item salvo" });
+}
+
 export async function registerMoveAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const workId = formText(formData, "workId");
   const s = await ownerSession(workId);
@@ -54,6 +71,7 @@ export async function registerMoveAction(_prev: ActionState, formData: FormData)
     qty: formNumber(formText(formData, "qty")),
     movedOn: formText(formData, "movedOn"),
     note: formText(formData, "note"),
+    expenseId: formText(formData, "expenseId") || null,
   });
   if (!result.ok) return { error: result.error };
   return done(workId, { success: kind === "in" ? "Entrada registrada" : "Saída registrada", id: result.data.id });
