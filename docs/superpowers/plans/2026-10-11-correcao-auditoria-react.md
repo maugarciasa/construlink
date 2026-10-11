@@ -54,10 +54,10 @@ As provas foram executadas com dependências simuladas; 27 testes existentes pas
 
 ## Preparação da execução
 
-- [ ] Registrar `git rev-parse HEAD`, `git status --short` e `git worktree list`. Se a base mudou, conferir novamente os quatro pontos antes de aplicar o plano.
-- [ ] Reutilizar/criar worktree apropriada conforme `using-git-worktrees`; instalar dependências pelo lockfile sem atualizar versões.
-- [ ] Ler `AGENTS.md`, os guias locais de fetching/Server Components e as skills Supabase antes das alterações relacionadas.
-- [ ] Capturar baseline do gate de navegação do checkout de execução e guardar SHA/resultados fora do arquivo de referência. O baseline antigo da auditoria não é uma medição de desempenho.
+- [x] Registrar `git rev-parse HEAD`, `git status --short` e `git worktree list`. Se a base mudou, conferir novamente os quatro pontos antes de aplicar o plano.
+- [x] Reutilizar/criar worktree apropriada conforme `using-git-worktrees`; instalar dependências pelo lockfile sem atualizar versões.
+- [x] Ler `AGENTS.md`, os guias locais de fetching/Server Components e as skills Supabase antes das alterações relacionadas.
+- [x] Capturar baseline do gate de navegação do checkout de execução e guardar SHA/resultados fora do arquivo de referência. O baseline antigo da auditoria não é uma medição de desempenho.
 
 ## Task 1 — A1: nomes distintos na origem e validação isolada
 
@@ -77,7 +77,7 @@ As provas foram executadas com dependências simuladas; 27 testes existentes pas
 
 **Interfaces:** manter `listCounterparties(db: Db, workId: string): Promise<string[]>`. Nova relação de leitura: `public.work_counterparties(work_id uuid, counterparty text)`.
 
-- [ ] Escrever teste de integração reproduzível usando `createScenario` de `tests/helpers/scenario.ts`. Inserir 2.500 despesas em lotes de 500, sob usuário autenticado A, e verificar a redução na própria relação; antes da migration, a consulta deve falhar por relação ausente.
+- [x] Escrever teste de integração reproduzível usando `createScenario` de `tests/helpers/scenario.ts`. Inserir 2.500 despesas em lotes de 500, sob usuário autenticado A, e verificar a redução na própria relação; antes da migration, a consulta deve falhar por relação ausente.
 
 ```ts
 const rows = Array.from({ length: 2500 }, (_, i) => ({
@@ -102,9 +102,9 @@ expect(await listCounterparties(s.userA.client, s.workA)).toEqual(['Fornecedor �
 
 Cada teste deve ter cenário próprio e cleanup em `afterEach`/`finally`; importar `listCounterparties` do serviço e os helpers de Vitest. Após gerar tipos, remover qualquer adaptação temporária usada exclusivamente para executar o teste vermelho de relação ausente.
 
-- [ ] Adicionar casos de integração: 1.001 nomes distintos; nulos; variantes de caixa e acento; nome duplicado; lista vazia; usuário sem convite; viewer; launcher com um fornecedor próprio e outro exclusivo do dono; membro removido. Reutilizar `createInvite`/`acceptInvite` do teste `tests/integration/launcher.test.ts`; sessões reais para RLS, sem validar permissões usando cliente administrativo.
-- [ ] No teste unitário, simular duas páginas de nomes e uma falha na segunda página: não devolver lista parcial; preservar o retorno atual `[]` em falha. Verificar `.from('work_counterparties')`, filtro de obra e paginação ordenada. Não exigir uma requisição quando houver mais de 1.000 nomes distintos.
-- [ ] Criar migration por `supabase migration new work_counterparties`, após conferir `--help` do CLI instalado. Não reescrever migrations existentes. Conteúdo proposto:
+- [x] Adicionar casos de integração: 1.001 nomes distintos; nulos; variantes de caixa e acento; nome duplicado; lista vazia; usuário sem convite; viewer; launcher com um fornecedor próprio e outro exclusivo do dono; membro removido. Reutilizar `createInvite`/`acceptInvite` do teste `tests/integration/launcher.test.ts`; sessões reais para RLS, sem validar permissões usando cliente administrativo.
+- [x] No teste unitário, simular duas páginas de nomes e uma falha na segunda página: não devolver lista parcial; preservar o retorno atual `[]` em falha. Verificar `.from('work_counterparties')`, filtro de obra e paginação ordenada. Não exigir uma requisição quando houver mais de 1.000 nomes distintos.
+- [x] Criar migration por `supabase migration new work_counterparties`, após conferir `--help` do CLI instalado. Não reescrever migrations existentes. Conteúdo proposto:
 
 ```sql
 create view public.work_counterparties
@@ -119,7 +119,7 @@ grant select on public.work_counterparties to authenticated;
 
 O schema deve continuar usando as políticas de `expenses`; não criar policy mais permissiva. Em pgTAP, verificar existência, `security_invoker=true`, SELECT para authenticated, ausência de privilégios para anon/PUBLIC e ausência de escrita para authenticated. Testar resultados sob papéis/sessões, não apenas metadados.
 
-- [ ] Substituir somente a leitura de `listCounterparties`:
+- [x] Substituir somente a leitura de `listCounterparties`:
 
 ```ts
 export async function listCounterparties(db: Db, workId: string): Promise<string[]> {
@@ -135,7 +135,7 @@ export async function listCounterparties(db: Db, workId: string): Promise<string
 
 Conferir collation determinística do banco: se DISTINCT não preservar igualdade textual exata, investigar antes de aceitar a mudança. Não adicionar índice automaticamente; medir plano/custo com fixtures de muitos lançamentos e de muitos nomes distintos, sob o papel autenticado correto.
 
-- [ ] Acrescentar modo opt-in ao runner existente, dentro do lock e do `try/finally` já presentes:
+- [x] Acrescentar modo opt-in ao runner existente, dentro do lock e do `try/finally` já presentes:
 
 ```js
 const fullValidation = process.env.CONSTRULINK_GATE_FULL === '1';
@@ -161,7 +161,7 @@ if (fullValidation) {
 
 Manter Mailpit somente nesse modo para os testes de e-mail, manter chaves de IA reais desabilitadas, preservar recusa de stack já ativa e limpeza no `finally`. Testes do runner devem demonstrar que modo padrão não gera/escreve tipos nem roda E2E completo, e que falha em qualquer fase não é anunciada como sucesso.
 
-- [ ] Executar modo completo com escrita de tipos na primeira preparação; depois repetir somente as fases necessárias se houver falhas. Antes de fechar a branch, rodar modo completo sem escrita, para detectar drift. Usar `try/finally` em PowerShell para restaurar as variáveis de ambiente.
+- [x] Executar modo completo com escrita de tipos na primeira preparação; depois repetir somente as fases necessárias se houver falhas. Antes de fechar a branch, rodar modo completo sem escrita, para detectar drift. Usar `try/finally` em PowerShell para restaurar as variáveis de ambiente.
 
 ```powershell
 $env:CONSTRULINK_GATE_FULL='1'
@@ -174,53 +174,25 @@ try { npm run test:navigation } finally {
 
 **Aceite A1:** 2.500 despesas repetidas retornam uma linha na view e um nome no serviço; mais de 1.000 nomes não truncam; matriz RLS passa; criação/edição/profissionais mantêm sugestões e livre digitação. Registrar requisições, bytes e plano SQL; não afirmar melhoria de CPU sem medição.
 
-- [ ] Revisar diff e registrar uma unidade de commit local focada, se commits estiverem autorizados na execução. Não publicar.
+- [x] Revisar diff e registrar uma unidade de commit local focada, se commits estiverem autorizados na execução. Não publicar.
 
 ## Task 2 — A2: resumo por papel sem trabalho descartado
 
-**Arquivos:** modificar `src/app/(private)/obras/[workId]/page.tsx`; criar `tests/unit/work-summary-loading.test.ts`; estender `e2e/summary.spec.ts` e `e2e/launcher.spec.ts`. Manter `src/modules/works/queries.ts` e `src/modules/dashboard/launcher-home.tsx` como dependências sem mudança de contrato.
+**Ruling de execução:** a versão sequencial originalmente planejada foi rejeitada por +46% no p95 do dono. Na retomada autorizada, Jev escolheu a RPC condicional. O desenho e os testes abaixo substituem aquela versão; histórico e medições permanecem no relatório.
 
-**Interfaces:** consumir `loadWork(workId)` que retorna `{db, work, role}`; continuar entregando `LauncherHome({db, work, accepted})` e os mesmos dados para os componentes do proprietário.
+**Arquivos:** página do resumo; novo `src/modules/works/summary.ts`; migration aditiva `20261011180000_work_summary.sql`; tipos gerados; testes unitários do loader, integração da RPC e pgTAP. `queries.ts` e `LauncherHome` continuam com os contratos existentes.
 
-- [ ] Criar teste de página com mock de `loadWork` resolvendo launcher e stubs das seis leituras que registram chamadas. Invocar a função da página e exigir que ela retorne um elemento `LauncherHome` sem tocar em totais, contas a pagar, membros, convites ou links. Não executar o corpo de `LauncherHome` no mock da fábrica JSX; a renderização assíncrona do filho é uma etapa distinta.
+**Interfaces:** `loadWorkSummary(workId, today)` retorna `{db, work, role, data}`. A página mantém os componentes e o retorno antecipado de LauncherHome. `get_work_summary(uuid)` é STABLE SECURITY INVOKER, search_path vazio e EXECUTE somente para authenticated; obra e papel são lidos na sessão atual.
 
-```ts
-expect(element.type).toBe(LauncherHome);
-expect(listMembers).not.toHaveBeenCalled();
-expect(listPendingInvites).not.toHaveBeenCalled();
-expect(listPublicLinks).not.toHaveBeenCalled();
-expect(loadPayables).not.toHaveBeenCalled();
-expect(db.from).not.toHaveBeenCalled();
-```
+- [x] RED observado: quatro testes de integração falham pela ausência da RPC; teste do loader falha antes da implementação.
+- [x] Criar RPC sem modificar RLS: launcher pula as seis leituras; viewer lê somente finanças; owner lê finanças e ajustes. Preservar ordem/filtros/limite anterior das coleções; pendências permanecem sem cap.
+- [x] Validar JSON no loader, reutilizar summarizePayables e distinguir falhas null de resultados vazios. ID malformado retorna 404 antes da RPC; falhas operacionais não fabricam totais.
+- [x] Testar os três papéis, acesso alheio/inexistente/revogado, obra arquivada, convites/links e 1.001 pendências. Provar ausência de consultas dispensáveis com sondas transacionais e controles positivos.
+- [x] Comparar produção local com 220 ms, cinco aquecimentos e 30 amostras por papel. Dono mediana 343,7→345,6 ms/p95 357,2→349,1 ms; launcher mediana 718,2→484,3 ms/p95 733,2→493,4 ms.
+- [x] Revisão independente A1–A4: corrigido ID inválido 500→404 com RED→GREEN; nenhum outro achado acionável.
+- [x] Gate completo final com tipos sem escrita, cinco E2E de navegação sem skips/retries, pgTAP, integração e E2E completo; baseline inalterado.
 
-Neste teste `db` é apenas o cliente devolvido pelo mock de `loadWork`; as leituras reais de autorização são cobertas em `navigation-queries.test.ts` e integração. Acrescentar casos owner/viewer e acesso negado, controlando as promises com barreiras, sem temporizadores de desempenho em testes unitários.
-
-- [ ] Trocar a carga inicial pela estrutura abaixo, mantendo as queries financeiras existentes literalmente dentro do ramo autorizado:
-
-```tsx
-const { db, work, role } = await loadWork(workId);
-if (role === 'launcher') {
-  return <LauncherHome accepted={convite === 'aceito'} db={db} work={work} />;
-}
-const isOwner = role === 'owner';
-const [categoriesResult, monthsResult, payables, members, invites, publicLinks] = await Promise.all([
-  db.from('work_category_totals').select('category_id, name, spent_cents, planned_cents, position').eq('work_id', workId).order('position'),
-  db.from('work_month_totals').select('month, spent_cents, paid_cents, pending_cents').eq('work_id', workId),
-  loadPayables(db, workId, today),
-  isOwner ? listMembers(db, workId) : Promise.resolve(null),
-  isOwner ? listPendingInvites(db, workId) : Promise.resolve(null),
-  isOwner ? listPublicLinks(db, workId) : Promise.resolve(null),
-]);
-```
-
-Atualizar import para `loadWork`, retirar a definição duplicada de `isOwner` e corrigir o comentário que equipara paralelismo a uma única ida ao banco. Não serializar as seis leituras entre si. Não modificar `loadWorkData` das demais páginas.
-
-- [ ] Testar dono com totais e ajustes, viewer com totais sem ajustes, launcher com somente despesas próprias; convite aceito, obra arquivada, obra inexistente e usuário sem acesso. Falhas nos totais continuam exibindo erro, nunca zero inventado.
-- [ ] Executar testes novos e `navigation-queries.test.ts`; usar o gate final para navegação/RLS. Medir owner e launcher antes/depois no mesmo build de produção, dados e latência controlada, com 30 amostras cada. O gate histórico cobre owner, não comprova launcher.
-
-**Aceite A2:** launcher executa somente autorização e sua leitura de despesas; viewer não busca ajustes do dono. Registrar explicitamente eventual aumento de latência do owner: esta abordagem adiciona uma dependência após `loadWork`. Se ultrapassar budgets do projeto, bloquear esta entrega e consultar Jev com as medições para escolher novo desenho; não compensar mudando baseline.
-
-- [ ] Revisar diff e registrar entrega local independente, mantendo possibilidade de retirar apenas A2 se a validação de desempenho reprovar.
+**Aceite A2:** launcher executa autorização e sua leitura de despesas; viewer não busca ajustes; nenhum aumento acima dos budgets do dono. Resultado financeiro e permissões preservados. Não entregar se o gate falhar; publicação remota exige migrations aditivas antes do app e autorização separada.
 
 ## Task 3 — A3: rejeição antecipada de fotos inválidas
 
@@ -228,7 +200,7 @@ Atualizar import para `loadWork`, retirar a definição duplicada de `isOwner` e
 
 **Interfaces:** preservar o retorno do hook e `photosError(files: File[]): string`. O callback `onReady` permanece sem argumentos e só pode rodar para uma seleção atual, não vazia e válida após compressão.
 
-- [ ] Reproduzir no teste do hook: seis arquivos implicam zero chamadas a `shrinkPhoto` e zero chamadas a `onReady`. Testar o fluxo real de `onPick`, não apenas a função `photosError`. Usar mocks de hooks com estado/refs persistentes para contagem, e browser para o ciclo React real; não adicionar biblioteca de testes apenas para este patch.
+- [x] Reproduzir no teste do hook: seis arquivos implicam zero chamadas a `shrinkPhoto` e zero chamadas a `onReady`. Testar o fluxo real de `onPick`, não apenas a função `photosError`. Usar mocks de hooks com estado/refs persistentes para contagem, e browser para o ciclo React real; não adicionar biblioteca de testes apenas para este patch.
 
 ```ts
 expect(shrinkPhoto).not.toHaveBeenCalled();
@@ -237,7 +209,7 @@ expect(onReady).not.toHaveBeenCalled();
 
 No browser, selecionar seis arquivos pelo input, verificar mensagem de limite e nenhuma Server Action de OCR. Interceptar requests após terminar login/criação de obra; contar somente POST com header `next-action` no trecho sem outras ações. Não executar OCR externo real.
 
-- [ ] Após incrementar `pick.current` e atualizar nomes, antes de `Promise.all`, adicionar a guarda; depois da compressão, bloquear callback em erro:
+- [x] Após incrementar `pick.current` e atualizar nomes, antes de `Promise.all`, adicionar a guarda; depois da compressão, bloquear callback em erro:
 
 ```ts
 if (picked.length > MAX_RECEIPT_FILES) {
@@ -258,7 +230,7 @@ if (!error && photos.length) ready.current();
 
 Não chamar `photosError(picked)` para rejeitar tamanho antes da compressão: fotos grandes podem encolher. Manter a verificação de geração antes de alterar DOM/estado após await. Em `clear()`, invalidar a geração pendente e zerar `preparingPhotos` se o teste de limpeza durante preparação demonstrar necessidade; não permitir callback tardio.
 
-- [ ] No formulário, impedir releitura manual de seleção inválida: desabilitar o botão com `scanning || photos.preparingPhotos || Boolean(photos.photoError)` e validar os arquivos atuais no início de `readReceipt`:
+- [x] No formulário, impedir releitura manual de seleção inválida: desabilitar o botão com `scanning || photos.preparingPhotos || Boolean(photos.photoError)` e validar os arquivos atuais no início de `readReceipt`:
 
 ```ts
 const selected = Array.from(fileRef.current?.files ?? []);
@@ -268,12 +240,12 @@ const file = selected[0];
 
 Importar `photosError` do módulo do hook. Não usar `photos.preparingPhotos` como guarda dentro de `readReceipt`: o callback automático pode rodar antes do próximo render, ainda vendo o estado anterior. O controle de geração do hook e a validação dos arquivos atuais protegem esse caminho.
 
-- [ ] Cobrir: cinco arquivos válidos -> uma leitura da primeira foto; seis -> nenhuma compressão/leitura; tamanho pós-compressão >15 MiB -> nenhuma leitura; original >15 MiB que reduz para dentro do limite -> aceito; PDF válido; seleção vazia; seleção A lenta substituída por B válida/inválida; leitura manual bloqueada enquanto prepara; callback usa os campos atualizados do formulário.
-- [ ] Rodar `node node_modules/vitest/vitest.mjs run tests/unit/expenses-receipt-photos.test.ts tests/unit/expenses-shrink-photo.test.ts`; executar E2E da foto no modo completo isolado.
+- [x] Cobrir: cinco arquivos válidos -> uma leitura da primeira foto; seis -> nenhuma compressão/leitura; tamanho pós-compressão >15 MiB -> nenhuma leitura; original >15 MiB que reduz para dentro do limite -> aceito; PDF válido; seleção vazia; seleção A lenta substituída por B válida/inválida; leitura manual bloqueada enquanto prepara; callback usa os campos atualizados do formulário.
+- [x] Rodar `node node_modules/vitest/vitest.mjs run tests/unit/expenses-receipt-photos.test.ts tests/unit/expenses-shrink-photo.test.ts`; executar E2E da foto no modo completo isolado.
 
 **Aceite A3:** seleção rejeitada não gera trabalho de compressão quando a quantidade já é inválida, nem OCR automático/manual; seleção válida preserva preenchimento e envio. Não mudar limites ou mensagens existentes.
 
-- [ ] Revisar diff e registrar entrega local focada após provas.
+- [x] Revisar diff e registrar entrega local focada após provas.
 
 ## Task 4 — A4: exportação com leituras paralelas
 
@@ -281,7 +253,7 @@ Importar `photosError` do módulo do hook. Não usar `photos.preparingPhotos` co
 
 **Interfaces:** manter `loadReportData(db, workId, filters, maxRows = MAX_REPORT_ROWS): Promise<LoadReportResult>`. Extrair no mesmo arquivo um helper privado `readReportExpenses(db: Db, workId: string, filters: ReportFilters, maxRows: number): Promise<ServiceResult<ExpenseRow[]>>` com o loop de despesas existente.
 
-- [ ] Criar teste com categorias pendentes e chamada de despesas observável. Liberar a obra; aguardar um turno de microtasks; exigir que ambas tenham começado antes de resolver categorias. Inverter o bloqueio para provar simetria. Confirmar que nenhuma inicia antes de autorizar/existir a obra.
+- [x] Criar teste com categorias pendentes e chamada de despesas observável. Liberar a obra; aguardar um turno de microtasks; exigir que ambas tenham começado antes de resolver categorias. Inverter o bloqueio para provar simetria. Confirmar que nenhuma inicia antes de autorizar/existir a obra.
 
 ```ts
 expect(started).toContain('work_category_totals');
@@ -291,7 +263,7 @@ expect(completed).toBe(false);
 
 `started` deve ser alimentado quando cada query thenable for executada, não apenas ao construir o builder. `completed` acompanha a promise de `loadReportData`; resolver barreiras em `finally` para não deixar teste pendurado.
 
-- [ ] Mover para `readReportExpenses` o `dateRange`, loop de páginas, filtros, ordem e verificação de limite atuais; retornar `{ ok: true, data: expenses }` no sucesso. Após a validação inicial da obra, usar:
+- [x] Mover para `readReportExpenses` o `dateRange`, loop de páginas, filtros, ordem e verificação de limite atuais; retornar `{ ok: true, data: expenses }` no sucesso. Após a validação inicial da obra, usar:
 
 ```ts
 const [categories, expenseResult] = await Promise.all([
@@ -307,20 +279,20 @@ const expenses = expenseResult.data;
 
 Manter a montagem do resultado existente. Não paralelizar páginas de uma mesma consulta, não antecipar leitura antes de autenticação/autorização na API e não alterar bibliotecas PDF/XLSX.
 
-- [ ] Testar falha de categorias, falha de despesas, falha em página posterior, rejeição de rede, 5.000 aceitas e 5.001 recusadas; preservar erro de categorias quando ambas retornarem erros de serviço. Não capturar rejeições transformando-as em resultado parcial.
-- [ ] Rodar unitários de concorrência/build/arquivos e a integração de relatórios no banco exclusivo. E2E deve baixar PDF e XLSX, mantendo filtros, nomes, MIME e totais; não comparar bytes de arquivos com metadados variáveis.
+- [x] Testar falha de categorias, falha de despesas, falha em página posterior, rejeição de rede, 5.000 aceitas e 5.001 recusadas; preservar erro de categorias quando ambas retornarem erros de serviço. Não capturar rejeições transformando-as em resultado parcial.
+- [x] Rodar unitários de concorrência/build/arquivos e a integração de relatórios no banco exclusivo. E2E deve baixar PDF e XLSX, mantendo filtros, nomes, MIME e totais; não comparar bytes de arquivos com metadados variáveis.
 
 **Aceite A4:** despesas e categorias se sobrepõem após validar obra; conteúdo funcional idêntico, sem truncamento ou vazamento. Prova por barreiras e resultados, sem assert frágil de duração em unitário.
 
-- [ ] Revisar diff e registrar entrega local focada.
+- [x] Revisar diff e registrar entrega local focada.
 
 ## Validação final e entrega
 
-- [ ] Executar `npm run lint`, `npm run typecheck`, `npm run test:unit` e `npm run build` na worktree de implementação.
-- [ ] Rodar `CONSTRULINK_GATE_FULL=1` via PowerShell, **sem** `CONSTRULINK_GATE_WRITE_TYPES`, para conferir tipos + cinco testes de navegação/benchmark + pgTAP + integração + E2E completo na stack exclusiva. Registrar testes que forem deliberadamente pulados por configuração; nenhum skip pode ser usado como prova de um critério deste plano.
-- [ ] Registrar SHA, comandos, contagens, RLS por papel, número de requisições/linhas de A1 e tempos owner/launcher. Criar `docs/validation/2026-10-11-auditoria-react.md` somente durante a execução, com resultados reais e limitações.
-- [ ] Inspecionar diff para assegurar que só os quatro problemas e o suporte de validação foram alterados. Não incluir mudanças automáticas de dependências ou baseline.
-- [ ] Entregar para revisão com cada critério marcado apenas após prova. Um gate falho mantém a tarefa correspondente incompleta; não declarar produção corrigida.
+- [x] Executar `npm run lint`, `npm run typecheck`, `npm run test:unit` e `npm run build` na worktree de implementação.
+- [x] Rodar `CONSTRULINK_GATE_FULL=1` via PowerShell, **sem** `CONSTRULINK_GATE_WRITE_TYPES`, para conferir tipos + cinco testes de navegação/benchmark + pgTAP + integração + E2E completo na stack exclusiva. Registrar testes que forem deliberadamente pulados por configuração; nenhum skip pode ser usado como prova de um critério deste plano.
+- [x] Registrar SHA, comandos, contagens, RLS por papel, número de requisições/linhas de A1 e tempos owner/launcher. Criar `docs/validation/2026-10-11-auditoria-react.md` somente durante a execução, com resultados reais e limitações.
+- [x] Inspecionar diff para assegurar que só os quatro problemas e o suporte de validação foram alterados. Não incluir mudanças automáticas de dependências ou baseline.
+- [x] Entregar para revisão com cada critério marcado apenas após prova. Um gate falho mantém a tarefa correspondente incompleta; não declarar produção corrigida.
 
 ## Integração, publicação e rollback futuros
 

@@ -1,0 +1,17 @@
+Source: 010ea61c8316c6f5a3458bfef6d6475d94245616
+Command: CONSTRULINK_GATE_FULL=1 npm run test:navigation
+No CONSTRULINK_GATE_WRITE_TYPES; no baseline changes; isolated local stack only.
+Additional checks: npm run lint; npm run typecheck; npm run test:unit -> 437 passed / 75 files.
+Independent review: one P2 invalid-ID 500->404, reproduced and fixed RED->GREEN; no remaining findings.
+Output excerpt followed by SHA256 of docs/validation/navigation-benchmark.json:
+  5 passed (5.0m)
+Navigation gate passed: five tests, no skips/retries, all five routes within budgets.
+Files=19, Tests=494,  2 wallclock secs ( 0.11 usr  0.05 sys +  0.19 cusr  0.16 csys =  0.51 CPU)
+Result: PASS
+ Test Files  28 passed (28)
+      Tests  151 passed (151)
+Database gate passed: pgTAP and integration tests on the isolated stack.
+  5 skipped
+  74 passed (8.7m)
+Full isolated validation passed: database types and complete E2E.
+021FE0E453DD8FD9675007F662F3BBBD00216CFD07076EE72488D4D79EA36B1A
