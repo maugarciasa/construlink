@@ -17,6 +17,7 @@ export async function createPublicLinkAction(_prev: ActionState, formData: FormD
     showTotals: formText(formData, "showTotals") === "on",
     showCategories: formText(formData, "showCategories") === "on",
     showBudget: formText(formData, "showBudget") === "on",
+    showProgress: formText(formData, "showProgress") === "on",
     expiresInDays: Number(formText(formData, "expiresInDays")),
   });
   if (!result.ok) return { error: result.error };

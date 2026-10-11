@@ -66,6 +66,22 @@ INSERT INTO public.work_public_links (token, work_id, owner_id, show_totals, sho
 SELECT ok(NOT (public.get_public_summary('a5000000-0000-4000-8000-000000000004') ? 'totals'), 'show_totals=false: no totals key');
 SELECT ok(NOT (public.get_public_summary('a5000000-0000-4000-8000-000000000005') ? 'categories'), 'show_categories=false: no categories key');
 
+-- andamento: percentual da entrada de diário mais recente que tem percentual; a nota nunca sai
+INSERT INTO public.work_diary_entries (owner_id, work_id, entry_on, note, progress_pct) VALUES
+  ('15000000-0000-4000-8000-000000000001', '25000000-0000-4000-8000-000000000001', '2026-10-01', 'SEGREDO-DIARIO metade', 50),
+  ('15000000-0000-4000-8000-000000000001', '25000000-0000-4000-8000-000000000001', '2026-10-05', 'SEGREDO-DIARIO avanço', 65),
+  ('15000000-0000-4000-8000-000000000001', '25000000-0000-4000-8000-000000000001', '2026-10-08', 'SEGREDO-DIARIO sem percentual', NULL);
+INSERT INTO public.work_public_links (token, work_id, owner_id, show_progress) VALUES
+  ('a5000000-0000-4000-8000-000000000006', '25000000-0000-4000-8000-000000000001', '15000000-0000-4000-8000-000000000001', true),
+  ('a5000000-0000-4000-8000-000000000007', '25000000-0000-4000-8000-000000000001', '15000000-0000-4000-8000-000000000001', false);
+SELECT is((SELECT show_progress FROM public.work_public_links WHERE token = 'a5000000-0000-4000-8000-000000000004'), true, 'show_progress is on by default');
+SET LOCAL ROLE anon;
+SELECT is(public.get_public_summary('a5000000-0000-4000-8000-000000000006') -> 'progress',
+  '{"percent":65,"asOf":"2026-10-05"}'::jsonb, 'progress comes from the latest diary entry with a percent');
+SELECT ok(NOT (public.get_public_summary('a5000000-0000-4000-8000-000000000007') ? 'progress'), 'show_progress=false: no progress key');
+SELECT ok(public.get_public_summary('a5000000-0000-4000-8000-000000000006')::text NOT LIKE '%SEGREDO-DIARIO%', 'no diary note leaks');
+RESET ROLE;
+
 -- categorias ordenadas por position (nome 'Aaa' tem position maior)
 INSERT INTO public.categories (id, owner_id, work_id, name, kind, position) VALUES
   ('35000000-0000-4000-8000-000000000002', '15000000-0000-4000-8000-000000000001', '25000000-0000-4000-8000-000000000001', 'Aaa', 'material', 9);

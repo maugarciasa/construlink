@@ -6,7 +6,7 @@ import { parsePublicSummary, type PublicSummary } from "./summary";
 
 export interface PublicLink {
   token: string; title: string | null;
-  showTotals: boolean; showCategories: boolean; showBudget: boolean; expiresAt: string | null;
+  showTotals: boolean; showCategories: boolean; showBudget: boolean; showProgress: boolean; expiresAt: string | null;
 }
 
 export const publicLinkPath = (token: string) => `/transparencia/${token}`;
@@ -18,7 +18,7 @@ export async function createPublicLink(db: Db, input: unknown): Promise<ServiceR
   const expiresAt = v.expiresInDays ? new Date(Date.now() + v.expiresInDays * 86_400_000).toISOString() : null;
   // owner_id vem de auth.uid(); a FK (work_id, owner_id) recusa obra que não é do usuário.
   const res = await db.from("work_public_links")
-    .insert({ work_id: v.workId, title: v.title, show_totals: v.showTotals, show_categories: v.showCategories, show_budget: v.showBudget, expires_at: expiresAt })
+    .insert({ work_id: v.workId, title: v.title, show_totals: v.showTotals, show_categories: v.showCategories, show_budget: v.showBudget, show_progress: v.showProgress, expires_at: expiresAt })
     .select("token").single();
   if (res.error) return fail(res.error.code === "23503" || res.error.code === "42501" ? READ_ONLY_ERROR : GENERIC_ERROR);
   return { ok: true, data: { token: res.data.token } };
@@ -28,7 +28,7 @@ export async function listPublicLinks(db: Db, workId: unknown): Promise<ServiceR
   const id = z.uuid().safeParse(workId);
   if (!id.success) return fail("Obra inválida.");
   const res = await db.from("work_public_links")
-    .select("token, title, show_totals, show_categories, show_budget, expires_at")
+    .select("token, title, show_totals, show_categories, show_budget, show_progress, expires_at")
     .eq("work_id", id.data).order("created_at", { ascending: false });
   if (res.error) return fail("Não foi possível carregar os links.");
   const now = Date.now();
@@ -36,7 +36,7 @@ export async function listPublicLinks(db: Db, workId: unknown): Promise<ServiceR
     ok: true,
     data: res.data
       .filter((r) => !r.expires_at || Date.parse(r.expires_at) > now)
-      .map((r) => ({ token: r.token, title: r.title, showTotals: r.show_totals, showCategories: r.show_categories, showBudget: r.show_budget, expiresAt: r.expires_at })),
+      .map((r) => ({ token: r.token, title: r.title, showTotals: r.show_totals, showCategories: r.show_categories, showBudget: r.show_budget, showProgress: r.show_progress, expiresAt: r.expires_at })),
   };
 }
 

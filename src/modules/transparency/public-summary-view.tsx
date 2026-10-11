@@ -13,7 +13,7 @@ function Stat({ label, cents }: { label: string; cents: number }) {
 
 /** Só texto dos campos já validados por `parsePublicSummary`; o React escapa tudo. */
 export function PublicSummaryView({ summary }: { summary: PublicSummary }) {
-  const { totals, budget, categories } = summary;
+  const { totals, budget, categories, progress } = summary;
   const percent = totals && budget ? percentSpent(totals.spentCents, budget.plannedCents) : null;
   const showPlanned = categories?.some((c) => c.plannedCents !== undefined) ?? false;
   return (
@@ -27,6 +27,13 @@ export function PublicSummaryView({ summary }: { summary: PublicSummary }) {
         </div>
         <p className="text-xs text-[var(--muted)]">O nome da obra, o título e a previsão de término sempre aparecem neste link.</p>
       </header>
+
+      {progress ? (
+        <Card className="grid gap-2">
+          <p className="text-sm text-[var(--muted)]">Andamento da obra: <NumericText>{progress.percent}%</NumericText> (atualizado em {formatDateBR(progress.asOf)})</p>
+          <progress aria-label="Andamento da obra" max={100} value={progress.percent} />
+        </Card>
+      ) : null}
 
       {totals ? (
         <section aria-label="Totais" className="grid gap-3 sm:grid-cols-3">
@@ -75,7 +82,7 @@ export function PublicSummaryView({ summary }: { summary: PublicSummary }) {
       ) : null}
 
       <p className="text-xs text-[var(--muted)]">
-        Resumo somente leitura, atualizado ao abrir a página. Para sua segurança, descrições, fornecedores e notas fiscais não aparecem aqui.
+        Resumo somente leitura, atualizado ao abrir a página. Para sua segurança, descrições, fornecedores, notas fiscais e o texto do diário de obra não aparecem aqui.
       </p>
     </div>
   );
