@@ -71,9 +71,11 @@ Playwright calcula os pares com os tokens CSS computados em cada tema e reprova 
 
 Skeleton comunica carregamento sem mostrar valor estimado. Estados vazios explicam próxima ação. Erros dizem o que falhou e como continuar. Valores financeiros não são inventados para preencher gráficos ou tabelas.
 
+Em telas pequenas ou com ponteiro de toque, botões compactos, summaries e labels de checkbox têm altura mínima de 44 px. A área clicável inclui o texto da opção. Campos mantêm fonte de pelo menos 16 px, inclusive em landscape. Diário e cronograma preservam campos quando nada foi gravado; limpam após salvar. Se o diário foi criado e uma foto falhou, a mensagem informa o resultado parcial e o formulário limpa para não sugerir a criação da mesma entrada novamente.
+
 ## Teclado, tema e movimento
 
-O primeiro foco da área privada é “Ir para conteúdo”. O drawer usa `<dialog>.showModal()`, inicia o foco na primeira rota, retém Tab, fecha com Escape e devolve foco ao "Mais". Controle de tema é um switch nomeado; guarda `light` ou `dark` em `localStorage`.
+O primeiro foco da área privada é “Ir para conteúdo”. O drawer usa `<dialog>.showModal()`, inicia o foco na primeira rota, retém Tab, fecha com Escape e devolve foco ao "Mais". Controle de tema é um switch nomeado; guarda `light` ou `dark` em `localStorage` e sincroniza `theme-color` com o token `--canvas` escolhido.
 
 Playwright verifica 360, 390, 768 e 1440 CSS px nos dois temas (`accessibility.spec.ts`) e, em `frontend-audit.spec.ts`, 320, 375, 390, 430 e 768 px: axe WCAG 2.2 AA, rolagem lateral, controles com menos de 44 px de altura, valores partidos em duas linhas e células de cartão que se sobrepõem. A verificação de zoom usa 720 CSS px como equivalente de reflow a 200% sobre viewport de 1440 px; Playwright não controla diretamente o zoom da interface do navegador. Movimento reduzido limita animações e transições a duração imperceptível.
 

@@ -3,10 +3,12 @@
 import { useActionState } from "react";
 import { Button, Card, CardContent, CardHeader, FieldError, FieldLabel, Input } from "@/components/ui";
 import type { ActionState } from "@/modules/shared/result";
+import { keepFieldsOnSubmit, useSuccessKey } from "@/modules/shared/keep-fields";
 import { savePhaseAction } from "./actions";
 
 export function PhaseForm({ workId, names }: { workId: string; names: string[] }) {
   const [state, save, pending] = useActionState<ActionState, FormData>(savePhaseAction, {});
+  const successKey = useSuccessKey(state);
   return (
     <Card>
       <CardHeader>
@@ -14,7 +16,7 @@ export function PhaseForm({ workId, names }: { workId: string; names: string[] }
       </CardHeader>
       <CardContent>
         <p className="mb-3 text-sm text-[var(--muted)]">Usar o nome de uma fase que já existe atualiza as datas e o andamento dela.</p>
-        <form action={save} className="grid gap-3" key={state.success ? (state.id ?? "ok") : "new"}>
+        <form action={save} className="grid gap-3" key={successKey} onSubmit={keepFieldsOnSubmit(save)}>
           <input name="workId" type="hidden" value={workId} />
           <div className="grid gap-1.5">
             <FieldLabel htmlFor="phase-name">Fase</FieldLabel>

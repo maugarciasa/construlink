@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { createLocalE2EUser } from "./local-supabase";
-import { createWork, signIn } from "./helpers";
+import { createWork, signIn, waitForPrivateHydration } from "./helpers";
 
 test.describe("navegação mobile com uma mão", () => {
   test.skip(process.env.CONSTRULINK_E2E_CONFIG !== "valid", "requer Supabase local e Auth real");
@@ -12,6 +12,7 @@ test.describe("navegação mobile com uma mão", () => {
       await signIn(page, owner.email, owner.password);
       const workId = await createWork(page, "Obra mobile");
       await page.goto("/obras");
+      await waitForPrivateHydration(page);
       const bar = page.getByRole("navigation", { name: "Navegação inferior móvel" });
       const more = bar.getByRole("button", { name: "Mais opções de navegação" });
       const drawer = page.getByRole("dialog", { name: "Navegação principal" });
@@ -71,14 +72,16 @@ test.describe("navegação mobile com uma mão", () => {
       await page.emulateMedia({ reducedMotion: "reduce" });
       await more.tap();
       await expect(drawer).toHaveCSS("transition-duration", "0s");
-      const media = await page.context().newCDPSession(page);
-      await media.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-transparency", value: "reduce" }] });
-      await expect(drawer).toHaveCSS("backdrop-filter", "none");
-      await expect(bar).toHaveCSS("backdrop-filter", "none");
-      await media.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-contrast", value: "more" }] });
-      await expect(drawer).toHaveCSS("border-top-color", "rgb(244, 244, 244)");
-      await expect(bar).toHaveCSS("backdrop-filter", "none");
-      await media.detach();
+      if (testInfo.project.use.browserName !== "webkit") {
+        const media = await page.context().newCDPSession(page);
+        await media.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-transparency", value: "reduce" }] });
+        await expect(drawer).toHaveCSS("backdrop-filter", "none");
+        await expect(bar).toHaveCSS("backdrop-filter", "none");
+        await media.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-contrast", value: "more" }] });
+        await expect(drawer).toHaveCSS("border-top-color", "rgb(244, 244, 244)");
+        await expect(bar).toHaveCSS("backdrop-filter", "none");
+        await media.detach();
+      }
       await page.mouse.click(5, 5);
       await expect(drawer).not.toBeVisible();
       await expect(more).toBeFocused();

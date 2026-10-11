@@ -1,14 +1,14 @@
 import { expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { createLocalE2EUser } from "./local-supabase";
-import { createWork, signIn } from "./helpers";
+import { createWork, signIn, secondaryContext } from "./helpers";
 
 test.describe("link público de transparência", () => {
   test.skip(process.env.CONSTRULINK_E2E_CONFIG !== "valid", "requer Supabase local e sessão Auth real");
 
   test("dono cria o link, visitante sem sessão vê o resumo, desligar vira 404", async ({ page, browser }) => {
     const owner = await createLocalE2EUser();
-    const visitor = await browser.newContext();
+    const visitor = await secondaryContext(browser);
     try {
       await signIn(page, owner.email, owner.password);
       const name = `Obra Publica ${randomUUID()}`;

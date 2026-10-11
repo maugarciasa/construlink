@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { createLocalE2EUser } from "./local-supabase";
-import { createWork, signIn } from "./helpers";
+import { createWork, signIn, secondaryContext, openMobileNavigation } from "./helpers";
 
 const PAGES = [
   ["diario", "Diário"],
@@ -20,13 +20,14 @@ test.describe("obra e pessoas (fumaça)", () => {
     test.slow();
     const owner = await createLocalE2EUser();
     const launcher = await createLocalE2EUser();
-    const launcherContext = await browser.newContext();
+    const launcherContext = await secondaryContext(browser);
     const consoleErrors: string[] = [];
     page.on("console", (message) => { if (message.type() === "error") consoleErrors.push(message.text()); });
     page.on("pageerror", (error) => consoleErrors.push(error.message));
     try {
       await signIn(page, owner.email, owner.password);
       const workId = await createWork(page, `Obra OP ${randomUUID()}`);
+      await openMobileNavigation(page);
       await expect(page.getByRole("link", { name: "Estoque", exact: true })).toHaveAttribute("href", `/obras/${workId}/estoque`);
 
       for (const [path, title] of PAGES) {
@@ -46,10 +47,10 @@ test.describe("obra e pessoas (fumaça)", () => {
       await expect(table.getByRole("cell", { name: /^Cimento/ })).toBeVisible();
       await page.getByLabel("Quantidade", { exact: true }).fill("8");
       await page.getByRole("button", { name: "Entrada de Cimento" }).click();
-      await expect(table.getByRole("cell", { name: "8", exact: true })).toBeVisible();
+      await expect(table.locator('td[data-label="Saldo"]')).toHaveText("8");
       await page.getByLabel("Quantidade", { exact: true }).fill("3");
       await page.getByRole("button", { name: "Saída de Cimento" }).click();
-      await expect(table.getByRole("cell", { name: "5", exact: true })).toBeVisible();
+      await expect(table.locator('td[data-label="Saldo"]')).toHaveText("5");
       await expect(table.getByText("Abaixo do mínimo", { exact: true })).toBeVisible();
       await expect(page.getByRole("list", { name: "Itens para comprar" })).toHaveText("Cimento — 5 saco");
 
@@ -60,7 +61,7 @@ test.describe("obra e pessoas (fumaça)", () => {
 
       // histórico e edição do item: mínimo 3 tira o cimento da lista
       const history = page.getByRole("table", { name: "Movimentações recentes" });
-      await expect(history.getByRole("row")).toHaveCount(3);
+      await expect(history.locator("tbody tr")).toHaveCount(2);
       await page.getByText("Editar Cimento").click();
       await table.getByLabel("Mínimo").fill("3");
       await page.getByRole("button", { name: "Salvar item" }).click();

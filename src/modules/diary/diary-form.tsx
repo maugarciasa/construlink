@@ -1,25 +1,29 @@
 "use client";
 
-import { useActionState, useState, type ChangeEvent } from "react";
+import { useActionState, useMemo, useState, type ChangeEvent } from "react";
 import { Camera } from "lucide-react";
 import { Button, Card, CardContent, CardHeader, FieldError, FieldLabel, Input } from "@/components/ui";
 import { MAX_REQUEST_PHOTO_BYTES } from "@/modules/expenses/form-helpers";
 import { shrinkPhoto } from "@/modules/expenses/shrink-photo";
 import type { ActionState } from "@/modules/shared/result";
+import { keepFieldsOnSubmit, useSuccessKey } from "@/modules/shared/keep-fields";
 import { saveDiaryEntryAction } from "./actions";
 
 const MAX_PHOTOS = 6;
 
 export function DiaryForm({ workId, today }: { workId: string; today: string }) {
   const [state, save, pending] = useActionState<ActionState, FormData>(saveDiaryEntryAction, {});
-  const [photoLabel, setPhotoLabel] = useState("");
+  // An id also means the entry was saved, even if a photo failed afterwards.
+  const savedState = useMemo(() => ({ success: state.success ?? state.id }), [state]);
+  const successKey = useSuccessKey(savedState);
+  const [photoLabel, setPhotoLabel] = useState({ successKey: 0, text: "" });
   const [photoError, setPhotoError] = useState("");
   const [preparing, setPreparing] = useState(false);
 
   async function onPick(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget;
     const picked = Array.from(input.files ?? []);
-    setPhotoLabel(picked.length ? `${picked.length} ${picked.length === 1 ? "foto" : "fotos"}` : "");
+    setPhotoLabel({ successKey, text: picked.length ? `${picked.length} ${picked.length === 1 ? "foto" : "fotos"}` : "" });
     setPhotoError("");
     setPreparing(true);
     const photos = await Promise.all(picked.map(shrinkPhoto));
@@ -40,9 +44,10 @@ export function DiaryForm({ workId, today }: { workId: string; today: string }) 
       </CardHeader>
       <CardContent>
         <form
-          action={(data) => { setPhotoLabel(""); setPhotoError(""); save(data); }}
+          action={save}
           className="grid gap-3"
-          key={state.id ?? "new"}
+          key={successKey}
+          onSubmit={keepFieldsOnSubmit(save)}
         >
           <input name="workId" type="hidden" value={workId} />
           <div className="grid gap-1.5">
@@ -87,7 +92,7 @@ export function DiaryForm({ workId, today }: { workId: string; today: string }) 
             />
             <label className="ui-button ui-button-secondary w-full min-w-0 cursor-pointer peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--focus)]" htmlFor="diary-photo">
               <Camera aria-hidden="true" size={18} />
-              <span className="min-w-0 truncate">{photoLabel || "Fotografar ou escolher fotos"}</span>
+              <span className="min-w-0 truncate">{(photoLabel.successKey === successKey && photoLabel.text) || "Fotografar ou escolher fotos"}</span>
             </label>
             {photoError ? <FieldError id="diary-photo-error">{photoError}</FieldError> : null}
           </div>

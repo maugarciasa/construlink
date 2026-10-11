@@ -1634,6 +1634,16 @@ textarea[aria-invalid="true"],
 
 /* Previne zoom automático indesejado no iOS Safari ao tocar em inputs (incluindo landscape) */
 @media (max-width: 47.999rem), (pointer: coarse) {
+  .ui-button-sm,
+  summary,
+  label:has(> input[type="checkbox"]) {
+    min-height: 2.75rem;
+  }
+
+  summary {
+    align-content: center;
+  }
+
   input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
   select,
   textarea {
