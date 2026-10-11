@@ -7,6 +7,8 @@ test.describe("papel lançador", () => {
   test.skip(process.env.CONSTRULINK_E2E_CONFIG !== "valid", "requer Supabase local e sessão Auth real");
 
   test("dono convida como lançador; convidado lança despesa e não alcança orçamento nem relatórios", async ({ page, browser }) => {
+    // dois contextos e sete páginas; no dev server o fluxo fica perto dos 30 s padrão
+    test.slow();
     const owner = await createLocalE2EUser();
     const launcher = await createLocalE2EUser();
     const launcherContext = await browser.newContext();
