@@ -112,5 +112,3 @@ describe("receipt selection lifecycle", () => {
     expect(latest).toHaveBeenCalledTimes(1);
   });
 });
-
-

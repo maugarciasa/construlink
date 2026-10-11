@@ -86,4 +86,3 @@ try {
     rmdirSync(lock);
   }
 }
-
