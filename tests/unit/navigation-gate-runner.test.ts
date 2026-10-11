@@ -20,6 +20,10 @@ beforeEach(() => {
   vi.spyOn(process, "cwd").mockReturnValue(state.root);
   vi.stubEnv("CONSTRULINK_GATE_FULL", "");
   vi.stubEnv("CONSTRULINK_GATE_WRITE_TYPES", "");
+  vi.stubEnv("OPENAI_API_KEY", "test-key");
+  vi.stubEnv("CONSTRULINK_AI_MODEL", "test-model");
+  vi.stubEnv("OPENROUTER_API_KEY", "test-key");
+  vi.stubEnv("CONSTRULINK_OPENROUTER_MODEL", "test-model");
   for (const path of ["supabase/migrations", "supabase/tests", "src/types", "docs/validation"]) {
     mkdirSync(join(state.root, path), { recursive: true });
   }
@@ -65,6 +69,8 @@ it("checks types and runs complete E2E inside the isolated gate", async () => {
   await import("../../scripts/navigation-gate.mjs");
   expect(has("gen")).toBe(true);
   expect(has("playwright.config.ts")).toBe(true);
+  const fullRun = state.exec.mock.calls.find((call) => (call[1] as string[]).includes("playwright.config.ts"));
+  expect(fullRun?.[2].env).toMatchObject({ OPENAI_API_KEY: "", CONSTRULINK_AI_MODEL: "", OPENROUTER_API_KEY: "", CONSTRULINK_OPENROUTER_MODEL: "" });
   expect(calls().find((args) => args.includes("start"))?.join(" ")).not.toContain("mailpit");
   const fullIndex = calls().findIndex((args) => args.includes("playwright.config.ts"));
   const stopIndex = calls().findIndex((args) => args.includes("stop"));

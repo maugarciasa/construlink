@@ -63,7 +63,7 @@ try {
   const reportPath = join(scratch, "report.json");
   const measurementsPath = join(scratch, "measurements.json");
   for (const path of [reportPath, measurementsPath]) rmSync(path, { force: true });
-  const env = { ...process.env, CONSTRULINK_E2E_CONFIG: "valid", CONSTRULINK_E2E_NAVIGATION_ISOLATED: "1", CONSTRULINK_E2E_PORT: "3107", CONSTRULINK_E2E_REUSE_BUILD: "0", CONSTRULINK_NAVIGATION_BENCHMARK: "1", CONSTRULINK_TEST_LATENCY_MS: "220", CONSTRULINK_NAVIGATION_MEASUREMENTS: measurementsPath, PLAYWRIGHT_JSON_OUTPUT_NAME: reportPath };
+  const env = { ...process.env, OPENAI_API_KEY: "", CONSTRULINK_AI_MODEL: "", OPENROUTER_API_KEY: "", CONSTRULINK_OPENROUTER_MODEL: "", CONSTRULINK_E2E_CONFIG: "valid", CONSTRULINK_E2E_NAVIGATION_ISOLATED: "1", CONSTRULINK_E2E_PORT: "3107", CONSTRULINK_E2E_REUSE_BUILD: "0", CONSTRULINK_NAVIGATION_BENCHMARK: "1", CONSTRULINK_TEST_LATENCY_MS: "220", CONSTRULINK_NAVIGATION_MEASUREMENTS: measurementsPath, PLAYWRIGHT_JSON_OUTPUT_NAME: reportPath };
   run(process.execPath, [playwright, "install", "chromium"], { env });
   run(process.execPath, [playwright, "test", "-c", "playwright.performance.config.ts", "--reporter=line,json", "--retries=0", `--output=${join(scratch, "artifacts")}`], { env });
   validateNavigationGate(JSON.parse(readFileSync(reportPath, "utf8")), JSON.parse(readFileSync(measurementsPath, "utf8")), JSON.parse(readFileSync(resolve(root, "docs/validation/navigation-benchmark.json"), "utf8")).after);
@@ -86,3 +86,4 @@ try {
     rmdirSync(lock);
   }
 }
+

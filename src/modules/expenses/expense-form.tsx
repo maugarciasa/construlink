@@ -294,6 +294,7 @@ export function ExpenseForm({
               multiple
               name="receipt"
               onChange={(event) => {
+                scanRequest.current += 1;
                 setScanError("");
                 void photos.onPick(event);
               }}
