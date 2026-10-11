@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { createLocalE2EUser } from "./local-supabase";
-import { createWork, signIn } from "./helpers";
+import { createWork, signIn, expandExpenseOptions } from "./helpers";
 import type { Page } from "@playwright/test";
 
 /** Tentativas automáticas gravadas no rascunho do IndexedDB; null quando o rascunho não está mais na fila. */
@@ -32,6 +32,7 @@ test.describe("despesas da obra", () => {
       const workId = await createWork(page, `Obra E2E ${randomUUID()}`);
 
       await page.goto(`/obras/${workId}/despesas/nova`);
+      await expandExpenseOptions(page);
       await page.getByLabel("Valor (R$)").fill("1.234,56");
       await page.getByLabel("Descrição").fill("Cimento CP-II");
       await expect(page.getByRole("group", { name: "Categoria" }).getByRole("radio", { name: "Materiais" })).toBeChecked();
@@ -66,6 +67,7 @@ test.describe("despesas da obra", () => {
       await signIn(page, owner.email, owner.password);
       const workId = await createWork(page, `Obra E2E ${randomUUID()}`);
       await page.goto(`/obras/${workId}/despesas/nova`);
+      await expandExpenseOptions(page);
       await page.getByLabel("Valor (R$)").fill("0,00");
       await page.getByLabel("Descrição").fill("Nada");
       await page.getByRole("button", { name: "Salvar despesa" }).click();
@@ -117,6 +119,7 @@ test.describe("despesas da obra", () => {
       await signIn(page, owner.email, owner.password);
       const workId = await createWork(page, `Obra E2E ${randomUUID()}`);
       await page.goto(`/obras/${workId}/despesas/nova`);
+      await expandExpenseOptions(page);
       await page.getByText("Mão de obra", { exact: true }).click();
       await page.getByLabel("Dias").fill("5");
       await page.getByLabel("Diária (R$)").fill("240,00");
@@ -148,6 +151,7 @@ test.describe("despesas da obra", () => {
       await signIn(page, owner.email, owner.password);
       const workId = await createWork(page, `Obra E2E ${randomUUID()}`);
       await page.goto(`/obras/${workId}/despesas/nova`);
+      await expandExpenseOptions(page);
       await page.getByLabel("Valor (R$)").fill("90,00");
       await page.getByLabel("Descrição").fill("Janela");
       await page.getByText("Vou pagar depois", { exact: true }).click();
@@ -181,6 +185,7 @@ test.describe("despesas da obra", () => {
       await signIn(page, owner.email, owner.password);
       const workId = await createWork(page, `Obra E2E ${randomUUID()}`);
       await page.goto(`/obras/${workId}/despesas/nova`);
+      await expandExpenseOptions(page);
       await page.getByLabel("Valor (R$)").fill("10,00");
       await page.getByLabel("Descrição").fill("Prego");
       await page.getByRole("button", { name: "Salvar despesa" }).click();
@@ -217,6 +222,7 @@ test.describe("despesas da obra", () => {
       await signIn(page, owner.email, owner.password);
       const workId = await createWork(page, `Obra E2E ${randomUUID()}`);
       await page.goto(`/obras/${workId}/despesas/nova`);
+      await expandExpenseOptions(page);
       await page.getByLabel("Valor (R$)").fill("77,00");
       await page.getByLabel("Descrição").fill("Pedreiro offline");
       await context.setOffline(true);
@@ -240,6 +246,7 @@ test.describe("despesas da obra", () => {
       await signIn(page, owner.email, owner.password);
       const workId = await createWork(page, `Obra E2E ${randomUUID()}`);
       await page.goto(`/obras/${workId}/despesas/nova`);
+      await expandExpenseOptions(page);
       await context.setOffline(true);
       await page.getByLabel("Valor (R$)").fill("abc");
       await page.getByLabel("Descrição").fill("Rascunho quebrado");

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { createLocalE2EUser } from "./local-supabase";
-import { createWork, signIn } from "./helpers";
+import { createWork, signIn, expandExpenseOptions } from "./helpers";
 
 test.use({ launchOptions: { args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] } });
 
@@ -13,6 +13,7 @@ test.describe("expense regression proofs", () => {
       await signIn(page, owner.email, owner.password);
       const workId = await createWork(page, "Attachment replay fixture");
       await page.goto(`/obras/${workId}/despesas/nova`);
+      await expandExpenseOptions(page);
       await page.waitForLoadState("networkidle"); // input before hydration fires no React handler
       await page.getByLabel("Valor (R$)").fill("77,00");
       await page.getByLabel("Descrição", { exact: true }).fill("Photo retry");
@@ -57,6 +58,7 @@ test.describe("expense regression proofs", () => {
       await signIn(page, owner.email, owner.password);
       const workId = await createWork(page, "Delayed voice fixture");
       await page.goto(`/obras/${workId}/despesas/nova`);
+      await expandExpenseOptions(page);
       await page.waitForLoadState("networkidle"); // input before hydration fires no React handler
       await page.route("**/*", async (route) => {
         if (route.request().method() !== "POST" || !route.request().headers()["next-action"]) return route.continue();
@@ -87,6 +89,7 @@ test.describe("expense regression proofs", () => {
       await signIn(page, owner.email, owner.password);
       const workId = await createWork(page, "Lost response fixture");
       await page.goto(`/obras/${workId}/despesas/nova`);
+      await expandExpenseOptions(page);
       await page.waitForLoadState("networkidle"); // input before hydration fires no React handler
       await page.getByLabel("Valor (R$)").fill("77,00");
       await page.getByLabel("Descrição", { exact: true }).fill("Only once");
@@ -124,6 +127,7 @@ test.describe("expense regression proofs", () => {
       await signIn(page, owner.email, owner.password);
       const workId = await createWork(page, "Delayed scan fixture");
       await page.goto(`/obras/${workId}/despesas/nova`);
+      await expandExpenseOptions(page);
       await page.waitForLoadState("networkidle"); // input before hydration fires no React handler
       await page.route("**/*", async (route) => {
         if (route.request().method() !== "POST" || !route.request().headers()["next-action"]) return route.continue();
@@ -154,6 +158,7 @@ test.describe("expense regression proofs", () => {
       await signIn(page, owner.email, owner.password);
       const workId = await createWork(page, "Shrink race fixture");
       await page.goto(`/obras/${workId}/despesas/nova`);
+      await expandExpenseOptions(page);
       await page.waitForLoadState("networkidle"); // input before hydration fires no React handler
       await page.route("**/*", async (route) => {
         if (route.request().method() !== "POST" || !route.request().headers()["next-action"]) return route.continue();

@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { createLocalE2EUser } from "./local-supabase";
-import { createWork, signIn } from "./helpers";
+import { createWork, signIn, expandExpenseOptions } from "./helpers";
 
 const axeSource = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 const widths = [320, 375, 390, 430, 768] as const;
@@ -98,6 +98,7 @@ test.describe("auditoria de frontend", () => {
       await signIn(page, owner.email, owner.password);
       const workId = await createWork(page, "Reforma completa da casa de praia da família Albuquerque-Nascimento");
       await page.goto(`/obras/${workId}/despesas/nova`);
+      await expandExpenseOptions(page);
       await page.getByLabel("Valor (R$)").fill("1.234,56");
       await page.getByLabel("Descrição").fill("Cimento CP-II 50kg para a laje do segundo pavimento");
       await page.getByText("Documentação", { exact: true }).click();
