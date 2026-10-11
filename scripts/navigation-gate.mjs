@@ -5,6 +5,9 @@ import { tmpdir } from "node:os";
 import { validateNavigationGate } from "./navigation-gate-validation.ts";
 
 const root = process.cwd();
+const fullValidation = process.env.CONSTRULINK_GATE_FULL === "1";
+const writeTypes = process.env.CONSTRULINK_GATE_WRITE_TYPES === "1";
+if (writeTypes && !fullValidation) throw new Error("Writing types requires full isolated validation");
 const scratch = resolve(root, ".superpowers/navigation-gate");
 const project = "construlink-navigation-gate";
 const lock = join(tmpdir(), `${project}.lock`);
@@ -39,14 +42,28 @@ try {
   rmSync(join(dbRoot, "tests"), { recursive: true, force: true });
   cpSync(resolve(root, "supabase/tests"), join(dbRoot, "tests"), { recursive: true });
   console.log("Starting exclusive navigation stack (local ports 574xx)...");
-  run(process.execPath, [supabase, "start", "--workdir", scratch, "--exclude", "realtime,studio,postgres-meta,logflare,vector,supavisor,imgproxy,mailpit"], { stdio: ["ignore", log, log] });
+  const excluded = ["realtime", "studio", "postgres-meta", "logflare", "vector", "supavisor", "imgproxy"];
+  if (!fullValidation) excluded.push("mailpit");
+  run(process.execPath, [supabase, "start", "--workdir", scratch, "--exclude", excluded.join(",")], { stdio: ["ignore", log, log] });
   started = true;
   // Reset only the stack created above, never the shared local project.
   run(process.execPath, [supabase, "db", "reset", "--local", "--workdir", scratch], { stdio: ["ignore", log, log] });
+  if (fullValidation) {
+    const output = run(process.execPath, [supabase, "gen", "types", "typescript", "--local", "--schema", "public", "--workdir", scratch], {
+      encoding: "utf8", stdio: ["ignore", "pipe", log],
+    });
+    if (!output.includes("export type Database")) throw new Error("Invalid generated database types");
+    const generated = output.replace(/[ \t]+$/gm, "").replace(/\n*$/, "\n");
+    const typesPath = resolve(root, "src/types/database.generated.ts");
+    if (writeTypes) writeFileSync(typesPath, generated, "utf8");
+    else if (readFileSync(typesPath, "utf8").replace(/\r\n/g, "\n") !== generated) {
+      throw new Error("Database types drift: run the isolated full gate with CONSTRULINK_GATE_WRITE_TYPES=1");
+    }
+  }
   const reportPath = join(scratch, "report.json");
   const measurementsPath = join(scratch, "measurements.json");
   for (const path of [reportPath, measurementsPath]) rmSync(path, { force: true });
-  const env = { ...process.env, CONSTRULINK_E2E_CONFIG: "valid", CONSTRULINK_E2E_NAVIGATION_ISOLATED: "1", CONSTRULINK_E2E_PORT: "3107", CONSTRULINK_E2E_REUSE_BUILD: "0", CONSTRULINK_NAVIGATION_BENCHMARK: "1", CONSTRULINK_TEST_LATENCY_MS: "220", CONSTRULINK_NAVIGATION_MEASUREMENTS: measurementsPath, PLAYWRIGHT_JSON_OUTPUT_NAME: reportPath };
+  const env = { ...process.env, OPENAI_API_KEY: "", CONSTRULINK_AI_MODEL: "", OPENROUTER_API_KEY: "", CONSTRULINK_OPENROUTER_MODEL: "", CONSTRULINK_E2E_CONFIG: "valid", CONSTRULINK_E2E_NAVIGATION_ISOLATED: "1", CONSTRULINK_E2E_PORT: "3107", CONSTRULINK_E2E_REUSE_BUILD: "0", CONSTRULINK_NAVIGATION_BENCHMARK: "1", CONSTRULINK_TEST_LATENCY_MS: "220", CONSTRULINK_NAVIGATION_MEASUREMENTS: measurementsPath, PLAYWRIGHT_JSON_OUTPUT_NAME: reportPath };
   run(process.execPath, [playwright, "install", "chromium"], { env });
   run(process.execPath, [playwright, "test", "-c", "playwright.performance.config.ts", "--reporter=line,json", "--retries=0", `--output=${join(scratch, "artifacts")}`], { env });
   validateNavigationGate(JSON.parse(readFileSync(reportPath, "utf8")), JSON.parse(readFileSync(measurementsPath, "utf8")), JSON.parse(readFileSync(resolve(root, "docs/validation/navigation-benchmark.json"), "utf8")).after);
@@ -55,6 +72,12 @@ try {
   run(process.execPath, [supabase, "test", "db", "--local", "--workdir", scratch], { stdio: "inherit" });
   run(process.execPath, [resolve(root, "node_modules/vitest/vitest.mjs"), "run", "tests/integration", "--no-file-parallelism", "--testTimeout=20000", "--hookTimeout=30000"], { env });
   console.log("Database gate passed: pgTAP and integration tests on the isolated stack.");
+  if (fullValidation) {
+    run(process.execPath, [playwright, "test", "-c", "playwright.config.ts", "--retries=0", "--reporter=line"], {
+      env: { ...env, CONSTRULINK_NAVIGATION_BENCHMARK: "0", CONSTRULINK_E2E_REUSE_BUILD: "0" },
+    });
+    console.log("Full isolated validation passed: database types and complete E2E.");
+  }
 } finally {
   try {
     if (started) run(process.execPath, [supabase, "stop", "--project-id", project], { stdio: ["ignore", log, log] });

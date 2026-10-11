@@ -6,6 +6,65 @@ import { createWork, signIn } from "./helpers";
 test.describe("foto da nota na despesa", () => {
   test.skip(process.env.CONSTRULINK_E2E_CONFIG !== "valid", "requer Supabase local e sessão Auth real");
 
+  test("resposta da leitura antiga não reaparece depois de selecionar seis fotos", async ({ page }) => {
+    const owner = await createLocalE2EUser();
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    let received!: () => void;
+    const started = new Promise<void>((resolve) => { received = resolve; });
+    try {
+      await signIn(page, owner.email, owner.password);
+      const workId = await createWork(page, `Obra leitura pendente ${randomUUID()}`);
+      await page.goto(`/obras/${workId}/despesas/nova`);
+      await page.route(`**/obras/${workId}/despesas/nova`, async (route) => {
+        if (route.request().method() !== "POST" || !route.request().headers()["next-action"]) return route.continue();
+        const response = await route.fetch();
+        received();
+        await held;
+        await route.fulfill({ response });
+      });
+      const input = page.getByLabel("Foto da nota (opcional)");
+      const pdf = { name: "nota.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4") };
+      await input.setInputFiles(pdf);
+      await started;
+      await expect(page.getByRole("button", { name: "Lendo a nota…" })).toBeVisible();
+      await input.setInputFiles(Array.from({ length: 6 }, (_, i) => ({ ...pdf, name: `nota-${i}.pdf` })));
+      await expect(page.getByText("Escolha no máximo 5 fotos.")).toBeVisible();
+      release();
+      await expect(page.getByRole("button", { name: "Ler a nota de novo" })).toBeDisabled();
+      await expect(page.locator("#scan-error")).toHaveCount(0);
+    } finally {
+      release();
+      await owner.dispose();
+    }
+  });
+
+  test("seis fotos são recusadas sem leitura; seleção válida volta a funcionar", async ({ page }) => {
+    const owner = await createLocalE2EUser();
+    try {
+      await signIn(page, owner.email, owner.password);
+      const workId = await createWork(page, `Obra limite ${randomUUID()}`);
+      await page.goto(`/obras/${workId}/despesas/nova`);
+      await expect(page.getByRole("heading", { name: "Nova despesa", exact: true })).toBeVisible();
+      const actions: string[] = [];
+      page.on("request", (request) => {
+        if (request.method() === "POST" && request.headers()["next-action"]) actions.push(request.url());
+      });
+      const input = page.getByLabel("Foto da nota (opcional)");
+      const pdf = { name: "nota.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4") };
+      await input.setInputFiles(Array.from({ length: 6 }, (_, i) => ({ ...pdf, name: `nota-${i}.pdf` })));
+      await expect(page.getByText("Escolha no máximo 5 fotos.")).toBeVisible();
+      await expect(page.getByRole("button", { name: "Ler a nota de novo" })).toBeDisabled();
+      expect(actions).toHaveLength(0);
+      await input.setInputFiles(pdf);
+      await expect(page.getByText("Escolha no máximo 5 fotos.")).toHaveCount(0);
+      await expect.poll(() => actions.length).toBe(1);
+      await expect(page.getByRole("button", { name: "Ler a nota de novo" })).toBeEnabled();
+    } finally {
+      await owner.dispose();
+    }
+  });
+
   test("campo de foto aceita câmera e galeria e a leitura começa sozinha ao escolher a foto", async ({ page }) => {
     const owner = await createLocalE2EUser();
     try {

@@ -18,12 +18,27 @@ export async function loadReportData(db: Db, workId: string, filters: ReportFilt
   if (work.error) return fail(GENERIC_ERROR);
   if (!work.data) return { ok: false, error: "Obra não encontrada.", notFound: true };
 
-  const categories = await readAllPages((from, to) =>
-    db.from("work_category_totals").select("category_id, name, planned_cents, position")
-      .eq("work_id", workId).order("position").order("category_id").range(from, to),
-  );
+  const [categories, expenseResult] = await Promise.all([
+    readAllPages((from, to) =>
+      db.from("work_category_totals").select("category_id, name, planned_cents, position")
+        .eq("work_id", workId).order("position").order("category_id").range(from, to),
+    ),
+    readReportExpenses(db, workId, filters, maxRows),
+  ]);
   if (!categories) return fail(GENERIC_ERROR);
+  if (!expenseResult.ok) return expenseResult;
 
+  return {
+    ok: true,
+    data: {
+      workName: work.data.name,
+      categories: categories.map((c) => ({ id: c.category_id ?? "", name: c.name ?? "", planned_cents: c.planned_cents ?? 0 })),
+      expenses: expenseResult.data,
+    },
+  };
+}
+
+async function readReportExpenses(db: Db, workId: string, filters: ReportFilters, maxRows: number): Promise<ServiceResult<ExpenseRow[]>> {
   const { from, to } = dateRange(filters);
   const expenses: ExpenseRow[] = [];
   for (let offset = 0; ; offset += PAGE_SIZE) {
@@ -46,12 +61,5 @@ export async function loadReportData(db: Db, workId: string, filters: ReportFilt
     if (page.data.length < PAGE_SIZE) break;
   }
 
-  return {
-    ok: true,
-    data: {
-      workName: work.data.name,
-      categories: categories.map((c) => ({ id: c.category_id ?? "", name: c.name ?? "", planned_cents: c.planned_cents ?? 0 })),
-      expenses,
-    },
-  };
+  return { ok: true, data: expenses };
 }

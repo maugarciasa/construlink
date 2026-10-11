@@ -172,10 +172,11 @@ export async function saveBudgetItem(db: Db, ownerId: string, input: unknown): P
 
 export async function listCounterparties(db: Db, workId: string): Promise<string[]> {
   const rows = await readAllPages((from, to) =>
-    db.from("expenses").select("id, counterparty").eq("work_id", workId).not("counterparty", "is", null).order("id").range(from, to),
+    db.from("work_counterparties").select("counterparty").eq("work_id", workId).order("counterparty").range(from, to),
   );
-  const names = new Set((rows ?? []).map((r) => r.counterparty as string));
-  return [...names].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  return (rows ?? [])
+    .flatMap((row) => row.counterparty === null ? [] : [row.counterparty])
+    .sort((a, b) => a.localeCompare(b, "pt-BR"));
 }
 
 export interface ExpenseListFilters {

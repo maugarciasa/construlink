@@ -461,6 +461,13 @@ isOneToOne: false
                         Relationships: [
 
                   ]
+                },"work_counterparties": {
+                  Row: {
+                    "counterparty": string | null,"work_id": string | null
+                  }
+                  Relationships: [
+
+                  ]
                 },"work_month_totals": {
                   Row: {
                     "expense_count": number | null,"month": string | null,"paid_cents": number | null,"pending_cents": number | null,"spent_cents": number | null,"work_id": string | null
@@ -515,6 +522,9 @@ isOneToOne: false
                            },
 "get_public_summary":
 { Args: { "p_token": string }; Returns: Json
+                           },
+"get_work_summary":
+{ Args: { "p_work_id": string }; Returns: Json
                            },
 "save_professional_agreement":
 { Args: { "p_agreed_cents": number,"p_kind": string,"p_name": string,"p_owner_id": string,"p_work_id": string }; Returns: string
