@@ -64,3 +64,19 @@ O `EXPLAIN (ANALYZE, BUFFERS)` autenticado mostra leitura das 2.500 linhas, orde
 Evidências brutas: [fornecedores e plano SQL](react-audit-2026-10-11/counterparty-metrics.json), [navegação final](react-audit-2026-10-11/navigation-final.json), [papéis antes](react-audit-2026-10-11/summary-before.json), [candidata A2 reprovada](react-audit-2026-10-11/summary-rejected.json). O benchmark optativo usa `CONSTRULINK_SUMMARY_BENCHMARK=1`, `CONSTRULINK_SUMMARY_MEASUREMENTS` e `playwright.summary.config.ts`, sempre com a stack exclusiva preparada; não integra a lista fixa dos cinco testes do gate de navegação.
 
 Não há comprovação de melhora de CPU SQL ou de tempos em produção. Testes locais e dados sintéticos não equivalem a revalidação de produção.
+
+## Publicação 1.2.1
+
+PR #73 mergeada pelo script oficial no commit `9a46456e722ac8103279aef319958d578d5b2ed8`, com árvore idêntica ao HEAD testado `839f4447e1040de801f44547429b8788fbb07df1`. O checkout novo no Windows revelou uma comparação falsa de drift de tipos por CRLF; um teste reproduziu a falha e a comparação passou a normalizar apenas finais de linha, preservando a rejeição de drift real. São agora 438 testes unitários aprovados.
+
+Uma rodada do gate bloqueou o merge porque Categorias atingiu p95 de feedback de 149,6 ms, acima do limite de 100 ms. A CPU do host foi observada em 98%; isso é evidência auxiliar de interferência, sem provar causalidade. A repetição única, no mesmo HEAD e sem mudar orçamento ou baseline, aprovou as cinco rotas: Categorias p95 60,1 ms, maior feedback da rodada. [150 amostras do gate de merge](react-audit-2026-10-11/navigation-release.json).
+
+O gate integral de merge passou: auditoria de dependências, lint, tipos, 438 unitários, build Next/Docker, cinco E2E de navegação sem skips/retries, 494 verificações SQL, 151 testes de integração, 74 E2E completos e os cinco skips previstos descritos acima. Gitleaks não encontrou segredo no intervalo dos 12 commits da PR.
+
+Após backup externo de banco e Storage, somente `20261011112207` e `20261011180000` foram aplicadas, sem seed. A consulta remota confirmou `security_invoker=true` na view; RPC estável, `SECURITY INVOKER`, `search_path` vazio; acesso permitido a `authenticated` e negado a `anon` em ambos.
+
+A imagem foi construída do archive do commit mergeado, com somente os três valores públicos de produção no build. SHA-256 do tar da imagem: `7d62cd7091aefc8aa548772e7807b1856efd5a6d385b8b1f32c29b57136303ac`, conferido após envio. Digest carregado na VPS e em execução: `sha256:ce9d74532027a991e2d9ccb3fe796a42e95c3e613c6cba17cdc439a680e347c1`. Smoke passou em container isolado ligado apenas ao loopback, removido ao final, antes da troca de produção.
+
+Em produção, `verify-release.mjs` confirmou o SHA completo, saúde, cabeçalhos e redirecionamento sem sessão. Navegação autenticada do dono abriu Resumo, Despesas, Orçamento, Categorias e Nova despesa, aguardando os títulos finais; o botão Salvar estava presente, sem submissão, upload ou chamada de IA. Zero `request_error` e `Failed to find Server Action` no log do container desde a troca. O navegador também registrou mensagens de canal de extensão já presentes antes da publicação; não se declara console global sem erros. Os outros papéis foram verificados somente na stack local.
+
+Tag/release `v1.2.1` publicada no commit da aplicação. Backup, configuração anterior e imagem de rollback preservados no [registro do ambiente](../operations/environment-record.md). A verificação de produção foi funcional e somente leitura; não mede desempenho nem demonstra restore integral.
