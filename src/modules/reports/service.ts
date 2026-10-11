@@ -1,4 +1,5 @@
 import { fail, GENERIC_ERROR, type Db, type ServiceResult } from "@/modules/shared/result";
+import { readAllPages } from "@/modules/shared/pagination";
 import { dateRange, MAX_REPORT_ROWS, TOO_MANY_ROWS_ERROR, type CategoryRow, type ExpenseRow, type ReportFilters } from "./build-report";
 
 export interface ReportData {
@@ -17,8 +18,11 @@ export async function loadReportData(db: Db, workId: string, filters: ReportFilt
   if (work.error) return fail(GENERIC_ERROR);
   if (!work.data) return { ok: false, error: "Obra não encontrada.", notFound: true };
 
-  const categories = await db.from("work_category_totals").select("category_id, name, planned_cents, position").eq("work_id", workId).order("position");
-  if (categories.error) return fail(GENERIC_ERROR);
+  const categories = await readAllPages((from, to) =>
+    db.from("work_category_totals").select("category_id, name, planned_cents, position")
+      .eq("work_id", workId).order("position").order("category_id").range(from, to),
+  );
+  if (!categories) return fail(GENERIC_ERROR);
 
   const { from, to } = dateRange(filters);
   const expenses: ExpenseRow[] = [];
@@ -46,7 +50,7 @@ export async function loadReportData(db: Db, workId: string, filters: ReportFilt
     ok: true,
     data: {
       workName: work.data.name,
-      categories: categories.data.map((c) => ({ id: c.category_id ?? "", name: c.name ?? "", planned_cents: c.planned_cents ?? 0 })),
+      categories: categories.map((c) => ({ id: c.category_id ?? "", name: c.name ?? "", planned_cents: c.planned_cents ?? 0 })),
       expenses,
     },
   };

@@ -63,8 +63,9 @@ describe("sharing service", () => {
     expect((await db.from("categories").select("id").eq("work_id", s.workA)).data).toHaveLength(1);
     expect((await db.from("budget_items").select("planned_cents").eq("work_id", s.workA)).data).toEqual([{ planned_cents: 50000 }]);
     const receipts = await listReceipts(db, expenseA);
-    expect(receipts).toHaveLength(1);
-    expect(receipts[0].url).toMatch(/^http/);
+    expect(receipts.failed).toBe(false);
+    expect(receipts.items).toHaveLength(1);
+    expect(receipts.items[0].url).toMatch(/^http/);
 
     const members = await listMembers(s.userA.client, s.workA);
     expect(members.ok && members.data.map((m) => m.userId)).toEqual([s.userB.id]);
@@ -99,7 +100,7 @@ describe("sharing service", () => {
     expect(receipts.data ?? []).toEqual([]);
 
     expect((await deleteExpenseWithReceipts(db, expenseA)).ok).toBe(false);
-    expect(await listReceipts(s.userA.client, expenseA)).toHaveLength(1);
+    expect((await listReceipts(s.userA.client, expenseA)).items).toHaveLength(1);
 
     const still = await s.userA.client.from("expenses").select("amount_cents").eq("id", expenseA).single();
     expect(still.data?.amount_cents).toBe(12345);
@@ -169,7 +170,7 @@ describe("sharing service", () => {
     expect((await db.from("budget_items").select("id").eq("work_id", s.workA)).data).toEqual([]);
     expect((await db.from("receipts").select("id").eq("expense_id", expenseA)).data).toEqual([]);
     expect((await db.from("work_members").select("user_id").eq("work_id", s.workA)).data).toEqual([]);
-    expect(await listReceipts(db, expenseA)).toEqual([]);
+    expect(await listReceipts(db, expenseA)).toEqual({ items: [], failed: false });
   });
 
   it("removido perde o acesso; só o dono remove", async () => {
@@ -178,7 +179,7 @@ describe("sharing service", () => {
     const db = s.userB.client;
     expect((await db.from("works").select("id").eq("id", s.workA)).data).toEqual([]);
     expect((await db.from("expenses").select("id").eq("work_id", s.workA)).data).toEqual([]);
-    expect(await listReceipts(db, expenseA)).toEqual([]);
+    expect(await listReceipts(db, expenseA)).toEqual({ items: [], failed: false });
     expect(await isReadOnlyWork(db, s.userB.id, s.workA)).toBe(false);
   });
 });

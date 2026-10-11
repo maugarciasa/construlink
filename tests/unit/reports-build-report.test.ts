@@ -40,6 +40,14 @@ describe("buildReport", () => {
     expect(only.filterLabels).toEqual(["Categoria: Mão de obra", "Situação: A pagar"]);
     expect(only.periodLabel).toBe("09/2026 a 10/2026");
   });
+
+  it("não perde valores quando uma categoria não veio na leitura", () => {
+    const result = buildReport({ workName: "Casa", filters: {}, categories: [], today: "2026-10-10", expenses: [
+      row({ amount_cents: 12345 }),
+      row({ amount_cents: 5000, paid: false }),
+    ] });
+    expect(result.totals).toEqual({ plannedCents: 0, spentCents: 17345, paidCents: 12345, pendingCents: 5000 });
+  });
 });
 
 describe("período e situação", () => {

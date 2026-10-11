@@ -128,9 +128,9 @@ export function buildReport(input: {
     categories: totalsByCategory,
     totals: {
       plannedCents: totalsByCategory.reduce((s, c) => s + c.plannedCents, 0),
-      spentCents: totalsByCategory.reduce((s, c) => s + c.spentCents, 0),
-      paidCents: totalsByCategory.reduce((s, c) => s + c.paidCents, 0),
-      pendingCents: totalsByCategory.reduce((s, c) => s + c.pendingCents, 0),
+      spentCents: input.expenses.reduce((s, e) => s + e.amount_cents, 0),
+      paidCents: input.expenses.reduce((s, e) => s + (e.paid ? e.amount_cents : 0), 0),
+      pendingCents: input.expenses.reduce((s, e) => s + (e.paid ? 0 : e.amount_cents), 0),
     },
   };
 }

@@ -21,8 +21,10 @@ test("cabeçalhos de segurança estão presentes em / e /entrar", async ({ reque
     expect(headers["x-content-type-options"]).toBe("nosniff");
     expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
     expect(headers["permissions-policy"]).toBe("camera=(self), microphone=(self), geolocation=()");
-    expect(headers["content-security-policy-report-only"]).toBeDefined();
-    expect(headers["content-security-policy-report-only"]).toContain("frame-ancestors 'none'");
+    const production = process.env.CONSTRULINK_E2E_PRODUCTION === "1";
+    const policyHeader = production ? "content-security-policy" : "content-security-policy-report-only";
+    expect(headers[policyHeader]).toContain("frame-ancestors 'none'");
+    expect(headers[production ? "content-security-policy-report-only" : "content-security-policy"]).toBeUndefined();
   }
 });
 
