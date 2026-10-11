@@ -330,6 +330,14 @@ Não executar migration remota, merge ou deploy como parte da criação deste pl
 
 ## Fontes de implementação
 
+### Retomada autorizada de A2 — 11/10/2026
+
+Após `conclua o que falta`, Jev escolheu `rpc_condicional`: substituir somente o carregamento do resumo por `get_work_summary(uuid)`, uma chamada `STABLE SECURITY INVOKER` com `search_path` vazio, EXECUTE apenas para authenticated e RLS existente. A função resolve obra e papel na sessão atual; launcher não executa as seis consultas descartadas, viewer executa apenas as três financeiras, owner executa todas. Sem cache de papel, mudança de políticas, Suspense ou alteração de baseline.
+
+Esta decisão substitui a implementação sequencial de A2, rejeitada por regressão de 46%. Erros de cada conjunto permanecem distintos de resultados vazios. O loader valida o JSON, reutiliza `summarizePayables` e mantém a apresentação. A coleção de pendências não recebe limite de 1.000; as outras preservam o limite anterior da API.
+
+Aceite adicional: testes de integração reais para os três papéis, obra alheia/inexistente/revogada/arquivada e 1.001 pendências; pgTAP com sondas de falha que provam que as consultas dispensáveis não são executadas; tipos gerados; comparação local com cinco aquecimentos e 30 amostras por papel, piso de 220 ms e produção local; gate completo sem alterar a referência. Migration aditiva local deve preceder o app em publicação futura. Merge, push, banco remoto e deploy continuam fora do escopo.
+
 - Skill `vercel-react-best-practices`: `async-defer-await`, `async-parallel`, `js-early-exit` e fronteiras Server/Client.
 - Guia instalado: `node_modules/next/dist/docs/01-app/01-getting-started/06-fetching-data.md`; [documentação oficial de fetching](https://nextjs.org/docs/app/getting-started/fetching-data).
 - [Supabase: views e RLS](https://supabase.com/docs/guides/database/postgres/row-level-security#views-and-rls): view deve respeitar políticas das tabelas subjacentes.

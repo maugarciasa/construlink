@@ -1,0 +1,72 @@
+-- A single round trip; every read keeps the caller's RLS and current membership.
+create function public.get_work_summary(p_work_id uuid)
+returns jsonb
+language plpgsql stable security invoker set search_path = ''
+as $$
+declare
+  w record;
+  work_role text;
+  categories jsonb;
+  months jsonb;
+  payables jsonb;
+  members jsonb;
+  invites jsonb;
+  links jsonb;
+begin
+  select id, name, status, expected_end_on, owner_id into w
+  from public.works where id = p_work_id;
+  if not found or auth.uid() is null then return null; end if;
+  if w.owner_id = auth.uid() then work_role := 'owner';
+  else
+    select role into work_role from public.work_members
+    where work_id = p_work_id and user_id = auth.uid();
+    if work_role is null then return null; end if;
+  end if;
+
+  if work_role <> 'launcher' then
+    begin
+      select coalesce(jsonb_agg(to_jsonb(r)), '[]'::jsonb) into categories
+      from (select category_id, name, spent_cents, planned_cents, position
+        from public.work_category_totals where work_id = p_work_id order by position limit 1000) r;
+    exception when others then categories := null; end;
+    begin
+      select coalesce(jsonb_agg(to_jsonb(r)), '[]'::jsonb) into months
+      from (select month, spent_cents, paid_cents, pending_cents
+        from public.work_month_totals where work_id = p_work_id limit 1000) r;
+    exception when others then months := null; end;
+    begin
+      -- This collection was previously paginated: never apply the API row cap.
+      select coalesce(jsonb_agg(to_jsonb(r)), '[]'::jsonb) into payables
+      from (select id, description, amount_cents, due_on
+        from public.expenses where work_id = p_work_id and paid = false order by id) r;
+    exception when others then payables := null; end;
+  end if;
+
+  if work_role = 'owner' then
+    begin
+      select coalesce(jsonb_agg(to_jsonb(r)), '[]'::jsonb) into members
+      from (select user_id as "userId", role, created_at as "joinedAt"
+        from public.work_members where work_id = p_work_id order by created_at limit 1000) r;
+    exception when others then members := null; end;
+    begin
+      select coalesce(jsonb_agg(to_jsonb(r)), '[]'::jsonb) into invites
+      from (select token, expires_at as "expiresAt" from public.work_invites
+        where work_id = p_work_id and accepted_by is null and expires_at > now()
+        order by created_at desc limit 1000) r;
+    exception when others then invites := null; end;
+    begin
+      select coalesce(jsonb_agg(to_jsonb(r)), '[]'::jsonb) into links
+      from (select token, title, show_totals as "showTotals", show_categories as "showCategories",
+        show_budget as "showBudget", show_progress as "showProgress", expires_at as "expiresAt"
+        from (select * from public.work_public_links where work_id = p_work_id
+          order by created_at desc limit 1000) capped
+        where expires_at is null or expires_at > now()) r;
+    exception when others then links := null; end;
+  end if;
+  return jsonb_build_object('work', to_jsonb(w), 'role', work_role,
+    'categories', categories, 'months', months, 'payables', payables,
+    'members', members, 'invites', invites, 'publicLinks', links);
+end;
+$$;
+revoke all on function public.get_work_summary(uuid) from public, anon;
+grant execute on function public.get_work_summary(uuid) to authenticated;
