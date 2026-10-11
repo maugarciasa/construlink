@@ -27,6 +27,15 @@ export function useReceiptPhotos(onReady: () => void) {
     const current = ++pick.current;
     setFileNames(picked.map((file) => file.name));
     setPhotoError("");
+    if (picked.length > MAX_RECEIPT_FILES) {
+      setPreparingPhotos(false);
+      setPhotoError(photosError(picked));
+      return;
+    }
+    if (!picked.length) {
+      setPreparingPhotos(false);
+      return;
+    }
     setPreparingPhotos(true);
     // Shrink once here: the reading and the save both send what the input holds.
     const photos = await Promise.all(picked.map(shrinkPhoto));
@@ -37,11 +46,14 @@ export function useReceiptPhotos(onReady: () => void) {
       input.files = transfer.files;
     }
     setPreparingPhotos(false);
-    setPhotoError(photosError(photos));
-    if (photos.length) ready.current();
+    const error = photosError(photos);
+    setPhotoError(error);
+    if (!error && photos.length) ready.current();
   }
 
   function clear() {
+    pick.current += 1;
+    setPreparingPhotos(false);
     setFileNames([]);
     setPhotoError("");
   }

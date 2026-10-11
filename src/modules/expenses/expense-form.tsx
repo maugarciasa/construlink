@@ -18,7 +18,7 @@ import { enqueueDraft } from "./offline-queue";
 import { PaymentFields } from "./payment-fields";
 import { ReceiptList } from "./receipt-list";
 import { MAX_RECEIPT_FILES } from "./receipt-limits";
-import { useReceiptPhotos } from "./use-receipt-photos";
+import { photosError, useReceiptPhotos } from "./use-receipt-photos";
 import { VoiceRecorder } from "./voice-recorder";
 
 export interface ExpenseFormValues {
@@ -173,8 +173,9 @@ export function ExpenseForm({
   }
 
   function readReceipt() {
-    const file = fileRef.current?.files?.[0];
-    if (!file) return;
+    const selected = Array.from(fileRef.current?.files ?? []);
+    if (!selected.length || photosError(selected)) return;
+    const file = selected[0];
     const request = ++scanRequest.current;
     const revisions = { ...fieldRevisions.current };
     const unchanged = (field: string) => revisions[field] === fieldRevisions.current[field];
@@ -304,7 +305,7 @@ export function ExpenseForm({
               <span className="min-w-0 truncate">{photoLabel || "Fotografar ou escolher a nota"}</span>
             </label>
             {fileNames.length ? (
-              <Button disabled={scanning} onClick={readReceipt} type="button" variant="quiet">
+              <Button disabled={scanning || photos.preparingPhotos || Boolean(photos.photoError)} onClick={readReceipt} type="button" variant="quiet">
                 <ScanLine aria-hidden="true" size={16} />
                 <span>{scanning ? "Lendo a nota…" : "Ler a nota de novo"}</span>
               </Button>
