@@ -309,13 +309,13 @@ isOneToOne: false
                   ]
                 },"work_public_links": {
                   Row: {
-                    "created_at": string,"expires_at": string | null,"owner_id": string,"show_budget": boolean,"show_categories": boolean,"show_totals": boolean,"title": string | null,"token": string,"work_id": string
+                    "created_at": string,"expires_at": string | null,"owner_id": string,"show_budget": boolean,"show_categories": boolean,"show_progress": boolean,"show_totals": boolean,"title": string | null,"token": string,"work_id": string
                   }
                   Insert: {
-                    "created_at"?: string,"expires_at"?: string | null,"owner_id"?: string,"show_budget"?: boolean,"show_categories"?: boolean,"show_totals"?: boolean,"title"?: string | null,"token"?: string,"work_id": string
+                    "created_at"?: string,"expires_at"?: string | null,"owner_id"?: string,"show_budget"?: boolean,"show_categories"?: boolean,"show_progress"?: boolean,"show_totals"?: boolean,"title"?: string | null,"token"?: string,"work_id": string
                   }
                   Update: {
-                    "created_at"?: string,"expires_at"?: string | null,"owner_id"?: string,"show_budget"?: boolean,"show_categories"?: boolean,"show_totals"?: boolean,"title"?: string | null,"token"?: string,"work_id"?: string
+                    "created_at"?: string,"expires_at"?: string | null,"owner_id"?: string,"show_budget"?: boolean,"show_categories"?: boolean,"show_progress"?: boolean,"show_totals"?: boolean,"title"?: string | null,"token"?: string,"work_id"?: string
                   }
                   Relationships: [
                     {
@@ -376,6 +376,62 @@ isOneToOne: false
       referencedColumns: ["id","owner_id"]
     }
                   ]
+                },"work_stock_items": {
+                  Row: {
+                    "created_at": string,"id": string,"min_qty": number,"name": string,"owner_id": string,"unit": string,"work_id": string
+                  }
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"min_qty"?: number,"name": string,"owner_id": string,"unit"?: string,"work_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"min_qty"?: number,"name"?: string,"owner_id"?: string,"unit"?: string,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "work_stock_items_work_id_owner_id_fkey"
+      columns: ["work_id","owner_id"]
+isOneToOne: false
+      referencedRelation: "works"
+      referencedColumns: ["id","owner_id"]
+    }
+                  ]
+                },"work_stock_moves": {
+                  Row: {
+                    "created_at": string,"expense_id": string | null,"id": string,"item_id": string,"kind": string,"moved_on": string,"note": string | null,"owner_id": string,"qty": number,"work_id": string
+                  }
+                  Insert: {
+                    "created_at"?: string,"expense_id"?: string | null,"id"?: string,"item_id": string,"kind": string,"moved_on"?: string,"note"?: string | null,"owner_id": string,"qty": number,"work_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"expense_id"?: string | null,"id"?: string,"item_id"?: string,"kind"?: string,"moved_on"?: string,"note"?: string | null,"owner_id"?: string,"qty"?: number,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "work_stock_moves_expense_id_work_id_fkey"
+      columns: ["expense_id","work_id"]
+isOneToOne: false
+      referencedRelation: "expenses"
+      referencedColumns: ["id","work_id"]
+    },{
+      foreignKeyName: "work_stock_moves_item_id_work_id_fkey"
+      columns: ["item_id","work_id"]
+isOneToOne: false
+      referencedRelation: "work_stock_balance"
+      referencedColumns: ["item_id","work_id"]
+    },{
+      foreignKeyName: "work_stock_moves_item_id_work_id_fkey"
+      columns: ["item_id","work_id"]
+isOneToOne: false
+      referencedRelation: "work_stock_items"
+      referencedColumns: ["id","work_id"]
+    },{
+      foreignKeyName: "work_stock_moves_work_id_owner_id_fkey"
+      columns: ["work_id","owner_id"]
+isOneToOne: false
+      referencedRelation: "works"
+      referencedColumns: ["id","owner_id"]
+    }
+                  ]
                 },"works": {
                   Row: {
                     "created_at": string,"expected_end_on": string | null,"id": string,"name": string,"owner_id": string,"status": string,"updated_at": string
@@ -410,6 +466,19 @@ isOneToOne: false
                     "expense_count": number | null,"month": string | null,"paid_cents": number | null,"pending_cents": number | null,"spent_cents": number | null,"work_id": string | null
                   }
                   Relationships: [
+
+                  ]
+                },"work_stock_balance": {
+                  Row: {
+                    "balance": number | null,"item_id": string | null,"min_qty": number | null,"name": string | null,"unit": string | null,"work_id": string | null
+                  }
+                  Insert: {
+                           "balance"?: never,"item_id"?: string | null,"min_qty"?: number | null,"name"?: string | null,"unit"?: string | null,"work_id"?: string | null
+                         }
+                        Update: {
+                           "balance"?: never,"item_id"?: string | null,"min_qty"?: number | null,"name"?: string | null,"unit"?: string | null,"work_id"?: string | null
+                         }
+                        Relationships: [
 
                   ]
                 }
