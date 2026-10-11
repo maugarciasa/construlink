@@ -131,6 +131,17 @@ test.describe("auditoria de frontend", () => {
         { owner_id: owner.id, work_id: workId, quote_id: quote.data.id, supplier: "Casa do Construtor", total_cents: 1_100_000, delivery_days: null, chosen: true },
       ]);
       if (offers.error) throw offers.error;
+      // item de nome longo com saldo negativo e outro abaixo do mínimo: exercita a tabela, os selos e a lista de compras
+      const items = await owner.client.from("work_stock_items").insert([
+        { owner_id: owner.id, work_id: workId, name: "Cimento CP-II 50kg para a laje do segundo pavimento", unit: "sacos", min_qty: 10 },
+        { owner_id: owner.id, work_id: workId, name: "Areia", unit: "m³", min_qty: 2.5 },
+      ]).select("id");
+      if (items.error) throw items.error;
+      const moves = await owner.client.from("work_stock_moves").insert([
+        { owner_id: owner.id, work_id: workId, item_id: items.data[0].id, kind: "out", qty: 1234.567 },
+        { owner_id: owner.id, work_id: workId, item_id: items.data[1].id, kind: "in", qty: 1 },
+      ]);
+      if (moves.error) throw moves.error;
 
       await sweep(page, [
         "/obras",
@@ -145,6 +156,7 @@ test.describe("auditoria de frontend", () => {
         `/obras/${workId}/medicao`,
         `/obras/${workId}/documentos`,
         `/obras/${workId}/cotacoes`,
+        `/obras/${workId}/estoque`,
         `/obras/${workId}/relatorios`,
         `/obras/${workId}/nao-existe`,
       ]);
