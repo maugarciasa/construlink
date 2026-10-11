@@ -1,0 +1,13 @@
+{
+  "before": {
+    "requests": 3,
+    "rows": 2500,
+    "jsonBytes": 92501
+  },
+  "after": {
+    "requests": 1,
+    "rows": 1,
+    "jsonBytes": 38
+  },
+  "plan": "BEGIN\nSET\n              set_config              \n--------------------------------------\n d1e7a31a-0098-4ffc-a6cd-84bf4c62b751\n(1 row)\n\n                                                                                                         QUERY PLAN                                                                                                         \n----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n Limit  (cost=6.62..6.64 rows=1 width=12) (actual time=18.716..18.946 rows=1 loops=1)\n   Buffers: shared hit=2643\n   ->  Subquery Scan on work_counterparties  (cost=6.62..6.64 rows=1 width=12) (actual time=18.715..18.944 rows=1 loops=1)\n         Buffers: shared hit=2643\n         ->  Unique  (cost=6.62..6.63 rows=1 width=28) (actual time=18.714..18.943 rows=1 loops=1)\n               Buffers: shared hit=2643\n               InitPlan 1\n                 ->  Result  (cost=0.00..0.03 rows=1 width=16) (actual time=0.001..0.001 rows=1 loops=1)\n               InitPlan 2\n                 ->  Result  (cost=0.00..0.03 rows=1 width=16) (never executed)\n               ->  Sort  (cost=6.55..6.56 rows=1 width=28) (actual time=18.714..18.798 rows=2500 loops=1)\n                     Sort Key: expenses.counterparty\n                     Sort Method: quicksort  Memory: 233kB\n                     Buffers: shared hit=2643\n                     ->  Index Scan using expenses_created_by_idx on expenses  (cost=0.27..6.54 rows=1 width=28) (actual time=0.398..18.005 rows=2500 loops=1)\n                           Index Cond: (work_id = '079da83f-f43d-44af-ad83-652841eb1ded'::uuid)\n                           Filter: ((counterparty IS NOT NULL) AND (app_private.is_work_viewer(work_id) OR (owner_id = (InitPlan 1).col1) OR (app_private.is_work_launcher(work_id) AND (created_by = (InitPlan 2).col1))))\n                           Buffers: shared hit=2640\n Planning:\n   Buffers: shared hit=274\n Planning Time: 0.668 ms\n Execution Time: 19.130 ms\n(22 rows)\n\nROLLBACK\n"
+}
