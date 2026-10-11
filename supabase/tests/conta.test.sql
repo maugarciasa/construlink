@@ -37,6 +37,27 @@ INSERT INTO public.professional_agreements (owner_id, work_id, name, agreed_cent
 INSERT INTO public.expense_creation_requests (owner_id, creation_key, work_id, payload, expense_id)
   VALUES ('12000000-0000-4000-8000-0000000000a1', '12000000-0000-4000-8000-0000000f0a01', '12000000-0000-4000-8000-00000000a0a1', '{}'::jsonb, '12000000-0000-4000-8000-0000000e0a01');
 
+-- A também tem uma linha em cada tabela do plano "Obra e pessoas"; C (lançador) escreveu uma entrada de diário.
+INSERT INTO public.professional_agreements (id, owner_id, work_id, name, agreed_cents, kind)
+  VALUES ('12000000-0000-4000-8000-0000000a0a02', '12000000-0000-4000-8000-0000000000a1', '12000000-0000-4000-8000-00000000a0a1', 'Eletricista', 20000, 'empreitada');
+INSERT INTO public.work_diary_entries (id, owner_id, work_id, note, created_by) VALUES
+  ('12000000-0000-4000-8000-0000000d0a01', '12000000-0000-4000-8000-0000000000a1', '12000000-0000-4000-8000-00000000a0a1', 'Concretagem da laje', '12000000-0000-4000-8000-0000000000a1'),
+  ('12000000-0000-4000-8000-0000000d0c01', '12000000-0000-4000-8000-0000000000a1', '12000000-0000-4000-8000-00000000a0a1', 'Entrada do lançador', '12000000-0000-4000-8000-0000000000c1');
+INSERT INTO public.work_files (owner_id, work_id, kind, doc_type, title, storage_path, mime_type, size_bytes, created_by)
+  VALUES ('12000000-0000-4000-8000-0000000000a1', '12000000-0000-4000-8000-00000000a0a1', 'document', 'alvara', 'Alvará', '12000000-0000-4000-8000-0000000000a1/12000000-0000-4000-8000-00000000a0a1/x.pdf', 'application/pdf', 10, '12000000-0000-4000-8000-0000000000a1');
+INSERT INTO public.work_phases (owner_id, work_id, name, planned_start, planned_end)
+  VALUES ('12000000-0000-4000-8000-0000000000a1', '12000000-0000-4000-8000-00000000a0a1', 'Fundação', '2026-10-01', '2026-10-31');
+INSERT INTO public.work_measurements (owner_id, work_id, agreement_id, percent_cumulative, amount_cents)
+  VALUES ('12000000-0000-4000-8000-0000000000a1', '12000000-0000-4000-8000-00000000a0a1', '12000000-0000-4000-8000-0000000a0a02', 50, 10000);
+INSERT INTO public.work_quotes (id, owner_id, work_id, item)
+  VALUES ('12000000-0000-4000-8000-0000000b0a01', '12000000-0000-4000-8000-0000000000a1', '12000000-0000-4000-8000-00000000a0a1', 'Areia');
+INSERT INTO public.work_quote_offers (owner_id, work_id, quote_id, supplier, total_cents)
+  VALUES ('12000000-0000-4000-8000-0000000000a1', '12000000-0000-4000-8000-00000000a0a1', '12000000-0000-4000-8000-0000000b0a01', 'Depósito', 1000);
+INSERT INTO public.work_stock_items (id, owner_id, work_id, name)
+  VALUES ('12000000-0000-4000-8000-0000000f0a02', '12000000-0000-4000-8000-0000000000a1', '12000000-0000-4000-8000-00000000a0a1', 'Cimento');
+INSERT INTO public.work_stock_moves (owner_id, work_id, item_id, kind, qty)
+  VALUES ('12000000-0000-4000-8000-0000000000a1', '12000000-0000-4000-8000-00000000a0a1', '12000000-0000-4000-8000-0000000f0a02', 'in', 5);
+
 SET LOCAL ROLE authenticated;
 
 -- Exportação de A: só as linhas de A, convite sem token.
@@ -48,6 +69,11 @@ SELECT is(jsonb_array_length(public.export_my_data() -> 'work_members'), 2, 'A v
 SELECT is(jsonb_array_length(public.export_my_data() -> 'work_invites'), 1, 'A exporta o próprio convite');
 SELECT ok(NOT (public.export_my_data() -> 'work_invites' -> 0 ? 'token'), 'convite exportado sem token');
 SELECT is(jsonb_array_length(public.export_my_data() -> 'receipts'), 1, 'A exporta a própria foto');
+SELECT is(
+  (SELECT jsonb_object_agg(k, jsonb_array_length(public.export_my_data() -> k))
+     FROM unnest(ARRAY['work_diary_entries','work_files','work_phases','work_measurements','work_quotes','work_quote_offers','work_stock_items','work_stock_moves']) k),
+  '{"work_diary_entries":2,"work_files":1,"work_phases":1,"work_measurements":1,"work_quotes":1,"work_quote_offers":1,"work_stock_items":1,"work_stock_moves":1}'::jsonb,
+  'A exporta as linhas do diário, arquivos, cronograma, medição, cotações e estoque da própria obra');
 
 -- Exportação de B: a obra própria e a participação na obra de A, nada de A.
 SELECT set_config('request.jwt.claims', '{"sub":"12000000-0000-4000-8000-0000000000b1","role":"authenticated"}', true);
@@ -55,12 +81,22 @@ SELECT is(public.export_my_data() -> 'works' -> 0 ->> 'name', 'Obra B', 'B expor
 SELECT is(jsonb_array_length(public.export_my_data() -> 'expenses'), 0, 'B não exporta despesa de A');
 SELECT is(public.export_my_data() -> 'receipts', '[]'::jsonb, 'tabela sem linhas vira lista vazia');
 SELECT is(jsonb_array_length(public.export_my_data() -> 'work_members'), 1, 'B exporta a própria participação');
+-- B é acompanhante da obra de A e lê essas linhas pela RLS, mas não as exporta
+SELECT is(
+  (SELECT jsonb_object_agg(k, public.export_my_data() -> k)
+     FROM unnest(ARRAY['work_diary_entries','work_files','work_phases','work_measurements','work_quotes','work_quote_offers','work_stock_items','work_stock_moves']) k),
+  '{"work_diary_entries":[],"work_files":[],"work_phases":[],"work_measurements":[],"work_quotes":[],"work_quote_offers":[],"work_stock_items":[],"work_stock_moves":[]}'::jsonb,
+  'B não exporta nenhuma linha do plano "Obra e pessoas" da obra de A');
 
 -- Exportação de C (lançador): só a despesa que lançou, nada mais da obra de A.
 SELECT set_config('request.jwt.claims', '{"sub":"12000000-0000-4000-8000-0000000000c1","role":"authenticated"}', true);
 SELECT is(jsonb_array_length(public.export_my_data() -> 'expenses'), 1, 'C exporta a despesa que lançou');
 SELECT is(public.export_my_data() -> 'expenses' -> 0 ->> 'description', 'Areia', 'a despesa exportada por C é a dele');
 SELECT is(jsonb_array_length(public.export_my_data() -> 'works'), 0, 'C não exporta a obra de A');
+SELECT is(
+  (SELECT jsonb_agg(e ->> 'note') FROM jsonb_array_elements(public.export_my_data() -> 'work_diary_entries') e),
+  '["Entrada do lançador"]'::jsonb, 'C exporta só a entrada de diário que escreveu');
+SELECT is(public.export_my_data() -> 'work_stock_items', '[]'::jsonb, 'C não exporta o estoque de A');
 
 -- B (convidado) exclui a conta: some B, a obra de A fica.
 SELECT set_config('request.jwt.claims', '{"sub":"12000000-0000-4000-8000-0000000000b1","role":"authenticated"}', true);

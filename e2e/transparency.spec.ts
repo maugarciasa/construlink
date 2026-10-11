@@ -20,6 +20,10 @@ test.describe("link público de transparência", () => {
         owner_id: owner.id, work_id: workId, category_id: category.data.id, amount_cents: 15000, description: marker, paid: false, due_on: "2099-01-01",
       });
       if (expense.error) throw expense.error;
+      const diary = await owner.client.from("work_diary_entries").insert({
+        owner_id: owner.id, work_id: workId, entry_on: "2026-10-05", note: marker, progress_pct: 40,
+      });
+      if (diary.error) throw diary.error;
 
       await page.reload();
       await expect(page.getByText("Quem tiver o link vê o resumo sem entrar na conta.")).toBeVisible();
@@ -39,6 +43,7 @@ test.describe("link público de transparência", () => {
       await expect(guest.getByRole("heading", { name: "Família" })).toBeVisible();
       await expect(guest.getByText(name)).toBeVisible();
       await expect(guest.getByText("Gasto total")).toBeVisible();
+      await expect(guest.getByText("Andamento da obra: 40% (atualizado em 05/10/2026)")).toBeVisible();
       await expect(guest.getByText(marker)).toHaveCount(0);
       await expect(guest.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
       await expect(guest.locator('meta[name="referrer"]')).toHaveAttribute("content", "no-referrer");

@@ -10,13 +10,16 @@ describe("parsePublicSummary", () => {
       totals: { spentCents: 13000, paidCents: 10000, pendingCents: 3000 },
       budget: { plannedCents: 50000 },
       categories: [{ name: "Fundação", spentCents: 13000, plannedCents: 50000 }],
+      progress: { percent: 65, asOf: "2026-10-05" },
     });
     expect(full?.categories?.[0].name).toBe("Fundação");
+    expect(full?.progress).toEqual({ percent: 65, asOf: "2026-10-05" });
   });
   it("recusa lixo e null", () => {
     expect(parsePublicSummary(null)).toBeNull();
     expect(parsePublicSummary({ workName: 1 })).toBeNull();
     expect(parsePublicSummary("texto")).toBeNull();
+    expect(parsePublicSummary({ title: null, workName: "Casa", status: "active", expectedEndOn: null, progress: { percent: 101, asOf: "2026-10-05" } })).toBeNull();
   });
 });
 
@@ -29,7 +32,7 @@ describe("percentSpent", () => {
 });
 
 describe("publicLinkInputSchema", () => {
-  const base = { workId: "8f14e45f-ceea-4e7a-9a3b-1c2d3e4f5a6b", title: "  Família ", showTotals: true, showCategories: false, showBudget: false, expiresInDays: 30 };
+  const base = { workId: "8f14e45f-ceea-4e7a-9a3b-1c2d3e4f5a6b", title: "  Família ", showTotals: true, showCategories: false, showBudget: false, showProgress: false, expiresInDays: 30 };
   it("normaliza título e vazio vira null", () => {
     expect(publicLinkInputSchema.parse(base).title).toBe("Família");
     expect(publicLinkInputSchema.parse({ ...base, title: "  " }).title).toBeNull();
@@ -39,5 +42,6 @@ describe("publicLinkInputSchema", () => {
     expect(publicLinkInputSchema.safeParse({ ...base, expiresInDays: 5 }).success).toBe(false);
     expect(publicLinkInputSchema.safeParse({ ...base, title: "x".repeat(81) }).success).toBe(false);
     expect(publicLinkInputSchema.safeParse({ ...base, showTotals: false, showBudget: true }).success).toBe(true);
+    expect(publicLinkInputSchema.safeParse({ ...base, showTotals: false, showProgress: true }).success).toBe(true);
   });
 });

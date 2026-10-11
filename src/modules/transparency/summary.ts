@@ -10,6 +10,8 @@ export const publicSummarySchema = z.object({
   totals: z.object({ spentCents: cents, paidCents: cents, pendingCents: cents }).optional(),
   budget: z.object({ plannedCents: cents }).optional(),
   categories: z.array(z.object({ name: z.string(), spentCents: cents, plannedCents: cents.optional() })).max(200).optional(),
+  /** Último percentual do diário de obra e a data da entrada. */
+  progress: z.object({ percent: z.number().int().min(0).max(100), asOf: z.string() }).optional(),
 });
 export type PublicSummary = z.infer<typeof publicSummarySchema>;
 
