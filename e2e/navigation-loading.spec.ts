@@ -13,6 +13,8 @@ test("navigation gives feedback while the dynamic response is held", async ({ pa
       // Reload the source, so each case starts with a fresh client router cache.
       const prefetched = page.waitForResponse((r) => new URL(r.url()).pathname === destination && r.request().headers()["next-router-prefetch"] === "1");
       await page.goto(segment ? `/obras/${workId}` : "/obras");
+      // o Next só faz prefetch de link visível; com os links da obra, Categorias fica abaixo da dobra em 720 px
+      await page.getByRole("link", { name: label, exact: true }).first().scrollIntoViewIfNeeded();
       await prefetched;
       let release!: () => void;
       const held = new Promise<void>((resolve) => { release = resolve; });
