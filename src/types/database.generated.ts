@@ -461,6 +461,13 @@ isOneToOne: false
                         Relationships: [
 
                   ]
+                },"work_counterparties": {
+                  Row: {
+                    "counterparty": string | null,"work_id": string | null
+                  }
+                  Relationships: [
+
+                  ]
                 },"work_month_totals": {
                   Row: {
                     "expense_count": number | null,"month": string | null,"paid_cents": number | null,"pending_cents": number | null,"spent_cents": number | null,"work_id": string | null
