@@ -5,45 +5,52 @@ import { Copy, Trash2 } from "lucide-react";
 import { Button, Card, CardContent, CardHeader, ConfirmDialog, FieldError, FieldLabel, Input } from "@/components/ui";
 import { keepFieldsOnSubmit, useSuccessKey } from "@/modules/shared/keep-fields";
 import type { ActionState } from "@/modules/shared/result";
-import { createItemAction, deleteItemAction, registerMoveAction } from "./actions";
+import { createItemAction, deleteItemAction, registerMoveAction, updateItemAction } from "./actions";
 
-export function ItemForm({ workId }: { workId: string }) {
-  const [state, save, pending] = useActionState<ActionState, FormData>(createItemAction, {});
+export interface EditableItem { id: string; name: string; unit: string; minQty: number }
+
+/** Cria um item ou, com `item`, edita nome, unidade e mínimo dele. */
+export function ItemForm({ workId, item }: { workId: string; item?: EditableItem }) {
+  const [state, save, pending] = useActionState<ActionState, FormData>(item ? updateItemAction : createItemAction, {});
   const formKey = useSuccessKey(state);
+  const id = (field: string) => `stock-${field}${item ? `-${item.id}` : ""}`;
+  const fields = (
+    <form action={save} className="grid gap-3" key={item ? undefined : formKey} onSubmit={keepFieldsOnSubmit(save)}>
+      <input name="workId" type="hidden" value={workId} />
+      {item ? <input name="itemId" type="hidden" value={item.id} /> : null}
+      <div className="grid gap-1.5">
+        <FieldLabel htmlFor={id("name")}>Item</FieldLabel>
+        <Input autoComplete="off" defaultValue={item?.name} id={id("name")} maxLength={100} name="name" placeholder="Cimento CP-II 50 kg" required />
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <div className="grid gap-1.5">
+          <FieldLabel htmlFor={id("unit")}>Unidade</FieldLabel>
+          <Input autoComplete="off" defaultValue={item?.unit ?? "un"} id={id("unit")} maxLength={20} name="unit" required />
+        </div>
+        <div className="grid gap-1.5">
+          <FieldLabel htmlFor={id("min")}>Mínimo</FieldLabel>
+          <Input aria-describedby={id("min-hint")} defaultValue={item?.minQty ?? 0} id={id("min")} inputMode="decimal" min={0} name="minQty" step="any" type="number" />
+        </div>
+      </div>
+      <p className="text-xs text-[var(--muted)]" id={id("min-hint")}>Abaixo do mínimo, o item entra na lista de compras.</p>
+      {state.error ? <FieldError id={id("item-error")}>{state.error}</FieldError> : null}
+      {state.success ? <p className="text-sm text-[var(--muted)]" role="status">{state.success}</p> : null}
+      <Button disabled={pending} type="submit" variant="primary">{item ? "Salvar item" : "Criar item"}</Button>
+    </form>
+  );
+  if (item) return fields;
   return (
     <Card>
       <CardHeader>
         <h2 className="ui-card-title">Novo item</h2>
       </CardHeader>
-      <CardContent>
-        <form action={save} className="grid gap-3" key={formKey} onSubmit={keepFieldsOnSubmit(save)}>
-          <input name="workId" type="hidden" value={workId} />
-          <div className="grid gap-1.5">
-            <FieldLabel htmlFor="stock-name">Item</FieldLabel>
-            <Input autoComplete="off" id="stock-name" maxLength={100} name="name" placeholder="Cimento CP-II 50 kg" required />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="grid gap-1.5">
-              <FieldLabel htmlFor="stock-unit">Unidade</FieldLabel>
-              <Input autoComplete="off" defaultValue="un" id="stock-unit" maxLength={20} name="unit" required />
-            </div>
-            <div className="grid gap-1.5">
-              <FieldLabel htmlFor="stock-min">Mínimo</FieldLabel>
-              <Input aria-describedby="stock-min-hint" defaultValue="0" id="stock-min" inputMode="decimal" min={0} name="minQty" step="any" type="number" />
-            </div>
-          </div>
-          <p className="text-xs text-[var(--muted)]" id="stock-min-hint">Abaixo do mínimo, o item entra na lista de compras.</p>
-          {state.error ? <FieldError id="stock-item-error">{state.error}</FieldError> : null}
-          {state.success ? <p className="text-sm text-[var(--muted)]" role="status">{state.success}</p> : null}
-          <Button disabled={pending} type="submit" variant="primary">Criar item</Button>
-        </form>
-      </CardContent>
+      <CardContent>{fields}</CardContent>
     </Card>
   );
 }
 
 /** Entrada ou saída de um item: o botão clicado decide o tipo do movimento. */
-export function MoveForm({ workId, itemId, name, today }: { workId: string; itemId: string; name: string; today: string }) {
+export function MoveForm({ workId, itemId, name, today, expenses }: { workId: string; itemId: string; name: string; today: string; expenses: { id: string; label: string }[] }) {
   const [state, save, pending] = useActionState<ActionState, FormData>(registerMoveAction, {});
   const formKey = useSuccessKey(state);
   const id = (field: string) => `stock-${field}-${itemId}`;
@@ -61,6 +68,15 @@ export function MoveForm({ workId, itemId, name, today }: { workId: string; item
           <Input defaultValue={today} id={id("date")} max={today} name="movedOn" required type="date" />
         </div>
       </div>
+      {expenses.length ? (
+        <div className="grid gap-1">
+          <FieldLabel htmlFor={id("expense")}>Despesa (opcional)</FieldLabel>
+          <select className="min-w-0" defaultValue="" id={id("expense")} name="expenseId">
+            <option value="">Sem despesa</option>
+            {expenses.map((e) => <option key={e.id} value={e.id}>{e.label}</option>)}
+          </select>
+        </div>
+      ) : null}
       <div className="grid grid-cols-2 gap-2">
         <Button aria-label={`Entrada de ${name}`} disabled={pending} name="kind" type="submit" value="in">Entrada</Button>
         <Button aria-label={`Saída de ${name}`} disabled={pending} name="kind" type="submit" value="out">Saída</Button>

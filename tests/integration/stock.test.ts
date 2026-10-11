@@ -3,7 +3,7 @@ import { createScenario, type Scenario } from "../helpers/scenario";
 import { todayISO } from "@/lib/format";
 import { acceptInvite, createInvite } from "@/modules/sharing/service";
 import { shoppingList } from "@/modules/stock/balance";
-import { createItem, deleteItem, listStock, registerMove } from "@/modules/stock/service";
+import { createItem, deleteItem, listMoves, listStock, registerMove, updateItem } from "@/modules/stock/service";
 
 describe("estoque e lista de compras", () => {
   let s: Scenario;
@@ -53,6 +53,29 @@ describe("estoque e lista de compras", () => {
 
     expect(await listStock(launcher.client, s.workA)).toEqual({ ok: true, data: [] });
     expect(await listStock(s.userB.client, s.workA)).toEqual({ ok: true, data: [] });
+  });
+
+  it("dono edita o item; nome de outro item é recusado", async () => {
+    const other = await createItem(s.userA.client, s.userA.id, { workId: s.workA, name: "Areia", unit: "m³", minQty: 0 });
+    if (!other.ok) throw new Error(other.error);
+    expect((await updateItem(s.userA.client, s.workA, itemId, { workId: s.workA, name: "Cimento CP-II", unit: "sacos", minQty: 12 })).ok).toBe(true);
+    const list = await listStock(s.userA.client, s.workA);
+    expect(list.ok && list.data.find((i) => i.id === itemId)).toMatchObject({ name: "Cimento CP-II", unit: "sacos", minQty: 12, balance: 11 });
+    expect(await updateItem(s.userA.client, s.workA, itemId, { workId: s.workA, name: "Areia", unit: "saco", minQty: 0 }))
+      .toEqual({ ok: false, error: "Já existe um item com este nome no estoque." });
+    expect((await deleteItem(s.userA.client, s.workA, other.data.id)).ok).toBe(true);
+  });
+
+  it("movimento ligado a uma despesa aparece no histórico, do mais novo para o mais antigo", async () => {
+    const expense = await s.userA.client.from("expenses")
+      .insert({ owner_id: s.userA.id, work_id: s.workA, category_id: s.categoryA, amount_cents: 35000, description: "Cimento na loja" })
+      .select("id").single();
+    if (expense.error) throw expense.error;
+    expect((await registerMove(s.userA.client, s.userA.id, { workId: s.workA, itemId, kind: "in", qty: 10, movedOn: todayISO(), expenseId: expense.data.id })).ok).toBe(true);
+    const moves = await listMoves(s.userA.client, s.workA);
+    if (!moves.ok) throw new Error(moves.error);
+    expect(moves.data).toHaveLength(4);
+    expect(moves.data[0]).toMatchObject({ itemId, kind: "in", qty: 10, expenseId: expense.data.id });
   });
 
   it("dono exclui o item com os movimentos", async () => {

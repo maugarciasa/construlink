@@ -1,3 +1,4 @@
+import { formatBRL, formatDateBR } from "@/lib/format";
 import { fail, GENERIC_ERROR, type Db, type ServiceResult } from "@/modules/shared/result";
 import { itemInputSchema, moveInputSchema } from "./schema";
 
@@ -36,6 +37,41 @@ export async function createItem(db: Db, ownerId: string, input: unknown): Promi
   const res = await db.from("work_stock_items").insert({ owner_id: ownerId, work_id: workId, name, unit, min_qty: minQty }).select("id").single();
   if (res.error?.code === "23505") return fail("Já existe um item com este nome no estoque.");
   return res.error ? fail(GENERIC_ERROR) : { ok: true, data: { id: res.data.id } };
+}
+
+export async function updateItem(db: Db, workId: string, itemId: string, input: unknown): Promise<ServiceResult> {
+  const parsed = itemInputSchema.safeParse(input);
+  if (!parsed.success) return fail(firstIssue(parsed.error));
+  const { name, unit, minQty } = parsed.data;
+  const res = await db.from("work_stock_items").update({ name, unit, min_qty: minQty }).eq("id", itemId).eq("work_id", workId).select("id");
+  if (res.error?.code === "23505") return fail("Já existe um item com este nome no estoque.");
+  if (res.error || res.data.length === 0) return fail(GENERIC_ERROR);
+  return { ok: true, data: undefined };
+}
+
+export interface StockMove { id: string; itemId: string; kind: "in" | "out"; qty: number; movedOn: string; note: string | null; expenseId: string | null }
+
+/** Últimas movimentações da obra, da mais nova para a mais antiga. */
+export async function listMoves(db: Db, workId: string, limit = 30): Promise<ServiceResult<StockMove[]>> {
+  const res = await db.from("work_stock_moves").select("id, item_id, kind, qty, moved_on, note, expense_id")
+    .eq("work_id", workId).order("moved_on", { ascending: false }).order("created_at", { ascending: false }).limit(limit);
+  if (res.error) return fail(GENERIC_ERROR);
+  return {
+    ok: true,
+    data: res.data.map((m) => ({
+      id: m.id, itemId: m.item_id, kind: m.kind as StockMove["kind"], qty: Number(m.qty), movedOn: m.moved_on, note: m.note, expenseId: m.expense_id,
+    })),
+  };
+}
+
+/** Despesas recentes da obra para ligar a uma entrada de material. */
+export async function recentExpenseOptions(db: Db, workId: string): Promise<{ id: string; label: string }[]> {
+  const res = await db.from("expenses").select("id, description, occurred_on, amount_cents")
+    .eq("work_id", workId).order("occurred_on", { ascending: false }).limit(30);
+  return (res.data ?? []).map((e) => ({
+    id: e.id,
+    label: `${formatDateBR(e.occurred_on)} · ${e.description || "Despesa"} · ${formatBRL(e.amount_cents)}`,
+  }));
 }
 
 export async function registerMove(db: Db, ownerId: string, input: unknown): Promise<ServiceResult<{ id: string }>> {

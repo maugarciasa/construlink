@@ -95,7 +95,7 @@ export function PublicLinkSettings({ workId, links }: { workId: string; links: P
         </p>
       </div>
 
-      <form action={create} className="grid gap-3" key={state.id ?? "new"}>
+      <form action={create} className="grid gap-3" key={`form-${state.id ?? "new"}`}>
         <input name="workId" type="hidden" value={workId} />
         <div className="grid gap-1.5">
           <FieldLabel htmlFor="public-link-title-input">Título do link</FieldLabel>
