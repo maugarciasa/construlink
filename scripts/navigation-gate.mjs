@@ -56,7 +56,7 @@ try {
     const generated = output.replace(/[ \t]+$/gm, "").replace(/\n*$/, "\n");
     const typesPath = resolve(root, "src/types/database.generated.ts");
     if (writeTypes) writeFileSync(typesPath, generated, "utf8");
-    else if (readFileSync(typesPath, "utf8") !== generated) {
+    else if (readFileSync(typesPath, "utf8").replace(/\r\n/g, "\n") !== generated) {
       throw new Error("Database types drift: run the isolated full gate with CONSTRULINK_GATE_WRITE_TYPES=1");
     }
   }

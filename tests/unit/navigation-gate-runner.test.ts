@@ -85,6 +85,15 @@ it("rejects type drift without replacing the versioned file", async () => {
   expect(has("stop")).toBe(true);
 });
 
+it("accepts an equivalent Windows checkout without rewriting CRLF types", async () => {
+  vi.stubEnv("CONSTRULINK_GATE_FULL", "1");
+  const windowsTypes = generated.replaceAll("\n", "\r\n");
+  writeFileSync(join(state.root, "src/types/database.generated.ts"), windowsTypes);
+  await import("../../scripts/navigation-gate.mjs");
+  expect(readFileSync(join(state.root, "src/types/database.generated.ts"), "utf8")).toBe(windowsTypes);
+  expect(has("playwright.config.ts")).toBe(true);
+});
+
 it("writes valid generated types only when explicitly selected", async () => {
   vi.stubEnv("CONSTRULINK_GATE_FULL", "1");
   vi.stubEnv("CONSTRULINK_GATE_WRITE_TYPES", "1");
