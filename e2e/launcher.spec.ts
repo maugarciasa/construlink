@@ -41,6 +41,8 @@ test.describe("papel lançador", () => {
 
       await expect(guest.getByText("Gasto total")).toHaveCount(0);
       await expect(guest.getByText("somente leitura")).toHaveCount(0);
+      await expect(guest.getByRole("heading", { name: "Ajustes da obra" })).toHaveCount(0);
+      await expect(guest.getByRole("status").filter({ hasText: "Convite aceito" })).toBeVisible();
 
       await guest.getByRole("link", { name: "Nova despesa" }).first().click();
       await guest.getByLabel("Valor (R$)").fill("321,00");
@@ -48,6 +50,22 @@ test.describe("papel lançador", () => {
       await guest.getByRole("button", { name: "Salvar despesa" }).click();
       await expect(guest).toHaveURL(new RegExp(`/obras/${workId}/despesas$`));
       await expect(guest.getByRole("link", { name: "Areia lançada" })).toBeVisible();
+
+      // A home do lançador mantém apenas os seus lançamentos, mesmo com despesas do dono.
+      const category = await owner.client.from("categories").select("id").eq("work_id", workId).limit(1).single();
+      if (category.error) throw category.error;
+      const expense = await owner.client.from("expenses").insert({ owner_id: owner.id, work_id: workId, category_id: category.data.id, amount_cents: 123, description: "Exclusiva do dono" });
+      if (expense.error) throw expense.error;
+      await guest.goto(`/obras/${workId}`);
+      await expect(guest.getByRole("link", { name: "Areia lançada" })).toBeVisible();
+      await expect(guest.getByText("Exclusiva do dono")).toHaveCount(0);
+      const archived = await owner.client.from("works").update({ status: "archived" }).eq("id", workId);
+      if (archived.error) throw archived.error;
+      await guest.reload();
+      await expect(guest.getByRole("link", { name: "Nova despesa", exact: true })).toHaveCount(0);
+      const active = await owner.client.from("works").update({ status: "active" }).eq("id", workId);
+      if (active.error) throw active.error;
+      await guest.goto(`/obras/${workId}/despesas`);
 
       await expect(guest.getByText(/Total:/)).toHaveCount(0);
       await guest.goto("/obras");
