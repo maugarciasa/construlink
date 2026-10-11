@@ -94,6 +94,6 @@ export async function listWorkReceipts(db: Db, workId: string, filters: GalleryF
     }];
   });
   // failed reads must not look like an empty gallery
-  const failed = Boolean(res.error || signed.error);
+  const failed = Boolean(res.error || signed.error || items.length !== rows.length);
   return { items, total, page, pageCount: Math.max(1, Math.ceil(total / GALLERY_PAGE_SIZE)), failed };
 }

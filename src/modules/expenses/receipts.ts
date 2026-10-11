@@ -88,15 +88,18 @@ export function receiptFilesError(sizes: number[], existing = 0): string | null 
 }
 
 export async function listReceipts(db: Db, expenseId: string) {
-  const rows = (await db.from("receipts").select("id, storage_path, mime_type").eq("expense_id", expenseId).order("created_at")).data ?? [];
-  if (!rows.length) return [];
+  const res = await db.from("receipts").select("id, storage_path, mime_type").eq("expense_id", expenseId).order("created_at");
+  const rows = res.data ?? [];
+  if (res.error) return { items: [], failed: true };
+  if (!rows.length) return { items: [], failed: false };
   // One request signs every photo; the old per-photo loop cost one round trip each.
   const signed = await db.storage.from("receipts").createSignedUrls(rows.map((row) => row.storage_path), 300);
   const urlByPath = new Map((signed.data ?? []).map((entry) => [entry.path, entry.signedUrl]));
-  return rows.flatMap((row) => {
+  const items = rows.flatMap((row) => {
     const url = urlByPath.get(row.storage_path);
     return url ? [{ id: row.id, url, mimeType: row.mime_type }] : [];
   });
+  return { items, failed: Boolean(signed.error || items.length !== rows.length) };
 }
 
 /**
@@ -117,14 +120,13 @@ export async function deleteExpenseWithReceipts(db: Db, expenseId: string): Prom
   return { ok: true, data: undefined };
 }
 
-/** Removes one receipt: the stored object and its row. RLS limits it to the owner. */
+/** Delete the row first so a refused deletion cannot destroy the owner's files. */
 export async function removeReceipt(db: Db, receiptId: string): Promise<ServiceResult> {
-  const row = await db.from("receipts").select("storage_path").eq("id", receiptId).maybeSingle();
-  if (row.error || !row.data) return fail(GENERIC_ERROR);
-  const object = await db.storage.from("receipts").remove(storedObjects(row.data.storage_path));
-  if (object.error) return fail(GENERIC_ERROR);
-  const removed = await db.from("receipts").delete().eq("id", receiptId).select("id");
-  if (removed.error || removed.data.length === 0) return fail(GENERIC_ERROR);
+  const removed = await db.from("receipts").delete().eq("id", receiptId).select("storage_path");
+  if (removed.error || !removed.data?.length) return fail(GENERIC_ERROR);
+  const object = await db.storage.from("receipts").remove(removed.data.flatMap((row) => storedObjects(row.storage_path)));
+  // As with expense deletion, failed cleanup leaves orphans, never a broken receipt.
+  if (object.error) logActionError("removeReceipt", object.error);
   return { ok: true, data: undefined };
 }
 

@@ -50,10 +50,8 @@ export const archiveWork = (db: Db, workId: string) => setStatus(db, workId, "ar
 export const unarchiveWork = (db: Db, workId: string) => setStatus(db, workId, "active");
 
 export async function deleteWork(db: Db, workId: string): Promise<ServiceResult> {
-  const expenses = await db.from("expenses").select("id", { count: "exact", head: true }).eq("work_id", workId);
-  if (expenses.error) return dbError(expenses.error);
-  if ((expenses.count ?? 0) > 0) return fail("A obra tem despesas. Arquive em vez de excluir.");
-  const res = await db.from("works").delete().eq("id", workId).select("id");
-  if (res.error || res.data.length === 0) return fail(GENERIC_ERROR);
+  const res = await db.rpc("delete_empty_work", { p_work_id: workId });
+  if (res.error) return dbError(res.error, { P0001: "A obra tem despesas. Arquive em vez de excluir." });
+  if (!res.data) return fail(GENERIC_ERROR);
   return { ok: true, data: undefined };
 }
