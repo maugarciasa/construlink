@@ -51,7 +51,7 @@ export function MoveForm({ workId, itemId, name, today }: { workId: string; item
     <form action={save} aria-label={`Movimentar ${name}`} className="grid gap-2" key={formKey} onSubmit={keepFieldsOnSubmit(save)}>
       <input name="workId" type="hidden" value={workId} />
       <input name="itemId" type="hidden" value={itemId} />
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid gap-2 sm:grid-cols-2">
         <div className="grid gap-1">
           <FieldLabel htmlFor={id("qty")}>Quantidade</FieldLabel>
           <Input id={id("qty")} inputMode="decimal" min={0.001} name="qty" required step="any" type="number" />
@@ -62,8 +62,8 @@ export function MoveForm({ workId, itemId, name, today }: { workId: string; item
         </div>
       </div>
       <div className="grid grid-cols-2 gap-2">
-        <Button aria-label={`Entrada de ${name}`} disabled={pending} name="kind" size="sm" type="submit" value="in">Entrada</Button>
-        <Button aria-label={`Saída de ${name}`} disabled={pending} name="kind" size="sm" type="submit" value="out">Saída</Button>
+        <Button aria-label={`Entrada de ${name}`} disabled={pending} name="kind" type="submit" value="in">Entrada</Button>
+        <Button aria-label={`Saída de ${name}`} disabled={pending} name="kind" type="submit" value="out">Saída</Button>
       </div>
       {state.error ? <FieldError id={id("error")}>{state.error}</FieldError> : null}
       {state.success ? <p className="text-sm text-[var(--muted)]" role="status">{state.success}</p> : null}

@@ -63,11 +63,12 @@ export default async function StockPage({ params }: { params: Promise<{ workId: 
                       {item.name}
                       {level === "negative" ? <Badge className="ml-2" variant="danger">Saldo negativo</Badge> : null}
                       {level === "low" ? <Badge className="ml-2" variant="warning">Abaixo do mínimo</Badge> : null}
+                      <span className="block text-sm font-normal text-[var(--muted)]">Unidade: {item.unit}</span>
                     </TableCell>
                     <TableCell label="Saldo" numeric>
-                      <NumericText className={LEVEL_COLOR[level]}>{quantityText(item.balance)} {item.unit}</NumericText>
+                      <NumericText className={LEVEL_COLOR[level]}>{quantityText(item.balance)}</NumericText>
                     </TableCell>
-                    <TableCell label="Mínimo" numeric>{quantityText(item.minQty)} {item.unit}</TableCell>
+                    <TableCell label="Mínimo" numeric>{quantityText(item.minQty)}</TableCell>
                     {canEdit ? (
                       <TableCell label="Entrada ou saída" wide>
                         <MoveForm itemId={item.id} name={item.name} today={today} workId={work.id} />
