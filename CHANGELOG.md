@@ -4,6 +4,19 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 
 ## [Não lançado]
 
+## [1.2.1] - 2026-10-11
+
+### Corrigido
+- Seleções de mais de cinco fotos são recusadas antes da compressão; trocar a seleção invalida respostas antigas da leitura da nota.
+
+### Desempenho
+- Fornecedores distintos são lidos na origem, mantendo as permissões de cada usuário.
+- O resumo consulta somente os dados usados pelo papel atual, em uma chamada ao banco, sem regressão medida para o dono.
+- Categorias e despesas do relatório são carregadas em paralelo após validar acesso à obra.
+
+### Validação
+- Gate completo isolado: tipos, navegação, banco, integração e E2E; migrations aditivas devem preceder a aplicação.
+
 ## [1.2.0] - 2026-10-10
 
 ### Segurança
