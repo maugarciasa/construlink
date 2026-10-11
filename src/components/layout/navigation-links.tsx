@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeft, Bell, BookOpen, Calculator, CalendarRange, FileDown, Images, LayoutDashboard, Receipt, Ruler, Tags, House, HardHat } from "lucide-react";
+import { ArrowLeft, Bell, BookOpen, Calculator, CalendarRange, FileDown, FolderOpen, Images, LayoutDashboard, Receipt, Ruler, Scale, Tags, House, HardHat } from "lucide-react";
 import { linkAllowed } from "./work-links";
 
 export type NavigationWork = { id: string; name: string };
@@ -35,6 +35,8 @@ export function NavigationLinks({
       { href: `${base}/diario`, label: "Diário", icon: BookOpen, active: pathname.startsWith(`${base}/diario`) },
       { href: `${base}/cronograma`, label: "Cronograma", icon: CalendarRange, active: pathname.startsWith(`${base}/cronograma`) },
       { href: `${base}/medicao`, label: "Medição", icon: Ruler, active: pathname.startsWith(`${base}/medicao`) },
+      { href: `${base}/documentos`, label: "Documentos", icon: FolderOpen, active: pathname.startsWith(`${base}/documentos`) },
+      { href: `${base}/cotacoes`, label: "Cotações", icon: Scale, active: pathname.startsWith(`${base}/cotacoes`) },
       { href: `${base}/notas`, label: "Notas", icon: Images, active: pathname.startsWith(`${base}/notas`) },
       { href: `${base}/relatorios`, label: "Relatórios", icon: FileDown, active: pathname.startsWith(`${base}/relatorios`) },
       { href: `${base}/categorias`, label: "Categorias", icon: Tags, active: pathname.startsWith(`${base}/categorias`) },

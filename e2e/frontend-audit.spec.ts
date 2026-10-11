@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { createLocalE2EUser } from "./local-supabase";
@@ -111,6 +112,25 @@ test.describe("auditoria de frontend", () => {
         owner_id: owner.id, work_id: workId, name: "João da Silva Pereira Albuquerque (pedreiro)", kind: "empreitada", agreed_cents: 1_800_000,
       });
       if (agreement.error) throw agreement.error;
+      // documento a vencer e cotação decidida com duas propostas: exercita as tabelas e o formulário de lançamento
+      const documentPath = `${owner.id}/${workId}/${randomUUID()}.pdf`;
+      const pdf = new TextEncoder().encode("%PDF-1.4\n%%EOF");
+      const uploaded = await owner.client.storage.from("work-files").upload(documentPath, pdf, { contentType: "application/pdf" });
+      if (uploaded.error) throw uploaded.error;
+      const document = await owner.client.from("work_files").insert({
+        owner_id: owner.id, work_id: workId, kind: "document", doc_type: "alvara", title: "Alvará de construção da Prefeitura Municipal de Albuquerque",
+        storage_path: documentPath, mime_type: "application/pdf", size_bytes: pdf.byteLength, expires_on: new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10),
+      });
+      if (document.error) throw document.error;
+      const quote = await owner.client.from("work_quotes").insert({
+        owner_id: owner.id, work_id: workId, item: "Cimento CP-II 50kg para a laje do segundo pavimento", quantity: 50, unit: "sacos", status: "decided",
+      }).select("id").single();
+      if (quote.error) throw quote.error;
+      const offers = await owner.client.from("work_quote_offers").insert([
+        { owner_id: owner.id, work_id: workId, quote_id: quote.data.id, supplier: "Depósito Material de Construção Albuquerque Ltda", total_cents: 1_234_567, delivery_days: 7 },
+        { owner_id: owner.id, work_id: workId, quote_id: quote.data.id, supplier: "Casa do Construtor", total_cents: 1_100_000, delivery_days: null, chosen: true },
+      ]);
+      if (offers.error) throw offers.error;
 
       await sweep(page, [
         "/obras",
@@ -123,6 +143,8 @@ test.describe("auditoria de frontend", () => {
         `/obras/${workId}/notas`,
         `/obras/${workId}/profissionais`,
         `/obras/${workId}/medicao`,
+        `/obras/${workId}/documentos`,
+        `/obras/${workId}/cotacoes`,
         `/obras/${workId}/relatorios`,
         `/obras/${workId}/nao-existe`,
       ]);
