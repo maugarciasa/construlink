@@ -432,6 +432,9 @@ isOneToOne: false
 "create_expense_once":
 { Args: { "p_creation_key": string,"p_rows": Json }; Returns: string
                            },
+"delete_empty_work":
+{ Args: { "p_work_id": string }; Returns: string
+                           },
 "delete_my_account":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
@@ -443,6 +446,9 @@ isOneToOne: false
                            },
 "get_public_summary":
 { Args: { "p_token": string }; Returns: Json
+                           },
+"save_professional_agreement":
+{ Args: { "p_agreed_cents": number,"p_kind": string,"p_name": string,"p_owner_id": string,"p_work_id": string }; Returns: string
                            }
           }
           Enums: {

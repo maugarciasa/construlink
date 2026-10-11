@@ -1,6 +1,6 @@
 import { readAllPages } from "@/modules/shared/pagination";
 import { fail, GENERIC_ERROR, type Db, type ServiceResult } from "@/modules/shared/result";
-import { groupProfessionals, normalizeName, type LaborExpense, type Professional } from "./group";
+import { groupProfessionals, type LaborExpense, type Professional } from "./group";
 import { agreementInputSchema } from "./schema";
 
 /** Labor-category expenses in one query: the join with categories filters by kind. */
@@ -29,18 +29,12 @@ export async function saveAgreement(db: Db, ownerId: string, input: unknown): Pr
   const parsed = agreementInputSchema.safeParse(input);
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Dados inválidos");
   const { workId, name, kind, agreedCents } = parsed.data;
-  const existing = await db.from("professional_agreements").select("id, name").eq("work_id", workId);
-  if (existing.error) return fail(GENERIC_ERROR);
-  // a unicidade do banco diferencia maiúsculas; aqui evitamos duplicar "Zé" e "zé"
-  const match = existing.data.find((a) => normalizeName(a.name) === normalizeName(name));
-  const res = match
-    ? await db.from("professional_agreements").update({ kind, agreed_cents: agreedCents }).eq("id", match.id).select("id")
-    : await db
-        .from("professional_agreements")
-        .insert({ owner_id: ownerId, work_id: workId, name, kind, agreed_cents: agreedCents })
-        .select("id");
-  if (res.error || res.data.length === 0) return fail(GENERIC_ERROR);
-  return { ok: true, data: { id: res.data[0].id } };
+  const res = await db.rpc("save_professional_agreement", {
+    p_work_id: workId, p_owner_id: ownerId, p_name: name, p_kind: kind, p_agreed_cents: agreedCents,
+  });
+  if (res.error?.code === "23505") return fail("Há combinados duplicados para este profissional. Revise os combinados antes de salvar.");
+  if (res.error || !res.data) return fail(GENERIC_ERROR);
+  return { ok: true, data: { id: res.data } };
 }
 
 export async function deleteAgreement(db: Db, agreementId: string): Promise<ServiceResult> {
