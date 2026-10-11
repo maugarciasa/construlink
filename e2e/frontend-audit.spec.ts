@@ -122,6 +122,7 @@ test.describe("auditoria de frontend", () => {
         `/obras/${workId}/orcamento`,
         `/obras/${workId}/notas`,
         `/obras/${workId}/profissionais`,
+        `/obras/${workId}/medicao`,
         `/obras/${workId}/relatorios`,
         `/obras/${workId}/nao-existe`,
       ]);
