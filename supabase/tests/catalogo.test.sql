@@ -39,12 +39,12 @@ SELECT is_empty($$
     AND NOT EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid)
 $$, 'toda tabela de public tem ao menos uma policy');
 
--- View agregada não aceita escrita pela API.
+-- View só lê: SELECT é o único privilégio que authenticated pode ter nela.
 SELECT is_empty($$
   SELECT c.relname || ':' || p.priv FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-  CROSS JOIN unnest(array['INSERT', 'UPDATE', 'DELETE']) AS p(priv)
+  CROSS JOIN unnest(array['INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER']) AS p(priv)
   WHERE n.nspname = 'public' AND c.relkind IN ('v', 'm') AND has_table_privilege('authenticated', c.oid, p.priv)
-$$, 'authenticated não tem INSERT, UPDATE nem DELETE em view');
+$$, 'authenticated só tem SELECT em view');
 
 -- Tabela criada depois das migrations herda os default privileges revogados.
 CREATE TABLE public._catalogo_probe (id int);
