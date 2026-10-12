@@ -170,6 +170,12 @@ export async function saveBudgetItem(db: Db, ownerId: string, input: unknown): P
   return res.error ? fail(GENERIC_ERROR) : { ok: true, data: undefined };
 }
 
+const EXPENSE_COLUMNS = "id, category_id, amount_cents, counterparty, description, notes, occurred_on, paid, due_on, installment_number, installment_count";
+
+/** One expense of a work with the columns the detail page shows; `data` is null when it is not visible. */
+export const getExpense = (db: Db, workId: string, expenseId: string) =>
+  db.from("expenses").select(EXPENSE_COLUMNS).eq("id", expenseId).eq("work_id", workId).maybeSingle();
+
 export async function listCounterparties(db: Db, workId: string): Promise<string[]> {
   const rows = await readAllPages((from, to) =>
     db.from("work_counterparties").select("counterparty").eq("work_id", workId).order("counterparty").range(from, to),

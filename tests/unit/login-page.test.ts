@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-vi.mock("@/modules/auth/forms", () => ({
+vi.mock("@/modules/auth/auth-card", () => ({
   AuthCard: ({ next }: { next?: string }) => React.createElement("div", { "data-testid": "auth-card", "data-next": next ?? "" }),
 }));
 

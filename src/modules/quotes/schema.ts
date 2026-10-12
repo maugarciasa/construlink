@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { isISODate } from "@/lib/dates";
-import { MAX_AMOUNT_CENTS } from "@/modules/expenses/schema";
+import { MAX_AMOUNT_CENTS } from "@/modules/shared/money-limits";
 
 export const quoteInputSchema = z.object({
   workId: z.uuid("Obra inválida"),

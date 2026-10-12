@@ -5,7 +5,7 @@ import { createRateLimiter } from "@/lib/rate-limit";
 import { z } from "zod";
 import { logActionError } from "@/lib/log";
 import { todayISO } from "@/lib/format";
-import { MAX_RECEIPT_BYTES } from "@/modules/expenses/receipt-limits";
+import { MAX_RECEIPT_BYTES } from "@/modules/shared/receipt-limits";
 import { readScanConfig } from "./config";
 import { listWorkCategories, quotaError, reserveAiCall } from "./service";
 import { AUDIO_MIME_TYPES, MAX_AUDIO_BYTES, normalizeAudioMimeType, transcribeAudio } from "./audio";

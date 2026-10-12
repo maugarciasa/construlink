@@ -2,17 +2,17 @@ import { notFound } from "next/navigation";
 import { centsToInput, formatBRL, formatDateBR } from "@/lib/format";
 import { ExpenseForm } from "@/modules/expenses/expense-form";
 import { listReceipts } from "@/modules/expenses/receipts";
-import { listCounterparties } from "@/modules/expenses/service";
+import { getExpense, listCounterparties } from "@/modules/expenses/service";
 import { canLaunchExpense } from "@/modules/sharing/access";
-import { loadWorkData } from "@/modules/works/queries";
+import { listCategories, loadWorkData } from "@/modules/works/queries";
 
 export const metadata = { title: "Despesa" };
 
 export default async function EditExpensePage({ params }: { params: Promise<{ workId: string; expenseId: string }> }) {
   const { workId, expenseId } = await params;
   const { work, role, data: [expense, categories, counterparties, receipts] } = await loadWorkData(workId, (db) => Promise.all([
-    db.from("expenses").select("*").eq("id", expenseId).eq("work_id", workId).maybeSingle(),
-    db.from("categories").select("id, name, kind").eq("work_id", workId).order("position"),
+    getExpense(db, workId, expenseId),
+    listCategories(db, workId),
     listCounterparties(db, workId),
     listReceipts(db, expenseId),
   ]));

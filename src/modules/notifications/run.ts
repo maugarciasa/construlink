@@ -16,7 +16,7 @@ const isAlertKind = (kind: string): kind is AlertKind => ALERT_KINDS.has(kind);
 export async function runDueAlerts(db: Db, secret: string, send: PushSender) {
   const claimed = await db.rpc("claim_due_alerts", { p_secret: secret });
   if (claimed.error) throw new Error(`claim_due_alerts: ${claimed.error.code}`);
-  const rows = (claimed.data ?? []) as unknown as ClaimRow[];
+  const rows = (claimed.data ?? []) as ClaimRow[];
   const stats = { groups: rows.length, sent: 0, gone: 0, failed: 0 };
   const dead = new Set<string>();
   for (const row of rows) {

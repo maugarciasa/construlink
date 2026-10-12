@@ -1,4 +1,4 @@
-import { addDaysISO } from "@/modules/dashboard/payables";
+import { addDaysISO } from "@/lib/dates";
 
 export type ExpiryStatus = "none" | "ok" | "soon" | "expired";
 

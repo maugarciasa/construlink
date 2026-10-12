@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_RECEIPT_FILES } from "@/modules/expenses/receipt-limits";
+import { MAX_RECEIPT_FILES } from "@/modules/shared/receipt-limits";
 import { photosError } from "@/modules/expenses/use-receipt-photos";
 
 const photo = (bytes: number) => new File([new Uint8Array(bytes)], "nota.jpg", { type: "image/jpeg" });

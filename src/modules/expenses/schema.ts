@@ -1,6 +1,5 @@
 import { z } from "zod";
-
-export const MAX_AMOUNT_CENTS = 100_000_000_000;
+import { MAX_AMOUNT_CENTS } from "@/modules/shared/money-limits";
 
 const optionalText = (max: number) =>
   z

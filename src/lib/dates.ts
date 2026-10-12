@@ -51,3 +51,9 @@ export function monthRange(month: string) {
   const to = m === 12 ? `${year + 1}-01-01` : `${year}-${String(m + 1).padStart(2, "0")}-01`;
   return { from: `${month}-01`, to };
 }
+
+export function addDaysISO(iso: string, days: number) {
+  const date = new Date(`${iso}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}

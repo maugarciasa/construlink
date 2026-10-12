@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft, House, KeyRound } from "lucide-react";
-import { RecoveryForm } from "@/modules/auth/forms";
+import { RecoveryForm } from "@/modules/auth/recovery-form";
 import { Card } from "@/components/ui";
 
 export const metadata = { title: "Recuperar senha" };
