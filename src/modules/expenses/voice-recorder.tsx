@@ -103,8 +103,10 @@ export function VoiceRecorder({ workId, prepareResult }: { workId: string; prepa
         </Button>
       ) : (
         <Button className="w-full min-w-0" disabled={processing} onClick={start} type="button" variant="secondary">
-          <Mic aria-hidden="true" size={16} />
-          <span className="min-w-0 truncate max-[22rem]:sr-only">{processing ? "Entendendo…" : "Gravar áudio"}</span>
+          <span className="quick-pill">
+            <Mic aria-hidden="true" size={16} />
+            <span className="min-w-0 truncate max-[22rem]:sr-only">{processing ? "Entendendo…" : "Gravar áudio"}</span>
+          </span>
         </Button>
       )}
       {error ? <div className="col-span-2"><FieldError id="voice-error">{error}</FieldError></div> : null}

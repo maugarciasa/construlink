@@ -92,6 +92,12 @@ export function ExpenseForm({
   const labor = categories.find((category) => category.id === categoryId)?.kind === "labor";
   const duplicate = state.duplicate && reviewed !== state ? state.duplicate : undefined;
 
+  // Focus Valor on open only with a mouse: on a phone the keyboard would cover the photo and voice shortcuts.
+  useEffect(() => {
+    if (!editing && window.matchMedia("(pointer: fine)").matches) amountRef.current?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on mount
+  }, []);
+
   useEffect(() => {
     if (state.success && !state.again) router.push(listHref);
   }, [state, router, listHref]);
@@ -239,7 +245,6 @@ export function ExpenseForm({
           <div className="expense-amount">
             <span aria-hidden="true">R$</span>
             <Input
-              autoFocus={!editing}
               id="amount"
               inputMode="decimal"
               name="amount"

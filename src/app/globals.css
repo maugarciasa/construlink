@@ -1959,6 +1959,27 @@ h3,
   gap: 0.375rem;
   font-size: 0.9375rem;
 }
+/* Atalhos discretos: a área de toque segue com 44px; só a pílula interna (34px) aparece. */
+.receipt-quick .ui-button-secondary,
+.receipt-quick .ui-button-secondary:hover:not(:disabled) {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+}
+.receipt-quick .quick-pill {
+  display: inline-flex;
+  width: 100%;
+  min-width: 0;
+  height: 2.125rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  padding-inline: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
 
 /* Valor é o dado principal da despesa: maior, com o prefixo da moeda dentro do campo. */
 .expense-amount { position: relative; }
@@ -1992,9 +2013,11 @@ h3,
     background: var(--surface);
     box-shadow: 0 -6px 12px -4px rgb(0 0 0 / 8%);
   }
+  /* "Salvar e lançar outra" é mais longo: fatia maior para caber em uma linha. */
+  .expense-actions.grid-cols-2 { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); }
   .expense-actions .ui-button {
     padding-inline: 0.5rem;
-    font-size: 0.9375rem;
+    font-size: 0.875rem;
     line-height: 1.2;
   }
 }

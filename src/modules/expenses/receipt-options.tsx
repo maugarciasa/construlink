@@ -40,10 +40,12 @@ export function ReceiptQuickActions({
           type="file"
         />
         <label className="ui-button ui-button-secondary w-full min-w-0 cursor-pointer peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--focus)]" htmlFor="receipt">
-          <Camera aria-hidden="true" size={18} />
-          {/* The input's accessible name stays "Foto da nota"; the reading/file-name state is visual only. */}
-          <span className="sr-only">Foto da nota</span>
-          <span aria-hidden="true" className="min-w-0 truncate max-[22rem]:sr-only">{scanning ? "Lendo a nota…" : photoLabel || "Foto da nota"}</span>
+          <span className="quick-pill">
+            <Camera aria-hidden="true" size={16} />
+            {/* The input's accessible name stays "Foto da nota"; the reading/file-name state is visual only. */}
+            <span className="sr-only">Foto da nota</span>
+            <span aria-hidden="true" className="min-w-0 truncate max-[22rem]:sr-only">{scanning ? "Lendo a nota…" : photoLabel || "Foto da nota"}</span>
+          </span>
         </label>
         <VoiceRecorder prepareResult={prepareVoiceResult} workId={workId} />
       </div>
