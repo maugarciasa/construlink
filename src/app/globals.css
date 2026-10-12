@@ -108,7 +108,7 @@
 }
 
 html {
-  min-width: 320px;
+  min-width: 0;
   /* Anchors and focused fields clear the sticky .app-header; the mobile rule overrides this. */
   scroll-padding-top: 5rem;
   -webkit-text-size-adjust: 100%;
@@ -118,7 +118,7 @@ html {
 }
 
 body {
-  min-width: 320px;
+  min-width: 0;
   min-height: 100dvh;
   margin: 0;
   background: var(--canvas);
@@ -528,6 +528,16 @@ textarea[aria-invalid="true"],
 
 .app-content > header {
   max-width: 58rem;
+}
+
+/* Let grid/flex children reflow when text is enlarged. Explicit control sizes
+   keep precedence over this zero-specificity intrinsic-size reset. */
+:where(.app-content *) {
+  min-width: 0;
+}
+
+.app-content {
+  overflow-wrap: anywhere;
 }
 
 .app-content:focus-visible {
@@ -1292,7 +1302,7 @@ textarea[aria-invalid="true"],
     box-sizing: content-box;
     flex: none;
     border-radius: 999px;
-    padding: 0.15rem 0.75rem;
+    padding: 0.15rem min(0.75rem, 2vw);
   }
 
   .mobile-bottom-item:active,

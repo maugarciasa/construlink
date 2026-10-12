@@ -9,7 +9,7 @@ import { deletePhaseAction } from "./actions";
 export function DeletePhase({ workId, id, name }: { workId: string; id: string; name: string }) {
   const [state, remove, pending] = useActionState<ActionState, FormData>(deletePhaseAction, {});
   return (
-    <div className="grid gap-1">
+    <div className="grid shrink-0 gap-1">
       <ConfirmDialog
         confirmLabel="Excluir fase"
         description="Só a fase sai do cronograma. As despesas não mudam."

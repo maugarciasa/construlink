@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Button } from "./button";
 
 /** Diálogo modal de confirmação. `trigger` recebe a função que o abre. */
@@ -17,9 +17,10 @@ export function ConfirmDialog({
   confirmLabel: string;
   tone?: "danger";
   onConfirm: () => void;
-  trigger: (open: () => void) => ReactNode;
+  trigger: (open: (event?: MouseEvent<HTMLElement>) => void) => ReactNode;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const triggerRef = useRef<HTMLElement | null>(null);
   const id = useId();
   const [opened, setOpened] = useState(false);
 
@@ -30,12 +31,18 @@ export function ConfirmDialog({
 
   return (
     <>
-      {trigger(() => setOpened(true))}
+      {trigger((event) => {
+        triggerRef.current = event?.currentTarget ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+        setOpened(true);
+      })}
       <dialog
         aria-describedby={`${id}-description`}
         aria-labelledby={`${id}-title`}
         className="app-dialog"
-        onClose={() => setOpened(false)}
+        onClose={() => {
+          setOpened(false);
+          if (triggerRef.current?.isConnected) triggerRef.current.focus({ preventScroll: true });
+        }}
         onClick={(event) => {
           if (event.target === dialogRef.current) dialogRef.current.close();
         }}

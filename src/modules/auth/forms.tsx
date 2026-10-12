@@ -5,12 +5,14 @@ import Link from "next/link";
 import { clearPwaShellCache } from "@/modules/pwa/runtime";
 import { Button, FieldError, FieldLabel, Input } from "@/components/ui";
 import { requestPasswordRecoveryAction } from "./actions";
+import { useHydrated } from "@/modules/shared/use-hydrated";
 
 // O cliente Supabase e o zod só descem quando a pessoa envia o formulário; a abertura da página fica mais leve.
 const browserClient = async () => (await import("@/lib/supabase/client")).createSupabaseBrowserClient();
 
 /** `next` já chega validado por safeNextPath (página de login). */
 export function LoginForm({ onSwitchToSignUp, next = "/obras" }: { onSwitchToSignUp?: () => void; next?: string } = {}) {
+  const hydrated = useHydrated();
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const errorProps = error ? { "aria-describedby": "login-error", "aria-invalid": true } : {};
@@ -35,7 +37,7 @@ export function LoginForm({ onSwitchToSignUp, next = "/obras" }: { onSwitchToSig
   }
 
   return (
-    <form className="grid gap-5" onSubmit={submit}>
+    <form className="grid gap-5" method="post" onSubmit={submit}>
       <div className="grid gap-1.5">
         <FieldLabel htmlFor="email">E-mail</FieldLabel>
         <Input
@@ -74,7 +76,7 @@ export function LoginForm({ onSwitchToSignUp, next = "/obras" }: { onSwitchToSig
 
       <Button
         className="w-full mt-1"
-        disabled={pending}
+        disabled={pending || !hydrated}
         size="lg"
         type="submit"
         variant="primary"
@@ -103,6 +105,7 @@ export function LoginForm({ onSwitchToSignUp, next = "/obras" }: { onSwitchToSig
 }
 
 export function SignUpForm({ onSwitchToLogin, next }: { onSwitchToLogin?: () => void; next?: string } = {}) {
+  const hydrated = useHydrated();
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const [pending, setPending] = useState(false);
@@ -165,7 +168,7 @@ export function SignUpForm({ onSwitchToLogin, next }: { onSwitchToLogin?: () => 
   }
 
   return (
-    <form className="grid gap-5" onSubmit={submit}>
+    <form className="grid gap-5" method="post" onSubmit={submit}>
       <div className="grid gap-1.5">
         <FieldLabel htmlFor="signup-email">E-mail</FieldLabel>
         <Input
@@ -240,7 +243,7 @@ export function SignUpForm({ onSwitchToLogin, next }: { onSwitchToLogin?: () => 
 
       <Button
         className="w-full mt-1"
-        disabled={pending}
+        disabled={pending || !hydrated}
         size="lg"
         type="submit"
         variant="primary"
@@ -373,6 +376,7 @@ export function RecoveryForm() {
 }
 
 export function PasswordUpdateForm() {
+  const hydrated = useHydrated();
   const [message, setMessage] = useState("");
   const [isError, setIsError] = useState(false);
   const [pending, setPending] = useState(false);
@@ -406,7 +410,7 @@ export function PasswordUpdateForm() {
   }
 
   return (
-    <form className="grid gap-5" onSubmit={submit}>
+    <form className="grid gap-5" method="post" onSubmit={submit}>
       <div className="grid gap-1.5">
         <FieldLabel htmlFor="new-password">Nova senha (mínimo 6 caracteres)</FieldLabel>
         <Input
@@ -447,7 +451,7 @@ export function PasswordUpdateForm() {
 
       <Button
         className="w-full mt-1"
-        disabled={pending}
+        disabled={pending || !hydrated}
         size="lg"
         type="submit"
         variant="primary"

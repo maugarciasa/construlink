@@ -9,7 +9,7 @@ import { deleteDiaryEntryAction } from "./actions";
 export function DeleteDiaryEntry({ workId, id, date }: { workId: string; id: string; date: string }) {
   const [state, remove, pending] = useActionState<ActionState, FormData>(deleteDiaryEntryAction, {});
   return (
-    <div className="grid gap-1">
+    <div className="grid shrink-0 gap-1">
       <ConfirmDialog
         confirmLabel="Excluir registro"
         description="O texto e as fotos deste dia serão apagados. Não dá para desfazer."

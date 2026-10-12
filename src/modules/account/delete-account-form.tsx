@@ -50,7 +50,7 @@ export function DeleteAccountForm() {
         trigger={(open) => (
           <Button
             disabled={pending || state.deleted}
-            onClick={() => (formRef.current?.reportValidity() ? open() : undefined)}
+            onClick={(event) => (formRef.current?.reportValidity() ? open(event) : undefined)}
             type="button"
             variant="danger"
           >

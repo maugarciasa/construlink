@@ -8,7 +8,7 @@ import { createWork, signIn } from "./helpers";
 const axeSource = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 const widths = [320, 375, 390, 430, 768] as const;
 const themes = ["light", "dark"] as const;
-const publicPages = ["/entrar", "/cadastrar", "/recuperar-senha", "/", "/rota-que-nao-existe"];
+const publicPages = ["/entrar", "/cadastrar", "/recuperar-senha", "/", "/privacidade", "/rota-que-nao-existe"];
 
 /**
  * Violações WCAG 2.2 AA (e boas práticas do axe), rolagem lateral, controles abaixo de 44px de altura,
@@ -59,7 +59,7 @@ async function problems(page: Page) {
     }
     return {
       axe: violations.map((violation) => `${violation.id}: ${violation.nodes[0].target.join(" ")}`),
-      overflow: document.documentElement.scrollWidth > window.innerWidth,
+      overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
       smallControls,
       brokenValues,
       overlaps,
@@ -78,7 +78,10 @@ async function sweep(page: Page, paths: string[]) {
         await page.addStyleTag({ content: "*,*::before,*::after{transition:none!important}" });
         await page.evaluate((value) => { document.documentElement.dataset.theme = value; }, theme);
         const found = await problems(page);
-        expect(found, `${path} a ${width}px no tema ${theme}`).toEqual({ axe: [], overflow: false, smallControls: [], brokenValues: [], overlaps: [] });
+        expect.soft(found, `${path} a ${width}px no tema ${theme}`).toEqual({ axe: [], overflow: false, smallControls: [], brokenValues: [], overlaps: [] });
+        if (width === 320 || width === 390) {
+          await page.screenshot({ path: test.info().outputPath(`${path.replaceAll("/", "-")}-${width}-${theme}.png`), fullPage: true, animations: "disabled" });
+        }
       }
     }
   }
@@ -145,6 +148,9 @@ test.describe("auditoria de frontend", () => {
 
       await sweep(page, [
         "/obras",
+        "/conta",
+        "/avisos",
+        "/atualizar-senha",
         `/obras/${workId}`,
         `/obras/${workId}/despesas`,
         `/obras/${workId}/despesas/nova`,
@@ -158,6 +164,8 @@ test.describe("auditoria de frontend", () => {
         `/obras/${workId}/cotacoes`,
         `/obras/${workId}/estoque`,
         `/obras/${workId}/relatorios`,
+        `/obras/${workId}/diario`,
+        `/obras/${workId}/cronograma`,
         `/obras/${workId}/nao-existe`,
       ]);
     } finally {

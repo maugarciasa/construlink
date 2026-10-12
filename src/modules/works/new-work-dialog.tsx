@@ -7,10 +7,13 @@ import { Button, FieldError, FieldLabel, Input } from "@/components/ui";
 import { keepFieldsOnSubmit } from "@/modules/shared/keep-fields";
 import type { ActionState } from "@/modules/shared/result";
 import { createWorkAction } from "./actions";
+import { useHydrated } from "@/modules/shared/use-hydrated";
 
 export function NewWorkDialog() {
+  const hydrated = useHydrated();
   const router = useRouter();
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const [state, action, pending] = useActionState<ActionState, FormData>(createWorkAction, {});
 
   useEffect(() => {
@@ -22,13 +25,14 @@ export function NewWorkDialog() {
 
   return (
     <>
-      <Button onClick={() => dialogRef.current?.showModal()} type="button" variant="primary">
+      <Button disabled={!hydrated} onClick={() => dialogRef.current?.showModal()} ref={triggerRef} type="button" variant="primary">
         <Plus aria-hidden="true" size={18} />
         <span>Nova obra</span>
       </Button>
       <dialog
         aria-labelledby="new-work-title"
         className="app-dialog"
+        onClose={() => triggerRef.current?.focus({ preventScroll: true })}
         onClick={(event) => {
           if (event.target === dialogRef.current) dialogRef.current.close();
         }}
