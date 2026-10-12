@@ -15,7 +15,8 @@ export interface WorkMember { userId: string; role: InviteRole; joinedAt: string
 
 /** true quando a obra é visível (membro) mas não é do usuário: escrita deve falhar com aviso de leitura. */
 export async function isReadOnlyWork(db: Db, userId: string, workId: string): Promise<boolean> {
-  if (!workIdSchema.safeParse(workId).success) return false;
+  // id malformado nunca chega à consulta: a escrita falha fechada com o aviso de leitura
+  if (!workIdSchema.safeParse(workId).success) return true;
   const { data } = await db.from("works").select("owner_id").eq("id", workId).maybeSingle();
   return Boolean(data && data.owner_id !== userId);
 }
