@@ -36,7 +36,7 @@ export function PasswordUpdateForm() {
     setIsError(false);
     await (await browserClient()).auth.signOut();
     await clearPwaShellCache();
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- navegação completa de propósito (router.push manteria o cache RSC privado); o destino é fixo
     window.location.assign("/entrar?senha=atualizada");
   }
 

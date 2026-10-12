@@ -70,8 +70,9 @@ try {
   console.log("Navigation gate passed: five tests, no skips/retries, all five routes within budgets.");
   // Same throwaway stack, after the benchmark so test data never skews it: pgTAP and service integration on every merge.
   run(process.execPath, [supabase, "test", "db", "--local", "--workdir", scratch], { stdio: "inherit" });
-  run(process.execPath, [resolve(root, "node_modules/vitest/vitest.mjs"), "run", "tests/integration", "--no-file-parallelism", "--testTimeout=20000", "--hookTimeout=30000"], { env });
-  console.log("Database gate passed: pgTAP and integration tests on the isolated stack.");
+  // Integration plus unit with the coverage floors of vitest.coverage.config.ts: a drop in coverage blocks the merge too.
+  run(process.execPath, [resolve(root, "node_modules/vitest/vitest.mjs"), "run", "--config", "vitest.coverage.config.ts", "--no-file-parallelism", "--testTimeout=20000", "--hookTimeout=30000", "--coverage"], { env });
+  console.log("Database gate passed: pgTAP, integration tests and coverage floors on the isolated stack.");
   if (fullValidation) {
     run(process.execPath, [playwright, "test", "-c", "playwright.config.ts", "--retries=0", "--reporter=line"], {
       env: { ...env, CONSTRULINK_NAVIGATION_BENCHMARK: "0", CONSTRULINK_E2E_REUSE_BUILD: "0" },
