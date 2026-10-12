@@ -5,7 +5,9 @@ node_modules
 coverage
 playwright-report
 test-results
-e2e
+e2e/**
+# Imported by playwright.config.ts during the production TypeScript check.
+!e2e/local-target.ts
 tests
 supabase
 docs
