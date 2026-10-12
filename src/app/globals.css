@@ -1989,13 +1989,13 @@ h3,
     padding: 0.5rem 0.25rem;
     border-radius: 0.75rem;
     align-items: stretch;
+    background: var(--surface);
+    box-shadow: 0 -6px 12px -4px rgb(0 0 0 / 8%);
   }
   .expense-actions .ui-button {
     padding-inline: 0.5rem;
     font-size: 0.9375rem;
     line-height: 1.2;
-    background: var(--surface);
-    box-shadow: 0 -6px 12px -4px rgb(0 0 0 / 8%);
   }
 }
 .expense-options[open] { padding-bottom: 0.75rem; }
