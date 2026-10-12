@@ -1,0 +1,90 @@
+import { expect, test } from "@playwright/test";
+import { createLocalE2EUser } from "./local-supabase";
+import { createWork, signIn, waitForPrivateHydration } from "./helpers";
+
+test.describe("regressões mobile", () => {
+  test.skip(process.env.CONSTRULINK_E2E_CONFIG !== "valid", "requer stack local isolado");
+  test("diário e cronograma preservam preenchimento quando o servidor rejeita", async ({ page }) => {
+    const owner = await createLocalE2EUser();
+    try {
+      await signIn(page, owner.email, owner.password);
+      const id = await createWork(page, "Preenchimento mobile");
+      await page.goto(`/obras/${id}/cronograma`);
+      await waitForPrivateHydration(page);
+      await page.getByLabel("Fase", { exact: true }).fill("Pintura preservada");
+      await page.getByLabel("Início previsto").fill("2026-10-11");
+      await page.getByLabel("Fim previsto").fill("2026-10-10");
+      await page.getByLabel("Andamento (%)").fill("35");
+      await page.getByRole("button", { name: "Salvar fase" }).click();
+      await expect(page.locator("#phase-error")).toBeVisible();
+      await expect(page.getByLabel("Fase", { exact: true })).toHaveValue("Pintura preservada");
+      await expect(page.getByLabel("Início previsto")).toHaveValue("2026-10-11");
+      await expect(page.getByLabel("Andamento (%)")).toHaveValue("35");
+      await page.getByLabel("Fim previsto").fill("2026-10-12");
+      await page.getByRole("button", { name: "Salvar fase" }).click();
+      await expect(page.getByText("Fase salva", { exact: true })).toBeVisible();
+      await expect(page.getByLabel("Fase", { exact: true })).toHaveValue("");
+      await page.getByLabel("Fase", { exact: true }).fill("Segunda fase preservada");
+      await page.getByLabel("Início previsto").fill("2026-10-12");
+      await page.getByLabel("Fim previsto").fill("2026-10-11");
+      await page.getByRole("button", { name: "Salvar fase" }).click();
+      await expect(page.locator("#phase-error")).toBeVisible();
+      await expect(page.getByLabel("Fase", { exact: true })).toHaveValue("Segunda fase preservada");
+      await page.goto(`/obras/${id}/diario`);
+      await waitForPrivateHydration(page);
+      await page.getByLabel("O que foi feito").fill("Registro preservado com foto rejeitada");
+      await page.getByLabel("Clima").selectOption("nublado");
+      await page.getByLabel("Pessoas na obra").fill("4");
+      await page.getByLabel("Fotos (opcional)").setInputFiles({ name: "arquivo.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4") });
+      await page.getByRole("button", { name: "Salvar registro" }).click();
+      await expect(page.locator("#diary-error")).toBeVisible();
+      await expect(page.getByLabel("O que foi feito")).toHaveValue("Registro preservado com foto rejeitada");
+      await expect(page.getByLabel("Clima")).toHaveValue("nublado");
+      await expect(page.getByLabel("Pessoas na obra")).toHaveValue("4");
+      await expect(page.locator('label.ui-button[for="diary-photo"]')).toContainText("1 foto");
+      await page.getByLabel("Fotos (opcional)").setInputFiles([]);
+      await page.getByRole("button", { name: "Salvar registro" }).click();
+      await expect(page.getByText("Registro salvo", { exact: true })).toBeVisible();
+      await expect(page.getByLabel("O que foi feito")).toHaveValue("");
+      await expect(page.locator('label.ui-button[for="diary-photo"]')).toContainText("Fotografar ou escolher fotos");
+      await page.getByLabel("O que foi feito").fill("Segundo registro preservado");
+      await page.getByLabel("Fotos (opcional)").setInputFiles({ name: "arquivo.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4") });
+      await page.getByRole("button", { name: "Salvar registro" }).click();
+      await expect(page.locator("#diary-error")).toBeVisible();
+      await expect(page.getByLabel("O que foi feito")).toHaveValue("Segundo registro preservado");
+      await page.getByLabel("O que foi feito").fill("Registro salvo com foto inválida");
+      await page.getByLabel("Fotos (opcional)").setInputFiles({ name: "falsa.png", mimeType: "image/png", buffer: Buffer.from("%PDF-1.4") });
+      await page.getByRole("button", { name: "Salvar registro" }).click();
+      await expect(page.locator("#diary-error")).toContainText("Entrada já criada");
+      await expect(page.getByText("Registro salvo com foto inválida", { exact: true })).toHaveCount(1);
+      await expect(page.getByLabel("O que foi feito")).toHaveValue("");
+      await expect(page.locator('label.ui-button[for="diary-photo"]')).toContainText("Fotografar ou escolher fotos");
+      const entries = await owner.client.from("work_diary_entries").select("id").eq("work_id", id).eq("note", "Registro salvo com foto inválida");
+      expect(entries.error).toBeNull();
+      expect(entries.data).toHaveLength(1);
+    } finally { await owner.dispose(); }
+  });
+  test("tema escolhido sincroniza a cor do navegador e persiste", async ({ page }) => {
+    const owner = await createLocalE2EUser();
+    try {
+      await page.emulateMedia({ colorScheme: "light" });
+      await signIn(page, owner.email, owner.password);
+      await expect(page).toHaveURL(/\/obras$/);
+      await waitForPrivateHydration(page);
+      const toggle = page.getByRole("switch", { name: "Tema escuro" });
+      await expect(toggle).toHaveAttribute("aria-checked", "false");
+      await toggle.click();
+      await expect(toggle).toHaveAttribute("aria-checked", "true");
+      const colors = () => page.evaluate(() => Array.from(document.querySelectorAll('meta[name="theme-color"]')).map(meta => meta.getAttribute("content")));
+      await expect.poll(colors).toEqual(["#1b2631", "#1b2631"]);
+      await page.reload();
+      await expect(toggle).toHaveAttribute("aria-checked", "true");
+      await expect.poll(colors).toEqual(["#1b2631", "#1b2631"]);
+      await page.goto("/conta");
+      await expect(page.getByRole("heading", { name: "Minha conta", exact: true })).toBeVisible();
+      await expect.poll(colors).toEqual(["#1b2631", "#1b2631"]);
+      await toggle.click();
+      await expect.poll(colors).toEqual(["#f4f4f4", "#f4f4f4"]);
+    } finally { await owner.dispose(); }
+  });
+});

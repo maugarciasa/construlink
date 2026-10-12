@@ -26,6 +26,14 @@ export function PayablesCard({ workId, payables }: { workId: string; payables: P
     );
   }
   const { totalCents, count, overdueCount, upcoming } = payables;
+  if (count === 0) {
+    return (
+      <Card aria-labelledby="payables-title" className="payables-empty" role="region">
+        <h2 className="text-base font-bold" id="payables-title">A pagar</h2>
+        <p className="text-sm text-[var(--muted)]">Nada a pagar.</p>
+      </Card>
+    );
+  }
   return (
     <Card aria-labelledby="payables-title" className="grid gap-3" role="region">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -36,36 +44,30 @@ export function PayablesCard({ workId, payables }: { workId: string; payables: P
           </Badge>
         ) : null}
       </div>
-      {count === 0 ? (
-        <p className="text-sm text-[var(--muted)]">Nada a pagar.</p>
+      <p>
+        <span className="stat-value"><NumericText>{formatBRL(totalCents)}</NumericText></span>
+        <span className="text-sm text-[var(--muted)]"> em {count} {count === 1 ? "despesa" : "despesas"}</span>
+      </p>
+      {upcoming.length ? (
+        <div className="grid gap-2">
+          <h3 className="text-sm font-semibold text-[var(--muted)]">Vencem nos próximos 7 dias</h3>
+          <ul className="grid gap-2">
+            {upcoming.map((e) => (
+              <li className="flex items-baseline justify-between gap-3 text-sm" key={e.id}>
+                <span className="min-w-0 [overflow-wrap:anywhere]">
+                  <span className="tabular-nums text-[var(--muted)]">{formatDateBR(e.due_on as string).slice(0, 5)}</span> {e.description}
+                </span>
+                <NumericText className="shrink-0 font-semibold">{formatBRL(e.amount_cents)}</NumericText>
+              </li>
+            ))}
+          </ul>
+        </div>
       ) : (
-        <>
-          <p>
-            <span className="stat-value"><NumericText>{formatBRL(totalCents)}</NumericText></span>
-            <span className="text-sm text-[var(--muted)]"> em {count} {count === 1 ? "despesa" : "despesas"}</span>
-          </p>
-          {upcoming.length ? (
-            <div className="grid gap-2">
-              <h3 className="text-sm font-semibold text-[var(--muted)]">Vencem nos próximos 7 dias</h3>
-              <ul className="grid gap-2">
-                {upcoming.map((e) => (
-                  <li className="flex items-baseline justify-between gap-3 text-sm" key={e.id}>
-                    <span className="min-w-0 [overflow-wrap:anywhere]">
-                      <span className="tabular-nums text-[var(--muted)]">{formatDateBR(e.due_on as string).slice(0, 5)}</span> {e.description}
-                    </span>
-                    <NumericText className="shrink-0 font-semibold">{formatBRL(e.amount_cents)}</NumericText>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : (
-            <p className="text-sm text-[var(--muted)]">Nada vence nos próximos 7 dias.</p>
-          )}
-          <Link className="ui-button ui-button-secondary justify-self-start" href={`/obras/${workId}/despesas?situacao=a-pagar`}>
-            Ver despesas a pagar
-          </Link>
-        </>
+        <p className="text-sm text-[var(--muted)]">Nada vence nos próximos 7 dias.</p>
       )}
+      <Link className="ui-button ui-button-secondary justify-self-start" href={`/obras/${workId}/despesas?situacao=a-pagar`}>
+        Ver despesas a pagar
+      </Link>
     </Card>
   );
 }

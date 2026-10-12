@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { createLocalE2EUser } from "./local-supabase";
-import { createWork, signIn } from "./helpers";
+import { createWork, signIn, expandExpenseOptions } from "./helpers";
 
 function validKey() {
   const base = "35" + "2503" + "11222333000181" + "65" + "001" + "000123456" + "1" + "87654321";
@@ -25,6 +25,7 @@ test.describe("galeria de notas e chave da nota", () => {
       await signIn(page, owner.email, owner.password);
       const workId = await createWork(page, `Obra Notas ${randomUUID()}`);
       await page.goto(`/obras/${workId}/despesas/nova`);
+      await expandExpenseOptions(page);
 
       const key = validKey();
       await page.getByLabel("Chave da nota (opcional)").fill(`https://exemplo.test/qr?p=${key}|2|1|1|ABC`);

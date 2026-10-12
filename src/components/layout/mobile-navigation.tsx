@@ -73,7 +73,7 @@ export function MobileNavigation({ works, readOnlyWorkIds, launcherWorkIds }: { 
             <X aria-hidden="true" size={19} />
           </button>
         </div>
-        <NavigationLinks launcherWorkIds={launcherWorkIds} readOnlyWorkIds={readOnlyWorkIds} works={works} onNavigate={() => dialogRef.current?.close()} />
+        <NavigationLinks moreOnly launcherWorkIds={launcherWorkIds} readOnlyWorkIds={readOnlyWorkIds} works={works} onNavigate={() => dialogRef.current?.close()} />
         <div className="mobile-drawer-footer">
           <Link className="ui-button ui-button-secondary" href="/conta" onClick={() => dialogRef.current?.close()}>Minha conta</Link>
           <LogoutButton />

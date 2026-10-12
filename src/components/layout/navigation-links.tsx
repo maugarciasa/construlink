@@ -12,6 +12,7 @@ export function NavigationLinks({
   readOnlyWorkIds = [],
   launcherWorkIds = [],
   onNavigate,
+  moreOnly = false,
 }: {
   works: NavigationWork[];
   /** Obras onde sou só acompanhante. */
@@ -19,6 +20,7 @@ export function NavigationLinks({
   /** Obras onde sou lançador: só Resumo, Despesas e Diário. */
   launcherWorkIds?: string[];
   onNavigate?: () => void;
+  moreOnly?: boolean;
 }) {
   const pathname = usePathname();
   const match = pathname.match(/^\/obras\/([^/]+)/);
@@ -56,14 +58,25 @@ export function NavigationLinks({
             </span>
           </div>
         </div>
-        <div className="app-nav-group">
-          {links.map(({ href, label, icon: Icon, active }) => (
-            <Link aria-current={active ? "page" : undefined} className="app-navigation-link" href={href} key={href} onClick={onNavigate}>
-              <Icon aria-hidden="true" size={18} />
-              <span>{label}</span>
-            </Link>
-          ))}
-        </div>
+        {[
+          { title: "Finanças", labels: ["Resumo", "Despesas", "Orçamento", "Relatórios", "Categorias"] },
+          { title: "Acompanhamento", labels: ["Profissionais", "Diário", "Cronograma", "Medição", "Estoque"] },
+          { title: "Documentos e compras", labels: ["Documentos", "Cotações", "Notas"] },
+        ].map(({ title, labels }) => {
+          const group = links.filter((link) => labels.includes(link.label) && (!moreOnly || !["Resumo", "Despesas", "Orçamento"].includes(link.label)));
+          if (!group.length) return null;
+          return (
+            <div aria-label={title} className="app-nav-group" key={title} role="group">
+              <p className="app-nav-group-title">{title}</p>
+              {group.map(({ href, label, icon: Icon, active }) => (
+                <Link aria-current={active ? "page" : undefined} className="app-navigation-link" href={href} key={href} onClick={onNavigate}>
+                  <Icon aria-hidden="true" size={18} />
+                  <span>{label}</span>
+                </Link>
+              ))}
+            </div>
+          );
+        })}
       </nav>
     );
   }

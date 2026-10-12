@@ -1,3 +1,4 @@
+import { assertLocalE2EUrl } from "./local-target";
 import { randomBytes, randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
@@ -9,11 +10,7 @@ function getCredentials() {
     throw new Error("Run authenticated E2E with CONSTRULINK_E2E_CONFIG=valid against local Supabase.");
   }
 
-  const parsed = new URL(url);
-  const port = process.env.CONSTRULINK_E2E_NAVIGATION_ISOLATED === "1" ? "57421" : "56321";
-  if (parsed.protocol !== "http:" || parsed.hostname !== "127.0.0.1" || parsed.port !== port) {
-    throw new Error("Refusing an E2E Auth target outside the isolated local Supabase API.");
-  }
+  assertLocalE2EUrl(url);
   return { url, publishableKey, secretKey };
 }
 

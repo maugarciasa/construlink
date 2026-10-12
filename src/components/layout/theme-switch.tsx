@@ -23,8 +23,18 @@ function subscribeTheme(callback: () => void) {
   };
 }
 
-function applyTheme(theme: Theme) {
+function syncDocumentTheme(theme: Theme) {
   document.documentElement.dataset.theme = theme;
+  const canvas = getComputedStyle(document.documentElement).getPropertyValue("--canvas").trim();
+  if (canvas) {
+    document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((meta) => {
+      meta.content = canvas;
+    });
+  }
+}
+
+function applyTheme(theme: Theme) {
+  syncDocumentTheme(theme);
   try {
     window.localStorage.setItem("construlink-theme", theme);
   } catch {
@@ -34,10 +44,10 @@ function applyTheme(theme: Theme) {
 }
 
 export function ThemeSwitch() {
-  const theme = useSyncExternalStore(subscribeTheme, getSavedTheme, () => "light");
+  const theme = useSyncExternalStore<Theme>(subscribeTheme, getSavedTheme, () => "light");
 
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
+    syncDocumentTheme(theme);
   }, [theme]);
 
   const dark = theme === "dark";

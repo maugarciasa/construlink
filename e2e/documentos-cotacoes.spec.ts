@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { createLocalE2EUser } from "./local-supabase";
-import { createWork, signIn } from "./helpers";
+import { createWork, signIn, secondaryContext, openMobileNavigation } from "./helpers";
 
 const PDF = Buffer.from("%PDF-1.4\n%%EOF");
 
@@ -13,10 +13,11 @@ test.describe("documentos e cotações", () => {
     test.slow();
     const owner = await createLocalE2EUser();
     const launcher = await createLocalE2EUser();
-    const launcherContext = await browser.newContext();
+    const launcherContext = await secondaryContext(browser);
     try {
       await signIn(page, owner.email, owner.password);
       const workId = await createWork(page, `Obra DC ${randomUUID()}`);
+      await openMobileNavigation(page);
 
       // goto espera a compilação da rota no servidor de dev frio; o clique no link não espera
       await expect(page.getByRole("link", { name: "Documentos", exact: true })).toHaveAttribute("href", `/obras/${workId}/documentos`);
@@ -46,8 +47,8 @@ test.describe("documentos e cotações", () => {
         await expect(page.getByRole("cell", { name: supplier, exact: true })).toBeVisible();
       }
       const offers = page.getByRole("table", { name: "Propostas para Cimento" });
-      await expect(offers.getByRole("row").nth(1)).toContainText("Mais barata");
-      await expect(offers.getByRole("row").nth(1)).toContainText("Depósito B");
+      await expect(offers.locator("tbody tr").first()).toContainText("Mais barata");
+      await expect(offers.locator("tbody tr").first()).toContainText("Depósito B");
       await page.getByRole("button", { name: "Escolher proposta de Depósito B" }).click();
       await expect(offers.getByText("Escolhida")).toBeVisible();
       await page.getByRole("button", { name: "Lançar como despesa" }).click();

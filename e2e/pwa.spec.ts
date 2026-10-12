@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { createLocalE2EUser } from "./local-supabase";
-import { createWork, signIn } from "./helpers";
+import { createWork, signIn, openMobileNavigation } from "./helpers";
 
 test.describe("PWA privacy boundary", () => {
   test("shows install action only after browser offers its native prompt", async ({ page }) => {
@@ -96,6 +96,7 @@ test.describe("PWA privacy boundary", () => {
 
       await page.context().setOffline(false);
       await page.goto(privateUrl);
+      await openMobileNavigation(page);
       await page.getByRole("button", { name: "Sair" }).click();
       await expect(page).toHaveURL(/\/entrar$/);
       await expect.poll(() => page.evaluate(async () => {

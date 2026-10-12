@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { createLocalE2EUser } from "./local-supabase";
-import { signIn } from "./helpers";
+import { signIn, navigateSection } from "./helpers";
 
 test.describe("avisos de vencimento", () => {
   test.skip(process.env.CONSTRULINK_E2E_CONFIG !== "valid", "requer Supabase local e sessão Auth real");
@@ -10,7 +10,7 @@ test.describe("avisos de vencimento", () => {
     try {
       await signIn(page, user.email, user.password);
       await expect(page).toHaveURL(/\/obras$/);
-      await page.getByRole("navigation", { name: "Navegação principal" }).getByRole("link", { name: "Avisos" }).click();
+      await navigateSection(page, "Avisos");
       await expect(page).toHaveURL(/\/avisos$/);
       await expect(page.getByRole("heading", { name: "Avisos", level: 1 })).toBeVisible();
       if (process.env.VAPID_PUBLIC_KEY) {

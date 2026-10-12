@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { createLocalE2EUser } from "./local-supabase";
-import { createWork, signIn } from "./helpers";
+import { createWork, signIn, expandExpenseOptions } from "./helpers";
 
 test.describe("foto da nota na despesa", () => {
   test.skip(process.env.CONSTRULINK_E2E_CONFIG !== "valid", "requer Supabase local e sessão Auth real");
@@ -16,6 +16,7 @@ test.describe("foto da nota na despesa", () => {
       await signIn(page, owner.email, owner.password);
       const workId = await createWork(page, `Obra leitura pendente ${randomUUID()}`);
       await page.goto(`/obras/${workId}/despesas/nova`);
+      await expandExpenseOptions(page);
       await page.route(`**/obras/${workId}/despesas/nova`, async (route) => {
         if (route.request().method() !== "POST" || !route.request().headers()["next-action"]) return route.continue();
         const response = await route.fetch();
@@ -45,6 +46,7 @@ test.describe("foto da nota na despesa", () => {
       await signIn(page, owner.email, owner.password);
       const workId = await createWork(page, `Obra limite ${randomUUID()}`);
       await page.goto(`/obras/${workId}/despesas/nova`);
+      await expandExpenseOptions(page);
       await expect(page.getByRole("heading", { name: "Nova despesa", exact: true })).toBeVisible();
       const actions: string[] = [];
       page.on("request", (request) => {
@@ -71,6 +73,7 @@ test.describe("foto da nota na despesa", () => {
       await signIn(page, owner.email, owner.password);
       const workId = await createWork(page, `Obra Scanner ${randomUUID()}`);
       await page.goto(`/obras/${workId}/despesas/nova`);
+      await expandExpenseOptions(page);
 
       const fileInput = page.getByLabel("Foto da nota (opcional)");
       // sem `capture`, o celular oferece câmera, galeria e arquivos (capture forçaria só a câmera)
@@ -95,6 +98,7 @@ test.describe("foto da nota na despesa", () => {
       await signIn(page, owner.email, owner.password);
       const workId = await createWork(page, `Obra Foto ${randomUUID()}`);
       await page.goto(`/obras/${workId}/despesas/nova`);
+      await expandExpenseOptions(page);
       await page.getByLabel("Valor (R$)").fill("50,00");
       await page.getByLabel("Descrição").fill("Compra com nota");
       const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]);
@@ -124,6 +128,7 @@ test.describe("foto da nota na despesa", () => {
       await signIn(page, owner.email, owner.password);
       const workId = await createWork(page, `Obra Foto Grande ${randomUUID()}`);
       await page.goto(`/obras/${workId}/despesas/nova`);
+      await expandExpenseOptions(page);
 
       // 4000×3000 de ruído vira um PNG de vários MB, como a foto de um celular.
       const original = await page.getByLabel("Foto da nota (opcional)").evaluate(async (input: HTMLInputElement) => {
