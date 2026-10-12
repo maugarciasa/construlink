@@ -24,10 +24,10 @@ export function CategoryPicker({
   return (
     <fieldset className="grid gap-2">
       <legend className="field-label mb-1.5">Categoria</legend>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-1.5">
         {categories.map((category) => (
           <label
-            className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--surface)] px-4 text-base font-semibold has-checked:border-[var(--action)] has-checked:bg-[var(--action)] has-checked:text-white has-focus-visible:outline has-focus-visible:outline-[3px] has-focus-visible:outline-offset-2 has-focus-visible:outline-[var(--focus)]"
+            className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 text-[0.9375rem] font-semibold has-checked:border-[var(--action)] has-checked:bg-[var(--action)] has-checked:text-white has-focus-visible:outline has-focus-visible:outline-[3px] has-focus-visible:outline-offset-2 has-focus-visible:outline-[var(--focus)]"
             key={category.id}
           >
             <input

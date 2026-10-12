@@ -43,7 +43,7 @@ test("mobile: instalação, resumo, menu e despesa sem perder campos opcionais",
     await page.keyboard.press("Escape");
     await page.goto(`/obras/${id}/despesas/nova`);
     await expect(page.getByLabel("Valor (R$)")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Gravar áudio" })).not.toBeVisible();
+    await expect(page.getByRole("button", { name: "Gravar áudio" })).toBeVisible();
     const saveY = await page.getByRole("button", { name: "Salvar despesa", exact: true }).evaluate((node) => node.getBoundingClientRect().top + window.scrollY);
     expect(saveY).toBeLessThan(1100);
     await page.screenshot({ animations: "disabled", path: ".superpowers/design-corrections/expense-mobile-dark.png", caret: "initial", fullPage: true });

@@ -16,8 +16,8 @@ export default async function NewExpensePage({ params }: { params: Promise<{ wor
   if (!canLaunchExpense(role) || work.status === "archived") redirect(`/obras/${work.id}/despesas`);
 
   return (
-    <div className="grid max-w-2xl gap-6">
-      <div>
+    <div className="grid max-w-2xl gap-6 max-lg:gap-3">
+      <div className="expense-page-head">
         <p className="ui-page-eyebrow">{work.name}</p>
         <h1 className="ui-page-title">Nova despesa</h1>
       </div>

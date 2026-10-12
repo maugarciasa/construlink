@@ -1920,10 +1920,83 @@ h3,
   min-width: 0;
 }
 .expense-options > summary {
+  display: flex;
   min-height: 2.75rem;
+  align-items: center;
+  gap: 0.625rem;
   padding: 0.65rem 0;
   cursor: pointer;
   font-weight: 650;
+  list-style: none;
+}
+.expense-options > summary::-webkit-details-marker { display: none; }
+.expense-options > summary > svg { flex: none; color: var(--muted); }
+.expense-options > summary::after {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  flex: none;
+  margin-left: auto;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg);
+  transition: transform 150ms ease-out;
+}
+.expense-options[open] > summary::after { transform: rotate(-135deg); }
+@media (prefers-reduced-motion: reduce) {
+  .expense-options > summary::after { transition: none; }
+}
+
+/* Cabeçalho da página no celular: o formulário é longo, o título não precisa de tanto espaço. */
+@media (max-width: 63.999rem) {
+  .app-content .expense-page-head h1 { font-size: 1.5rem; }
+  .expense-page-head .ui-page-eyebrow { font-size: 0.6875rem; }
+}
+
+/* Dois botões lado a lado em 375px: menos folga lateral para o rótulo caber sem reticências. */
+.receipt-quick .ui-button {
+  padding-inline: 0.5rem;
+  gap: 0.375rem;
+  font-size: 0.9375rem;
+}
+
+/* Valor é o dado principal da despesa: maior, com o prefixo da moeda dentro do campo. */
+.expense-amount { position: relative; }
+.expense-amount > span {
+  position: absolute;
+  inset: 0 auto 0 0.875rem;
+  display: flex;
+  align-items: center;
+  color: var(--muted);
+  font-weight: 650;
+  pointer-events: none;
+}
+/* Iguala a especificidade do `input:not([type=…])` genérico (0,3,1); vence por vir depois. */
+.expense-amount > input.ui-input.ui-input {
+  padding-left: 2.75rem;
+  font-weight: 650;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* No celular o formulário é longo: as ações de salvar ficam fixas acima da barra inferior. */
+@media (max-width: 63.999rem) {
+  .expense-actions {
+    position: sticky;
+    /* acima da barra inferior e do botão central "+", que sobressai ~1rem dela */
+    bottom: calc(3.875rem + var(--sab) + 1.25rem);
+    z-index: 10;
+    margin-inline: -0.25rem;
+    padding: 0.5rem 0.25rem;
+    border-radius: 0.75rem;
+    align-items: stretch;
+  }
+  .expense-actions .ui-button {
+    padding-inline: 0.5rem;
+    font-size: 0.9375rem;
+    line-height: 1.2;
+    background: var(--surface);
+    box-shadow: 0 -6px 12px -4px rgb(0 0 0 / 8%);
+  }
 }
 .expense-options[open] { padding-bottom: 0.75rem; }
 .expense-options > summary:focus-visible {
