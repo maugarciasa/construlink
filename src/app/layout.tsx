@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   description: "Controle pessoal da construção da sua casa.",
   appleWebApp: { capable: true, statusBarStyle: "default", title: "Construlink" },
   icons: {
-    icon: [{ url: "/icons/icon.svg", type: "image/svg+xml" }],
+    icon: [{ url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
     apple: [{ url: "/icons/icon-180.png", sizes: "180x180", type: "image/png" }],
   },
 };
