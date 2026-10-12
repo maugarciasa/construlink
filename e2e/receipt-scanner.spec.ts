@@ -84,7 +84,7 @@ test.describe("foto da nota na despesa", () => {
       await expect(page.getByRole("button", { name: "Gravar áudio" })).toBeVisible();
 
       await expect(page.getByRole("button", { name: /Ler a nota de novo|Lendo a nota/ })).toHaveCount(0);
-      await fileInput.setInputFiles({ name: "nota.png", mimeType: "image/png", buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47]) });
+      await fileInput.setInputFiles({ name: "nota.png", mimeType: "image/png", buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]) });
       // escolher a foto já dispara a leitura: sem clicar em nada o botão passa a "Lendo a nota…" ou "Ler a nota de novo"
       await expect(page.getByRole("button", { name: /Lendo a nota|Ler a nota de novo/ })).toBeVisible();
     } finally {
@@ -101,7 +101,7 @@ test.describe("foto da nota na despesa", () => {
       await expandExpenseOptions(page);
       await page.getByLabel("Valor (R$)").fill("50,00");
       await page.getByLabel("Descrição").fill("Compra com nota");
-      const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]);
+      const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
       await page.getByLabel("Foto da nota (opcional)").setInputFiles([
         { name: "nota.png", mimeType: "image/png", buffer: png },
         { name: "nota-2.png", mimeType: "image/png", buffer: png },

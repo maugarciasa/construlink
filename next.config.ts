@@ -27,6 +27,10 @@ const nextConfig: NextConfig = {
         value: "DENY",
       },
       {
+        key: "Cross-Origin-Opener-Policy",
+        value: "same-origin",
+      },
+      {
         key: "Permissions-Policy",
         value: "camera=(self), microphone=(self), geolocation=()",
       },

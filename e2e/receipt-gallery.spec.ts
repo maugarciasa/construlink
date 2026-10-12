@@ -38,7 +38,7 @@ test.describe("galeria de notas e chave da nota", () => {
       await page.getByLabel("Valor (R$)").fill("80,00");
       await page.getByLabel("Descrição").fill("Areia lavada");
       await page.getByLabel("Fornecedor ou profissional").fill("Depósito Norte");
-      await page.getByLabel("Foto da nota (opcional)").setInputFiles({ name: "nota.png", mimeType: "image/png", buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]) });
+      await page.getByLabel("Foto da nota (opcional)").setInputFiles({ name: "nota.png", mimeType: "image/png", buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]) });
       await page.getByRole("button", { name: "Salvar despesa" }).click();
       await expect(page).toHaveURL(new RegExp(`/obras/${workId}/despesas$`));
 

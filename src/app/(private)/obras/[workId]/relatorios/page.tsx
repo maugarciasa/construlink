@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { FileSpreadsheet, FileText } from "lucide-react";
 import { SITUATIONS } from "@/modules/reports/build-report";
 import { parseReportQuery } from "@/modules/reports/params";
-import { loadWorkData } from "@/modules/works/queries";
+import { listCategories, loadWorkData } from "@/modules/works/queries";
 
 export const metadata = { title: "Relatórios" };
 
@@ -18,7 +18,7 @@ export default async function ReportsPage({
   const { workId } = await params;
   const filters = await searchParams;
   const { work, role, data: { data: categories } } = await loadWorkData(workId, (db) =>
-    db.from("categories").select("id, name").eq("work_id", workId).order("position"),
+    listCategories(db, workId),
   );
   if (role === "launcher") notFound();
 

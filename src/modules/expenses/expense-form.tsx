@@ -17,7 +17,7 @@ import { draftFromFormData, EDIT_OFFLINE_MESSAGE, isNetworkFailure, offlineDecis
 import { enqueueDraft } from "./offline-queue";
 import { PaymentFields } from "./payment-fields";
 import { ReceiptList } from "./receipt-list";
-import { MAX_RECEIPT_FILES } from "./receipt-limits";
+import { MAX_RECEIPT_FILES } from "@/modules/shared/receipt-limits";
 import { photosError, useReceiptPhotos } from "./use-receipt-photos";
 import { VoiceRecorder } from "./voice-recorder";
 

@@ -21,7 +21,7 @@ test.describe("expense regression proofs", () => {
         if (route.request().method() !== "POST" || !route.request().headers()["next-action"]) return route.continue();
         await route.fulfill({ status: 200, contentType: "text/x-component", body: '0:{"a":"$@1","b":"","c":false}\n1:{"ok":false,"error":"Fixture scan unavailable"}\n' });
       });
-      await page.getByLabel("Foto da nota (opcional)").setInputFiles(Array.from({ length: 5 }, (_, i) => ({ name: `note-${i}.png`, mimeType: "image/png", buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]) })));
+      await page.getByLabel("Foto da nota (opcional)").setInputFiles(Array.from({ length: 5 }, (_, i) => ({ name: `note-${i}.png`, mimeType: "image/png", buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]) })));
       await expect(page.getByText("Fixture scan unavailable")).toBeVisible();
       await page.unrouteAll({ behavior: "wait" });
       let dropped = false;

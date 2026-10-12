@@ -4,7 +4,7 @@ import { todayISO } from "@/lib/format";
 import { QuoteCard } from "@/modules/quotes/quote-card";
 import { QuoteForm } from "@/modules/quotes/quote-form";
 import { listQuotes } from "@/modules/quotes/service";
-import { loadWorkData } from "@/modules/works/queries";
+import { listCategories, loadWorkData } from "@/modules/works/queries";
 
 export const metadata = { title: "Cotações" };
 
@@ -13,7 +13,7 @@ export default async function QuotesPage({ params }: { params: Promise<{ workId:
   const { work, role, data: [result, categories] } = await loadWorkData(workId, (db) =>
     Promise.all([
       listQuotes(db, workId),
-      db.from("categories").select("id, name").eq("work_id", workId).order("position"),
+      listCategories(db, workId),
     ]),
   );
   if (role === "launcher") notFound();

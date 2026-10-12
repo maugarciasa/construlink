@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { isISODate } from "@/lib/dates";
-import { MAX_AMOUNT_CENTS } from "@/modules/expenses/schema";
+import { MAX_AMOUNT_CENTS } from "@/modules/shared/money-limits";
 
 export const receiptExtractionOutputSchema = z.object({
   counterpartyName: z.string().nullable().transform((value) => (value?.trim().slice(0, 150) || null)),

@@ -3,18 +3,13 @@ import { NumericText, Table, TableBody, TableCell, TableHead, TableHeader, Table
 import { centsToInput, formatBRL } from "@/lib/format";
 import { BudgetAlert } from "@/modules/dashboard/budget-alert";
 import { BudgetRow } from "@/modules/expenses/budget-row";
-import { loadWorkData } from "@/modules/works/queries";
+import { listCategoryTotals, loadWorkData } from "@/modules/works/queries";
 
 export const metadata = { title: "Orçamento" };
 
 export default async function BudgetPage({ params }: { params: Promise<{ workId: string }> }) {
   const { workId } = await params;
-  const { work, role, data: { data } } = await loadWorkData(workId, (db) => db
-    .from("work_category_totals")
-    .select("category_id, name, spent_cents, planned_cents")
-    .eq("work_id", workId)
-    .order("position"),
-  );
+  const { work, role, data: { data } } = await loadWorkData(workId, (db) => listCategoryTotals(db, workId));
   if (role === "launcher") notFound();
   const canEdit = role === "owner";
   const rows = data ?? [];

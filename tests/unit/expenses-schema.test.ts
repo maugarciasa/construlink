@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { budgetItemInputSchema, categoryInputSchema, expenseInputSchema, MAX_AMOUNT_CENTS } from "@/modules/expenses/schema";
+import { budgetItemInputSchema, categoryInputSchema, expenseInputSchema } from "@/modules/expenses/schema";
+import { MAX_AMOUNT_CENTS } from "@/modules/shared/money-limits";
 import { workInputSchema } from "@/modules/works/work-schema";
 
 const uuid = "11111111-1111-4111-8111-111111111111";

@@ -20,6 +20,7 @@ npm run typecheck     # tsc --noEmit
 npm run test:unit     # Vitest testes unitários
 npm run test:db       # pgTAP no Supabase local
 npm run test:integration # Vitest testes de integração
+npm run test:coverage:all # unit + integração com pisos de cobertura (Supabase local ligado)
 CONSTRULINK_E2E_CONFIG=valid npm run test:e2e # Playwright autenticado
 npm run test:navigation  # gate do merge: Supabase descartável, E2E de navegação, pgTAP e integração
 npm run build         # Next.js build
@@ -27,7 +28,7 @@ npm run build         # Next.js build
 
 ## Arquitetura & Convenções
 1. **Estrutura Modular**:
-   - `src/modules/<dominio>/`: Lógica de domínio segregada (um diretório por domínio; ver `src/modules/`). Regras de negócio em `service.ts` (funções sobre um `SupabaseClient`); `actions.ts` só valida o formulário e chama o serviço. `works/queries.ts` concentra leituras de página (`loadWorkData`, com `notFound()`).
+   - `src/modules/<dominio>/`: Lógica de domínio segregada (um diretório por domínio; ver `src/modules/`). Regras de negócio em `service.ts` (funções sobre um `SupabaseClient`); `actions.ts` valida o formulário e chama o serviço (em `sharing` e `transparency` o Zod fica no `service.ts`). `works/queries.ts` concentra leituras de página (`loadWorkData`, com `notFound()`).
    - `actions.ts`: Server Actions (`"use server"`). Toda entrada DEVE ser validada com Zod antes de qualquer query ou mutação.
    - Componentes interativos recebem `"use client"` estrito e ficam isolados dos Server Components que realizam data fetching.
 2. **Banco & RLS**:

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft, House, LockKeyhole } from "lucide-react";
-import { AuthCard } from "@/modules/auth/forms";
+import { AuthCard } from "@/modules/auth/auth-card";
 import { Card } from "@/components/ui";
 import { safeNextPath } from "@/lib/safe-next-path";
 

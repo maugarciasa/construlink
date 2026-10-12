@@ -1,8 +1,8 @@
 import type { Db } from "@/modules/shared/result";
 
 /** Teto diário de chamadas pagas (leitura de nota e de áudio): por usuário e somado no app. Contado no banco, vale entre instâncias. */
-export const AI_CALLS_PER_USER_PER_DAY = 40;
-export const AI_CALLS_PER_DAY = 300;
+const AI_CALLS_PER_USER_PER_DAY = 40;
+const AI_CALLS_PER_DAY = 300;
 const AI_DAILY_LIMIT_MESSAGE = "Limite diário de leituras atingido. Preencha à mão ou tente amanhã.";
 const AI_QUOTA_UNAVAILABLE_MESSAGE = "Leitura indisponível agora. Preencha à mão.";
 

@@ -1,0 +1,182 @@
+"use client";
+
+import { FormEvent, useState } from "react";
+import Link from "next/link";
+import { Button, FieldError, FieldLabel, Input } from "@/components/ui";
+import { useHydrated } from "@/modules/shared/use-hydrated";
+import { browserClient } from "./browser-client";
+
+export function SignUpForm({ onSwitchToLogin, next }: { onSwitchToLogin?: () => void; next?: string } = {}) {
+  const hydrated = useHydrated();
+  const [error, setError] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
+  const [pending, setPending] = useState(false);
+  const errorProps = error ? { "aria-describedby": "signup-error", "aria-invalid": true } : {};
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setSuccessMessage("");
+    setPending(true);
+    const form = new FormData(event.currentTarget);
+    const email = String(form.get("email") ?? "").trim();
+    const password = String(form.get("password") ?? "");
+    const confirmation = String(form.get("confirmation") ?? "");
+
+    const { signUpSchema } = await import("./schemas");
+    const parsed = signUpSchema.safeParse({ email, password, confirmation });
+    if (!parsed.success) {
+      setPending(false);
+      setError(parsed.error.issues[0]?.message ?? "Dados de cadastro inválidos.");
+      return;
+    }
+
+    const supabase = await browserClient();
+    const emailRedirectTo =
+      typeof window !== "undefined"
+        ? `${window.location.origin}/auth/callback?next=${encodeURIComponent(next ?? "/obras")}`
+        : undefined;
+
+    const { data, error: signUpError } = await supabase.auth.signUp({
+      email,
+      password,
+      options: emailRedirectTo ? { emailRedirectTo } : undefined,
+    });
+    setPending(false);
+
+    if (signUpError) {
+      // error.code is the stable contract; the English message is only a fallback for older Auth servers
+      const code = signUpError.code;
+      const msg = signUpError.message.toLowerCase();
+      if (code === "user_already_exists" || code === "email_exists" || msg.includes("already registered") || msg.includes("user already exists")) {
+        setError("Este e-mail já está cadastrado. Tente entrar ou recupere sua senha.");
+      } else if (code === "signup_disabled" || code === "email_provider_disabled" || msg.includes("signups not allowed")) {
+        setError("Cadastro desativado. Peça acesso a quem administra o Construlink.");
+      } else {
+        setError("Não foi possível criar a conta. Tente novamente mais tarde.");
+      }
+      return;
+    }
+
+    if (data.session) {
+      // Full navigation clears cached private RSC data at an authentication boundary.
+      window.location.assign(next ?? "/obras");
+      return;
+    }
+
+    setSuccessMessage(
+      "Conta criada com sucesso! Verifique sua caixa de entrada para confirmar o e-mail antes de acessar."
+    );
+  }
+
+  return (
+    <form className="grid gap-5" method="post" onSubmit={submit}>
+      <div className="grid gap-1.5">
+        <FieldLabel htmlFor="signup-email">E-mail</FieldLabel>
+        <Input
+          autoComplete="username"
+          id="signup-email"
+          {...errorProps}
+          name="email"
+          placeholder="seu@email.com"
+          required
+          type="email"
+        />
+      </div>
+
+      <div className="grid gap-1.5">
+        <FieldLabel htmlFor="signup-password">Senha (mínimo 6 caracteres)</FieldLabel>
+        <Input
+          autoComplete="new-password"
+          id="signup-password"
+          {...errorProps}
+          minLength={6}
+          name="password"
+          placeholder="Crie sua senha"
+          required
+          type="password"
+        />
+      </div>
+
+      <div className="grid gap-1.5">
+        <FieldLabel htmlFor="signup-confirmation">Confirmar senha</FieldLabel>
+        <Input
+          autoComplete="new-password"
+          id="signup-confirmation"
+          {...errorProps}
+          minLength={6}
+          name="confirmation"
+          placeholder="Repita sua senha"
+          required
+          type="password"
+        />
+      </div>
+
+      {error ? <FieldError id="signup-error">{error}</FieldError> : null}
+
+      {/* Always-mounted live region: text inserted into it is announced; empty, it takes no grid gap. */}
+      <div className="empty:absolute" role="status">
+        {successMessage ? (
+          <div
+            className="rounded-xl border border-[color-mix(in_srgb,var(--success)_30%,transparent)] bg-[color-mix(in_srgb,var(--success)_10%,var(--surface))] p-4 text-sm font-medium text-[var(--success-text)] grid gap-3"
+          >
+            <span>{successMessage}</span>
+            {onSwitchToLogin ? (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={onSwitchToLogin}
+                className="w-full bg-[var(--surface)] text-[var(--text)] shadow-xs"
+              >
+                Ir para o Login →
+              </Button>
+            ) : (
+              <Link
+                href="/entrar"
+                className="inline-flex h-9 items-center justify-center rounded-lg bg-[var(--surface)] text-xs font-bold text-[var(--text)] shadow-xs hover:bg-[var(--surface-soft)]"
+              >
+                Ir para o Login →
+              </Link>
+            )}
+          </div>
+        ) : null}
+      </div>
+
+      <Button
+        className="w-full mt-1"
+        disabled={pending || !hydrated}
+        size="lg"
+        type="submit"
+        variant="primary"
+      >
+        {pending ? "Criando conta..." : "Criar minha conta"}
+      </Button>
+
+      <p className="text-center text-xs text-[var(--muted)]">
+        Ao criar a conta você concorda com a{" "}
+        <Link className="font-bold text-[var(--accent)] hover:underline" href="/privacidade">
+          política de privacidade
+        </Link>
+        .
+      </p>
+
+      <div className="text-center text-xs text-[var(--muted)] pt-1">
+        Já possui uma conta?{" "}
+        {onSwitchToLogin ? (
+          <button
+            type="button"
+            onClick={onSwitchToLogin}
+            className="px-1.5 font-bold text-[var(--accent)] hover:underline"
+          >
+            Entrar
+          </button>
+        ) : (
+          <Link href="/entrar" className="font-bold text-[var(--accent)] hover:underline">
+            Entrar
+          </Link>
+        )}
+      </div>
+    </form>
+  );
+}
