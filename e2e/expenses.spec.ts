@@ -85,7 +85,9 @@ test.describe("despesas da obra", () => {
       await signIn(page, owner.email, owner.password);
       const workId = await createWork(page, `Obra E2E ${randomUUID()}`);
       await page.goto(`/obras/${workId}/despesas/nova`);
-      await expect(page.getByLabel("Valor (R$)")).toBeFocused();
+      // Valor only takes focus on open with a mouse; on a phone the keyboard would hide the photo and voice shortcuts.
+      if (test.info().project.name === "desktop") await expect(page.getByLabel("Valor (R$)")).toBeFocused();
+      else await expect(page.getByLabel("Valor (R$)")).not.toBeFocused();
       await page.getByText("Serviços", { exact: true }).click();
       await page.getByLabel("Valor (R$)").fill("80,00");
       await page.getByLabel("Descrição").fill("Frete");

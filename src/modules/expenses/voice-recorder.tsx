@@ -93,24 +93,23 @@ export function VoiceRecorder({ workId, prepareResult }: { workId: string; prepa
     if (recorderRef.current?.state === "recording") recorderRef.current.stop();
   }
 
+  // Fragment: the caller lays the button out in its grid; the error spans the whole row.
   return (
-    <div className="grid gap-2">
-      <p className="text-sm font-semibold">Falar a despesa</p>
-      <p className="text-xs text-[var(--muted)]">Ex.: “Comprei 3 sacos de cimento por 150 reais no Depósito Central, ontem.”</p>
-      <div>
-        {recording ? (
-          <Button onClick={stop} type="button" variant="danger">
-            <Square aria-hidden="true" size={16} />
-            <span>Parar e enviar</span>
-          </Button>
-        ) : (
-          <Button disabled={processing} onClick={start} type="button" variant="secondary">
+    <>
+      {recording ? (
+        <Button className="w-full min-w-0" onClick={stop} type="button" variant="danger">
+          <Square aria-hidden="true" size={16} />
+          <span className="min-w-0 truncate">Parar e enviar</span>
+        </Button>
+      ) : (
+        <Button className="w-full min-w-0" disabled={processing} onClick={start} type="button" variant="secondary">
+          <span className="quick-pill">
             <Mic aria-hidden="true" size={16} />
-            <span>{processing ? "Entendendo…" : "Gravar áudio"}</span>
-          </Button>
-        )}
-      </div>
-      {error ? <FieldError id="voice-error">{error}</FieldError> : null}
-    </div>
+            <span className="min-w-0 truncate max-[22rem]:sr-only">{processing ? "Entendendo…" : "Gravar áudio"}</span>
+          </span>
+        </Button>
+      )}
+      {error ? <div className="col-span-2"><FieldError id="voice-error">{error}</FieldError></div> : null}
+    </>
   );
 }

@@ -24,22 +24,22 @@ export function CategoryPicker({
   return (
     <fieldset className="grid gap-2">
       <legend className="field-label mb-1.5">Categoria</legend>
-      <div className="flex flex-wrap gap-2">
+      {/* The label keeps the 44px touch target; the visible pill is smaller. */}
+      <div className="flex flex-wrap gap-x-1.5">
         {categories.map((category) => (
-          <label
-            className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--surface)] px-4 text-base font-semibold has-checked:border-[var(--action)] has-checked:bg-[var(--action)] has-checked:text-white has-focus-visible:outline has-focus-visible:outline-[3px] has-focus-visible:outline-offset-2 has-focus-visible:outline-[var(--focus)]"
-            key={category.id}
-          >
+          <label className="flex min-h-11 cursor-pointer items-center" key={category.id}>
             <input
               checked={value === category.id}
-              className="sr-only"
+              className="peer sr-only"
               name="categoryId"
               onChange={() => onChange(category.id)}
               required
               type="radio"
               value={category.id}
             />
-            {category.name}
+            <span className="rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 text-sm font-semibold peer-checked:border-[var(--action)] peer-checked:bg-[var(--action)] peer-checked:text-white peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--focus)]">
+              {category.name}
+            </span>
           </label>
         ))}
       </div>

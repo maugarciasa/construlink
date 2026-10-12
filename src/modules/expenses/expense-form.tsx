@@ -2,8 +2,10 @@
 
 import { startTransition, useActionState, useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { Store } from "lucide-react";
 import { Button, Card, FieldError, FieldLabel, Input } from "@/components/ui";
 import { centsToInput } from "@/lib/format";
+import { brlToCents } from "@/lib/form";
 import { scanReceiptAction, type VoiceExpenseData } from "@/modules/assistant/actions";
 import type { ActionState } from "@/modules/shared/result";
 import { CategoryPicker, LaborCalculator, type CategoryOption } from "./category-picker";
@@ -16,7 +18,7 @@ import { NFE_VALUE_NOTICE } from "./nfe-key-field";
 import { useDraftUser } from "./draft-user";
 import { QUEUED_MESSAGE } from "./offline-draft";
 import { PaymentFields } from "./payment-fields";
-import { ReceiptOptions } from "./receipt-options";
+import { ReceiptOptions, ReceiptQuickActions } from "./receipt-options";
 import { photosError, useReceiptPhotos } from "./use-receipt-photos";
 
 export interface ExpenseFormValues {
@@ -89,6 +91,21 @@ export function ExpenseForm({
   const retrying = editing && !values.id;
   const labor = categories.find((category) => category.id === categoryId)?.kind === "labor";
   const duplicate = state.duplicate && reviewed !== state ? state.duplicate : undefined;
+
+  // Focus Valor on open only with a mouse: on a phone the keyboard would cover the photo and voice shortcuts.
+  useEffect(() => {
+    if (!editing && window.matchMedia("(pointer: fine)").matches) amountRef.current?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on mount
+  }, []);
+
+  // The save bar follows the screen only after the first scroll, so at the top it never covers a field.
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   useEffect(() => {
     if (state.success && !state.again) router.push(listHref);
@@ -218,20 +235,41 @@ export function ExpenseForm({
 
         <p className="text-sm font-semibold empty:absolute" role="status">{state.again ? "Despesa salva." : state.queued ? QUEUED_MESSAGE : ""}</p>
 
+        <ReceiptQuickActions
+          fileRef={fileRef}
+          onPick={(event) => {
+            scanRequest.current += 1;
+            setScanError("");
+            void photos.onPick(event);
+          }}
+          photos={photos}
+          prepareVoiceResult={prepareVoiceResult}
+          scanning={scanning}
+          transcript={transcript}
+          workId={workId}
+        />
+
         <div className="grid gap-1.5">
           <FieldLabel htmlFor="amount">Valor (R$)</FieldLabel>
-          <Input
-            autoFocus={!editing}
-            id="amount"
-            inputMode="decimal"
-            name="amount"
-            onChange={(e) => setAmount(e.target.value)}
-            placeholder="0,00"
-            readOnly={retrying}
-            ref={amountRef}
-            required
-            value={amount}
-          />
+          <div className="expense-amount">
+            <span aria-hidden="true">R$</span>
+            <Input
+              id="amount"
+              inputMode="decimal"
+              name="amount"
+              onBlur={() => {
+                // "2" -> "2,00"; text the server parser rejects stays as typed so the error still shows.
+                const cents = brlToCents(amount);
+                if (!retrying && Number.isFinite(cents) && cents > 0) setAmount(centsToInput(cents));
+              }}
+              onChange={(e) => setAmount(e.target.value)}
+              placeholder="0,00"
+              readOnly={retrying}
+              ref={amountRef}
+              required
+              value={amount}
+            />
+          </div>
           {hint("amount")}
         </div>
 
@@ -275,26 +313,18 @@ export function ExpenseForm({
 
         <ReceiptOptions
           canDelete={canDelete}
-          fileRef={fileRef}
           nfe={{ text: nfeText, notice: nfeNotice, onKey: fillFromNfeKey, onChange: (value) => { setNfeText(value); setNfeNotice(""); } }}
-          onPick={(event) => {
-            scanRequest.current += 1;
-            setScanError("");
-            void photos.onPick(event);
-          }}
           onRead={readReceipt}
           open={receipts.length > 0 || Boolean(photos.photoError || scanError)}
           photos={photos}
-          prepareVoiceResult={prepareVoiceResult}
           receipts={receipts}
           scanError={scanError}
           scanning={scanning}
-          transcript={transcript}
           workId={workId}
         />
 
         <details className="expense-options" open={counterparty || notes ? true : undefined}>
-          <summary>Fornecedor e observação</summary>
+          <summary><Store aria-hidden="true" size={18} />Fornecedor e observação</summary>
           <div className="grid gap-4 pt-3">
             <div className="grid gap-1.5">
               <FieldLabel htmlFor="counterparty">Fornecedor ou profissional</FieldLabel>
@@ -326,17 +356,16 @@ export function ExpenseForm({
           <FieldError id="expense-error">{state.error}</FieldError>
         ) : null}
 
-        <div className="grid gap-2 sm:flex sm:justify-between">
-          <div className="grid gap-2 sm:flex">
-            <Button className="w-full sm:w-auto" disabled={saving || photos.preparingPhotos} type="submit" variant="primary">{saving ? "Salvando…" : photos.preparingPhotos ? "Preparando fotos…" : "Salvar despesa"}</Button>
-            {!editing ? (
-              <Button className="w-full sm:w-auto" disabled={saving || photos.preparingPhotos} name="intent" type="submit" value="another" variant="secondary">
-                Salvar e lançar outra
-              </Button>
-            ) : null}
-          </div>
-          <Button className="w-full sm:w-auto" onClick={() => router.push(listHref)} type="button" variant="quiet">Cancelar</Button>
+        {/* Direct child of the form so it stays pinned above the bottom bar once the long form scrolls. */}
+        <div className={`expense-actions grid gap-2 sm:flex ${editing ? "" : "grid-cols-2"}`} data-pinned={scrolled ? "" : undefined}>
+          <Button className="w-full sm:w-auto" disabled={saving || photos.preparingPhotos} type="submit" variant="primary">{saving ? "Salvando…" : photos.preparingPhotos ? "Preparando fotos…" : "Salvar despesa"}</Button>
+          {!editing ? (
+            <Button className="w-full sm:w-auto" disabled={saving || photos.preparingPhotos} name="intent" type="submit" value="another" variant="secondary">
+              Salvar e lançar outra
+            </Button>
+          ) : null}
         </div>
+        <Button className="w-full sm:w-auto sm:justify-self-end" onClick={() => router.push(listHref)} type="button" variant="quiet">Cancelar</Button>
       </form>
 
       {values.id && canDelete ? <DeleteExpenseForm expenseId={values.id} workId={workId} /> : null}
