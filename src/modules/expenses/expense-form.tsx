@@ -98,6 +98,15 @@ export function ExpenseForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on mount
   }, []);
 
+  // The save bar follows the screen only after the first scroll, so at the top it never covers a field.
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
   useEffect(() => {
     if (state.success && !state.again) router.push(listHref);
   }, [state, router, listHref]);
@@ -347,8 +356,8 @@ export function ExpenseForm({
           <FieldError id="expense-error">{state.error}</FieldError>
         ) : null}
 
-        {/* Direct child of the form so it stays pinned above the bottom bar while the long form scrolls. */}
-        <div className={`expense-actions grid gap-2 sm:flex ${editing ? "" : "grid-cols-2"}`}>
+        {/* Direct child of the form so it stays pinned above the bottom bar once the long form scrolls. */}
+        <div className={`expense-actions grid gap-2 sm:flex ${editing ? "" : "grid-cols-2"}`} data-pinned={scrolled ? "" : undefined}>
           <Button className="w-full sm:w-auto" disabled={saving || photos.preparingPhotos} type="submit" variant="primary">{saving ? "Salvando…" : photos.preparingPhotos ? "Preparando fotos…" : "Salvar despesa"}</Button>
           {!editing ? (
             <Button className="w-full sm:w-auto" disabled={saving || photos.preparingPhotos} name="intent" type="submit" value="another" variant="secondary">

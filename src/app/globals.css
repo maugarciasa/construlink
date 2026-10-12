@@ -1999,17 +1999,20 @@ h3,
   font-variant-numeric: lining-nums tabular-nums;
 }
 
-/* No celular o formulário é longo: as ações de salvar ficam fixas acima da barra inferior. */
+/* No celular o formulário é longo: depois de rolar, as ações de salvar acompanham a tela acima da barra inferior.
+   No topo ficam no fluxo normal para não cobrir campos (alvos de toque sobrepostos). */
 @media (max-width: 63.999rem) {
   .expense-actions {
-    position: sticky;
-    /* acima da barra inferior e do botão central "+", que sobressai ~1rem dela */
-    bottom: calc(3.875rem + var(--sab) + 1.25rem);
-    z-index: 10;
     margin-inline: -0.25rem;
     padding: 0.5rem 0.25rem;
     border-radius: 0.75rem;
     align-items: stretch;
+  }
+  .expense-actions[data-pinned] {
+    position: sticky;
+    /* acima da barra inferior e do botão central "+", que sobressai ~1rem dela */
+    bottom: calc(3.875rem + var(--sab) + 1.25rem);
+    z-index: 10;
     background: var(--surface);
     box-shadow: 0 -6px 12px -4px rgb(0 0 0 / 8%);
   }
