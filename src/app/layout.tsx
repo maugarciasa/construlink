@@ -32,7 +32,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html data-scroll-behavior="smooth" lang="pt-BR">
       <body>
         {children}
-        {/* After children so the skip link stays first in tab order; the button is fixed-position. */}
+        {/* After children so the skip link stays first in tab order; the installation notice reserves its own space. */}
         <PwaRuntime />
       </body>
     </html>

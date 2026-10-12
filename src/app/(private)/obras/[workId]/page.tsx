@@ -91,7 +91,7 @@ export default async function WorkSummaryPage({
 
       {loadFailed ? null : (
         <>
-        <Table caption="Previsto e gasto por categoria" className="data-table-stack">
+        <Table caption="Previsto e gasto por categoria" className="data-table-stack summary-categories">
           <TableHead>
             <TableRow>
               <TableHeader>Categoria</TableHeader>

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { createLocalE2EUser } from "./local-supabase";
-import { createWork, signIn } from "./helpers";
+import { createWork, signIn, secondaryContext } from "./helpers";
 
 async function expectNoHorizontalOverflow(page: Page) {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -15,7 +15,7 @@ test.describe("compartilhar obra", () => {
   test("dono gera link; convidado entra pelo link e vê a obra só para leitura", async ({ page, browser }) => {
     const owner = await createLocalE2EUser();
     const viewer = await createLocalE2EUser();
-    const viewerContext = await browser.newContext({ viewport: { width: 375, height: 812 } });
+    const viewerContext = await secondaryContext(browser, { viewport: { width: 375, height: 812 } });
     try {
       await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
       await signIn(page, owner.email, owner.password);

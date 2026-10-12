@@ -3,10 +3,12 @@
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { Button, FieldError, FieldLabel, Input } from "@/components/ui";
+import { useHydrated } from "@/modules/shared/use-hydrated";
 import { browserClient } from "./browser-client";
 
 /** `next` já chega validado por safeNextPath (página de login). */
 export function LoginForm({ onSwitchToSignUp, next = "/obras" }: { onSwitchToSignUp?: () => void; next?: string } = {}) {
+  const hydrated = useHydrated();
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const errorProps = error ? { "aria-describedby": "login-error", "aria-invalid": true } : {};
@@ -31,7 +33,7 @@ export function LoginForm({ onSwitchToSignUp, next = "/obras" }: { onSwitchToSig
   }
 
   return (
-    <form className="grid gap-5" onSubmit={submit}>
+    <form className="grid gap-5" method="post" onSubmit={submit}>
       <div className="grid gap-1.5">
         <FieldLabel htmlFor="email">E-mail</FieldLabel>
         <Input
@@ -70,7 +72,7 @@ export function LoginForm({ onSwitchToSignUp, next = "/obras" }: { onSwitchToSig
 
       <Button
         className="w-full mt-1"
-        disabled={pending}
+        disabled={pending || !hydrated}
         size="lg"
         type="submit"
         variant="primary"

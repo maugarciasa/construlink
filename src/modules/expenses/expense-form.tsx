@@ -276,65 +276,10 @@ export function ExpenseForm({
         </div>
         {labor ? <LaborCalculator onUse={(value) => { bump("amount"); setAmount(value); }} /> : null}
 
-        <div className="grid gap-3 rounded-xl border border-[var(--line)] p-3">
-          <p className="text-sm font-semibold">Preencher com foto ou voz</p>
-          <VoiceRecorder prepareResult={prepareVoiceResult} workId={workId} />
-          {transcript ? <p className="text-sm text-[var(--muted)]">Entendi: “{transcript}”. Confira os campos antes de salvar.</p> : null}
-
-          <NfeKeyField notice={nfeNotice} onKey={fillFromNfeKey} onValueChange={(value) => { setNfeText(value); setNfeNotice(""); }} value={nfeText} />
-
-          <div className="grid gap-2">
-            <FieldLabel htmlFor="receipt">Foto da nota (opcional)</FieldLabel>
-            <p className="text-xs text-[var(--muted)]">Até {MAX_RECEIPT_FILES} fotos. A leitura da primeira começa assim que ela é escolhida.</p>
-            {/* plain <input>: .ui-input's width:100% beats sr-only and pushed the page sideways at 375px */}
-            <input
-              accept="image/jpeg,image/png,image/webp,application/pdf"
-              className="peer sr-only"
-              id="receipt"
-              multiple
-              name="receipt"
-              onChange={(event) => {
-                scanRequest.current += 1;
-                setScanError("");
-                void photos.onPick(event);
-              }}
-              ref={fileRef}
-              type="file"
-            />
-            <label className="ui-button ui-button-secondary w-full min-w-0 cursor-pointer peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--focus)]" htmlFor="receipt">
-              <Camera aria-hidden="true" size={18} />
-              <span className="min-w-0 truncate">{photoLabel || "Fotografar ou escolher a nota"}</span>
-            </label>
-            {fileNames.length ? (
-              <Button disabled={scanning || photos.preparingPhotos || Boolean(photos.photoError)} onClick={readReceipt} type="button" variant="quiet">
-                <ScanLine aria-hidden="true" size={16} />
-                <span>{scanning ? "Lendo a nota…" : "Ler a nota de novo"}</span>
-              </Button>
-            ) : null}
-            {photos.photoError ? <FieldError id="photo-error">{photos.photoError}</FieldError> : null}
-            {scanError ? <FieldError id="scan-error">{scanError}</FieldError> : null}
-            <ReceiptList canRemove={canDelete} receipts={receipts} workId={workId} />
-          </div>
-        </div>
-
-        <div className="grid gap-1.5">
-          <FieldLabel htmlFor="counterparty">Fornecedor ou profissional</FieldLabel>
-          <Input id="counterparty" list="counterparty-options" maxLength={150} name="counterparty" onChange={(e) => setCounterparty(e.target.value)} value={counterparty} />
-          <datalist id="counterparty-options">
-            {counterparties.map((name) => <option key={name} value={name} />)}
-          </datalist>
-          {hint("counterparty")}
-        </div>
-
         <div className="grid gap-1.5">
           <FieldLabel htmlFor="occurredOn">Data</FieldLabel>
           <Input id="occurredOn" name="occurredOn" onChange={(e) => setOccurredOn(e.target.value)} required type="date" value={occurredOn} />
           {hint("occurredOn")}
-        </div>
-
-        <div className="grid gap-1.5">
-          <FieldLabel htmlFor="notes">Observação</FieldLabel>
-          <Input id="notes" maxLength={500} name="notes" onChange={(e) => setNotes(e.target.value)} value={notes} />
         </div>
 
         {retrying ? (
@@ -356,6 +301,69 @@ export function ExpenseForm({
             paid={paid}
           />
         )}
+
+        <details className="expense-options" open={receipts.length > 0 || Boolean(photos.photoError || scanError) ? true : undefined}>
+          <summary>Foto, voz ou chave da nota</summary>
+          <div className="grid gap-3 pt-3">
+            <VoiceRecorder prepareResult={prepareVoiceResult} workId={workId} />
+            {transcript ? <p className="text-sm text-[var(--muted)]">Entendi: “{transcript}”. Confira os campos antes de salvar.</p> : null}
+
+            <NfeKeyField notice={nfeNotice} onKey={fillFromNfeKey} onValueChange={(value) => { setNfeText(value); setNfeNotice(""); }} value={nfeText} />
+
+            <div className="grid gap-2">
+              <FieldLabel htmlFor="receipt">Foto da nota (opcional)</FieldLabel>
+              <p className="text-xs text-[var(--muted)]">Até {MAX_RECEIPT_FILES} fotos. A leitura da primeira começa assim que ela é escolhida.</p>
+              {/* plain <input>: .ui-input's width:100% beats sr-only and pushed the page sideways at 375px */}
+              <input
+                accept="image/jpeg,image/png,image/webp,application/pdf"
+                className="peer sr-only"
+                id="receipt"
+                multiple
+                name="receipt"
+                onChange={(event) => {
+                  scanRequest.current += 1;
+                  setScanError("");
+                  void photos.onPick(event);
+                }}
+                ref={fileRef}
+                type="file"
+              />
+              <label className="ui-button ui-button-secondary w-full min-w-0 cursor-pointer peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--focus)]" htmlFor="receipt">
+                <Camera aria-hidden="true" size={18} />
+                <span className="min-w-0 truncate">{photoLabel || "Fotografar ou escolher a nota"}</span>
+              </label>
+              {fileNames.length ? (
+                <Button disabled={scanning || photos.preparingPhotos || Boolean(photos.photoError)} onClick={readReceipt} type="button" variant="quiet">
+                  <ScanLine aria-hidden="true" size={16} />
+                  <span>{scanning ? "Lendo a nota…" : "Ler a nota de novo"}</span>
+                </Button>
+              ) : null}
+              {photos.photoError ? <FieldError id="photo-error">{photos.photoError}</FieldError> : null}
+              {scanError ? <FieldError id="scan-error">{scanError}</FieldError> : null}
+              <ReceiptList canRemove={canDelete} receipts={receipts} workId={workId} />
+            </div>
+          </div>
+        </details>
+
+        <details className="expense-options" open={counterparty || notes ? true : undefined}>
+          <summary>Fornecedor e observação</summary>
+          <div className="grid gap-4 pt-3">
+            <div className="grid gap-1.5">
+              <FieldLabel htmlFor="counterparty">Fornecedor ou profissional</FieldLabel>
+              <Input id="counterparty" list="counterparty-options" maxLength={150} name="counterparty" onChange={(e) => setCounterparty(e.target.value)} value={counterparty} />
+              <datalist id="counterparty-options">
+                {counterparties.map((name) => <option key={name} value={name} />)}
+              </datalist>
+              {hint("counterparty")}
+            </div>
+
+            <div className="grid gap-1.5">
+              <FieldLabel htmlFor="notes">Observação</FieldLabel>
+              <Input id="notes" maxLength={500} name="notes" onChange={(e) => setNotes(e.target.value)} value={notes} />
+            </div>
+
+          </div>
+        </details>
 
         {duplicate ? (
           <div className="grid gap-3 rounded-xl border border-[var(--line)] p-3" role="alert">

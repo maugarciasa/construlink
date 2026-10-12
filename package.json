@@ -16,6 +16,7 @@
     "test:coverage": "vitest run tests/unit --coverage",
     "test:coverage:all": "vitest run --config vitest.coverage.config.ts --no-file-parallelism --testTimeout=20000 --hookTimeout=30000 --coverage",
     "test:navigation": "node scripts/navigation-gate.mjs",
+    "test:mobile": "node scripts/mobile-gate.mjs",
     "test:integration": "vitest run tests/integration --no-file-parallelism --testTimeout=20000 --hookTimeout=30000",
     "db:reset:local": "supabase db reset --local --workdir .",
     "db:types": "node scripts/generate-db-types.mjs",

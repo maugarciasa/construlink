@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { createLocalE2EUser } from "./local-supabase";
-import { createWork, signIn } from "./helpers";
+import { createWork, signIn, secondaryContext, navigateSection } from "./helpers";
 
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==", "base64");
 
@@ -11,7 +11,7 @@ test.describe("diário de obra", () => {
   test("dono registra com foto; lançador registra e vê só o dele", async ({ page, browser }) => {
     const owner = await createLocalE2EUser();
     const launcher = await createLocalE2EUser();
-    const launcherContext = await browser.newContext();
+    const launcherContext = await secondaryContext(browser);
     try {
       await signIn(page, owner.email, owner.password);
       const workId = await createWork(page, `Obra Diário ${randomUUID()}`);
@@ -43,7 +43,7 @@ test.describe("diário de obra", () => {
       await guest.getByRole("button", { name: "Aceitar convite" }).click();
       await expect(guest).toHaveURL(new RegExp(`/obras/${workId}\\?convite=aceito$`));
 
-      await guest.getByRole("link", { name: "Diário", exact: true }).click();
+      await navigateSection(guest, "Diário");
       await expect(guest.getByRole("heading", { name: "Diário", level: 1 })).toBeVisible();
       await expect(guest.getByText("Concretagem da laje")).toHaveCount(0);
       await guest.getByLabel("O que foi feito").fill("Alvenaria do térreo");

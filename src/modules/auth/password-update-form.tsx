@@ -3,9 +3,11 @@
 import { FormEvent, useState } from "react";
 import { clearPwaShellCache } from "@/modules/pwa/runtime";
 import { Button, FieldLabel, Input } from "@/components/ui";
+import { useHydrated } from "@/modules/shared/use-hydrated";
 import { browserClient } from "./browser-client";
 
 export function PasswordUpdateForm() {
+  const hydrated = useHydrated();
   const [message, setMessage] = useState("");
   const [isError, setIsError] = useState(false);
   const [pending, setPending] = useState(false);
@@ -39,7 +41,7 @@ export function PasswordUpdateForm() {
   }
 
   return (
-    <form className="grid gap-5" onSubmit={submit}>
+    <form className="grid gap-5" method="post" onSubmit={submit}>
       <div className="grid gap-1.5">
         <FieldLabel htmlFor="new-password">Nova senha (mínimo 6 caracteres)</FieldLabel>
         <Input
@@ -80,7 +82,7 @@ export function PasswordUpdateForm() {
 
       <Button
         className="w-full mt-1"
-        disabled={pending}
+        disabled={pending || !hydrated}
         size="lg"
         type="submit"
         variant="primary"

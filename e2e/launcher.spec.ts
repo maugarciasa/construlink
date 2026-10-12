@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { createLocalE2EUser } from "./local-supabase";
-import { createWork, signIn } from "./helpers";
+import { createWork, signIn, secondaryContext } from "./helpers";
 
 test.describe("papel lançador", () => {
   test.skip(process.env.CONSTRULINK_E2E_CONFIG !== "valid", "requer Supabase local e sessão Auth real");
@@ -11,7 +11,7 @@ test.describe("papel lançador", () => {
     test.slow();
     const owner = await createLocalE2EUser();
     const launcher = await createLocalE2EUser();
-    const launcherContext = await browser.newContext();
+    const launcherContext = await secondaryContext(browser);
     try {
       await signIn(page, owner.email, owner.password);
       const name = `Obra Lançador ${randomUUID()}`;

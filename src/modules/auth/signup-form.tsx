@@ -3,9 +3,11 @@
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { Button, FieldError, FieldLabel, Input } from "@/components/ui";
+import { useHydrated } from "@/modules/shared/use-hydrated";
 import { browserClient } from "./browser-client";
 
 export function SignUpForm({ onSwitchToLogin, next }: { onSwitchToLogin?: () => void; next?: string } = {}) {
+  const hydrated = useHydrated();
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const [pending, setPending] = useState(false);
@@ -68,7 +70,7 @@ export function SignUpForm({ onSwitchToLogin, next }: { onSwitchToLogin?: () => 
   }
 
   return (
-    <form className="grid gap-5" onSubmit={submit}>
+    <form className="grid gap-5" method="post" onSubmit={submit}>
       <div className="grid gap-1.5">
         <FieldLabel htmlFor="signup-email">E-mail</FieldLabel>
         <Input
@@ -143,7 +145,7 @@ export function SignUpForm({ onSwitchToLogin, next }: { onSwitchToLogin?: () => 
 
       <Button
         className="w-full mt-1"
-        disabled={pending}
+        disabled={pending || !hydrated}
         size="lg"
         type="submit"
         variant="primary"

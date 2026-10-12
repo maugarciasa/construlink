@@ -31,6 +31,13 @@ test("pages run only scripts with the per-request nonce and still hydrate", asyn
     // the "Nova obra" dialog only opens after hydration
     await signIn(page, owner.email, owner.password);
     const workId = await createWork(page, "Obra da CSP");
+    // Owner settings and their form actions must hydrate under the nonce CSP.
+    await page.goto(`/obras/${workId}`);
+    await expect(page.getByRole("heading", { name: "Ajustes da obra", exact: true })).toBeVisible();
+    const rename = page.locator("form").filter({ has: page.locator("#work-name") });
+    await rename.getByLabel("Nome", { exact: true }).fill("Obra da CSP editada");
+    await rename.getByRole("button", { name: "Salvar", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Obra da CSP editada", exact: true, level: 1 })).toBeVisible();
     const response = await page.goto(`/obras/${workId}/despesas`);
     expect(nonceOf(response?.headers()["content-security-policy"])).toBeTruthy();
     // also covers the service worker registration, which 'strict-dynamic' would block without worker-src

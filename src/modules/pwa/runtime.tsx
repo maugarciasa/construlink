@@ -80,8 +80,12 @@ export function PwaRuntime() {
   }
 
   return (
-    <button className="pwa-install" onClick={install} type="button">
-      Instalar app
-    </button>
+    <aside aria-label="Instalação do aplicativo" className="pwa-install-notice">
+      <p>Tenha o Construlink na tela inicial.</p>
+      <div className="pwa-install-actions">
+        <button className="pwa-install" onClick={install} type="button">Instalar app</button>
+        <button className="pwa-dismiss" onClick={() => setInstallPrompt(null)} type="button">Agora não</button>
+      </div>
+    </aside>
   );
 }

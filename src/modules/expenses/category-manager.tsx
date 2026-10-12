@@ -25,7 +25,7 @@ function CategoryRow({ workId, id, name, kind }: { workId: string; id: string; n
         <input name="workId" type="hidden" value={workId} />
         <input name="id" type="hidden" value={id} />
         <Input aria-label={`Nome da categoria ${name}`} className="min-w-0 flex-[1_1_100%] sm:flex-[1_1_10rem]" defaultValue={name} maxLength={80} name="name" required />
-        <select aria-label={`Tipo de ${name}`} className="min-w-0 flex-1 sm:flex-none" defaultValue={kind} name="kind">
+        <select aria-label={`Tipo de ${name}`} className="min-w-0 flex-[1_1_9rem] sm:flex-none" defaultValue={kind} name="kind">
           {kinds.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
         </select>
         <Button disabled={saving} type="submit" variant="secondary">Salvar</Button>
@@ -65,7 +65,7 @@ export function CategoryManager({ workId, categories }: { workId: string; catego
                 aria-invalid={state.error ? true : undefined}
                 className="min-w-0 flex-[1_1_100%] sm:flex-[1_1_10rem]"
                 id="new-category-name" maxLength={80} name="name" required />
-              <select aria-label="Tipo da nova categoria" className="min-w-0 flex-1 sm:flex-none" defaultValue="other" name="kind">
+              <select aria-label="Tipo da nova categoria" className="min-w-0 flex-[1_1_9rem] sm:flex-none" defaultValue="other" name="kind">
                 {kinds.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
               </select>
               <Button disabled={adding} type="submit" variant="primary">Adicionar</Button>
