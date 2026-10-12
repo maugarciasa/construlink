@@ -9,7 +9,7 @@ const output = resolve(root, "public/icons");
 
 // The source art ships with rounded corners baked in; crop a square inside them, centered on the house.
 const crop = { left: 70, top: 62, width: 1100, height: 1100 };
-const square = () => sharp(source).extract(crop);
+const square = () => sharp(source).extract(crop).ensureAlpha();
 
 await mkdir(output, { recursive: true });
 for (const size of [180, 192, 512]) {
