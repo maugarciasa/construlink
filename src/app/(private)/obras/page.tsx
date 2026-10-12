@@ -4,7 +4,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { Badge, Card } from "@/components/ui";
 import { formatBRL } from "@/lib/format";
 import { NewWorkDialog } from "@/modules/works/new-work-dialog";
-import { loadWorkList } from "@/modules/works/queries";
+import { listMonthTotals, loadWorkList } from "@/modules/works/queries";
 
 export const metadata = { title: "Suas obras" };
 
@@ -13,7 +13,7 @@ export default async function WorksPage() {
   // works and memberships come from the layout's read (same request, deduped by cache())
   const [{ works: worksResult, memberships: { data: memberships } }, totalsResult, { data: claims }] = await Promise.all([
     loadWorkList(),
-    db.from("work_month_totals").select("work_id, spent_cents"),
+    listMonthTotals(db),
     db.auth.getClaims(),
   ]);
   const userId = claims?.claims.sub;

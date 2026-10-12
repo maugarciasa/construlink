@@ -20,6 +20,7 @@ npm run typecheck     # tsc --noEmit
 npm run test:unit     # Vitest testes unitários
 npm run test:db       # pgTAP no Supabase local
 npm run test:integration # Vitest testes de integração
+npm run test:coverage:all # unit + integração com pisos de cobertura (Supabase local ligado)
 CONSTRULINK_E2E_CONFIG=valid npm run test:e2e # Playwright autenticado
 npm run test:navigation  # gate do merge: Supabase descartável, E2E de navegação, pgTAP e integração
 npm run build         # Next.js build

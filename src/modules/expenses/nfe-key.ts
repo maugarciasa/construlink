@@ -17,7 +17,7 @@ export interface NfeKey {
   issueMonth: string;
 }
 
-export const NFE_KEY_ERROR = "Chave inválida. Confira os 44 números.";
+const NFE_KEY_ERROR = "Chave inválida. Confira os 44 números.";
 
 function checkDigit(first43: string): number {
   let sum = 0;

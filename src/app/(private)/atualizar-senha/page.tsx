@@ -1,4 +1,4 @@
-import { PasswordUpdateForm } from "@/modules/auth/forms";
+import { PasswordUpdateForm } from "@/modules/auth/password-update-form";
 
 export const metadata = { title: "Atualizar senha" };
 

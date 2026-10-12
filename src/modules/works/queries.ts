@@ -51,3 +51,10 @@ export const loadWorkList = cache(async () => {
 /** Categories of a work in display order; every page that lists them reads through here. */
 export const listCategories = (db: Db, workId: string) =>
   db.from("categories").select("id, name, kind").eq("work_id", workId).order("position");
+
+/** Spent per work and month, for the works list; RLS decides which works the user sees. */
+export const listMonthTotals = (db: Db) => db.from("work_month_totals").select("work_id, spent_cents");
+
+/** Planned and spent per category, in display order, for the budget page. */
+export const listCategoryTotals = (db: Db, workId: string) =>
+  db.from("work_category_totals").select("category_id, name, spent_cents, planned_cents").eq("work_id", workId).order("position");

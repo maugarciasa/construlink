@@ -3,7 +3,7 @@ import { isISODate } from "@/lib/dates";
 import { MAX_AMOUNT_CENTS } from "@/modules/shared/money-limits";
 import type { AssistantProvider } from "./provider-transport";
 
-export const voiceExpenseJsonSchema = {
+const voiceExpenseJsonSchema = {
   type: "object",
   additionalProperties: false,
   required: ["amountCents", "description", "counterpartyName", "categoryName", "occurredOn"],
@@ -16,7 +16,7 @@ export const voiceExpenseJsonSchema = {
   },
 } as const;
 
-export const voiceExpenseSchema = z.object({
+const voiceExpenseSchema = z.object({
   amountCents: z.number().int().positive().max(MAX_AMOUNT_CENTS).nullable().catch(null),
   description: z.string().nullable().transform((value) => value?.trim().slice(0, 200) || null),
   counterpartyName: z.string().nullable().transform((value) => value?.trim().slice(0, 150) || null),

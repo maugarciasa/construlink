@@ -14,7 +14,7 @@ export interface PayablesSummary {
   upcoming: PendingExpense[];
 }
 
-export const UPCOMING_DAYS = 7;
+const UPCOMING_DAYS = 7;
 
 /** Vencida: vencimento antes de hoje. Próximos: vence de hoje até hoje + 7 dias, do mais próximo ao mais distante. */
 export function summarizePayables(rows: PendingExpense[], today: string): PayablesSummary {
