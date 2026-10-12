@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { isISODate } from "@/lib/dates";
-import { MAX_AMOUNT_CENTS } from "@/modules/expenses/schema";
+import { MAX_AMOUNT_CENTS } from "@/modules/shared/money-limits";
 import type { AssistantProvider } from "./provider-transport";
 
 export const voiceExpenseJsonSchema = {

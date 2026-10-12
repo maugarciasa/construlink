@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createScenario, type Scenario } from "../helpers/scenario";
 import { acceptInvite, createInvite } from "@/modules/sharing/service";
-import { MAX_RECEIPT_BYTES } from "@/modules/expenses/receipt-limits";
+import { MAX_RECEIPT_BYTES } from "@/modules/shared/receipt-limits";
 import { attachWorkFile, deleteWorkFile, signedWorkFileUrls, WORK_FILES_BUCKET } from "@/modules/documents/work-files";
 
 const PNG = Uint8Array.from(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==", "base64"));

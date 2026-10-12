@@ -5,7 +5,7 @@ import { z } from "zod";
 import { getSession } from "@/lib/supabase/server";
 import { formText } from "@/lib/form";
 import { normalizeScanMimeType } from "@/modules/assistant/receipt-workflow";
-import { MAX_RECEIPT_BYTES } from "@/modules/expenses/receipt-limits";
+import { MAX_RECEIPT_BYTES } from "@/modules/shared/receipt-limits";
 import { type ActionState, NOT_SIGNED_IN } from "@/modules/shared/result";
 import { getWorkAccess } from "@/modules/sharing/access";
 import { READ_ONLY_ERROR } from "@/modules/sharing/invite";

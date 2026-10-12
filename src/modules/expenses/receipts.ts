@@ -1,7 +1,8 @@
 import { createHash, randomUUID } from "node:crypto";
 import { logActionError } from "@/lib/log";
 import { fail, GENERIC_ERROR, type Db, type ServiceResult } from "@/modules/shared/result";
-import { MAX_RECEIPT_BYTES, MAX_RECEIPT_FILES } from "./receipt-limits";
+import { MAX_RECEIPT_BYTES, MAX_RECEIPT_FILES } from "@/modules/shared/receipt-limits";
+import { matchesDeclaredType } from "@/modules/shared/file-types";
 import { makeThumbnail, thumbnailPath } from "./receipt-thumbnail";
 import { deleteExpense } from "./service";
 
@@ -25,6 +26,7 @@ export async function attachReceipt(db: Db, ownerId: string, expenseId: string, 
   const extension = EXTENSIONS[file.mimeType];
   if (!extension) return fail("Formato não suportado. Envie PDF, JPEG, PNG ou WebP.");
   if (file.bytes.byteLength < 1 || file.bytes.byteLength > MAX_RECEIPT_BYTES) return fail("O arquivo deve ter entre 1 byte e 15 MiB.");
+  if (!matchesDeclaredType(file.bytes, file.mimeType)) return fail("O conteúdo do arquivo não confere com o formato. Envie PDF, JPEG, PNG ou WebP de verdade.");
 
   const existing = await db.from("receipts").select("id").eq("id", receiptId).eq("expense_id", expenseId).eq("owner_id", ownerId).maybeSingle();
   if (existing.error) return fail(GENERIC_ERROR);

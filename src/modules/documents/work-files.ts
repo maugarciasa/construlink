@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { fail, GENERIC_ERROR, type Db, type ServiceResult } from "@/modules/shared/result";
-import { MAX_RECEIPT_BYTES } from "@/modules/expenses/receipt-limits";
+import { MAX_RECEIPT_BYTES } from "@/modules/shared/receipt-limits";
 import { logActionError } from "@/lib/log";
 import { FILE_EXTENSIONS, isAllowedFileType, matchesDeclaredType } from "@/modules/shared/file-types";
 

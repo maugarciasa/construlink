@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { addDaysISO, paymentBadge, summarizePayables } from "@/modules/dashboard/payables";
+import { addDaysISO } from "@/lib/dates";
+import { paymentBadge, summarizePayables } from "@/modules/dashboard/payables";
 
 const row = (id: string, amount_cents: number, due_on: string | null) => ({ id, description: id, amount_cents, due_on });
 

@@ -41,6 +41,8 @@ Quem aplica: o dono ou o agente, que tem autorização permanente desde 2026-10-
 6. Gere a imagem do commit da `main` localmente, envie com `docker save | ssh nexus docker load` e suba com `docker compose up -d` em `/opt/construlink` (container `construlink-app`), definindo `APP_RELEASE_SHA`. Mantenha a imagem anterior com tag própria para o rollback.
 7. Rode `node scripts/verify-release.mjs https://construlink.nallon.com.br <SHA>` e acrescente a linha do deploy em [environment-record.md](environment-record.md).
 
+**Compatibilidade para rollback.** A migration roda antes da imagem e o rollback troca só a imagem, então toda migration precisa funcionar com a imagem anterior (expand/contract): primeiro só acrescente (coluna nula ou com default, tabela, função, índice), depois da imagem nova estável remova o que ficou sem uso em outra migration. Não renomeie nem apague coluna, tabela ou função que a imagem anterior ainda lê. Se a migration quebrar mesmo assim, o caminho de volta do banco é a restauração do dump do passo 1 ([backup.md](backup.md)); não existe migration de reversão.
+
 ## Alerta de vencimento
 
 Aviso por Web Push de despesa a vencer, disparado pela rota `POST /api/cron/vencimentos`, chamada por um cron do host. A rota responde 503 sem as quatro variáveis, 401 com segredo errado e 200 com `{groups, sent, gone, failed}`.

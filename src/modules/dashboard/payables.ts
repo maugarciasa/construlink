@@ -1,3 +1,5 @@
+import { addDaysISO } from "@/lib/dates";
+
 export interface PendingExpense {
   id: string;
   description: string;
@@ -13,12 +15,6 @@ export interface PayablesSummary {
 }
 
 export const UPCOMING_DAYS = 7;
-
-export function addDaysISO(iso: string, days: number) {
-  const date = new Date(`${iso}T00:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
-}
 
 /** Vencida: vencimento antes de hoje. Próximos: vence de hoje até hoje + 7 dias, do mais próximo ao mais distante. */
 export function summarizePayables(rows: PendingExpense[], today: string): PayablesSummary {

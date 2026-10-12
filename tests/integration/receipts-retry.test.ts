@@ -9,7 +9,7 @@ import { createScenario, getLocalCredentials, type Scenario } from "../helpers/s
 describe("receipt retries", () => {
   let s: Scenario;
   let expenseId: string;
-  const files = Array.from({ length: 5 }, () => ({ bytes: new Uint8Array([1, 2, 3]), mimeType: "image/png" }));
+  const files = Array.from({ length: 5 }, () => ({ bytes: new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]), mimeType: "image/png" }));
   beforeEach(async () => {
     s = await createScenario();
     const saved = await saveExpense(s.userA.client, s.userA.id, { workId: s.workA, categoryId: s.categoryA, occurredOn: "2026-10-07", amountCents: 1000, description: "Receipt retry" });
@@ -31,7 +31,7 @@ describe("receipt retries", () => {
     expect((await s.userA.client.from("receipts").select("id").eq("expense_id", expenseId)).data).toHaveLength(5);
     expect((await s.userA.client.storage.from("receipts").list(`${s.userA.id}/${expenseId}`)).data).toHaveLength(5);
     // Reusing a key does not exempt genuinely new files from the five-photo limit.
-    expect((await attachReceipts(s.userA.client, s.userA.id, expenseId, [{ bytes: new Uint8Array([4, 5, 6]), mimeType: "image/png" }], key)).ok).toBe(false);
+    expect((await attachReceipts(s.userA.client, s.userA.id, expenseId, [{ bytes: new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 4, 5, 6]), mimeType: "image/png" }], key)).ok).toBe(false);
     expect((await s.userA.client.from("receipts").select("id").eq("expense_id", expenseId)).data).toHaveLength(5);
   });
 

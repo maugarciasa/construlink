@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MAX_AMOUNT_CENTS } from "@/modules/expenses/schema";
+import { MAX_AMOUNT_CENTS } from "@/modules/shared/money-limits";
 import { cleanName } from "./group";
 
 export const agreementInputSchema = z.object({

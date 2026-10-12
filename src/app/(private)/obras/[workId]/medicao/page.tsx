@@ -4,7 +4,7 @@ import { EmptyState } from "@/components/ui";
 import { todayISO } from "@/lib/format";
 import { MeasurementList } from "@/modules/measurements/measurement-list";
 import { listMeasurements } from "@/modules/measurements/service";
-import { loadWorkData } from "@/modules/works/queries";
+import { listCategories, loadWorkData } from "@/modules/works/queries";
 
 export const metadata = { title: "Medição" };
 
@@ -13,13 +13,13 @@ export default async function MeasurementsPage({ params }: { params: Promise<{ w
   const { work, role, data: [result, categories] } = await loadWorkData(workId, (db) =>
     Promise.all([
       listMeasurements(db, workId),
-      db.from("categories").select("id, name").eq("work_id", workId).eq("kind", "labor").order("position"),
+      listCategories(db, workId),
     ]),
   );
   if (role === "launcher") notFound();
   const canEdit = role === "owner";
   const groups = result.ok ? result.data : [];
-  const laborCategories = categories.data ?? [];
+  const laborCategories = (categories.data ?? []).filter((c) => c.kind === "labor");
   const pendingRelease = groups.some((g) => g.rows.some((r) => !r.releasedAt));
 
   return (

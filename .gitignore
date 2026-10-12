@@ -23,3 +23,5 @@ next-env.d.ts
 Thumbs.db
 # Git Bash creates this when a command redirects to NUL
 /NUL
+*.key
+*.dump

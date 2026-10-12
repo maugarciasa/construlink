@@ -2,6 +2,7 @@ import { cache } from "react";
 import { notFound } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { WorkRole } from "@/modules/sharing/access";
+import type { Db } from "@/modules/shared/result";
 
 export type { WorkRole } from "@/modules/sharing/access";
 
@@ -46,3 +47,7 @@ export const loadWorkList = cache(async () => {
   ]);
   return { works, memberships };
 });
+
+/** Categories of a work in display order; every page that lists them reads through here. */
+export const listCategories = (db: Db, workId: string) =>
+  db.from("categories").select("id, name, kind").eq("work_id", workId).order("position");

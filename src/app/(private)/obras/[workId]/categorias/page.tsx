@@ -1,13 +1,13 @@
 import { notFound, redirect } from "next/navigation";
 import { CategoryManager } from "@/modules/expenses/category-manager";
-import { loadWorkData } from "@/modules/works/queries";
+import { listCategories, loadWorkData } from "@/modules/works/queries";
 
 export const metadata = { title: "Categorias" };
 
 export default async function CategoriesPage({ params }: { params: Promise<{ workId: string }> }) {
   const { workId } = await params;
   const { work, role, data: { data } } = await loadWorkData(workId, (db) =>
-    db.from("categories").select("id, name, kind").eq("work_id", workId).order("position"),
+    listCategories(db, workId),
   );
   if (role === "launcher") notFound();
   if (role !== "owner") redirect(`/obras/${work.id}`);

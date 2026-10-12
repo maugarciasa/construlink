@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { installmentSummary, laborTotalCents, retryExpenseId } from "@/modules/expenses/form-helpers";
-import { MAX_RECEIPT_BYTES } from "@/modules/expenses/receipt-limits";
+import { MAX_RECEIPT_BYTES } from "@/modules/shared/receipt-limits";
 import { receiptFilesError } from "@/modules/expenses/receipts";
 
 const nbsp = (text: string | null) => text?.replace(/ /g, " ");

@@ -10,7 +10,7 @@ import { MarkPaidButton } from "@/modules/expenses/mark-paid-button";
 import { listExpenses } from "@/modules/expenses/service";
 import { SITUATIONS } from "@/modules/reports/build-report";
 import { canLaunchExpense } from "@/modules/sharing/access";
-import { loadWorkData } from "@/modules/works/queries";
+import { listCategories, loadWorkData } from "@/modules/works/queries";
 
 type Situation = keyof typeof SITUATIONS;
 // ponytail: the page still reads every matching row (light columns) for the count and total; only rendering is paged.
@@ -36,7 +36,7 @@ export default async function ExpensesPage({
   const { work, role, data: [loadedExpenses, categoriesResult] } = await loadWorkData(workId, (db) =>
     Promise.all([
       listExpenses(db, workId, { month, categoryId, situation: situation || undefined }),
-      db.from("categories").select("id, name").eq("work_id", workId).order("position"),
+      listCategories(db, workId),
     ]),
   );
   const canEdit = role === "owner"; // marcar como paga
