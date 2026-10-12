@@ -45,7 +45,7 @@ try {
   }
   console.log("Starting exclusive mobile stack (local ports 585xx)...");
   const excluded = ["realtime", "studio", "postgres-meta", "logflare", "vector", "supavisor", "imgproxy"];
-  
+
   run(process.execPath, [supabase, "start", "--workdir", scratch, "--exclude", excluded.join(",")], { stdio: ["ignore", log, log] });
   started = true;
   // Reset only the stack created above, never the shared local project.

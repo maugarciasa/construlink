@@ -20,7 +20,7 @@ export function ConfirmDialog({
   trigger: (open: (event?: MouseEvent<HTMLElement>) => void) => ReactNode;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const triggerRef = useRef<HTMLElement | null>(null);
+  const [triggerElement, setTriggerElement] = useState<HTMLElement | null>(null);
   const id = useId();
   const [opened, setOpened] = useState(false);
 
@@ -32,7 +32,7 @@ export function ConfirmDialog({
   return (
     <>
       {trigger((event) => {
-        triggerRef.current = event?.currentTarget ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+        setTriggerElement(event?.currentTarget ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null));
         setOpened(true);
       })}
       <dialog
@@ -41,7 +41,7 @@ export function ConfirmDialog({
         className="app-dialog"
         onClose={() => {
           setOpened(false);
-          if (triggerRef.current?.isConnected) triggerRef.current.focus({ preventScroll: true });
+          if (triggerElement?.isConnected) triggerElement.focus({ preventScroll: true });
         }}
         onClick={(event) => {
           if (event.target === dialogRef.current) dialogRef.current.close();
