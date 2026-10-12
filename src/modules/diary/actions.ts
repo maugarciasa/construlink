@@ -7,7 +7,7 @@ import { formText } from "@/lib/form";
 import { normalizeScanMimeType } from "@/modules/assistant/receipt-workflow";
 import { attachWorkFile } from "@/modules/documents/work-files";
 import { MAX_RECEIPT_BYTES } from "@/modules/shared/receipt-limits";
-import { MAX_REQUEST_PHOTO_BYTES } from "@/modules/expenses/form-helpers";
+import { MAX_REQUEST_PHOTO_BYTES } from "@/modules/shared/receipt-limits";
 import { type ActionState, NOT_SIGNED_IN } from "@/modules/shared/result";
 import { canLaunchExpense, getWorkAccess } from "@/modules/sharing/access";
 import { READ_ONLY_ERROR } from "@/modules/sharing/invite";

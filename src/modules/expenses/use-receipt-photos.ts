@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
-import { MAX_REQUEST_PHOTO_BYTES } from "./form-helpers";
+import { MAX_REQUEST_PHOTO_BYTES } from "@/modules/shared/receipt-limits";
 import { MAX_RECEIPT_FILES } from "@/modules/shared/receipt-limits";
 import { shrinkPhoto } from "./shrink-photo";
 

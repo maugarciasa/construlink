@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getSession } from "@/lib/supabase/server";
 import { formText } from "@/lib/form";
-import { ARCHIVED_WORK_ERROR, isArchivedWork } from "@/modules/expenses/service";
+import { ARCHIVED_WORK_ERROR, isArchivedWork } from "@/modules/works/archived";
 import { type ActionState, NOT_SIGNED_IN } from "@/modules/shared/result";
 import { READ_ONLY_ERROR } from "@/modules/sharing/invite";
 import { isReadOnlyWork } from "@/modules/sharing/service";

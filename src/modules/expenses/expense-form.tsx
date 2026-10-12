@@ -2,24 +2,22 @@
 
 import { startTransition, useActionState, useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Camera, ScanLine, Trash2 } from "lucide-react";
-import { Button, Card, ConfirmDialog, FieldError, FieldLabel, Input } from "@/components/ui";
+import { Button, Card, FieldError, FieldLabel, Input } from "@/components/ui";
 import { centsToInput } from "@/lib/format";
 import { scanReceiptAction, type VoiceExpenseData } from "@/modules/assistant/actions";
 import type { ActionState } from "@/modules/shared/result";
-import { deleteExpenseAction, saveExpenseAction } from "./actions";
 import { CategoryPicker, LaborCalculator, type CategoryOption } from "./category-picker";
+import { DeleteExpenseForm } from "./delete-expense-form";
+import { DuplicateNotice } from "./duplicate-notice";
+import { saveOrQueue } from "./expense-save";
 import { retryExpenseId } from "./form-helpers";
 import type { NfeKey } from "./nfe-key";
-import { NFE_VALUE_NOTICE, NfeKeyField } from "./nfe-key-field";
+import { NFE_VALUE_NOTICE } from "./nfe-key-field";
 import { useDraftUser } from "./draft-user";
-import { draftFromFormData, EDIT_OFFLINE_MESSAGE, isNetworkFailure, offlineDecision, PHOTOS_OFFLINE_MESSAGE, QUEUED_MESSAGE } from "./offline-draft";
-import { enqueueDraft } from "./offline-queue";
+import { QUEUED_MESSAGE } from "./offline-draft";
 import { PaymentFields } from "./payment-fields";
-import { ReceiptList } from "./receipt-list";
-import { MAX_RECEIPT_FILES } from "@/modules/shared/receipt-limits";
+import { ReceiptOptions } from "./receipt-options";
 import { photosError, useReceiptPhotos } from "./use-receipt-photos";
-import { VoiceRecorder } from "./voice-recorder";
 
 export interface ExpenseFormValues {
   id?: string;
@@ -33,29 +31,6 @@ export interface ExpenseFormValues {
   dueOn?: string;
   installmentNumber?: number;
   installmentCount?: number;
-}
-
-// Sem sinal: despesa nova só de texto vira rascunho no aparelho; com foto ou em edição, só avisa.
-async function saveOrQueue(userId: string | null, prev: ActionState, formData: FormData): Promise<ActionState> {
-  async function offline(): Promise<ActionState> {
-    const decision = offlineDecision(formData);
-    if (decision === "photos") return { error: PHOTOS_OFFLINE_MESSAGE };
-    if (decision === "edit") return { error: EDIT_OFFLINE_MESSAGE };
-    try {
-      if (!userId) return { error: EDIT_OFFLINE_MESSAGE };
-      await enqueueDraft(userId, draftFromFormData(formData));
-      return { queued: true };
-    } catch {
-      return { error: EDIT_OFFLINE_MESSAGE };
-    }
-  }
-  if (!navigator.onLine) return offline();
-  try {
-    return await saveExpenseAction(prev, formData);
-  } catch (error) {
-    if (isNetworkFailure(error, navigator.onLine)) return offline();
-    throw error;
-  }
 }
 
 export function ExpenseForm({
@@ -78,8 +53,6 @@ export function ExpenseForm({
   const userId = useDraftUser();
   const listHref = `/obras/${workId}/despesas`;
   const [state, save, saving] = useActionState<ActionState, FormData>((prev, body) => saveOrQueue(userId, prev, body), {});
-  const [deleteState, remove, deleting] = useActionState<ActionState, FormData>(deleteExpenseAction, {});
-  const deleteForm = useRef<HTMLFormElement>(null);
   const amountRef = useRef<HTMLInputElement>(null);
 
   const [amount, setAmount] = useState(values.amount);
@@ -231,8 +204,6 @@ export function ExpenseForm({
   }
 
   const hint = (field: string) => (aiFilled.includes(field) ? <p className="text-xs text-[var(--muted)]">Preenchido pela leitura da nota. Confira.</p> : null);
-  const { fileNames } = photos;
-  const photoLabel = fileNames.length > 1 ? `${fileNames.length} fotos: ${fileNames.join(", ")}` : fileNames[0];
 
   return (
     <Card className="grid gap-4">
@@ -302,48 +273,25 @@ export function ExpenseForm({
           />
         )}
 
-        <details className="expense-options" open={receipts.length > 0 || Boolean(photos.photoError || scanError) ? true : undefined}>
-          <summary>Foto, voz ou chave da nota</summary>
-          <div className="grid gap-3 pt-3">
-            <VoiceRecorder prepareResult={prepareVoiceResult} workId={workId} />
-            {transcript ? <p className="text-sm text-[var(--muted)]">Entendi: “{transcript}”. Confira os campos antes de salvar.</p> : null}
-
-            <NfeKeyField notice={nfeNotice} onKey={fillFromNfeKey} onValueChange={(value) => { setNfeText(value); setNfeNotice(""); }} value={nfeText} />
-
-            <div className="grid gap-2">
-              <FieldLabel htmlFor="receipt">Foto da nota (opcional)</FieldLabel>
-              <p className="text-xs text-[var(--muted)]">Até {MAX_RECEIPT_FILES} fotos. A leitura da primeira começa assim que ela é escolhida.</p>
-              {/* plain <input>: .ui-input's width:100% beats sr-only and pushed the page sideways at 375px */}
-              <input
-                accept="image/jpeg,image/png,image/webp,application/pdf"
-                className="peer sr-only"
-                id="receipt"
-                multiple
-                name="receipt"
-                onChange={(event) => {
-                  scanRequest.current += 1;
-                  setScanError("");
-                  void photos.onPick(event);
-                }}
-                ref={fileRef}
-                type="file"
-              />
-              <label className="ui-button ui-button-secondary w-full min-w-0 cursor-pointer peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--focus)]" htmlFor="receipt">
-                <Camera aria-hidden="true" size={18} />
-                <span className="min-w-0 truncate">{photoLabel || "Fotografar ou escolher a nota"}</span>
-              </label>
-              {fileNames.length ? (
-                <Button disabled={scanning || photos.preparingPhotos || Boolean(photos.photoError)} onClick={readReceipt} type="button" variant="quiet">
-                  <ScanLine aria-hidden="true" size={16} />
-                  <span>{scanning ? "Lendo a nota…" : "Ler a nota de novo"}</span>
-                </Button>
-              ) : null}
-              {photos.photoError ? <FieldError id="photo-error">{photos.photoError}</FieldError> : null}
-              {scanError ? <FieldError id="scan-error">{scanError}</FieldError> : null}
-              <ReceiptList canRemove={canDelete} receipts={receipts} workId={workId} />
-            </div>
-          </div>
-        </details>
+        <ReceiptOptions
+          canDelete={canDelete}
+          fileRef={fileRef}
+          nfe={{ text: nfeText, notice: nfeNotice, onKey: fillFromNfeKey, onChange: (value) => { setNfeText(value); setNfeNotice(""); } }}
+          onPick={(event) => {
+            scanRequest.current += 1;
+            setScanError("");
+            void photos.onPick(event);
+          }}
+          onRead={readReceipt}
+          open={receipts.length > 0 || Boolean(photos.photoError || scanError)}
+          photos={photos}
+          prepareVoiceResult={prepareVoiceResult}
+          receipts={receipts}
+          scanError={scanError}
+          scanning={scanning}
+          transcript={transcript}
+          workId={workId}
+        />
 
         <details className="expense-options" open={counterparty || notes ? true : undefined}>
           <summary>Fornecedor e observação</summary>
@@ -366,23 +314,14 @@ export function ExpenseForm({
         </details>
 
         {duplicate ? (
-          <div className="grid gap-3 rounded-xl border border-[var(--line)] p-3" role="alert">
-            <p className="text-base">Já existe uma despesa igual neste dia: {duplicate.description}</p>
-            <div className="grid gap-2 sm:flex">
-              <Button className="w-full sm:w-auto" disabled={saving} name="confirmDuplicate" type="submit" value="1" variant="primary">Salvar mesmo assim</Button>
-              <Button
-                className="w-full sm:w-auto"
-                onClick={() => {
-                  setReviewed(state);
-                  amountRef.current?.focus();
-                }}
-                type="button"
-                variant="secondary"
-              >
-                Revisar
-              </Button>
-            </div>
-          </div>
+          <DuplicateNotice
+            description={duplicate.description}
+            onReview={() => {
+              setReviewed(state);
+              amountRef.current?.focus();
+            }}
+            saving={saving}
+          />
         ) : state.error ? (
           <FieldError id="expense-error">{state.error}</FieldError>
         ) : null}
@@ -400,30 +339,7 @@ export function ExpenseForm({
         </div>
       </form>
 
-      {values.id && canDelete ? (
-        <form
-          action={remove}
-          className="border-t border-[var(--line)] pt-4"
-          ref={deleteForm}
-        >
-          <input name="workId" type="hidden" value={workId} />
-          <input name="expenseId" type="hidden" value={values.id} />
-          <ConfirmDialog
-            confirmLabel="Excluir despesa"
-            description="Não dá para desfazer."
-            onConfirm={() => deleteForm.current?.requestSubmit()}
-            title="Excluir esta despesa?"
-            tone="danger"
-            trigger={(open) => (
-              <Button disabled={deleting} onClick={open} type="button" variant="danger-soft">
-                <Trash2 aria-hidden="true" size={15} />
-                <span>Excluir despesa</span>
-              </Button>
-            )}
-          />
-          {deleteState.error ? <FieldError id="expense-delete-error">{deleteState.error}</FieldError> : null}
-        </form>
-      ) : null}
+      {values.id && canDelete ? <DeleteExpenseForm expenseId={values.id} workId={workId} /> : null}
     </Card>
   );
 }

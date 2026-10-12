@@ -37,3 +37,6 @@ export async function deleteAccount(db: Db, userId: string, email: string, passw
   await db.auth.signOut({ scope: "local" });
   return { ok: true, data: undefined };
 }
+
+/** Dados do próprio usuário em JSON (a função do banco confere auth.uid()). */
+export const exportMyData = (db: Db) => db.rpc("export_my_data");

@@ -6,7 +6,7 @@ import type { Db } from "@/modules/shared/result";
 
 export type { WorkRole } from "@/modules/sharing/access";
 
-export async function loadWork(workId: string, client?: Awaited<ReturnType<typeof createSupabaseServerClient>>) {
+async function loadWork(workId: string, client?: Awaited<ReturnType<typeof createSupabaseServerClient>>) {
   const db = client ?? await createSupabaseServerClient();
   const [{ data: work }, { data: claims }] = await Promise.all([
     db.from("works").select("id, name, status, expected_end_on, owner_id").eq("id", workId).maybeSingle(),

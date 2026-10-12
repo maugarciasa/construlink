@@ -24,6 +24,6 @@ export interface ActionState {
   code?: "signed_out";
 }
 
-export const SIGNED_OUT_MESSAGE = "Entre novamente para continuar.";
+const SIGNED_OUT_MESSAGE = "Entre novamente para continuar.";
 /** What every Server Action returns without a session; the offline queue stops on `code`, never on the text. */
 export const NOT_SIGNED_IN: ActionState = { error: SIGNED_OUT_MESSAGE, code: "signed_out" };

@@ -3,7 +3,7 @@
 import { useActionState, useMemo, useState, type ChangeEvent } from "react";
 import { Camera } from "lucide-react";
 import { Button, Card, CardContent, CardHeader, FieldError, FieldLabel, Input } from "@/components/ui";
-import { MAX_REQUEST_PHOTO_BYTES } from "@/modules/expenses/form-helpers";
+import { MAX_REQUEST_PHOTO_BYTES } from "@/modules/shared/receipt-limits";
 import { shrinkPhoto } from "@/modules/expenses/shrink-photo";
 import type { ActionState } from "@/modules/shared/result";
 import { keepFieldsOnSubmit, useSuccessKey } from "@/modules/shared/keep-fields";
