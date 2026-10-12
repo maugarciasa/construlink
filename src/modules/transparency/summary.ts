@@ -2,7 +2,7 @@ import { z } from "zod";
 
 const cents = z.number().int().nonnegative();
 
-export const publicSummarySchema = z.object({
+const publicSummarySchema = z.object({
   title: z.string().nullable(),
   workName: z.string().max(200),
   status: z.enum(["active", "archived"]),

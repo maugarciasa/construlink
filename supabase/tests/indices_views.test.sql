@@ -1,5 +1,5 @@
 BEGIN;
-SELECT plan(9);
+SELECT plan(10);
 
 -- 4a..01 dono, 4a..02 outra pessoa; 5a..01/02 obras
 INSERT INTO auth.users (id, email) VALUES
@@ -17,6 +17,23 @@ SELECT has_index('public', 'works', 'works_owner_idx', 'owner_id', 'obras indexa
 SELECT is((SELECT count(*)::int FROM pg_indexes WHERE schemaname = 'public'
   AND indexname IN ('expenses_created_by_only_idx', 'work_diary_entries_created_by_idx', 'work_files_created_by_idx')), 3,
   'created_by indexado nas três tabelas que o usam');
+
+-- Toda FK de public tem um índice que começa por ela: ou pela primeira coluna da FK, ou por todas as
+-- colunas dela em qualquer ordem. Sem isso, apagar a linha pai (obra, categoria, despesa) varre o filho.
+SELECT is_empty($$
+  SELECT c.conrelid::regclass::text || '.' || c.conname
+  FROM pg_constraint c
+  WHERE c.contype = 'f' AND c.connamespace = 'public'::regnamespace
+    AND NOT EXISTS (
+      SELECT 1 FROM pg_index i
+      WHERE i.indrelid = c.conrelid AND i.indisvalid
+        AND (
+          i.indkey[0] = c.conkey[1]
+          OR (SELECT array_agg(k ORDER BY k) FROM unnest(i.indkey::int2[]) WITH ORDINALITY t(k, o) WHERE o <= cardinality(c.conkey))
+             = (SELECT array_agg(k ORDER BY k) FROM unnest(c.conkey) k)
+        )
+    )
+$$, 'toda FK de public tem índice que a cobre');
 
 -- A purga apaga só as chaves antigas de quem chama.
 INSERT INTO public.expense_creation_requests (owner_id, creation_key, work_id, payload, created_at) VALUES

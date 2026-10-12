@@ -12,8 +12,9 @@ import { expenseFormToInput } from "./form-input";
 import { z } from "zod";
 import { attachReceipts, countReceipts, deleteExpenseWithReceipts, receiptFilesError, removeReceipt } from "./receipts";
 import { normalizeScanMimeType } from "@/modules/assistant/receipt-workflow";
+import { ARCHIVED_WORK_ERROR, isArchivedWork } from "@/modules/works/archived";
 import { expenseInputSchema } from "./schema";
-import { ARCHIVED_WORK_ERROR, deleteCategory, findPossibleDuplicate, isArchivedWork, markExpensePaid, saveBudgetItem, saveCategory, saveExpense } from "./service";
+import { deleteCategory, findPossibleDuplicate, markExpensePaid, saveBudgetItem, saveCategory, saveExpense } from "./service";
 
 function done(result: ServiceResult<{ id: string } | undefined>, workId: string, success: string): ActionState {
   if (!result.ok) return { error: result.error };

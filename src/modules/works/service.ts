@@ -1,7 +1,7 @@
 import { dbError, fail, GENERIC_ERROR, type Db, type ServiceResult } from "@/modules/shared/result";
 import { workExpectedEndSchema, workInputSchema } from "./work-schema";
 
-export const defaultCategories = [
+const defaultCategories = [
   { name: "Materiais", kind: "material" },
   { name: "Mão de obra", kind: "labor" },
   { name: "Serviços", kind: "other" },

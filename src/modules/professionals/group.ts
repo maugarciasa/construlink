@@ -24,7 +24,7 @@ export interface Professional {
   balanceCents: number | null;
 }
 
-export const NO_NAME_LABEL = "Sem nome informado";
+const NO_NAME_LABEL = "Sem nome informado";
 
 export const cleanName = (value: string | null | undefined) => (value ?? "").trim().replace(/\s+/g, " ");
 export const normalizeName = (value: string | null | undefined) => cleanName(value).toLocaleLowerCase("pt-BR");

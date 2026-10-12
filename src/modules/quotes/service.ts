@@ -34,7 +34,7 @@ const firstIssue = (error: { issues: { message: string }[] }) => error.issues[0]
 export const quantityText = (quantity: number) => new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 3 }).format(quantity);
 
 /** "Cimento (50 saco)": item até 150 letras, quantidade até 15 e unidade até 20 cabem nas 200 da descrição. */
-export const quoteDescription = (item: string, quantity: number, unit: string) => `${item} (${quantityText(quantity)} ${unit})`;
+const quoteDescription = (item: string, quantity: number, unit: string) => `${item} (${quantityText(quantity)} ${unit})`;
 
 export async function listQuotes(db: Db, workId: string): Promise<ServiceResult<QuoteView[]>> {
   const [quotes, offers] = await Promise.all([

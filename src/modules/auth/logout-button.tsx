@@ -22,7 +22,7 @@ export function LogoutButton() {
     if (userId) await clearDrafts(userId).catch(() => undefined);
     await clearPwaShellCache();
     // Full navigation clears cached private RSC data at an authentication boundary.
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- navegação completa de propósito (router.push manteria o cache RSC privado); o destino é fixo
     window.location.assign("/entrar");
   }
 

@@ -1,5 +1,5 @@
 begin;
-select no_plan();
+select plan(14);
 insert into auth.users (id, email) values
  ('18000000-0000-4000-8000-000000000001', 'owner@summary.test'),
  ('18000000-0000-4000-8000-000000000002', 'launcher@summary.test'),

@@ -3,9 +3,6 @@ import { splitInstallments } from "@/lib/money";
 import type { ActionState } from "@/modules/shared/result";
 import { brlToCents } from "@/lib/form";
 
-/** Limite do corpo da requisição (next.config: serverActions.bodySizeLimit), com folga para os outros campos. */
-export const MAX_REQUEST_PHOTO_BYTES = 15 * 1024 * 1024;
-
 /** "3 × R$ 400,00"; com resto, "1 × R$ 3,34 + 2 × R$ 3,33". `null` se o valor ou as parcelas não servem. */
 export function installmentSummary(amount: string, count: number): string | null {
   const cents = brlToCents(amount);

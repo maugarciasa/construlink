@@ -17,7 +17,7 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ getSession: mocks.session }));
 vi.mock("@/modules/sharing/access", () => ({ getWorkAccess: mocks.access }));
 vi.mock("@/modules/sharing/service", () => ({ isReadOnlyWork: mocks.readOnly }));
-vi.mock("@/modules/expenses/service", () => ({ ARCHIVED_WORK_ERROR: "arquivada", isArchivedWork: async () => false }));
+vi.mock("@/modules/works/archived", () => ({ ARCHIVED_WORK_ERROR: "arquivada", isArchivedWork: async () => false }));
 vi.mock("@/modules/stock/service", () => mocks.services);
 vi.mock("@/modules/quotes/service", () => mocks.services);
 vi.mock("@/modules/measurements/service", () => mocks.services);
