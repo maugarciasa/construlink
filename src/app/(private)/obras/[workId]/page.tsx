@@ -51,7 +51,6 @@ export default async function WorkSummaryPage({
     <div className="grid gap-6">
       <div className="ui-page-header">
         <div>
-          <p className="ui-page-eyebrow">Resumo</p>
           <h1 className="ui-page-title">{work.name}</h1>
           {isOwner ? null : <p className="mt-2"><Badge variant="info">Compartilhada · somente leitura</Badge></p>}
         </div>
@@ -73,13 +72,17 @@ export default async function WorkSummaryPage({
         <p className="field-error" role="alert">Não foi possível carregar os totais da obra. Recarregue a página.</p>
       ) : (
         <div className="stat-grid">
-          <StatCard cents={total} label="Gasto total">
+          <StatCard cents={total} label="Gasto total" primary>
             <p className="stat-sub">
               <span>Pago <NumericText>{formatBRL(paid)}</NumericText></span>
               <span>A pagar <NumericText>{formatBRL(pending)}</NumericText></span>
             </p>
           </StatCard>
-          <StatCard cents={currentMonth} label="Gasto neste mês" />
+          <StatCard cents={currentMonth} label="Gasto neste mês">
+            <p className="stat-sub">
+              <span>Acumulado do mês atual</span>
+            </p>
+          </StatCard>
         </div>
       )}
 

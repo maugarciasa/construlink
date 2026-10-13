@@ -22,10 +22,10 @@ export function MonthChart({ months }: { months: Month[] }) {
       {/* row-reverse with newest first: the scroll starts at the right edge, on the current month */}
       <div aria-label={chartSummary(months)} className="month-chart" role="img" tabIndex={0}>
         {[...months].reverse().map((m, i) => (
-          <div className="month-chart-item" data-current={i === 0 || undefined} key={m.month}>
+          <div className="month-chart-item" data-current={i === 0 || undefined} data-empty={!m.spentCents || undefined} key={m.month}>
             <span className="month-chart-value">{m.spentCents ? formatBRLCompact(m.spentCents) : "—"}</span>
             <span className="month-chart-track">
-              <span className="month-chart-bar" style={{ height: m.spentCents ? `max(3px, ${(m.spentCents / max) * 100}%)` : 0 }} />
+              <span className="month-chart-bar" style={{ height: m.spentCents ? `max(4px, ${(m.spentCents / max) * 100}%)` : "2px" }} />
             </span>
             <span className="month-chart-label">{formatMonthShortBR(m.month)}</span>
           </div>

@@ -6,10 +6,10 @@ import type { PayablesSummary } from "./payables";
 import type { Projection } from "./projection";
 
 /** Cartão de total: o valor encolhe com a largura do cartão (container query) para caber R$ 1.234.567,89 no celular. */
-export function StatCard({ label, cents, children }: { label: string; cents: number; children?: ReactNode }) {
+export function StatCard({ label, cents, primary, children }: { label: string; cents: number; primary?: boolean; children?: ReactNode }) {
   return (
-    <Card className="stat-card">
-      <p className="text-sm text-[var(--muted)]">{label}</p>
+    <Card className="stat-card" data-primary={primary || undefined}>
+      <p className="text-sm font-medium text-[var(--muted)]">{label}</p>
       <p className="stat-value"><NumericText>{formatBRL(cents)}</NumericText></p>
       {children}
     </Card>

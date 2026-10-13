@@ -8,5 +8,6 @@ describe("Mobile Viewport Configuration", () => {
     expect(viewport.initialScale).toBe(1);
     expect(viewport.maximumScale).toBe(5);
     expect(viewport.viewportFit).toBe("cover");
+    expect(viewport.interactiveWidget).toBe("resizes-content");
   });
 });

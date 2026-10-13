@@ -32,16 +32,19 @@ export function BudgetRow({ workId, categoryId, name, planned }: { workId: strin
     >
       <input name="workId" type="hidden" value={workId} />
       <input name="categoryId" type="hidden" value={categoryId} />
-      <Input
-        aria-label={`Valor previsto de ${name}`}
-        defaultValue={planned}
-        inputMode="decimal"
-        name="planned"
-        onBlur={(event) => {
-          if (event.currentTarget.value !== lastSubmitted.current) event.currentTarget.form?.requestSubmit();
-        }}
-        placeholder="0,00"
-      />
+      <div className="expense-amount">
+        <span aria-hidden="true">R$</span>
+        <Input
+          aria-label={`Valor previsto de ${name}`}
+          defaultValue={planned}
+          inputMode="decimal"
+          name="planned"
+          onBlur={(event) => {
+            if (event.currentTarget.value !== lastSubmitted.current) event.currentTarget.form?.requestSubmit();
+          }}
+          placeholder="0,00"
+        />
+      </div>
       {/* Always mounted so screen readers announce the text change; absolute while empty so the grid adds no gap. */}
       <p className="flex items-center gap-1 text-xs text-[var(--muted)] empty:absolute" role="status">
         {pending ? "Salvando…" : showSaved ? (
