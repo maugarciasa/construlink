@@ -11,25 +11,30 @@ export function LoginForm({ onSwitchToSignUp, next = "/obras" }: { onSwitchToSig
   const hydrated = useHydrated();
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
-  const errorProps = error ? { "aria-describedby": "login-error", "aria-invalid": true } : {};
+
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
     setPending(true);
-    const form = new FormData(event.currentTarget);
-    const supabase = await browserClient();
-    const { error: loginError } = await supabase.auth.signInWithPassword({
-      email: String(form.get("email") ?? "").trim(),
-      password: String(form.get("password") ?? ""),
-    });
-    setPending(false);
-    if (loginError) {
-      setError("E-mail ou senha inválidos. Verifique suas credenciais.");
-      return;
+    try {
+      const form = new FormData(event.currentTarget);
+      const supabase = await browserClient();
+      const { error: loginError } = await supabase.auth.signInWithPassword({
+        email: String(form.get("email") ?? "").trim(),
+        password: String(form.get("password") ?? ""),
+      });
+      if (loginError) {
+        setError("E-mail ou senha inválidos. Verifique suas credenciais.");
+        return;
+      }
+      // Full navigation clears cached private RSC data at an authentication boundary.
+      window.location.assign(next);
+    } catch {
+      setError("Não foi possível entrar. Tente novamente.");
+    } finally {
+      setPending(false);
     }
-    // Full navigation clears cached private RSC data at an authentication boundary.
-    window.location.assign(next);
   }
 
   return (
@@ -40,7 +45,6 @@ export function LoginForm({ onSwitchToSignUp, next = "/obras" }: { onSwitchToSig
           autoComplete="username"
           id="email"
           name="email"
-          {...errorProps}
           placeholder="seu@email.com"
           required
           type="email"
@@ -61,7 +65,6 @@ export function LoginForm({ onSwitchToSignUp, next = "/obras" }: { onSwitchToSig
           autoComplete="current-password"
           id="password"
           name="password"
-          {...errorProps}
           placeholder="Sua senha segura"
           required
           type="password"

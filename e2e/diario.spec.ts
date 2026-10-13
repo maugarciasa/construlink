@@ -28,6 +28,7 @@ test.describe("diário de obra", () => {
       await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBe(1);
 
       await page.goto(`/obras/${workId}`);
+      await page.locator("summary").filter({ hasText: "Ajustes da obra" }).click();
       await page.getByLabel("Papel da pessoa").selectOption("launcher");
       await page.getByRole("button", { name: "Gerar link de convite" }).click();
       const link = page.getByLabel("Link do convite");

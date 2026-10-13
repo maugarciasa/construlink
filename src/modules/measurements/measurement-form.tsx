@@ -3,6 +3,8 @@
 import { useActionState } from "react";
 import { Button, FieldError, FieldLabel, Input } from "@/components/ui";
 import { keepFieldsOnSubmit, useSuccessKey } from "@/modules/shared/keep-fields";
+import { FieldMessages } from "@/modules/shared/field-messages";
+import { fieldErrorProps } from "@/modules/shared/field-errors";
 import type { ActionState } from "@/modules/shared/result";
 import { createMeasurementAction, releaseMeasurementAction } from "./actions";
 
@@ -18,20 +20,21 @@ export function MeasurementForm({ workId, agreementId, name, lastPct, today }: {
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="grid gap-1.5">
           <FieldLabel htmlFor={id("pct")}>Andamento acumulado (%)</FieldLabel>
-          <Input id={id("pct")} inputMode="numeric" max={100} min={lastPct + 1} name="percentCumulative" required step={1} type="number" />
+          <Input id={id("pct")} inputMode="numeric" max={100} min={lastPct + 1} {...fieldErrorProps(state, "percentCumulative", id("error"))} name="percentCumulative" required step={1} type="number" />
         </div>
         <div className="grid gap-1.5">
           <FieldLabel htmlFor={id("date")}>Data</FieldLabel>
-          <Input defaultValue={today} id={id("date")} max={today} name="measuredOn" required type="date" />
+          <Input defaultValue={today} id={id("date")} max={today} {...fieldErrorProps(state, "measuredOn", id("error"))} name="measuredOn" required type="date" />
         </div>
       </div>
       <div className="grid gap-1.5">
         <FieldLabel htmlFor={id("note")}>Observação (opcional)</FieldLabel>
-        <Input autoComplete="off" id={id("note")} maxLength={500} name="note" />
+        <textarea autoComplete="off" className="ui-input" id={id("note")} maxLength={500} {...fieldErrorProps(state, "note", id("error"))} name="note" rows={2} />
       </div>
+      <FieldMessages state={state} id={id("error")} />
       {state.error ? <FieldError id={id("error")}>{state.error}</FieldError> : null}
       {state.success ? <p className="text-sm text-[var(--muted)]" role="status">{state.success}</p> : null}
-      <Button disabled={pending} type="submit" variant="primary">Registrar medição</Button>
+      <Button disabled={pending} type="submit" variant="primary">{pending ? "Registrando…" : "Registrar medição"}</Button>
     </form>
   );
 }
@@ -53,17 +56,18 @@ export function ReleaseForm({ workId, measurementId, label, categories, today }:
       <div className="grid gap-2 sm:grid-cols-2">
         <div className="grid gap-1">
           <FieldLabel htmlFor={id("category")}>Categoria</FieldLabel>
-          <select defaultValue={categories[0]?.id} id={id("category")} name="categoryId" required>
+          <select defaultValue={categories[0]?.id} id={id("category")} {...fieldErrorProps(state, "categoryId", id("error"))} name="categoryId" required>
             {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </div>
         <div className="grid gap-1">
           <FieldLabel htmlFor={id("due")}>Vencimento</FieldLabel>
-          <Input defaultValue={today} id={id("due")} name="dueOn" required type="date" />
+          <Input defaultValue={today} id={id("due")} {...fieldErrorProps(state, "dueOn", id("error"))} name="dueOn" required type="date" />
         </div>
       </div>
+      <FieldMessages state={state} id={id("error")} />
       {state.error ? <FieldError id={id("error")}>{state.error}</FieldError> : null}
-      <Button disabled={pending} size="sm" type="submit" variant="primary">Liberar pagamento</Button>
+      <Button disabled={pending} size="sm" type="submit" variant="primary">{pending ? "Liberando…" : "Liberar pagamento"}</Button>
     </form>
   );
 }

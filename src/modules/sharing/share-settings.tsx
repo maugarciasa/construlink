@@ -90,7 +90,7 @@ function InviteRow({ workId, invite }: { workId: string; invite: PendingInvite }
 }
 
 /** Seção "Compartilhar" dos ajustes: só aparece para o dono. */
-export function ShareSettings({ workId, members, invites }: { workId: string; members: WorkMember[]; invites: PendingInvite[] }) {
+export function ShareSettings({ workId, members, invites, membersLoadFailed = false, invitesLoadFailed = false }: { workId: string; members: WorkMember[]; invites: PendingInvite[]; membersLoadFailed?: boolean; invitesLoadFailed?: boolean }) {
   const [state, create, creating] = useActionState<ActionState, FormData>(createInviteAction, {});
 
   return (
@@ -120,7 +120,7 @@ export function ShareSettings({ workId, members, invites }: { workId: string; me
 
       <div className="grid gap-2">
         <h4 className="text-sm font-semibold">Pessoas com acesso</h4>
-        {members.length ? (
+        {membersLoadFailed ? <p className="field-error" role="alert">Não foi possível carregar pessoas com acesso. Recarregue a página.</p> : members.length ? (
           <ul className="grid gap-2">
             {members.map((member, index) => (
               <MemberRow index={index} key={member.userId} member={member} workId={workId} />
@@ -131,7 +131,7 @@ export function ShareSettings({ workId, members, invites }: { workId: string; me
         )}
       </div>
 
-      {invites.length ? (
+      {invitesLoadFailed ? <p className="field-error" role="alert">Não foi possível carregar convites. Recarregue a página.</p> : invites.length ? (
         <div className="grid gap-2">
           <h4 className="text-sm font-semibold">Links ainda não usados</h4>
           <ul className="grid gap-2">

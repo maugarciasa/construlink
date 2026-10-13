@@ -151,8 +151,20 @@ export default async function ExpensesPage({
         </Table>
       ) : (
         <EmptyState
-          action={canLaunch ? <Link className="ui-button ui-button-primary" href={newHref}>Lançar despesa</Link> : undefined}
-          description="Nenhuma despesa encontrada para este filtro."
+          action={
+            filtered ? (
+              <Link className="ui-button ui-button-secondary" href={`/obras/${work.id}/despesas`}>Limpar filtro</Link>
+            ) : canLaunch && work.status === "active" ? (
+              <Link className="ui-button ui-button-primary" href={newHref}>Lançar despesa</Link>
+            ) : undefined
+          }
+          description={
+            filtered
+              ? "Nenhuma despesa encontrada para este filtro."
+              : work.status === "archived"
+                ? "Esta obra está arquivada e não possui despesas registradas."
+                : "Nenhuma despesa registrada nesta obra ainda."
+          }
           title="Sem despesas"
         />
       )}

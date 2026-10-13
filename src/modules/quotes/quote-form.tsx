@@ -4,6 +4,8 @@ import { startTransition, useActionState } from "react";
 import { Trash2 } from "lucide-react";
 import { Button, Card, CardContent, CardHeader, ConfirmDialog, FieldError, FieldLabel, Input } from "@/components/ui";
 import { keepFieldsOnSubmit, useSuccessKey } from "@/modules/shared/keep-fields";
+import { FieldMessages } from "@/modules/shared/field-messages";
+import { fieldErrorProps } from "@/modules/shared/field-errors";
 import type { ActionState } from "@/modules/shared/result";
 import { addOfferAction, chooseOfferAction, createQuoteAction, deleteQuoteAction, launchChosenOfferAction } from "./actions";
 
@@ -20,21 +22,22 @@ export function QuoteForm({ workId }: { workId: string }) {
           <input name="workId" type="hidden" value={workId} />
           <div className="grid gap-1.5">
             <FieldLabel htmlFor="quote-item">Item</FieldLabel>
-            <Input autoComplete="off" id="quote-item" maxLength={150} name="item" placeholder="Cimento CP-II 50 kg" required />
+            <Input autoComplete="off" id="quote-item" maxLength={150} {...fieldErrorProps(state, "item", "quote-error")} name="item" placeholder="Cimento CP-II 50 kg" required />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="grid gap-1.5">
               <FieldLabel htmlFor="quote-quantity">Quantidade</FieldLabel>
-              <Input defaultValue="1" id="quote-quantity" inputMode="decimal" min={0.001} name="quantity" required step="any" type="number" />
+              <Input defaultValue="1" id="quote-quantity" inputMode="decimal" min={0.001} {...fieldErrorProps(state, "quantity", "quote-error")} name="quantity" required step="any" type="number" />
             </div>
             <div className="grid gap-1.5">
               <FieldLabel htmlFor="quote-unit">Unidade</FieldLabel>
-              <Input autoComplete="off" defaultValue="un" id="quote-unit" maxLength={20} name="unit" required />
+              <Input autoComplete="off" defaultValue="un" id="quote-unit" maxLength={20} {...fieldErrorProps(state, "unit", "quote-error")} name="unit" required />
             </div>
           </div>
+          <FieldMessages state={state} id="quote-error" />
           {state.error ? <FieldError id="quote-error">{state.error}</FieldError> : null}
           {state.success ? <p className="text-sm text-[var(--muted)]" role="status">{state.success}</p> : null}
-          <Button disabled={pending} type="submit" variant="primary">Criar cotação</Button>
+          <Button disabled={pending} type="submit" variant="primary">{pending ? "Criando…" : "Criar cotação"}</Button>
         </form>
       </CardContent>
     </Card>
@@ -51,25 +54,26 @@ export function OfferForm({ workId, quoteId, item }: { workId: string; quoteId: 
       <input name="quoteId" type="hidden" value={quoteId} />
       <div className="grid gap-1.5">
         <FieldLabel htmlFor={id("supplier")}>Fornecedor</FieldLabel>
-        <Input autoComplete="off" id={id("supplier")} maxLength={150} name="supplier" required />
+        <Input autoComplete="off" id={id("supplier")} maxLength={150} {...fieldErrorProps(state, "supplier", id("error"))} name="supplier" required />
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div className="grid gap-1.5">
           <FieldLabel htmlFor={id("total")}>Valor total (R$)</FieldLabel>
-          <Input id={id("total")} inputMode="decimal" name="total" placeholder="0,00" required />
+          <Input id={id("total")} inputMode="decimal" {...fieldErrorProps(state, "totalCents", id("error"))} name="total" placeholder="0,00" required />
         </div>
         <div className="grid gap-1.5">
           <FieldLabel htmlFor={id("days")}>Prazo (dias)</FieldLabel>
-          <Input id={id("days")} inputMode="numeric" max={365} min={0} name="deliveryDays" step={1} type="number" />
+          <Input id={id("days")} inputMode="numeric" max={365} min={0} {...fieldErrorProps(state, "deliveryDays", id("error"))} name="deliveryDays" step={1} type="number" />
         </div>
       </div>
       <div className="grid gap-1.5">
         <FieldLabel htmlFor={id("note")}>Observação (opcional)</FieldLabel>
-        <Input autoComplete="off" id={id("note")} maxLength={300} name="note" />
+        <Input autoComplete="off" id={id("note")} maxLength={300} {...fieldErrorProps(state, "note", id("error"))} name="note" />
       </div>
+      <FieldMessages state={state} id={id("error")} />
       {state.error ? <FieldError id={id("error")}>{state.error}</FieldError> : null}
       {state.success ? <p className="text-sm text-[var(--muted)]" role="status">{state.success}</p> : null}
-      <Button disabled={pending} type="submit">Adicionar proposta</Button>
+      <Button disabled={pending} type="submit">{pending ? "Adicionando…" : "Adicionar proposta"}</Button>
     </form>
   );
 }
@@ -103,17 +107,18 @@ export function LaunchForm({ workId, quoteId, item, categories, today }: {
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="grid gap-1.5">
           <FieldLabel htmlFor={id("category")}>Categoria</FieldLabel>
-          <select defaultValue={categories[0]?.id} id={id("category")} name="categoryId" required>
+          <select defaultValue={categories[0]?.id} id={id("category")} {...fieldErrorProps(state, "categoryId", id("error"))} name="categoryId" required>
             {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </div>
         <div className="grid gap-1.5">
           <FieldLabel htmlFor={id("due")}>Vencimento</FieldLabel>
-          <Input defaultValue={today} id={id("due")} name="dueOn" required type="date" />
+          <Input defaultValue={today} id={id("due")} {...fieldErrorProps(state, "dueOn", id("error"))} name="dueOn" required type="date" />
         </div>
       </div>
+      <FieldMessages state={state} id={id("error")} />
       {state.error ? <FieldError id={id("error")}>{state.error}</FieldError> : null}
-      <Button disabled={pending} type="submit" variant="primary">Lançar como despesa</Button>
+      <Button disabled={pending} type="submit" variant="primary">{pending ? "Lançando…" : "Lançar como despesa"}</Button>
     </form>
   );
 }

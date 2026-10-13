@@ -1,3 +1,4 @@
+import { validationFailure } from "@/modules/shared/field-errors";
 import { todayISO } from "@/lib/format";
 import { saveExpense } from "@/modules/expenses/service";
 import { fail, GENERIC_ERROR, type Db, type ServiceResult } from "@/modules/shared/result";
@@ -58,7 +59,7 @@ export async function listMeasurements(db: Db, workId: string): Promise<ServiceR
 
 export async function createMeasurement(db: Db, ownerId: string, input: unknown): Promise<ServiceResult<{ id: string; amountCents: number }>> {
   const parsed = measurementInputSchema.safeParse(input);
-  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Dados inválidos");
+  if (!parsed.success) return validationFailure(parsed.error);
   const { workId, agreementId, measuredOn, percentCumulative, note } = parsed.data;
   const [agreement, previous] = await Promise.all([
     db.from("professional_agreements").select("agreed_cents").eq("id", agreementId).eq("work_id", workId).maybeSingle(),
@@ -99,7 +100,7 @@ const RELEASED_WITHOUT_EXPENSE = "Esta medição já foi liberada, mas a despesa
 
 export async function releaseMeasurement(db: Db, ownerId: string, input: unknown): Promise<ServiceResult<{ expenseId: string }>> {
   const parsed = releaseInputSchema.safeParse(input);
-  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Dados inválidos");
+  if (!parsed.success) return validationFailure(parsed.error);
   const { workId, measurementId, categoryId, dueOn } = parsed.data;
   const measurement = await db
     .from("work_measurements")

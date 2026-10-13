@@ -15,8 +15,9 @@ export async function proxy(request: NextRequest) {
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
   });
+  const nonce = btoa(crypto.randomUUID());
   const csp = contentSecurityPolicy({
-    nonce: btoa(crypto.randomUUID()),
+    nonce,
     supabaseUrl: environment.NEXT_PUBLIC_SUPABASE_URL,
     dev: process.env.NODE_ENV === "development",
   });
@@ -25,6 +26,7 @@ export async function proxy(request: NextRequest) {
   // Lê request.headers na hora: os cookies renovados pelo Supabase entram nele.
   const next = () => {
     const headers = new Headers(request.headers);
+    headers.set("x-nonce", nonce);
     headers.set(cspHeader, csp);
     const response = NextResponse.next({ request: { headers } });
     response.headers.set(cspHeader, csp);

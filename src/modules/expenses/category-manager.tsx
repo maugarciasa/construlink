@@ -4,6 +4,8 @@ import { useActionState } from "react";
 import { Trash2 } from "lucide-react";
 import { Button, Card, FieldError, FieldLabel, Input } from "@/components/ui";
 import { keepFieldsOnSubmit, useSuccessKey } from "@/modules/shared/keep-fields";
+import { fieldErrorProps } from "@/modules/shared/field-errors";
+import { FieldMessages } from "@/modules/shared/field-messages";
 import type { ActionState } from "@/modules/shared/result";
 import { deleteCategoryAction, saveCategoryAction } from "./actions";
 
@@ -24,8 +26,8 @@ function CategoryRow({ workId, id, name, kind }: { workId: string; id: string; n
       <form action={save} className="flex flex-wrap gap-2" onSubmit={keepFieldsOnSubmit(save)}>
         <input name="workId" type="hidden" value={workId} />
         <input name="id" type="hidden" value={id} />
-        <Input aria-label={`Nome da categoria ${name}`} className="min-w-0 flex-[1_1_100%] sm:flex-[1_1_10rem]" defaultValue={name} maxLength={80} name="name" required />
-        <select aria-label={`Tipo de ${name}`} className="min-w-0 flex-[1_1_9rem] sm:flex-none" defaultValue={kind} name="kind">
+        <Input aria-label={`Nome da categoria ${name}`} className="min-w-0 flex-[1_1_100%] sm:flex-[1_1_10rem]" defaultValue={name} maxLength={80} {...fieldErrorProps(saveState, "name", `category-error-${id}`)} name="name" required />
+        <select aria-label={`Tipo de ${name}`} className="min-w-0 flex-[1_1_9rem] sm:flex-none" defaultValue={kind} {...fieldErrorProps(saveState, "kind", `category-error-${id}`)} name="kind">
           {kinds.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
         </select>
         <Button disabled={saving} type="submit" variant="secondary">Salvar</Button>
@@ -37,6 +39,7 @@ function CategoryRow({ workId, id, name, kind }: { workId: string; id: string; n
         <input name="workId" type="hidden" value={workId} />
         <input name="categoryId" type="hidden" value={id} />
       </form>
+      <FieldMessages state={saveState} id={`category-error-${id}`} />
       {error ? <FieldError id={`category-error-${id}`}>{error}</FieldError> : null}
     </li>
   );
@@ -61,16 +64,16 @@ export function CategoryManager({ workId, categories }: { workId: string; catego
             <FieldLabel htmlFor="new-category-name">Nova categoria</FieldLabel>
             <div className="flex flex-wrap gap-2">
               <Input
-                aria-describedby={state.error ? "new-category-error" : undefined}
-                aria-invalid={state.error ? true : undefined}
+                {...fieldErrorProps(state, "name", "new-category-error")}
                 className="min-w-0 flex-[1_1_100%] sm:flex-[1_1_10rem]"
                 id="new-category-name" maxLength={80} name="name" required />
-              <select aria-label="Tipo da nova categoria" className="min-w-0 flex-[1_1_9rem] sm:flex-none" defaultValue="other" name="kind">
+              <select aria-label="Tipo da nova categoria" className="min-w-0 flex-[1_1_9rem] sm:flex-none" defaultValue="other" {...fieldErrorProps(state, "kind", "new-category-error")} name="kind">
                 {kinds.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
               </select>
               <Button disabled={adding} type="submit" variant="primary">Adicionar</Button>
             </div>
           </div>
+          <FieldMessages state={state} id="new-category-error" />
           {state.error ? <FieldError id="new-category-error">{state.error}</FieldError> : null}
         </form>
       </Card>

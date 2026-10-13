@@ -31,8 +31,10 @@ describe("CSP com nonce no proxy", () => {
   it("repassa a mesma CSP ao render, que tira dela o nonce dos scripts do Next", async () => {
     const response = await proxy(request("/obras"));
     const csp = response.headers.get("content-security-policy");
-    expect(nonceOf(csp)).toBeTruthy();
+    const nonce = nonceOf(csp);
+    expect(nonce).toBeTruthy();
     expect(response.headers.get("x-middleware-request-content-security-policy")).toBe(csp);
+    expect(response.headers.get("x-middleware-request-x-nonce")).toBe(nonce);
     expect(getClaims).toHaveBeenCalledTimes(1);
   });
 

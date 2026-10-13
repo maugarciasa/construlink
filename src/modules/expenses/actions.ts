@@ -17,7 +17,7 @@ import { expenseInputSchema } from "./schema";
 import { deleteCategory, findPossibleDuplicate, markExpensePaid, saveBudgetItem, saveCategory, saveExpense } from "./service";
 
 function done(result: ServiceResult<{ id: string } | undefined>, workId: string, success: string): ActionState {
-  if (!result.ok) return { error: result.error };
+  if (!result.ok) return { error: result.error, ...(result.fieldErrors ? { fieldErrors: result.fieldErrors } : {}) };
   revalidatePath(`/obras/${workId}`, "layout");
   return { success, id: result.data?.id };
 }
@@ -48,7 +48,7 @@ export async function saveExpenseAction(_prev: ActionState, formData: FormData):
     if (filesError) return { error: filesError, id: existingId };
   }
   const saved = await saveExpense(s.db, access.ownerId, input);
-  if (!saved.ok) return { error: saved.error, id: existingId };
+  if (!saved.ok) return { error: saved.error, id: existingId, ...(saved.fieldErrors ? { fieldErrors: saved.fieldErrors } : {}) };
   if (files.length) {
     const batch = await Promise.all(
       files.map(async (file) => ({ bytes: new Uint8Array(await file.arrayBuffer()), mimeType: normalizeScanMimeType(file.name, file.type) })),
@@ -77,7 +77,7 @@ export async function deleteExpenseAction(_prev: ActionState, formData: FormData
   const { workId, expenseId } = parsed.data;
   if (await isReadOnlyWork(s.db, s.userId, workId)) return { error: READ_ONLY_ERROR };
   const result = await deleteExpenseWithReceipts(s.db, expenseId);
-  if (!result.ok) return { error: result.error };
+  if (!result.ok) return { error: result.error, ...(result.fieldErrors ? { fieldErrors: result.fieldErrors } : {}) };
   // redirect on the server: the revalidated edit page for a deleted expense is a 404
   revalidatePath(`/obras/${workId}`, "layout");
   redirect(`/obras/${workId}/despesas`);

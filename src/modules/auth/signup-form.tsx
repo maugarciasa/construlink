@@ -4,6 +4,8 @@ import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { Button, FieldError, FieldLabel, Input } from "@/components/ui";
 import { useHydrated } from "@/modules/shared/use-hydrated";
+import { FieldMessages } from "@/modules/shared/field-messages";
+import { fieldErrorProps, validationFailure } from "@/modules/shared/field-errors";
 import { browserClient } from "./browser-client";
 
 export function SignUpForm({ onSwitchToLogin, next }: { onSwitchToLogin?: () => void; next?: string } = {}) {
@@ -11,62 +13,68 @@ export function SignUpForm({ onSwitchToLogin, next }: { onSwitchToLogin?: () => 
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const [pending, setPending] = useState(false);
-  const errorProps = error ? { "aria-describedby": "signup-error", "aria-invalid": true } : {};
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+    setFieldErrors({});
     setSuccessMessage("");
     setPending(true);
-    const form = new FormData(event.currentTarget);
-    const email = String(form.get("email") ?? "").trim();
-    const password = String(form.get("password") ?? "");
-    const confirmation = String(form.get("confirmation") ?? "");
+    try {
+      const form = new FormData(event.currentTarget);
+      const email = String(form.get("email") ?? "").trim();
+      const password = String(form.get("password") ?? "");
+      const confirmation = String(form.get("confirmation") ?? "");
 
-    const { signUpSchema } = await import("./schemas");
-    const parsed = signUpSchema.safeParse({ email, password, confirmation });
-    if (!parsed.success) {
-      setPending(false);
-      setError(parsed.error.issues[0]?.message ?? "Dados de cadastro inválidos.");
-      return;
-    }
-
-    const supabase = await browserClient();
-    const emailRedirectTo =
-      typeof window !== "undefined"
-        ? `${window.location.origin}/auth/callback?next=${encodeURIComponent(next ?? "/obras")}`
-        : undefined;
-
-    const { data, error: signUpError } = await supabase.auth.signUp({
-      email,
-      password,
-      options: emailRedirectTo ? { emailRedirectTo } : undefined,
-    });
-    setPending(false);
-
-    if (signUpError) {
-      // error.code is the stable contract; the English message is only a fallback for older Auth servers
-      const code = signUpError.code;
-      const msg = signUpError.message.toLowerCase();
-      if (code === "user_already_exists" || code === "email_exists" || msg.includes("already registered") || msg.includes("user already exists")) {
-        setError("Este e-mail já está cadastrado. Tente entrar ou recupere sua senha.");
-      } else if (code === "signup_disabled" || code === "email_provider_disabled" || msg.includes("signups not allowed")) {
-        setError("Cadastro desativado. Peça acesso a quem administra o Construlink.");
-      } else {
-        setError("Não foi possível criar a conta. Tente novamente mais tarde.");
+      const { signUpSchema } = await import("./schemas");
+      const parsed = signUpSchema.safeParse({ email, password, confirmation });
+      if (!parsed.success) {
+        setError(parsed.error.issues[0]?.message ?? "Dados de cadastro inválidos.");
+        setFieldErrors(validationFailure(parsed.error).fieldErrors);
+        return;
       }
-      return;
-    }
 
-    if (data.session) {
-      // Full navigation clears cached private RSC data at an authentication boundary.
-      window.location.assign(next ?? "/obras");
-      return;
-    }
+      const supabase = await browserClient();
+      const emailRedirectTo =
+        typeof window !== "undefined"
+          ? `${window.location.origin}/auth/callback?next=${encodeURIComponent(next ?? "/obras")}`
+          : undefined;
 
-    setSuccessMessage(
-      "Conta criada com sucesso! Verifique sua caixa de entrada para confirmar o e-mail antes de acessar."
-    );
+      const { data, error: signUpError } = await supabase.auth.signUp({
+        email,
+        password,
+        options: emailRedirectTo ? { emailRedirectTo } : undefined,
+      });
+
+      if (signUpError) {
+        // error.code is the stable contract; the English message is only a fallback for older Auth servers
+        const code = signUpError.code;
+        const msg = signUpError.message.toLowerCase();
+        if (code === "user_already_exists" || code === "email_exists" || msg.includes("already registered") || msg.includes("user already exists")) {
+          setError("Este e-mail já está cadastrado. Tente entrar ou recupere sua senha.");
+        } else if (code === "signup_disabled" || code === "email_provider_disabled" || msg.includes("signups not allowed")) {
+          setError("Cadastro desativado. Peça acesso a quem administra o Construlink.");
+        } else {
+          setError("Não foi possível criar a conta. Tente novamente mais tarde.");
+        }
+        return;
+      }
+
+      if (data.session) {
+        // Full navigation clears cached private RSC data at an authentication boundary.
+        window.location.assign(next ?? "/obras");
+        return;
+      }
+
+      setSuccessMessage(
+        "Conta criada com sucesso! Verifique sua caixa de entrada para confirmar o e-mail antes de acessar."
+      );
+    } catch {
+      setError("Não foi possível criar a conta. Tente novamente.");
+    } finally {
+      setPending(false);
+    }
   }
 
   return (
@@ -76,7 +84,7 @@ export function SignUpForm({ onSwitchToLogin, next }: { onSwitchToLogin?: () => 
         <Input
           autoComplete="username"
           id="signup-email"
-          {...errorProps}
+          {...fieldErrorProps({ error, fieldErrors }, "email", "signup-error")}
           name="email"
           placeholder="seu@email.com"
           required
@@ -89,7 +97,7 @@ export function SignUpForm({ onSwitchToLogin, next }: { onSwitchToLogin?: () => 
         <Input
           autoComplete="new-password"
           id="signup-password"
-          {...errorProps}
+          {...fieldErrorProps({ error, fieldErrors }, "password", "signup-error")}
           minLength={6}
           name="password"
           placeholder="Crie sua senha"
@@ -103,7 +111,7 @@ export function SignUpForm({ onSwitchToLogin, next }: { onSwitchToLogin?: () => 
         <Input
           autoComplete="new-password"
           id="signup-confirmation"
-          {...errorProps}
+          {...fieldErrorProps({ error, fieldErrors }, "confirmation", "signup-error")}
           minLength={6}
           name="confirmation"
           placeholder="Repita sua senha"
@@ -112,6 +120,7 @@ export function SignUpForm({ onSwitchToLogin, next }: { onSwitchToLogin?: () => 
         />
       </div>
 
+      <FieldMessages state={{ error, fieldErrors }} id="signup-error" />
       {error ? <FieldError id="signup-error">{error}</FieldError> : null}
 
       {/* Always-mounted live region: text inserted into it is announced; empty, it takes no grid gap. */}

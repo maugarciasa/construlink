@@ -8,7 +8,7 @@ export function Table({
 }: HTMLAttributes<HTMLTableElement> & { caption: string; children: ReactNode }) {
   return (
     <div className="data-table-wrap" role="region" tabIndex={0} aria-label={`${caption}. Tabela com rolagem horizontal.`}>
-      <table className={`data-table ${className}`.trim()} {...props}>
+      <table role="table" className={`data-table ${className}`.trim()} {...props}>
         <caption className="data-table-caption">{caption}</caption>
         {children}
       </table>
@@ -17,25 +17,25 @@ export function Table({
 }
 
 export function TableHead(props: HTMLAttributes<HTMLTableSectionElement>) {
-  return <thead {...props} />;
+  return <thead role="rowgroup" {...props} />;
 }
 
 export function TableBody(props: HTMLAttributes<HTMLTableSectionElement>) {
-  return <tbody {...props} />;
+  return <tbody role="rowgroup" {...props} />;
 }
 
 export function TableRow(props: HTMLAttributes<HTMLTableRowElement>) {
-  return <tr {...props} />;
+  return <tr role="row" {...props} />;
 }
 
 export function TableHeader({ numeric = false, ...props }: ThHTMLAttributes<HTMLTableCellElement> & { numeric?: boolean }) {
-  return <th data-numeric={numeric || undefined} scope="col" {...props} />;
+  return <th role="columnheader" data-numeric={numeric || undefined} scope="col" {...props} />;
 }
 
 // `label` repete o cabeçalho da coluna: no celular a tabela vira cartões e o <thead> some.
 // `wide` ocupa a linha inteira do cartão nas tabelas `data-table-stack`.
 export function TableCell({ numeric = false, label, wide = false, ...props }: TdHTMLAttributes<HTMLTableCellElement> & { numeric?: boolean; label?: string; wide?: boolean }) {
-  return <td data-label={label} data-numeric={numeric || undefined} data-wide={wide || undefined} {...props} />;
+  return <td role="cell" data-label={label} data-numeric={numeric || undefined} data-wide={wide || undefined} {...props} />;
 }
 
 export function NumericText({ className = "", ...props }: HTMLAttributes<HTMLSpanElement>) {
