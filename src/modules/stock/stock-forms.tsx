@@ -35,7 +35,7 @@ export function ItemForm({ workId, item }: { workId: string; item?: EditableItem
       <p className="text-xs text-[var(--muted)]" id={id("min-hint")}>Abaixo do mínimo, o item entra na lista de compras.</p>
       {state.error ? <FieldError id={id("item-error")}>{state.error}</FieldError> : null}
       {state.success ? <p className="text-sm text-[var(--muted)]" role="status">{state.success}</p> : null}
-      <Button disabled={pending} type="submit" variant="primary">{item ? "Salvar item" : "Criar item"}</Button>
+      <Button disabled={pending} type="submit" variant="primary">{pending ? (item ? "Salvando…" : "Criando…") : item ? "Salvar item" : "Criar item"}</Button>
     </form>
   );
   if (item) return fields;

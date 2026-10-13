@@ -1,10 +1,10 @@
+import { validationFailure } from "@/modules/shared/field-errors";
 import { monthlyDueDates, monthRange } from "@/lib/dates";
 import { splitInstallments } from "@/lib/money";
 import { readAllPages } from "@/modules/shared/pagination";
 import { dbError, fail, GENERIC_ERROR, type Db, type ServiceResult } from "@/modules/shared/result";
 import { budgetItemInputSchema, categoryInputSchema, expenseInputSchema } from "./schema";
 
-const firstIssue = (error: { issues: { message: string }[] }) => error.issues[0]?.message ?? "Dados inválidos";
 // 23503 on expenses: the category or the work was deleted in another tab.
 const EXPENSE_ERRORS = { "23503": "A categoria ou a obra não existe mais. Recarregue a página." };
 const CATEGORY_ERRORS = { "23505": "Categoria já existe", "23503": "Categoria tem despesas" };
@@ -22,7 +22,7 @@ function installmentDescription(description: string, number: number, count: numb
 
 export async function saveExpense(db: Db, ownerId: string, input: unknown): Promise<ServiceResult<{ id: string }>> {
   const parsed = expenseInputSchema.safeParse(input);
-  if (!parsed.success) return fail(firstIssue(parsed.error));
+  if (!parsed.success) return validationFailure(parsed.error);
   const { id, creationKey, workId, categoryId, occurredOn, amountCents, description, counterparty, notes, paid, dueOn, installments } = parsed.data;
   const row = {
     work_id: workId,
@@ -129,7 +129,7 @@ export async function markExpensePaid(db: Db, expenseId: string): Promise<Servic
 
 export async function saveCategory(db: Db, ownerId: string, input: unknown): Promise<ServiceResult<{ id: string }>> {
   const parsed = categoryInputSchema.safeParse(input);
-  if (!parsed.success) return fail(firstIssue(parsed.error));
+  if (!parsed.success) return validationFailure(parsed.error);
   const { id, workId, name, kind } = parsed.data;
   if (!id) {
     const last = await db.from("categories").select("position").eq("work_id", workId).order("position", { ascending: false }).limit(1);

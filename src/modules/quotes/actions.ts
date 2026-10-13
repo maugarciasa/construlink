@@ -39,7 +39,7 @@ export async function createQuoteAction(_prev: ActionState, formData: FormData):
     quantity: quantity === "" ? Number.NaN : Number(quantity),
     unit: formText(formData, "unit"),
   });
-  if (!result.ok) return { error: result.error };
+  if (!result.ok) return { error: result.error, ...(result.fieldErrors ? { fieldErrors: result.fieldErrors } : {}) };
   return done(workId, { success: "Cotação criada", id: result.data.id });
 }
 
@@ -55,7 +55,7 @@ export async function addOfferAction(_prev: ActionState, formData: FormData): Pr
     deliveryDays: optionalNumber(formText(formData, "deliveryDays")),
     note: formText(formData, "note"),
   });
-  if (!result.ok) return { error: result.error };
+  if (!result.ok) return { error: result.error, ...(result.fieldErrors ? { fieldErrors: result.fieldErrors } : {}) };
   return done(workId, { success: "Proposta adicionada", id: result.data.id });
 }
 
@@ -64,7 +64,7 @@ export async function chooseOfferAction(_prev: ActionState, formData: FormData):
   const s = await ownerSession(workId);
   if (!("db" in s)) return s;
   const result = await chooseOffer(s.db, formText(formData, "offerId"));
-  if (!result.ok) return { error: result.error };
+  if (!result.ok) return { error: result.error, ...(result.fieldErrors ? { fieldErrors: result.fieldErrors } : {}) };
   return done(workId, { success: "Proposta escolhida" });
 }
 
@@ -79,7 +79,7 @@ export async function launchChosenOfferAction(_prev: ActionState, formData: Form
     categoryId: formText(formData, "categoryId"),
     dueOn: formText(formData, "dueOn"),
   });
-  if (!result.ok) return { error: result.error };
+  if (!result.ok) return { error: result.error, ...(result.fieldErrors ? { fieldErrors: result.fieldErrors } : {}) };
   return done(workId, { success: "Despesa lançada", id: result.data.expenseId });
 }
 
@@ -92,6 +92,6 @@ export async function deleteQuoteAction(_prev: ActionState, formData: FormData):
   const s = await ownerSession(workId);
   if (!("db" in s)) return s;
   const result = await deleteQuote(s.db, workId, id);
-  if (!result.ok) return { error: result.error };
+  if (!result.ok) return { error: result.error, ...(result.fieldErrors ? { fieldErrors: result.fieldErrors } : {}) };
   return done(workId, { success: "Cotação excluída" });
 }

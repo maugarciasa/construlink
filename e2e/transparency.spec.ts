@@ -26,6 +26,7 @@ test.describe("link público de transparência", () => {
       if (diary.error) throw diary.error;
 
       await page.reload();
+      await page.locator("summary").filter({ hasText: "Ajustes da obra" }).click();
       await expect(page.getByText("Quem tiver o link vê o resumo sem entrar na conta.")).toBeVisible();
       await expect(page.getByText("Desligue o link quando não precisar mais.")).toBeVisible();
       await page.getByLabel("Título do link").fill("Família");

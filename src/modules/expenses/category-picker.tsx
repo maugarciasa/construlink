@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { fieldErrorProps } from "@/modules/shared/field-errors";
+import type { ActionState } from "@/modules/shared/result";
 import { Button, FieldLabel, Input } from "@/components/ui";
 import { centsToInput, formatBRL } from "@/lib/format";
 import { laborTotalCents } from "./form-helpers";
@@ -13,10 +15,12 @@ export interface CategoryOption {
 
 /** Categorias como chips (radio nativo), para tocar em vez de abrir um select. */
 export function CategoryPicker({
+  state = {},
   categories,
   value,
   onChange,
 }: {
+  state?: ActionState;
   categories: CategoryOption[];
   value: string;
   onChange: (id: string) => void;
@@ -31,7 +35,7 @@ export function CategoryPicker({
             <input
               checked={value === category.id}
               className="peer sr-only"
-              name="categoryId"
+              {...fieldErrorProps(state, "categoryId", "expense-error")} name="categoryId"
               onChange={() => onChange(category.id)}
               required
               type="radio"

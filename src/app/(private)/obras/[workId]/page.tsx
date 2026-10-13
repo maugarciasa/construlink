@@ -11,6 +11,7 @@ import { monthSeries } from "@/modules/expenses/totals";
 import { inviteAcceptedNotice } from "@/modules/sharing/invite";
 import { loadWorkSummary } from "@/modules/works/summary";
 import { WorkSettings } from "@/modules/works/work-settings";
+import styles from "./summary.module.css";
 
 export const metadata = { title: "Resumo da obra" };
 
@@ -48,9 +49,10 @@ export default async function WorkSummaryPage({
   });
 
   return (
-    <div className="grid gap-6">
+    <div className={styles.summary}>
       <div className="ui-page-header">
         <div>
+          <p className="ui-page-eyebrow">Resumo</p>
           <h1 className="ui-page-title">{work.name}</h1>
           {isOwner ? null : <p className="mt-2"><Badge variant="info">Compartilhada · somente leitura</Badge></p>}
         </div>
@@ -71,26 +73,20 @@ export default async function WorkSummaryPage({
       {loadFailed ? (
         <p className="field-error" role="alert">Não foi possível carregar os totais da obra. Recarregue a página.</p>
       ) : (
-        <div className="stat-grid">
-          <StatCard cents={total} label="Gasto total" primary>
+        <div className={styles.totals}>
+          <StatCard cents={total} label="Gasto total">
             <p className="stat-sub">
               <span>Pago <NumericText>{formatBRL(paid)}</NumericText></span>
               <span>A pagar <NumericText>{formatBRL(pending)}</NumericText></span>
             </p>
           </StatCard>
-          <StatCard cents={currentMonth} label="Gasto neste mês">
-            <p className="stat-sub">
-              <span>Acumulado do mês atual</span>
-            </p>
-          </StatCard>
+          <StatCard cents={currentMonth} label="Gasto neste mês" />
         </div>
       )}
 
       <PayablesCard payables={payables} workId={work.id} />
 
-      {!loadFailed && projection && work.expected_end_on ? (
-        <ProjectionCard budgetCents={budget} expectedEndOn={work.expected_end_on} projection={projection} />
-      ) : null}
+      {!loadFailed ? <div className={styles.monthly}><MonthChart months={months} /></div> : null}
 
       {loadFailed ? null : (
         <>
@@ -132,20 +128,33 @@ export default async function WorkSummaryPage({
           </TableBody>
         </Table>
 
-        <MonthChart months={months} />
         </>
       )}
 
+      {!loadFailed && projection && work.expected_end_on ? (
+        <ProjectionCard budgetCents={budget} expectedEndOn={work.expected_end_on} projection={projection} />
+      ) : null}
+
       {isOwner ? (
-        <WorkSettings
-          archived={work.status === "archived"}
-          expectedEndOn={work.expected_end_on}
-          invites={invites?.ok ? invites.data : []}
-          members={members?.ok ? members.data : []}
-          name={work.name}
-          publicLinks={publicLinks?.ok ? publicLinks.data : []}
-          workId={work.id}
-        />
+        <>
+          {/* Independent load failures stay visible even while owner controls are collapsed. */}
+          {members?.ok === false ? <p className="field-error" role="status">Não foi possível carregar pessoas com acesso. Recarregue a página.</p> : null}
+          {invites?.ok === false ? <p className="field-error" role="status">Não foi possível carregar convites. Recarregue a página.</p> : null}
+          {publicLinks?.ok === false ? <p className="field-error" role="status">Não foi possível carregar links públicos. Recarregue a página.</p> : null}
+          <details className={styles.settings}>
+            <summary>Ajustes da obra</summary>
+            <WorkSettings
+              archived={work.status === "archived"}
+              expectedEndOn={work.expected_end_on}
+              invites={invites?.ok ? invites.data : []}
+              members={members?.ok ? members.data : []}
+              name={work.name}
+              publicLinks={publicLinks?.ok ? publicLinks.data : []}
+              membersLoadFailed={members?.ok === false} invitesLoadFailed={invites?.ok === false} publicLinksLoadFailed={publicLinks?.ok === false}
+              workId={work.id}
+            />
+          </details>
+        </>
       ) : null}
     </div>
   );

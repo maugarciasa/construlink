@@ -65,13 +65,14 @@ export async function listMoves(db: Db, workId: string, limit = 30): Promise<Ser
 }
 
 /** Despesas recentes da obra para ligar a uma entrada de material. */
-export async function recentExpenseOptions(db: Db, workId: string): Promise<{ id: string; label: string }[]> {
+export async function recentExpenseOptions(db: Db, workId: string): Promise<ServiceResult<{ id: string; label: string }[]>> {
   const res = await db.from("expenses").select("id, description, occurred_on, amount_cents")
     .eq("work_id", workId).order("occurred_on", { ascending: false }).limit(30);
-  return (res.data ?? []).map((e) => ({
+  if (res.error) return fail(GENERIC_ERROR);
+  return { ok: true, data: (res.data ?? []).map((e) => ({
     id: e.id,
     label: `${formatDateBR(e.occurred_on)} · ${e.description || "Despesa"} · ${formatBRL(e.amount_cents)}`,
-  }));
+  })) };
 }
 
 export async function registerMove(db: Db, ownerId: string, input: unknown): Promise<ServiceResult<{ id: string }>> {

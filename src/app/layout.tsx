@@ -1,9 +1,13 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import { PwaRuntime } from "@/modules/pwa/runtime";
 import "./globals.css";
 
 // Every page renders per request: the CSP nonce from src/proxy.ts exists only then.
 export const dynamic = "force-dynamic";
+
+export const THEME_INIT_SCRIPT =
+  'try{var t=window.localStorage.getItem("construlink-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch{}';
 
 export const metadata: Metadata = {
   title: { default: "Construlink", template: "%s · Construlink" },
@@ -31,10 +35,12 @@ export const viewport: Viewport = {
   interactiveWidget: "resizes-content",
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
-    <html data-scroll-behavior="smooth" lang="pt-BR">
+    <html data-scroll-behavior="smooth" lang="pt-BR" suppressHydrationWarning>
       <body>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} nonce={nonce} />
         {children}
         {/* After children so the skip link stays first in tab order; the installation notice reserves its own space. */}
         <PwaRuntime />

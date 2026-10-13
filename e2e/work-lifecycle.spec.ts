@@ -13,11 +13,13 @@ test.describe("ciclo de vida da obra", () => {
       const name = `Obra Ciclo ${randomUUID()}`;
       const workId = await createWork(page, name);
 
+      await page.locator("summary").filter({ hasText: "Ajustes da obra" }).click();
       await page.getByRole("button", { name: "Arquivar" }).click();
       await expect(page).toHaveURL(/\/obras$/);
       await expect(page.getByText("Obras arquivadas (1)")).toBeVisible();
 
       await page.goto(`/obras/${workId}`);
+      await page.locator("summary").filter({ hasText: "Ajustes da obra" }).click();
       await page.getByRole("button", { name: "Reativar" }).click();
       await expect(page.getByRole("button", { name: "Arquivar" })).toBeVisible();
 
@@ -42,6 +44,7 @@ test.describe("ciclo de vida da obra", () => {
       await expect(page).toHaveURL(new RegExp(`/obras/${workId}/despesas$`));
 
       await page.goto(`/obras/${workId}`);
+      await page.locator("summary").filter({ hasText: "Ajustes da obra" }).click();
       await page.getByRole("button", { name: "Excluir", exact: true }).click();
       await page.getByRole("dialog").getByRole("button", { name: "Excluir obra" }).click();
       await expect(page.locator("#delete-error")).toContainText("tem despesas");

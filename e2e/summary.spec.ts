@@ -26,7 +26,8 @@ test.describe("resumo da obra", () => {
       await signIn(page, owner.email, owner.password);
       const workId = await createWork(page, `Obra E2E ${randomUUID()}`);
       await expect(page.getByText("Gasto total", { exact: true })).toBeVisible();
-      await expect(page.getByRole("heading", { name: "Ajustes da obra" })).toBeVisible();
+      await page.locator("summary").filter({ hasText: "Ajustes da obra" }).click();
+      await expect(page.getByRole("heading", { name: "Ajustes da obra", exact: true })).toBeVisible();
 
       await page.goto(`/obras/${workId}/orcamento`);
       const planned = page.getByLabel("Valor previsto de Materiais");
@@ -50,6 +51,7 @@ test.describe("resumo da obra", () => {
       await expect(page).toHaveURL(new RegExp(`/obras/${workId}/despesas$`));
 
       await page.goto(`/obras/${workId}`);
+      await page.locator("summary").filter({ hasText: "Ajustes da obra" }).click();
       const endForm = page.locator("form", { has: page.getByLabel("Previsão de término") });
       await page.getByLabel("Previsão de término").fill(addDays(today, 60));
       await endForm.getByRole("button", { name: "Salvar" }).click();

@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database.generated";
 
 export type Db = SupabaseClient<Database>;
-export type ServiceResult<T = undefined> = { ok: true; data: T } | { ok: false; error: string };
+export type ServiceResult<T = undefined> = { ok: true; data: T } | { ok: false; error: string; fieldErrors?: Record<string, string> };
 
 export const GENERIC_ERROR = "Não foi possível salvar. Tente de novo.";
 
@@ -15,6 +15,8 @@ export function dbError(error: { code?: string; message: string }, messages: Rec
 
 export interface ActionState {
   error?: string;
+  /** Present only for validation issues, keyed by the schema field. */
+  fieldErrors?: Record<string, string>;
   success?: string;
   id?: string;
   duplicate?: { id: string; description: string };

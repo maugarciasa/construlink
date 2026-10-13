@@ -17,6 +17,7 @@ test.describe("papel lançador", () => {
       const name = `Obra Lançador ${randomUUID()}`;
       const workId = await createWork(page, name);
 
+      await page.locator("summary").filter({ hasText: "Ajustes da obra" }).click();
       await page.getByLabel("Papel da pessoa").selectOption("launcher");
       await page.getByRole("button", { name: "Gerar link de convite" }).click();
       const link = page.getByLabel("Link do convite");

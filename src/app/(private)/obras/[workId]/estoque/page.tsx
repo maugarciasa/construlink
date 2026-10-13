@@ -37,6 +37,8 @@ export default async function StockPage({ params }: { params: Promise<{ workId: 
           <ItemForm workId={work.id} />
         </div>
       ) : null}
+      {canEdit && !expenses.ok ? <p className="field-error" role="alert">Não foi possível carregar as despesas para vincular. Recarregue a página.</p> : null}
+      {!moves.ok ? <p className="field-error" role="alert">Não foi possível carregar as movimentações. Recarregue a página.</p> : null}
       {!result.ok ? (
         <p className="text-sm text-[var(--danger-text)]" role="alert">{result.error}</p>
       ) : items.length === 0 ? (
@@ -81,7 +83,7 @@ export default async function StockPage({ params }: { params: Promise<{ workId: 
                     <TableCell label="Mínimo" numeric>{quantityText(item.minQty)}</TableCell>
                     {canEdit ? (
                       <TableCell label="Entrada ou saída" wide>
-                        <MoveForm expenses={expenses} itemId={item.id} name={item.name} today={today} workId={work.id} />
+                        <MoveForm expenses={expenses.ok ? expenses.data : []} itemId={item.id} name={item.name} today={today} workId={work.id} />
                       </TableCell>
                     ) : null}
                     {canEdit ? (

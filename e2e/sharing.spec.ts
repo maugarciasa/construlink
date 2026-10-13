@@ -28,6 +28,7 @@ test.describe("compartilhar obra", () => {
       });
       if (expense.error) throw expense.error;
 
+      await page.locator("summary").filter({ hasText: "Ajustes da obra" }).click();
       await page.getByRole("button", { name: "Gerar link de convite" }).click();
       const link = page.getByLabel("Link do convite");
       await expect(link).toHaveValue(/\/convite\/[0-9a-f-]{36}$/);
@@ -79,6 +80,7 @@ test.describe("compartilhar obra", () => {
       await expect(guest.locator("#accept-invite-error")).toContainText("já foi usado");
 
       await page.reload();
+      await page.locator("summary").filter({ hasText: "Ajustes da obra" }).click();
       await expect(page.getByText("Pessoa 1", { exact: true })).toBeVisible();
       await page.getByRole("button", { name: "Remover acesso de Pessoa 1" }).click();
       await page.getByRole("dialog").getByRole("button", { name: "Remover acesso" }).click();

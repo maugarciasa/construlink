@@ -32,7 +32,7 @@
 }
 
 @media (max-width: 47.999rem) {
-  .pwa-install-notice {
+  .app-shell ~ .pwa-install-notice {
     padding-bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px));
   }
 }

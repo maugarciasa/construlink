@@ -1,0 +1,92 @@
+/* Route-local Task 2 prototype. No shared token promotion before Gate B. */
+.summary {
+  --summary-surface: #fff;
+  --summary-ink: #292b2e;
+  --summary-muted: #62656a;
+  --summary-line: #d8d9d7;
+  --summary-track: #e3e4e2;
+  /* Existing primitives resolve these only within this route container. */
+  --text: var(--summary-ink);
+  --muted: var(--summary-muted);
+  --surface: var(--summary-surface);
+  --line: var(--summary-line);
+  display: grid;
+  gap: 28px;
+  min-width: 0;
+  color: var(--summary-ink);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.summary :global(.ui-page-title) { font-weight: 600; letter-spacing: -.04em; line-height: 1.2; }
+.summary :global(.ui-card), .summary :global(.data-table-wrap), .monthly, .settings {
+  min-width: 0;
+  border: 1px solid var(--summary-line);
+  border-radius: 8px;
+  background: var(--summary-surface);
+  box-shadow: none;
+}
+.summary :global(.ui-card:not(.payables-empty)) { padding: 24px; }
+.summary :where(h2, h3) { font-weight: 600; letter-spacing: -.02em; }
+.summary :global(.stat-value) { font-size: clamp(20px, 3vw, 28px); font-weight: 600; letter-spacing: -.035em; line-height: 1.3; }
+.summary :global(.tabular-nums), .summary :global(.whitespace-nowrap), .summary :global([data-numeric]) {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+}
+.summary :global(.stat-sub) { gap: 8px; font-size: 14px; }
+.summary :global(.stat-sub) > span { display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: space-between; }
+.totals { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.totals :global(.stat-card:first-child) { padding-block: 32px; }
+.totals :global(.stat-card:first-child .stat-value) { margin-block: 8px 16px; font-size: clamp(32px, 5vw, 52px); }
+.summary :global(.ui-card li) { flex-wrap: wrap; }
+.summary :global(.ui-card li .tabular-nums) { flex-shrink: 1; }
+.summary :global(.ui-button), .settings :where(button, select, input:not([type="hidden"])) { min-height: 44px; }
+.summary :where(a, button, input, select, summary, [tabindex]):focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
+.monthly { padding: 24px; }
+.monthly :global(.month-chart) { background: var(--summary-surface); border-color: var(--summary-line); border-radius: 4px; }
+.monthly :global(.month-chart-bar) { background: var(--summary-muted); }
+.monthly :global(.month-chart-track) { background: var(--summary-track); }
+.monthly :global(.month-chart-label) { color: var(--summary-muted); }
+/* Keep the shared chart and its month labels; expose its exact existing table instead of compact money labels. */
+.monthly :global(.month-chart-value) { display: none; }
+/* With the value child hidden, the remaining track must own the definite-height first row. */
+.monthly :global(.month-chart-item) { grid-template-rows: 8rem auto; }
+.monthly :global(.sr-only) { position: static; width: auto; height: auto; margin: 0; padding: 0; overflow: visible; clip: auto; clip-path: none; white-space: normal; }
+.monthly table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.monthly caption { padding-block: 16px 8px; text-align: left; color: var(--summary-muted); }
+.monthly :where(th, td) { padding: 8px; border-bottom: 1px solid var(--summary-line); text-align: left; overflow-wrap: anywhere; }
+.monthly :where(th, td):last-child { text-align: right; width: 65%; }
+.summary :global(.data-table) { width: 100%; table-layout: fixed; }
+.summary :global(.data-table-caption) { color: var(--summary-ink); font-weight: 600; letter-spacing: -.02em; }
+.summary :global(.data-table-wrap) { padding: 8px; }
+.summary :global(.data-table th), .summary :global(.data-table td) { white-space: normal; overflow-wrap: anywhere; }
+.summary :global(.budget-progress) { --bar: var(--summary-muted); min-width: 0; border-radius: 2px; background: var(--summary-track); }
+.settings > summary { min-height: 56px; padding: 16px 24px; cursor: pointer; font-size: 16px; font-weight: 600; }
+.settings[open] > summary { border-bottom: 1px solid var(--summary-line); }
+.settings > :global(.ui-card) { border: 0; background: transparent; }
+@media (min-width: 720px) {
+  .totals { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: stretch; }
+}
+:global(html[data-theme="dark"]) .summary {
+  --summary-surface: #202226;
+  --summary-ink: #f0f1f2;
+  --summary-muted: #b5b8bc;
+  --summary-line: #45484d;
+  --summary-track: #383b40;
+}
+@media (prefers-color-scheme: dark) {
+  :global(html:not([data-theme="light"])) .summary {
+    --summary-surface: #202226;
+    --summary-ink: #f0f1f2;
+    --summary-muted: #b5b8bc;
+    --summary-line: #45484d;
+    --summary-track: #383b40;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .summary, .summary *, .summary *::before, .summary *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .summary, .summary * { backdrop-filter: none; }
+}

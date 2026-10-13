@@ -1,3 +1,4 @@
+import { validationFailure } from "@/modules/shared/field-errors";
 import { z } from "zod";
 import { todayISO } from "@/lib/format";
 import { saveExpense } from "@/modules/expenses/service";
@@ -30,7 +31,6 @@ export interface QuoteView {
   offers: QuoteOffer[];
 }
 
-const firstIssue = (error: { issues: { message: string }[] }) => error.issues[0]?.message ?? "Dados inválidos";
 export const quantityText = (quantity: number) => new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 3 }).format(quantity);
 
 /** "Cimento (50 saco)": item até 150 letras, quantidade até 15 e unidade até 20 cabem nas 200 da descrição. */
@@ -70,7 +70,7 @@ export async function listQuotes(db: Db, workId: string): Promise<ServiceResult<
 
 export async function createQuote(db: Db, ownerId: string, input: unknown): Promise<ServiceResult<{ id: string }>> {
   const parsed = quoteInputSchema.safeParse(input);
-  if (!parsed.success) return fail(firstIssue(parsed.error));
+  if (!parsed.success) return validationFailure(parsed.error);
   const { workId, item, quantity, unit } = parsed.data;
   const res = await db.from("work_quotes").insert({ owner_id: ownerId, work_id: workId, item, quantity, unit }).select("id").single();
   return res.error ? fail(GENERIC_ERROR) : { ok: true, data: { id: res.data.id } };
@@ -78,7 +78,7 @@ export async function createQuote(db: Db, ownerId: string, input: unknown): Prom
 
 export async function addOffer(db: Db, ownerId: string, input: unknown): Promise<ServiceResult<{ id: string }>> {
   const parsed = offerInputSchema.safeParse(input);
-  if (!parsed.success) return fail(firstIssue(parsed.error));
+  if (!parsed.success) return validationFailure(parsed.error);
   const { workId, quoteId, supplier, totalCents, deliveryDays, note } = parsed.data;
   const res = await db
     .from("work_quote_offers")
@@ -104,7 +104,7 @@ const LAUNCHED_WITHOUT_EXPENSE = "Esta proposta já foi lançada, mas a despesa 
 /** Lança a proposta escolhida como despesa a pagar. A chave de criação é o id da proposta: repetir devolve a mesma despesa. */
 export async function launchChosenOffer(db: Db, ownerId: string, input: unknown): Promise<ServiceResult<{ expenseId: string }>> {
   const parsed = launchInputSchema.safeParse(input);
-  if (!parsed.success) return fail(firstIssue(parsed.error));
+  if (!parsed.success) return validationFailure(parsed.error);
   const { workId, quoteId, categoryId, dueOn } = parsed.data;
   const [quote, offer, category] = await Promise.all([
     db.from("work_quotes").select("item, quantity, unit, expense_id").eq("id", quoteId).eq("work_id", workId).maybeSingle(),

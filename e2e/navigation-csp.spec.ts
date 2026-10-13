@@ -33,6 +33,7 @@ test("pages run only scripts with the per-request nonce and still hydrate", asyn
     const workId = await createWork(page, "Obra da CSP");
     // Owner settings and their form actions must hydrate under the nonce CSP.
     await page.goto(`/obras/${workId}`);
+    await page.locator("summary").filter({ hasText: "Ajustes da obra" }).click();
     await expect(page.getByRole("heading", { name: "Ajustes da obra", exact: true })).toBeVisible();
     const rename = page.locator("form").filter({ has: page.locator("#work-name") });
     await rename.getByLabel("Nome", { exact: true }).fill("Obra da CSP editada");

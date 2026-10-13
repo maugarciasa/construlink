@@ -7,6 +7,8 @@ import { Button, Card, FieldError, FieldLabel, Input } from "@/components/ui";
 import { centsToInput } from "@/lib/format";
 import { brlToCents } from "@/lib/form";
 import { scanReceiptAction, type VoiceExpenseData } from "@/modules/assistant/actions";
+import { FieldMessages } from "@/modules/shared/field-messages";
+import { fieldErrorProps } from "@/modules/shared/field-errors";
 import type { ActionState } from "@/modules/shared/result";
 import { CategoryPicker, LaborCalculator, type CategoryOption } from "./category-picker";
 import { DeleteExpenseForm } from "./delete-expense-form";
@@ -256,7 +258,7 @@ export function ExpenseForm({
             <Input
               id="amount"
               inputMode="decimal"
-              name="amount"
+              {...fieldErrorProps(state, "amountCents", "expense-error")} name="amount"
               onBlur={() => {
                 // "2" -> "2,00"; text the server parser rejects stays as typed so the error still shows.
                 const cents = brlToCents(amount);
@@ -275,19 +277,19 @@ export function ExpenseForm({
 
         <div className="grid gap-1.5">
           <FieldLabel htmlFor="description">Descrição</FieldLabel>
-          <Input id="description" maxLength={200} name="description" onChange={(e) => setDescription(e.target.value)} required value={description} />
+          <Input id="description" maxLength={200} {...fieldErrorProps(state, "description", "expense-error")} name="description" onChange={(e) => setDescription(e.target.value)} required value={description} />
           {hint("description")}
         </div>
 
         <div className="grid gap-1.5">
-          <CategoryPicker categories={categories} onChange={setCategoryId} value={categoryId} />
+          <CategoryPicker state={state} categories={categories} onChange={setCategoryId} value={categoryId} />
           {hint("categoryId")}
         </div>
         {labor ? <LaborCalculator onUse={(value) => { bump("amount"); setAmount(value); }} /> : null}
 
         <div className="grid gap-1.5">
           <FieldLabel htmlFor="occurredOn">Data</FieldLabel>
-          <Input id="occurredOn" name="occurredOn" onChange={(e) => setOccurredOn(e.target.value)} required type="date" value={occurredOn} />
+          <Input id="occurredOn" {...fieldErrorProps(state, "occurredOn", "expense-error")} name="occurredOn" onChange={(e) => setOccurredOn(e.target.value)} required type="date" value={occurredOn} />
           {hint("occurredOn")}
         </div>
 
@@ -299,6 +301,7 @@ export function ExpenseForm({
           </>
         ) : (
           <PaymentFields
+            state={state}
             amount={amount}
             dueOn={dueOn}
             editing={editing}
@@ -328,7 +331,7 @@ export function ExpenseForm({
           <div className="grid gap-4 pt-3">
             <div className="grid gap-1.5">
               <FieldLabel htmlFor="counterparty">Fornecedor ou profissional</FieldLabel>
-              <Input id="counterparty" list="counterparty-options" maxLength={150} name="counterparty" onChange={(e) => setCounterparty(e.target.value)} value={counterparty} />
+              <Input id="counterparty" list="counterparty-options" maxLength={150} {...fieldErrorProps(state, "counterparty", "expense-error")} name="counterparty" onChange={(e) => setCounterparty(e.target.value)} value={counterparty} />
               <datalist id="counterparty-options">
                 {counterparties.map((name) => <option key={name} value={name} />)}
               </datalist>
@@ -337,7 +340,7 @@ export function ExpenseForm({
 
             <div className="grid gap-1.5">
               <FieldLabel htmlFor="notes">Observação</FieldLabel>
-              <Input id="notes" maxLength={500} name="notes" onChange={(e) => setNotes(e.target.value)} value={notes} />
+              <textarea className="ui-input" id="notes" maxLength={500} {...fieldErrorProps(state, "notes", "expense-error")} name="notes" onChange={(e) => setNotes(e.target.value)} rows={2} value={notes} />
             </div>
 
           </div>
@@ -353,7 +356,10 @@ export function ExpenseForm({
             saving={saving}
           />
         ) : state.error ? (
-          <FieldError id="expense-error">{state.error}</FieldError>
+          <>
+            <FieldMessages state={state} id="expense-error" />
+            <FieldError id="expense-error">{state.error}</FieldError>
+          </>
         ) : null}
 
         {/* Direct child of the form so it stays pinned above the bottom bar once the long form scrolls. */}

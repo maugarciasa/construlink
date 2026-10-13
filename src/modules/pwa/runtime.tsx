@@ -49,6 +49,31 @@ export async function clearPwaShellCache() {
   });
 }
 
+export const PWA_DISMISS_KEY = "construlink-pwa-dismissed-until";
+export const PWA_DISMISS_MS = 30 * 24 * 60 * 60 * 1000;
+
+export function isPwaInstallDismissed(now = Date.now()): boolean {
+  try {
+    if (typeof window !== "undefined" && window.matchMedia?.("(display-mode: standalone)").matches) {
+      return true;
+    }
+    const raw = window.localStorage.getItem(PWA_DISMISS_KEY);
+    if (!raw) return false;
+    const until = Number(raw);
+    return Number.isFinite(until) && until > now;
+  } catch {
+    return false;
+  }
+}
+
+export function dismissPwaInstall(now = Date.now()): void {
+  try {
+    window.localStorage.setItem(PWA_DISMISS_KEY, String(now + PWA_DISMISS_MS));
+  } catch {
+    // Storage unavailable; dismissal still applies to the current in-memory prompt.
+  }
+}
+
 export function PwaRuntime() {
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);
 
@@ -59,6 +84,7 @@ export function PwaRuntime() {
 
     const onInstallAvailable = (event: Event) => {
       event.preventDefault();
+      if (isPwaInstallDismissed()) return;
       setInstallPrompt(event as InstallPromptEvent);
     };
     const onInstalled = () => setInstallPrompt(null);
@@ -75,7 +101,13 @@ export function PwaRuntime() {
   async function install() {
     if (!installPrompt) return;
     await installPrompt.prompt();
-    await installPrompt.userChoice;
+    const choice = await installPrompt.userChoice;
+    if (choice.outcome === "dismissed") dismissPwaInstall();
+    setInstallPrompt(null);
+  }
+
+  function dismiss() {
+    dismissPwaInstall();
     setInstallPrompt(null);
   }
 
@@ -84,7 +116,7 @@ export function PwaRuntime() {
       <p>Tenha o Construlink na tela inicial.</p>
       <div className="pwa-install-actions">
         <button className="pwa-install" onClick={install} type="button">Instalar app</button>
-        <button className="pwa-dismiss" onClick={() => setInstallPrompt(null)} type="button">Agora não</button>
+        <button className="pwa-dismiss" onClick={dismiss} type="button">Agora não</button>
       </div>
     </aside>
   );

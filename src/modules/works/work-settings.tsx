@@ -19,6 +19,7 @@ export function WorkSettings({
   members,
   invites,
   publicLinks,
+  membersLoadFailed = false, invitesLoadFailed = false, publicLinksLoadFailed = false,
 }: {
   workId: string;
   name: string;
@@ -27,6 +28,7 @@ export function WorkSettings({
   members: WorkMember[];
   invites: PendingInvite[];
   publicLinks: PublicLink[];
+  membersLoadFailed?: boolean; invitesLoadFailed?: boolean; publicLinksLoadFailed?: boolean;
 }) {
   const [renameState, rename, renaming] = useActionState<ActionState, FormData>(updateWorkAction, {});
   const [endState, saveEnd, savingEnd] = useActionState<ActionState, FormData>(updateWorkExpectedEndAction, {});
@@ -77,9 +79,9 @@ export function WorkSettings({
         </form>
       </div>
 
-      <ShareSettings invites={invites} members={members} workId={workId} />
+      <ShareSettings membersLoadFailed={membersLoadFailed} invitesLoadFailed={invitesLoadFailed} invites={invites} members={members} workId={workId} />
 
-      <PublicLinkSettings links={publicLinks} workId={workId} />
+      <PublicLinkSettings loadFailed={publicLinksLoadFailed} links={publicLinks} workId={workId} />
 
       <div className="grid gap-3 border-t border-[var(--line)] pt-3.5 sm:grid-cols-2">
         <form action={setStatus} className="flex flex-wrap items-center justify-between gap-2.5">

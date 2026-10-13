@@ -83,7 +83,7 @@ function LinkRow({ workId, link }: { workId: string; link: PublicLink }) {
 }
 
 /** Seção "Link público" dos ajustes: só aparece para o dono. */
-export function PublicLinkSettings({ workId, links }: { workId: string; links: PublicLink[] }) {
+export function PublicLinkSettings({ workId, links, loadFailed = false }: { workId: string; links: PublicLink[]; loadFailed?: boolean }) {
   const [state, create, creating] = useActionState<ActionState, FormData>(createPublicLinkAction, {});
 
   return (
@@ -127,7 +127,7 @@ export function PublicLinkSettings({ workId, links }: { workId: string; links: P
       {state.error ? <FieldError id="public-link-create-error">{state.error}</FieldError> : null}
       {state.id ? <CopyLink id="public-url-new" key={state.id} token={state.id} /> : null}
 
-      {links.length ? (
+      {loadFailed ? <p className="field-error" role="alert">Não foi possível carregar links públicos. Recarregue a página.</p> : links.length ? (
         <div className="grid gap-2">
           <h4 className="text-sm font-semibold">Links ativos</h4>
           <ul className="grid gap-2">

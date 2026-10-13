@@ -25,7 +25,7 @@ export async function createMeasurementAction(_prev: ActionState, formData: Form
     percentCumulative: percent === "" ? Number.NaN : Number(percent),
     note: formText(formData, "note"),
   });
-  if (!result.ok) return { error: result.error };
+  if (!result.ok) return { error: result.error, ...(result.fieldErrors ? { fieldErrors: result.fieldErrors } : {}) };
   revalidatePath(`/obras/${workId}`, "layout");
   return { success: "Medição registrada", id: result.data.id };
 }
@@ -42,7 +42,7 @@ export async function releaseMeasurementAction(_prev: ActionState, formData: For
     categoryId: formText(formData, "categoryId"),
     dueOn: formText(formData, "dueOn"),
   });
-  if (!result.ok) return { error: result.error };
+  if (!result.ok) return { error: result.error, ...(result.fieldErrors ? { fieldErrors: result.fieldErrors } : {}) };
   revalidatePath(`/obras/${workId}`, "layout");
   return { success: "Pagamento liberado", id: result.data.expenseId };
 }
@@ -57,7 +57,7 @@ export async function deleteMeasurementAction(_prev: ActionState, formData: Form
   const { workId, id } = parsed.data;
   if (await isReadOnlyWork(s.db, s.userId, workId)) return { error: READ_ONLY_ERROR };
   const result = await deleteMeasurement(s.db, workId, id);
-  if (!result.ok) return { error: result.error };
+  if (!result.ok) return { error: result.error, ...(result.fieldErrors ? { fieldErrors: result.fieldErrors } : {}) };
   revalidatePath(`/obras/${workId}`, "layout");
   return { success: "Medição excluída" };
 }
