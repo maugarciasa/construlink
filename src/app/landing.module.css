@@ -86,11 +86,12 @@
 .footer p { color: var(--landing-muted); font-size: 13px; }
 .skipLink { position: absolute; top: 8px; left: 16px; z-index: 50; min-height: 44px; padding: 12px; background: var(--landing-surface); color: var(--landing-ink); transform: translateY(-200%); }
 .skipLink:focus { transform: none; }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .landing .primaryLink:hover { background: var(--action-hover); }
   .secondaryLink:hover { border-color: var(--landing-muted); }
   .quietLink:hover, .howLink:hover { text-decoration: underline; text-underline-offset: 4px; }
 }
+.primaryLink:active, .secondaryLink:active { transform: scale(0.98); }
 @media (min-width: 375px) { .editorial h1 { font-size: 36px; } }
 @media (min-width: 768px) {
   .headerInner, .main, .footer { width: min(100% - 64px, 1160px); }

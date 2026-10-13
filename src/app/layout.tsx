@@ -39,8 +39,10 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <html data-scroll-behavior="smooth" lang="pt-BR" suppressHydrationWarning>
-      <body>
+      <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} nonce={nonce} />
+      </head>
+      <body>
         {children}
         {/* After children so the skip link stays first in tab order; the installation notice reserves its own space. */}
         <PwaRuntime />

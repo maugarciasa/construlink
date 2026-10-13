@@ -7,7 +7,7 @@ export function Table({
   ...props
 }: HTMLAttributes<HTMLTableElement> & { caption: string; children: ReactNode }) {
   return (
-    <div className="data-table-wrap" role="region" tabIndex={0} aria-label={`${caption}. Tabela com rolagem horizontal.`}>
+    <div className="data-table-wrap" role="region" tabIndex={0} aria-label={caption}>
       <table role="table" className={`data-table ${className}`.trim()} {...props}>
         <caption className="data-table-caption">{caption}</caption>
         {children}
