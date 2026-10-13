@@ -1,6 +1,6 @@
+import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { House } from "lucide-react";
 import { LogoutButton } from "@/modules/auth/logout-button";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { MobileNavigation } from "@/components/layout/mobile-navigation";
@@ -33,7 +33,7 @@ export default async function PrivateLayout({ children }: Readonly<{ children: R
       <a className="skip-link" href="#main-content">Ir para conteúdo</a>
       <aside aria-label="Navegação da área pessoal" className="app-sidebar">
         <Link aria-label="Construlink, início" className="app-brand" href="/obras">
-          <span aria-hidden="true" className="app-brand-mark"><House size={19} strokeWidth={2.2} /></span>
+          <Image alt="" aria-hidden="true" className="app-brand-mark" height={40} src="/icons/icon-192.png" unoptimized width={40} />
           <span>
             <span className="app-brand-name">Construlink</span>
             <span className="app-brand-caption">Acompanhamento pessoal</span>
@@ -50,7 +50,7 @@ export default async function PrivateLayout({ children }: Readonly<{ children: R
         <header className="app-header">
           <div className="app-header-leading">
             <Link aria-label="Construlink, início" className="app-brand mobile-brand" href="/obras">
-              <span aria-hidden="true" className="app-brand-mark"><House size={18} strokeWidth={2.2} /></span>
+              <Image alt="" aria-hidden="true" className="app-brand-mark" height={32} src="/icons/icon-192.png" unoptimized width={32} />
               <span className="app-brand-name">Construlink</span>
             </Link>
             <span className="app-header-context">Acompanhamento da construção</span>

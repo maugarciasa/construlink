@@ -1,5 +1,6 @@
+import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, House, LockKeyhole } from "lucide-react";
+import { ArrowLeft, LockKeyhole } from "lucide-react";
 import { AuthCard } from "@/modules/auth/auth-card";
 import { Card } from "@/components/ui";
 
@@ -12,10 +13,18 @@ export default function RegisterPage() {
         <div className="flex flex-col items-center text-center">
           <Link
             aria-label="Construlink início"
-            className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[var(--action)] to-[var(--brand-navy)] text-white shadow-md transition hover:scale-105"
+            className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl border border-[var(--line)] bg-white shadow-md transition hover:scale-105"
             href="/"
           >
-            <House size={24} strokeWidth={2.2} />
+            <Image
+              alt=""
+              aria-hidden="true"
+              className="h-full w-full object-cover"
+              height={56}
+              src="/icons/icon-192.png"
+              unoptimized
+              width={56}
+            />
           </Link>
           <span className="mt-3 text-xs font-extrabold uppercase tracking-widest text-[var(--accent)]">Construlink</span>
           <h1 className="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--text)]">

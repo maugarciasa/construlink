@@ -24,6 +24,7 @@ describe("MobileBottomBar", () => {
     expect(html).toContain('href="/obras/obra-123/orcamento"');
     expect(html).toContain("Orçamento");
     expect(html).toContain("Mais");
+    expect(html).not.toContain('aria-controls="mobile-navigation-dialog"');
   });
 
   it("marks the expenses tab current on the list but not on the new-expense page", () => {

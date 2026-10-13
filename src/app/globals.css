@@ -292,15 +292,16 @@ textarea[aria-invalid="true"],
 }
 
 .app-brand-mark {
-  display: grid;
+  display: block;
   width: 2.5rem;
   height: 2.5rem;
   flex: none;
-  place-items: center;
   border-radius: 0.75rem;
-  background: linear-gradient(135deg, var(--action) 0%, var(--brand-navy) 100%);
-  color: #ffffff;
-  box-shadow: 0 2px 6px rgb(0 113 188 / 20%);
+  border: 1px solid var(--line);
+  background: #ffffff;
+  object-fit: cover;
+  overflow: hidden;
+  box-shadow: var(--shadow-xs);
 }
 
 .app-brand-name {
@@ -1041,11 +1042,10 @@ textarea[aria-invalid="true"],
 
 .ui-page-eyebrow {
   margin: 0;
-  color: var(--accent);
-  font-size: 0.75rem;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
 }
 
 .ui-page-actions {
@@ -1747,10 +1747,16 @@ textarea[aria-invalid="true"],
 
 .stat-card {
   container-type: inline-size;
-  align-content: start;
+  align-content: space-between;
   gap: 0.375rem;
   min-width: 0;
   padding: clamp(0.875rem, 3vw, 1.5rem);
+}
+
+.stat-card[data-primary] {
+  border-color: color-mix(in srgb, var(--accent) 32%, var(--line));
+  border-left: 3px solid var(--accent);
+  background-color: color-mix(in srgb, var(--accent-soft) 28%, var(--surface));
 }
 
 /* cqi = largura do cartão: R$ 1.234.567,89 cabe em meia tela de 360px */
@@ -1766,7 +1772,9 @@ textarea[aria-invalid="true"],
 .stat-sub {
   display: grid;
   gap: 0.125rem;
-  margin: 0;
+  margin: 0.125rem 0 0;
+  padding-top: 0.375rem;
+  border-top: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
   color: var(--muted);
   font-size: 0.75rem;
 }
@@ -1843,12 +1851,12 @@ textarea[aria-invalid="true"],
   border: 1px solid var(--line);
   border-radius: 1rem;
   background: var(--surface);
-  padding: 1rem 0.75rem 0.75rem;
+  padding: 0.875rem 0.75rem 0.75rem;
 }
 
 .month-chart-item {
   display: grid;
-  grid-template-rows: auto 8rem auto;
+  grid-template-rows: auto 6.5rem auto;
   flex: 1 0 3.5rem;
   justify-items: center;
   gap: 0.375rem;
@@ -1871,10 +1879,18 @@ textarea[aria-invalid="true"],
   background: var(--surface-soft);
 }
 
+.month-chart-item[data-empty] .month-chart-track {
+  background: color-mix(in srgb, var(--surface-soft) 50%, transparent);
+}
+
 .month-chart-bar {
   width: 100%;
   border-radius: 0.5rem;
   background: color-mix(in srgb, var(--accent) 55%, var(--surface));
+}
+
+.month-chart-item[data-empty] .month-chart-bar {
+  background: var(--line);
 }
 
 .month-chart-item[data-current] .month-chart-bar {
@@ -1890,6 +1906,10 @@ textarea[aria-invalid="true"],
 .month-chart-item[data-current] .month-chart-value {
   color: var(--text);
   font-weight: 750;
+}
+
+.work-settings-card {
+  background: color-mix(in srgb, var(--surface-soft) 38%, var(--surface));
 }
 
 /* Texto longo sem espaço (nome de obra, categoria) quebra em vez de alargar a página. */

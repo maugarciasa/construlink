@@ -43,7 +43,7 @@ export function MobileBottomBar({ onOpenMore, readOnlyWorkIds = [], launcherWork
 
   const moreButton = (
     <button
-      aria-controls="mobile-navigation-dialog"
+      aria-controls={isDrawerOpen ? "mobile-navigation-dialog" : undefined}
       aria-expanded={isDrawerOpen}
       aria-haspopup="dialog"
       aria-label={activeWorkId ? "Mais seções da obra" : "Mais opções de navegação"}

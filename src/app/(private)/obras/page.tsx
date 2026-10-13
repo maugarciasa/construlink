@@ -33,7 +33,6 @@ export default async function WorksPage() {
     <div className="grid gap-8">
       <div className="ui-page-header">
         <div>
-          <p className="ui-page-eyebrow">Painel geral</p>
           <h1 className="ui-page-title">Suas obras</h1>
           <p className="ui-page-description">Escolha uma obra para ver e lançar os gastos.</p>
         </div>
