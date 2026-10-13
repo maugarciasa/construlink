@@ -31,7 +31,7 @@ export function PublicSummaryView({ summary }: { summary: PublicSummary }) {
       {progress ? (
         <Card className="grid gap-2">
           <p className="text-sm text-[var(--muted)]">Andamento da obra: <NumericText>{progress.percent}%</NumericText> (atualizado em {formatDateBR(progress.asOf)})</p>
-          <progress aria-label="Andamento da obra" max={100} value={progress.percent} />
+          <progress aria-label="Andamento da obra" className="budget-progress" max={100} value={progress.percent} />
         </Card>
       ) : null}
 
@@ -49,7 +49,7 @@ export function PublicSummaryView({ summary }: { summary: PublicSummary }) {
           <p className="stat-value"><NumericText>{formatBRL(budget.plannedCents)}</NumericText></p>
           {percent !== null ? (
             <>
-              <progress aria-label="Quanto do previsto já foi gasto" max={100} value={Math.min(percent, 100)} />
+              <progress aria-label="Quanto do previsto já foi gasto" className="budget-progress" max={100} value={Math.min(percent, 100)} />
               <p className="text-sm text-[var(--muted)]">{percent}% do previsto já foi gasto</p>
             </>
           ) : null}
@@ -57,7 +57,7 @@ export function PublicSummaryView({ summary }: { summary: PublicSummary }) {
       ) : null}
 
       {categories ? (
-        <Table caption="Gasto por categoria">
+        <Table caption="Gasto por categoria" className="data-table-stack">
           <TableHead>
             <TableRow>
               <TableHeader>Categoria</TableHeader>
