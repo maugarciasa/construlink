@@ -23,7 +23,7 @@ SELECT is_empty($$
   SELECT p.oid::regprocedure::text FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
   WHERE n.nspname IN ('public', 'app_private') AND p.prosecdef AND has_function_privilege('anon', p.oid, 'execute')
     -- exceção deliberada: funções do job de vencimento, protegidas pelo segredo (alerta_vencimento.test.sql)
-    AND p.oid::regprocedure::text NOT IN ('claim_due_alerts(text)', 'drop_dead_subscriptions(text,text[])', 'get_public_summary(uuid)')
+    AND p.oid::regprocedure::text NOT IN ('claim_due_alerts(text)', 'drop_dead_subscriptions(text,text[])', 'release_due_alerts(text,uuid[],text)', 'get_public_summary(uuid)')
 $$, 'nenhuma função SECURITY DEFINER é executável por anon (fora o job de vencimento, que exige segredo)');
 
 -- RLS ligada em toda tabela de public e de app_private (as de app_private só aceitam acesso do banco).

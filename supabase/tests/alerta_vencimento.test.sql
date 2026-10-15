@@ -61,7 +61,7 @@ VALUES ('14000000-0000-4000-8000-000000000006', '24000000-0000-4000-8000-0000000
 UPDATE public.works SET status = 'archived' WHERE id = '24000000-0000-4000-8000-000000000006';
 
 -- destino dos resultados (criado como superusuário; anon só insere nele)
-CREATE TEMP TABLE primeira (o_user_id uuid, o_work_id uuid, o_work_name text, o_kind text, o_count integer, o_total_cents bigint, o_endpoints jsonb, o_days_before smallint);
+CREATE TEMP TABLE primeira (o_user_id uuid, o_work_id uuid, o_work_name text, o_kind text, o_count integer, o_total_cents bigint, o_endpoints jsonb, o_days_before smallint, o_expense_ids uuid[]);
 GRANT ALL ON primeira TO anon;
 
 SELECT ok(has_function_privilege('anon', 'public.claim_due_alerts(text)', 'execute'), 'anon can call claim_due_alerts');
@@ -105,6 +105,9 @@ SET LOCAL ROLE anon;
 SELECT is((SELECT count(*)::int FROM public.claim_due_alerts('segredo-de-teste-123456')), 0, 'second call the same day returns nothing');
 SELECT is(public.drop_dead_subscriptions('segredo-de-teste-123456', ARRAY['https://fcm.googleapis.com/fcm/send/aparelho-2']), 1, 'dead endpoint removed');
 SELECT is(public.drop_dead_subscriptions('segredo-de-teste-123456', ARRAY[]::text[]), 0, 'empty list removes nothing');
+SET LOCAL ROLE anon;
+SELECT throws_ok($$SELECT public.release_due_alerts('segredo-errado-1234567', ARRAY[gen_random_uuid()], 'hoje')$$, '42501', 'Forbidden', 'wrong secret: release forbidden');
+SELECT is(public.release_due_alerts('segredo-de-teste-123456', (SELECT o_expense_ids FROM primeira WHERE o_kind = 'hoje' AND o_user_id = '14000000-0000-4000-8000-000000000001'), 'hoje'), (SELECT cardinality(o_expense_ids) FROM primeira WHERE o_kind = 'hoje' AND o_user_id = '14000000-0000-4000-8000-000000000001'), 'release desmarca o aviso do dia');
 RESET ROLE;
 SELECT is((SELECT count(*)::int FROM public.push_subscriptions WHERE user_id = '14000000-0000-4000-8000-000000000001'), 1, 'other device kept');
 SELECT is((SELECT count(*)::int FROM public.push_subscriptions), 5, 'only the listed endpoint was removed');
