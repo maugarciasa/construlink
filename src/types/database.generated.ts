@@ -499,7 +499,7 @@ isOneToOne: false
                            },
 "claim_due_alerts":
 { Args: { "p_secret": string }; Returns: {
-              "o_count": number,"o_days_before": number,"o_endpoints": Json,"o_kind": string,"o_total_cents": number,"o_user_id": string,"o_work_id": string,"o_work_name": string
+              "o_count": number,"o_days_before": number,"o_endpoints": Json,"o_expense_ids": (string)[],"o_kind": string,"o_total_cents": number,"o_user_id": string,"o_work_id": string,"o_work_name": string
             }[]
                            },
 "consume_ai_call":
@@ -516,6 +516,12 @@ isOneToOne: false
                            },
 "drop_dead_subscriptions":
 { Args: { "p_endpoints": (string)[],"p_secret": string }; Returns: number
+                           },
+"release_due_alerts":
+{ Args: { "p_expense_ids": (string)[],"p_kind": string,"p_secret": string }; Returns: number
+                           },
+"save_push_subscription":
+{ Args: { "p_auth": string,"p_endpoint": string,"p_p256dh": string }; Returns: undefined
                            },
 "export_my_data":
 { Args: Record<PropertyKey, never>; Returns: Json

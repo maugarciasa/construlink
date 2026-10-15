@@ -21,7 +21,8 @@ export async function POST(request: Request): Promise<Response> {
   const publicKey = process.env.VAPID_PUBLIC_KEY ?? "";
   const privateKey = process.env.VAPID_PRIVATE_KEY ?? "";
   const subject = process.env.VAPID_SUBJECT ?? "";
-  if (!secret || !publicKey || !privateKey || !subject) return Response.json({ error: "not configured" }, { status: 503, headers: noStore });
+  // 16 é o mínimo que assert_job_secret aceita: menos que isso falharia só depois, com 500.
+  if (secret.length < 16 || !publicKey || !privateKey || !subject) return Response.json({ error: "not configured" }, { status: 503, headers: noStore });
   const given = bearer(request.headers.get("authorization"));
   if (!matches(given, secret)) return Response.json({ error: "unauthorized" }, { status: 401, headers: noStore });
   try {

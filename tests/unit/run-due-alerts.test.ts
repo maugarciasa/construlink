@@ -50,6 +50,14 @@ describe("runDueAlerts", () => {
     expect(send).toHaveBeenCalledTimes(1);
     expect(send.mock.calls[0]![0]).toMatchObject({ endpoint: "https://fcm.googleapis.com/fcm/send/2" });
   });
+  it("falha em todos os envios desmarca o aviso do dia; com um entregue não desmarca", async () => {
+    const withIds = (kind: string, endpoints: { endpoint: string; p256dh: string; auth: string }[]) => ({ ...row(kind, endpoints), o_expense_ids: ["e1", "e2"] });
+    const { db, rpc } = fakeDb([withIds("hoje", [ep(1)]), withIds("antes", [ep(2), ep(3)])]);
+    const send = vi.fn(async (e: { endpoint: string }) => (e.endpoint.endsWith("/3") ? "sent" : "failed") as "sent" | "failed");
+    expect(await runDueAlerts(db, "x".repeat(24), send)).toEqual({ groups: 2, sent: 1, gone: 0, failed: 2 });
+    expect(rpc).toHaveBeenCalledWith("release_due_alerts", { p_secret: "x".repeat(24), p_expense_ids: ["e1", "e2"], p_kind: "hoje" });
+    expect(rpc).not.toHaveBeenCalledWith("release_due_alerts", expect.objectContaining({ p_kind: "antes" }));
+  });
   it("sem nada a avisar, não chama drop_dead_subscriptions", async () => {
     const { db, rpc } = fakeDb([]);
     expect(await runDueAlerts(db, "x".repeat(24), vi.fn())).toEqual({ groups: 0, sent: 0, gone: 0, failed: 0 });

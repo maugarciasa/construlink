@@ -8,6 +8,7 @@ export type PushSender = (endpoint: PushEndpoint, payload: PushPayload) => Promi
 interface ClaimRow {
   o_user_id: string; o_work_id: string; o_work_name: string; o_kind: string;
   o_count: number; o_total_cents: number; o_endpoints: PushEndpoint[] | null; o_days_before: number;
+  o_expense_ids: string[] | null;
 }
 
 const ALERT_KINDS: ReadonlySet<string> = new Set<AlertKind>(["antes", "hoje", "vencida"]);
@@ -31,15 +32,26 @@ export async function runDueAlerts(db: Db, secret: string, send: PushSender) {
       daysBefore: row.o_days_before, endpoints: row.o_endpoints ?? [],
     };
     const payload = buildPayload(group);
+    let delivered = 0;
+    let failedHere = 0;
     for (const endpoint of group.endpoints) {
       // rows can be inserted straight through PostgREST, bypassing the action's schema: never POST to an unknown host
       if (!isPushServiceUrl(endpoint.endpoint)) {
         stats.failed += 1;
+        failedHere += 1;
         continue;
       }
       const outcome = await send(endpoint, payload);
       if (outcome === "gone") dead.add(endpoint.endpoint);
+      if (outcome === "sent") delivered += 1;
+      if (outcome === "failed") failedHere += 1;
       stats[outcome === "sent" ? "sent" : outcome === "gone" ? "gone" : "failed"] += 1;
+    }
+    // Ninguém recebeu por falha de envio: desmarca o aviso para uma nova execução tentar de novo.
+    // Com um aparelho entregue não desmarca, para não repetir o aviso nos que já receberam.
+    if (delivered === 0 && failedHere > 0 && row.o_expense_ids?.length) {
+      const released = await db.rpc("release_due_alerts", { p_secret: secret, p_expense_ids: row.o_expense_ids, p_kind: group.kind });
+      if (released.error) logActionError("cron/vencimentos release_due_alerts", released.error);
     }
   }
   if (dead.size) {

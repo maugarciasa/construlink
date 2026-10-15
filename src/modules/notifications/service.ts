@@ -5,11 +5,9 @@ export async function saveSubscription(db: Db, userId: string, input: unknown): 
   const parsed = subscriptionSchema.safeParse(input);
   if (!parsed.success) return fail("Aparelho não suportado para avisos.");
   const { endpoint, keys } = parsed.data;
-  // A tabela só concede select/insert/delete (sem update): reativar no mesmo aparelho
-  // troca a linha (apaga a do endpoint, que a RLS limita ao próprio usuário, e insere).
-  const removed = await db.from("push_subscriptions").delete().eq("endpoint", endpoint);
-  if (removed.error) return fail(GENERIC_ERROR);
-  const res = await db.from("push_subscriptions").insert({ user_id: userId, endpoint, p256dh: keys.p256dh, auth: keys.auth });
+  // A tabela só concede select/insert/delete (sem update): a RPC troca a linha do aparelho
+  // (apaga e insere na mesma transação), para que uma falha não deixe o aparelho sem inscrição.
+  const res = await db.rpc("save_push_subscription", { p_endpoint: endpoint, p_p256dh: keys.p256dh, p_auth: keys.auth });
   return res.error ? fail(GENERIC_ERROR) : { ok: true, data: undefined };
 }
 
