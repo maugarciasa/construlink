@@ -517,12 +517,6 @@ isOneToOne: false
 "drop_dead_subscriptions":
 { Args: { "p_endpoints": (string)[],"p_secret": string }; Returns: number
                            },
-"release_due_alerts":
-{ Args: { "p_expense_ids": (string)[],"p_kind": string,"p_secret": string }; Returns: number
-                           },
-"save_push_subscription":
-{ Args: { "p_auth": string,"p_endpoint": string,"p_p256dh": string }; Returns: undefined
-                           },
 "export_my_data":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -532,8 +526,14 @@ isOneToOne: false
 "get_work_summary":
 { Args: { "p_work_id": string }; Returns: Json
                            },
+"release_due_alerts":
+{ Args: { "p_expense_ids": (string)[],"p_kind": string,"p_secret": string }; Returns: number
+                           },
 "save_professional_agreement":
 { Args: { "p_agreed_cents": number,"p_kind": string,"p_name": string,"p_owner_id": string,"p_work_id": string }; Returns: string
+                           },
+"save_push_subscription":
+{ Args: { "p_auth": string,"p_endpoint": string,"p_p256dh": string }; Returns: undefined
                            }
           }
           Enums: {
