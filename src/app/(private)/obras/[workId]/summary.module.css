@@ -34,6 +34,10 @@
   overflow-wrap: anywhere;
   text-overflow: clip;
 }
+/* o valor do cartão já ajusta o tamanho pela largura: não quebra linha */
+.summary :global(.stat-value .tabular-nums) { white-space: nowrap; }
+/* cabeçalho escondido no celular: a regra acima (.data-table th) quebraria "Previsto" letra a letra */
+.summary :global(.data-table thead th) { white-space: nowrap; overflow-wrap: normal; }
 .summary :global(.stat-sub) { gap: 8px; font-size: 14px; }
 .summary :global(.stat-sub) > span { display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: space-between; }
 .totals { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }

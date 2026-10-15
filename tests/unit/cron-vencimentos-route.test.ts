@@ -29,6 +29,12 @@ describe("POST /api/cron/vencimentos", () => {
     expect(unconfigured.headers.get("cache-control")).toBe("no-store");
     expect(runDueAlerts).not.toHaveBeenCalled();
   });
+  it("503 com segredo menor que 16 caracteres, que o banco recusaria", async () => {
+    vi.stubEnv("CRON_SECRET", "curto-demais-15");
+    const response = await call("Bearer curto-demais-15");
+    expect(response.status).toBe(503);
+    expect(runDueAlerts).not.toHaveBeenCalled();
+  });
   it("401 sem cabeçalho, com segredo errado e com tamanho diferente", async () => {
     for (const header of [undefined, `Bearer ${"x".repeat(JOB_PASS_FIXTURE.length)}`, "Bearer curto", `Basic ${JOB_PASS_FIXTURE}`]) {
       const denied = await call(header);

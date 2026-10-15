@@ -132,7 +132,7 @@ export default function Home() {
 
       <footer className={styles.footer}>
         <p>Construlink · Controle pessoal de gastos da obra.</p>
-        <Link className={styles.quietLink} href="/privacidade">Privacidade</Link>
+        <Link className={styles.quietLink} href="/privacidade">Política de privacidade</Link>
       </footer>
     </div>
   );

@@ -16,6 +16,9 @@ export interface RateLimitResult {
   resetMs: number;
 }
 
+// ponytail: estado por processo. Reinício zera o contador e, com mais de uma réplica, cada uma conta à parte.
+// Única instância no compose.yaml, então fica assim. Para escalar: contador no Postgres (como consume_ai_call),
+// ao custo de escrita anônima no banco na recuperação de senha.
 export function createRateLimiter({ windowMs, maxRequests }: RateLimiterOptions) {
   const store = new Map<string, RateLimitRecord>();
 

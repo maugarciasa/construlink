@@ -7,3 +7,5 @@
 8271a62a77b76fdaecac9918d01a543690e4f517:tests/unit/run-due-alerts.test.ts:generic-api-key:21
 8271a62a77b76fdaecac9918d01a543690e4f517:tests/integration/cron-vencimentos.test.ts:generic-api-key:12
 8271a62a77b76fdaecac9918d01a543690e4f517:tests/unit/cron-vencimentos-route.test.ts:generic-api-key:11
+# Fixture do teste de segredo curto do cron (commit 4451f93): valor fictício, não é credencial.
+4451f93045de833c044c714e5ce6d39c082338d9:tests/unit/cron-vencimentos-route.test.ts:generic-api-key:33

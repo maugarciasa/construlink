@@ -70,7 +70,7 @@ export default async function StockPage({ params }: { params: Promise<{ workId: 
                       <span className="block text-sm font-normal text-[var(--muted)]">Unidade: {item.unit}</span>
                       {canEdit ? (
                         <details className="mt-2">
-                          <summary className="cursor-pointer text-sm font-medium underline">Editar {item.name}</summary>
+                          <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-medium underline">Editar {item.name}</summary>
                           <div className="mt-2">
                             <ItemForm item={item} workId={work.id} />
                           </div>

@@ -1,5 +1,3 @@
-import { formatBRL } from "@/lib/format";
-
 export type AlertKind = "antes" | "hoje" | "vencida";
 export interface PushEndpoint { endpoint: string; p256dh: string; auth: string }
 export interface DueAlertGroup {
@@ -28,7 +26,7 @@ function title({ kind, count, daysBefore }: Pick<DueAlertGroup, "kind" | "count"
 export function buildPayload(group: DueAlertGroup): PushPayload {
   return {
     title: title(group),
-    body: `${group.workName} · ${formatBRL(group.totalCents)}`,
+    body: "Toque para ver as contas a pagar.",
     url: `/obras/${group.workId}/despesas?situacao=a-pagar`,
     tag: `vencimento-${group.workId}-${group.kind}`,
   };
