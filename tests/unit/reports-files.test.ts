@@ -24,6 +24,16 @@ describe("buildPdf: colunas", () => {
     const situation = EXPENSE_COLUMNS.find((c) => c.title === "Situação");
     expect(situation).toBeDefined();
     expect(font.widthOfTextAtSize("Parcialmente paga (20/10)", 9) + 8).toBeLessThanOrEqual(situation!.width);
+    expect(font.widthOfTextAtSize("Vencida · parcial (20/10)", 9) + 8).toBeLessThanOrEqual(situation!.width);
+  });
+  it("a coluna Descrição tem pelo menos 200pt e cabe uma parcela típica sem cortar", async () => {
+    const font = await (await PDFDocument.create()).embedFont(StandardFonts.Helvetica);
+    const description = EXPENSE_COLUMNS.find((c) => c.title === "Descrição");
+    expect(description!.width).toBeGreaterThanOrEqual(200);
+    expect(font.widthOfTextAtSize("Pedreiro empreitada (12/24)", 9) + 8).toBeLessThanOrEqual(description!.width);
+  });
+  it("as colunas somam 706pt (área útil da página)", () => {
+    expect(EXPENSE_COLUMNS.reduce((sum, c) => sum + c.width, 0)).toBe(706);
   });
 });
 

@@ -49,7 +49,9 @@ async function readReportExpenses(db: Db, workId: string, filters: ReportFilters
     if (from) query = query.gte("occurred_on", from);
     if (to) query = query.lt("occurred_on", to);
     if (filters.categoria) query = query.eq("category_id", filters.categoria);
-    if (filters.situacao) query = query.eq("paid", filters.situacao === "pagas");
+    // "pagas" também traz a parcial com algum pagamento (paid_cents > 0): ela aparece como Parcialmente paga e soma o pago
+    if (filters.situacao === "pagas") query = query.or("paid.eq.true,paid_cents.gt.0");
+    else if (filters.situacao) query = query.eq("paid", false);
     const page = await query
       .order("occurred_on", { ascending: true })
       .order("created_at", { ascending: true })
