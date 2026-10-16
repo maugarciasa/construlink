@@ -4,6 +4,13 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 
 ## [Não lançado]
 
+### Adicionado
+- Despesa com pagamentos parciais: lance o valor total uma vez ("Vou pagar aos poucos") e registre cada pagamento na tela da despesa. O saldo, o percentual quitado e a situação (Pendente, Parcialmente paga, Quitada) se atualizam sozinhos; só o dono registra, corrige ou estorna, e o estorno mantém o lançamento no histórico.
+- Resumo da obra, link público, alertas de vencimento, relatórios (PDF e XLSX) e profissionais passam a contar o pago e o saldo pelos pagamentos efetivos, sem duplicar o valor contratado.
+
+### Banco
+- Migration `20261016000000_pagamento_parcial.sql`: só acrescenta (colunas `partial` e `paid_cents` em `expenses`, tabela `expense_payments`, duas funções de escrita); compatível com a imagem anterior.
+
 ## [1.2.1] - 2026-10-11
 
 ### Corrigido
