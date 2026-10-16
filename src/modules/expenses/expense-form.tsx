@@ -46,6 +46,7 @@ export function ExpenseForm({
   values,
   receipts = [],
   canDelete = true,
+  paymentIsPrimary = false,
 }: {
   workId: string;
   categories: CategoryOption[];
@@ -54,6 +55,8 @@ export function ExpenseForm({
   receipts?: { id: string; url: string; mimeType: string }[];
   /** Excluir despesa e remover nota: só o dono (o lançador só cria e edita). */
   canDelete?: boolean;
+  /** Despesa parcial com saldo: o CTA primário é "Registrar pagamento" (acima), então salvar vira secundário. */
+  paymentIsPrimary?: boolean;
 }) {
   const router = useRouter();
   const userId = useDraftUser();
@@ -226,7 +229,7 @@ export function ExpenseForm({
     setNfeNotice(NFE_VALUE_NOTICE);
   }
 
-  const hint = (field: string) => (aiFilled.includes(field) ? <p className="text-xs text-[var(--muted)]">Preenchido pela leitura da nota. Confira.</p> : null);
+  const hint = (field: string) => (aiFilled.includes(field) ? <p className="text-sm text-[var(--muted)]">Preenchido pela leitura da nota. Confira.</p> : null);
 
   return (
     <Card className="grid gap-4">
@@ -260,6 +263,7 @@ export function ExpenseForm({
           <div className="expense-amount">
             <span aria-hidden="true">R$</span>
             <Input
+              enterKeyHint="next"
               id="amount"
               inputMode="decimal"
               {...fieldErrorProps(state, "amountCents", "expense-error")} name="amount"
@@ -281,7 +285,7 @@ export function ExpenseForm({
 
         <div className="grid gap-1.5">
           <FieldLabel htmlFor="description">Descrição</FieldLabel>
-          <Input id="description" maxLength={200} {...fieldErrorProps(state, "description", "expense-error")} name="description" onChange={(e) => setDescription(e.target.value)} required value={description} />
+          <Input enterKeyHint="next" id="description" maxLength={200} {...fieldErrorProps(state, "description", "expense-error")} name="description" onChange={(e) => setDescription(e.target.value)} required value={description} />
           {hint("description")}
         </div>
 
@@ -371,7 +375,7 @@ export function ExpenseForm({
 
         {/* Direct child of the form so it stays pinned above the bottom bar once the long form scrolls. */}
         <div className={`expense-actions grid gap-2 sm:flex ${editing ? "" : "grid-cols-2"}`} data-pinned={scrolled ? "" : undefined}>
-          <Button className="w-full sm:w-auto" disabled={saving || photos.preparingPhotos} type="submit" variant="primary">{saving ? "Salvando…" : photos.preparingPhotos ? "Preparando fotos…" : "Salvar despesa"}</Button>
+          <Button className="w-full sm:w-auto" disabled={saving || photos.preparingPhotos} type="submit" variant={paymentIsPrimary ? "secondary" : "primary"}>{saving ? "Salvando…" : photos.preparingPhotos ? "Preparando fotos…" : "Salvar despesa"}</Button>
           {!editing ? (
             <Button className="w-full sm:w-auto" disabled={saving || photos.preparingPhotos} name="intent" type="submit" value="another" variant="secondary">
               Salvar e lançar outra

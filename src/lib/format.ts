@@ -26,7 +26,10 @@ export function formatMonthShortBR(iso: string) {
 }
 
 /** Cents as the BRL text the forms accept, e.g. 123456 -> "1234,56". */
-export const centsToInput = (cents: number) => (cents / 100).toFixed(2).replace(".", ",");
+export const centsToInput = (cents: number) => {
+  const [integer, fraction] = (Math.abs(cents) / 100).toFixed(2).split(".");
+  return `${cents < 0 ? "-" : ""}${integer.replace(/\B(?=(\d{3})+(?!\d))/g, ".")},${fraction}`;
+};
 
 /** Today as YYYY-MM-DD in America/Sao_Paulo. */
 export const todayISO = () => new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });

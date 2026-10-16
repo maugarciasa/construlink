@@ -44,8 +44,8 @@ test.describe("pagamento parcial", () => {
       await expect(form.getByText(/passa do saldo devedor/)).toBeVisible();
 
       await form.getByRole("button", { name: "Pagar o restante" }).click();
-      // centsToInput (igual ao campo de valor da despesa) grava sem separador de milhar.
-      await expect(page.getByLabel("Valor pago (R$)")).toHaveValue("75000,00");
+      // centsToInput (igual ao campo de valor da despesa) grava com separador de milhar.
+      await expect(page.getByLabel("Valor pago (R$)")).toHaveValue("75.000,00");
       await form.getByRole("button", { name: "Registrar pagamento" }).click();
       await expect(page.getByText("Quitada", { exact: true })).toBeVisible();
       await expect(percent).toContainText("100%");

@@ -96,7 +96,7 @@ export default async function EditExpensePage({
     <div className="grid max-w-2xl gap-6">
       <div>
         <p className="ui-page-eyebrow">{work.name}</p>
-        <h1 className="ui-page-title">Editar despesa</h1>
+        <h1 className="ui-page-title">{e.partial ? e.description : "Editar despesa"}</h1>
       </div>
       {receiptError}
       {historyError}
@@ -120,8 +120,10 @@ export default async function EditExpensePage({
           ) : null}
         </>
       ) : null}
+      {e.partial ? <h2 className="text-lg font-bold">Dados da despesa</h2> : null}
       <ExpenseForm
         canDelete={role === "owner" && !(payments?.length) && !historyFailed}
+        paymentIsPrimary={e.partial && canManage && (remaining > 0 || Boolean(correcting))}
         categories={categories.data ?? []}
         counterparties={counterparties}
         values={{

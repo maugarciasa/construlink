@@ -37,6 +37,7 @@ export function BudgetRow({ workId, categoryId, name, planned }: { workId: strin
         <Input
           aria-label={`Valor previsto de ${name}`}
           defaultValue={planned}
+          enterKeyHint="done"
           inputMode="decimal"
           name="planned"
           onBlur={(event) => {
@@ -46,7 +47,7 @@ export function BudgetRow({ workId, categoryId, name, planned }: { workId: strin
         />
       </div>
       {/* Always mounted so screen readers announce the text change; absolute while empty so the grid adds no gap. */}
-      <p className="flex items-center gap-1 text-xs text-[var(--muted)] empty:absolute" role="status">
+      <p className="flex items-center gap-1 text-sm text-[var(--muted)] empty:absolute" role="status">
         {pending ? "Salvando…" : showSaved ? (
           <>
             <Check aria-hidden="true" size={14} />
@@ -54,7 +55,7 @@ export function BudgetRow({ workId, categoryId, name, planned }: { workId: strin
           </>
         ) : null}
       </p>
-      {state.error ? <p className="text-xs text-[var(--danger-text)]" role="alert">{state.error}</p> : null}
+      {state.error ? <p className="text-sm text-[var(--danger-text)]" role="alert">{state.error}</p> : null}
     </form>
   );
 }

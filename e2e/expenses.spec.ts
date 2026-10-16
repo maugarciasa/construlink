@@ -213,7 +213,7 @@ test.describe("despesas da obra", () => {
       await expect.poll(async () => {
         await page.reload();
         return page.getByLabel("Valor previsto de Materiais").inputValue();
-      }).toBe("5000,00");
+      }).toBe("5.000,00");
     } finally {
       await owner.dispose();
     }

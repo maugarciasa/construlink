@@ -146,7 +146,7 @@ export default async function ExpensesPage({
                           </p>
                         ) : null}
                         {canEdit && work.status === "active" && e.partial ? (
-                          <Link aria-label={`Registrar pagamento: ${e.description}`} className="ui-button ui-button-secondary" href={`/obras/${work.id}/despesas/${e.id}`}>Registrar pagamento</Link>
+                          <Link aria-label={`Registrar pagamento: ${e.description}`} className="ui-button ui-button-secondary relative z-10" href={`/obras/${work.id}/despesas/${e.id}#pagamento-form`}>Registrar pagamento</Link>
                         ) : canEdit && work.status === "active" ? (
                           <MarkPaidButton description={e.description} expenseId={e.id} workId={work.id} />
                         ) : null}
