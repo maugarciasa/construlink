@@ -14,3 +14,15 @@ export function paidPercent(amountCents: number, paidCents: number): number {
   if (paidCents >= amountCents) return 100;
   return Math.floor((paidCents * 100) / amountCents);
 }
+
+/** Lançamento como a tela lê de `expense_payments` (ver PAYMENT_COLUMNS). */
+export interface PaymentRow {
+  id: string;
+  paid_on: string;
+  amount_cents: number;
+  method: string | null;
+  description: string | null;
+  corrects_id: string | null;
+  reversed_at: string | null;
+  reversal_reason: string | null;
+}

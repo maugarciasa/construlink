@@ -32,6 +32,8 @@ export interface ExpenseFormValues {
   counterparty: string;
   notes: string;
   paid?: boolean;
+  /** Vou pagar aos poucos: o total entra agora e os pagamentos são registrados na tela da despesa. */
+  partial?: boolean;
   dueOn?: string;
   installmentNumber?: number;
   installmentCount?: number;
@@ -66,6 +68,7 @@ export function ExpenseForm({
   const [notes, setNotes] = useState(values.notes);
   const [categoryId, setCategoryId] = useState(values.categoryId ?? categories[0]?.id ?? "");
   const [paid, setPaid] = useState(values.paid ?? true);
+  const [partial, setPartial] = useState(values.partial ?? false);
   const [dueOn, setDueOn] = useState(values.dueOn ?? "");
   const [installments, setInstallments] = useState("1");
   const [transcript, setTranscript] = useState("");
@@ -124,6 +127,7 @@ export function ExpenseForm({
       setCounterparty("");
       setNotes("");
       setPaid(true);
+      setPartial(false);
       setDueOn("");
       setInstallments("1");
       setTranscript("");
@@ -295,8 +299,8 @@ export function ExpenseForm({
 
         {retrying ? (
           <>
-            <input name="paid" type="hidden" value={paid ? "1" : "0"} />
-            {!paid ? <input name="dueOn" type="hidden" value={dueOn} /> : null}
+            <input name="paid" type="hidden" value={partial ? "p" : paid ? "1" : "0"} />
+            {!paid || partial ? <input name="dueOn" type="hidden" value={dueOn} /> : null}
             {!paid && Number(installments) > 1 ? <input name="installments" type="hidden" value={installments} /> : null}
           </>
         ) : (
@@ -310,7 +314,9 @@ export function ExpenseForm({
             onDueOnChange={setDueOn}
             onInstallmentsChange={setInstallments}
             onPaidChange={setPaid}
+            onPartialChange={setPartial}
             paid={paid}
+            partial={partial}
           />
         )}
 

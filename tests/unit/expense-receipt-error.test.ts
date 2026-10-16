@@ -16,7 +16,7 @@ describe("expense receipt read errors", () => {
   it.each(["owner", "launcher", "viewer"])("shows an alert for %s without hiding the expense", async (role) => {
     state.role = role;
     state.failed = true;
-    const html = renderToStaticMarkup(await EditExpensePage({ params: Promise.resolve({ workId: "work", expenseId: "expense" }) }));
+    const html = renderToStaticMarkup(await EditExpensePage({ params: Promise.resolve({ workId: "work", expenseId: "expense" }), searchParams: Promise.resolve({}) }));
     expect(html).toContain('role="alert"');
     expect(html).toContain("Não foi possível carregar as notas");
     expect(html).toContain(role === "viewer" ? "Cimento" : "Editar despesa");
@@ -25,7 +25,7 @@ describe("expense receipt read errors", () => {
   it("shows no error for a successful empty receipt list", async () => {
     state.role = "owner";
     state.failed = false;
-    const html = renderToStaticMarkup(await EditExpensePage({ params: Promise.resolve({ workId: "work", expenseId: "expense" }) }));
+    const html = renderToStaticMarkup(await EditExpensePage({ params: Promise.resolve({ workId: "work", expenseId: "expense" }), searchParams: Promise.resolve({}) }));
     expect(html).not.toContain('role="alert"');
   });
 });

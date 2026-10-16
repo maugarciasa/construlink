@@ -2,7 +2,7 @@
 
 # Construlink — Instruções e Convenções para IA
 
-Controle pessoal de gastos de obra: obras, despesas (com parcelas), orçamento por categoria, foto da nota com leitura por IA, profissionais, relatórios e compartilhamento só-leitura por convite. Produção no ar em `https://construlink.nallon.com.br`.
+Controle pessoal de gastos de obra: obras, despesas (com parcelas ou pagamentos parciais), orçamento por categoria, foto da nota com leitura por IA, profissionais, relatórios e compartilhamento só-leitura por convite. Produção no ar em `https://construlink.nallon.com.br`.
 
 ## Stack & Versões
 Versões exatas em `package.json`; aqui só as linhas principais.

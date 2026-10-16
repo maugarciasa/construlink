@@ -126,7 +126,7 @@ export default async function ExpensesPage({
           </TableHead>
           <TableBody>
             {visible.map((e) => {
-              const badge = paymentBadge(e.paid, e.due_on, today);
+              const badge = paymentBadge(e.paid, e.due_on, today, e.paid_cents);
               return (
                 <TableRow key={e.id}>
                   <TableCell label="Data">{formatDateBR(e.occurred_on)}</TableCell>
@@ -140,7 +140,11 @@ export default async function ExpensesPage({
                     {badge ? (
                       <div className="expense-payment">
                         <Badge className="payment-badge" variant={badge.variant}>{badge.label}</Badge>
-                        {canEdit && work.status === "active" ? <MarkPaidButton description={e.description} expenseId={e.id} workId={work.id} /> : null}
+                        {canEdit && work.status === "active" && e.partial ? (
+                          <Link className="ui-button ui-button-secondary" href={`/obras/${work.id}/despesas/${e.id}`}>Registrar pagamento</Link>
+                        ) : canEdit && work.status === "active" ? (
+                          <MarkPaidButton description={e.description} expenseId={e.id} workId={work.id} />
+                        ) : null}
                       </div>
                     ) : null}
                   </TableCell>

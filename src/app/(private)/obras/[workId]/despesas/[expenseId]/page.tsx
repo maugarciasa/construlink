@@ -1,35 +1,54 @@
 import { notFound } from "next/navigation";
-import { centsToInput, formatBRL, formatDateBR } from "@/lib/format";
+import { z } from "zod";
+import { centsToInput, formatBRL, formatDateBR, todayISO } from "@/lib/format";
 import { ExpenseForm } from "@/modules/expenses/expense-form";
+import { PaymentForm } from "@/modules/expenses/payment-form";
+import { PaymentPanel } from "@/modules/expenses/payment-panel";
+import { paymentSituation, SITUATION_LABEL } from "@/modules/expenses/payment-status";
 import { listReceipts } from "@/modules/expenses/receipts";
 import { getExpense, listCounterparties } from "@/modules/expenses/service";
-import { canLaunchExpense } from "@/modules/sharing/access";
+import { listPayments } from "@/modules/expenses/payments";
+import { canLaunchExpense, canSeeMoney } from "@/modules/sharing/access";
 import { listCategories, loadWorkData } from "@/modules/works/queries";
 
 export const metadata = { title: "Despesa" };
 
-export default async function EditExpensePage({ params }: { params: Promise<{ workId: string; expenseId: string }> }) {
+export default async function EditExpensePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ workId: string; expenseId: string }>;
+  searchParams: Promise<{ corrigir?: string }>;
+}) {
   const { workId, expenseId } = await params;
-  const { work, role, data: [expense, categories, counterparties, receipts] } = await loadWorkData(workId, (db) => Promise.all([
+  const { corrigir } = await searchParams;
+  const correctingParsed = z.uuid().safeParse(corrigir);
+  const correctingId = correctingParsed.success ? correctingParsed.data : undefined;
+  const { work, role, data: [expense, categories, counterparties, receipts, payments] } = await loadWorkData(workId, (db) => Promise.all([
     getExpense(db, workId, expenseId),
     listCategories(db, workId),
     listCounterparties(db, workId),
     listReceipts(db, expenseId),
+    listPayments(db, expenseId),
   ]));
   if (!expense.data) notFound();
   const e = expense.data;
   const receiptError = receipts.failed ? (
     <p className="field-error" role="alert">Não foi possível carregar as notas. Tente novamente.</p>
   ) : null;
+  // Histórico só para quem vê valores (o lançador não vê); null em qualquer outro caso.
+  const history = canSeeMoney(role) ? payments : null;
+  const paymentSummary = { id: e.id, amount_cents: e.amount_cents, paid_cents: e.paid_cents };
 
   if (!canLaunchExpense(role)) {
     const category = (categories.data ?? []).find((c) => c.id === e.category_id)?.name ?? "";
+    const situation = e.partial ? `${SITUATION_LABEL[paymentSituation(e.amount_cents, e.paid_cents)]} · ${formatBRL(e.paid_cents)} pagos de ${formatBRL(e.amount_cents)}` : null;
     const rows: [string, string][] = [
       ["Valor", formatBRL(e.amount_cents)],
       ["Data", formatDateBR(e.occurred_on)],
       ["Categoria", category],
       ["Fornecedor", e.counterparty ?? ""],
-      ["Situação", e.paid ? "Paga" : e.due_on ? `A pagar · vence ${formatDateBR(e.due_on)}` : "A pagar"],
+      ["Situação", situation ?? (e.paid ? "Paga" : e.due_on ? `A pagar · vence ${formatDateBR(e.due_on)}` : "A pagar")],
       ["Parcela", e.installment_number && e.installment_count ? `${e.installment_number} de ${e.installment_count}` : ""],
       ["Observações", e.notes ?? ""],
     ];
@@ -49,6 +68,7 @@ export default async function EditExpensePage({ params }: { params: Promise<{ wo
             </div>
           ))}
         </dl>
+        {e.partial ? <PaymentPanel canManage={false} expense={paymentSummary} payments={history} workId={work.id} /> : null}
         {receipts.items.length ? (
           <ul className="grid gap-2 text-base">
             {receipts.items.map((receipt, index) => (
@@ -62,6 +82,10 @@ export default async function EditExpensePage({ params }: { params: Promise<{ wo
     );
   }
 
+  const canManage = role === "owner" && work.status === "active";
+  const remaining = e.amount_cents - e.paid_cents;
+  const correcting = history?.find((p) => p.id === correctingId && p.reversed_at === null);
+
   return (
     <div className="grid max-w-2xl gap-6">
       <div>
@@ -69,8 +93,28 @@ export default async function EditExpensePage({ params }: { params: Promise<{ wo
         <h1 className="ui-page-title">Editar despesa</h1>
       </div>
       {receiptError}
+      {e.partial ? (
+        <>
+          <PaymentPanel
+            canManage={canManage}
+            correctingId={correcting?.id}
+            expense={paymentSummary}
+            payments={history}
+            workId={work.id}
+          />
+          {canManage && (remaining > 0 || correcting) ? (
+            <PaymentForm
+              correcting={correcting}
+              expenseId={e.id}
+              remainingCents={remaining}
+              today={todayISO()}
+              workId={work.id}
+            />
+          ) : null}
+        </>
+      ) : null}
       <ExpenseForm
-        canDelete={role === "owner"}
+        canDelete={role === "owner" && !(payments?.length)}
         categories={categories.data ?? []}
         counterparties={counterparties}
         values={{
@@ -82,6 +126,7 @@ export default async function EditExpensePage({ params }: { params: Promise<{ wo
           notes: e.notes ?? "",
           occurredOn: e.occurred_on,
           paid: e.paid,
+          partial: e.partial,
           dueOn: e.due_on ?? "",
           installmentNumber: e.installment_number ?? undefined,
           installmentCount: e.installment_count ?? undefined,
