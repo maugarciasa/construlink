@@ -9,6 +9,17 @@ const optionalText = (max: number) =>
     .optional()
     .transform((value) => (value ? value : undefined));
 
+export const PAYMENT_METHODS = {
+  pix: "Pix",
+  dinheiro: "Dinheiro",
+  transferencia: "Transferência",
+  boleto: "Boleto",
+  cartao: "Cartão",
+  cheque: "Cheque",
+  outro: "Outro",
+} as const;
+export const PAYMENT_METHOD_KEYS = ["pix", "dinheiro", "transferencia", "boleto", "cartao", "cheque", "outro"] as const;
+
 export const expenseInputSchema = z
   .object({
   id: z.uuid().optional(),
@@ -25,6 +36,7 @@ export const expenseInputSchema = z
   counterparty: optionalText(150),
   notes: optionalText(500),
   paid: z.boolean().default(true),
+  partial: z.boolean().default(false),
   dueOn: z.iso.date("Vencimento inválido").optional(),
   installments: z
     .number("Parcelas inválidas")
@@ -32,7 +44,27 @@ export const expenseInputSchema = z
     .min(1, "Parcelas inválidas")
     .max(24, "No máximo 24 parcelas")
     .default(1),
-}).refine((value) => value.paid || value.dueOn, { message: "Informe o vencimento", path: ["dueOn"] });
+})
+  .refine((value) => value.paid || value.partial || value.dueOn, { message: "Informe o vencimento", path: ["dueOn"] })
+  .refine((value) => !(value.partial && value.installments > 1), { message: "Pagamento aos poucos não usa parcelas", path: ["installments"] });
+
+export const paymentInputSchema = z.object({
+  workId: z.uuid(),
+  expenseId: z.uuid(),
+  requestKey: z.uuid(),
+  amountCents: z
+    .number("Valor inválido")
+    .int("Valor inválido")
+    .positive("Informe um valor maior que zero")
+    .max(MAX_AMOUNT_CENTS, "Valor alto demais"),
+  paidOn: z.iso.date("Data inválida"),
+  method: z.enum(PAYMENT_METHOD_KEYS).optional(),
+  description: optionalText(200),
+  notes: optionalText(500),
+  correctsId: z.uuid().optional(),
+});
+
+export const reversePaymentSchema = z.object({ workId: z.uuid(), paymentId: z.uuid() });
 
 export const categoryInputSchema = z.object({
   id: z.uuid().optional(),

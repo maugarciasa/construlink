@@ -8,7 +8,7 @@ function laborExpenses(db: Db, workId: string): Promise<LaborExpense[] | null> {
   return readAllPages((from, to) =>
     db
       .from("expenses")
-      .select("counterparty, amount_cents, paid, categories!inner(kind)")
+      .select("counterparty, amount_cents, paid, paid_cents, categories!inner(kind)")
       .eq("work_id", workId)
       .eq("categories.kind", "labor")
       .order("id")

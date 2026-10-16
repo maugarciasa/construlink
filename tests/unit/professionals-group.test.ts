@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { groupProfessionals, normalizeName } from "@/modules/professionals/group";
 
-const exp = (counterparty: string | null, amount_cents: number, paid: boolean) => ({ counterparty, amount_cents, paid });
+const exp = (counterparty: string | null, amount_cents: number, paid: boolean, paid_cents = paid ? amount_cents : 0) => ({ counterparty, amount_cents, paid, paid_cents });
 
 describe("normalizeName", () => {
   it("apara, junta espaços e ignora maiúsculas e acentos de caixa", () => {
@@ -73,5 +73,12 @@ describe("groupProfessionals", () => {
   it("ordena por nome em pt-BR", () => {
     const rows = groupProfessionals([exp("Óscar", 1, true), exp("Ana", 1, true), exp("Zeca", 1, true)], []);
     expect(rows.map((r) => r.name)).toEqual(["Ana", "Óscar", "Zeca"]);
+  });
+});
+
+describe("groupProfessionals com pagamento parcial", () => {
+  it("pago é o efetivo e a pagar é o saldo da despesa parcial", () => {
+    const [row] = groupProfessionals([exp("Pedreiro Zé", 15_000_000, false, 3_000_000), exp("Pedreiro Zé", 5000, true)], []);
+    expect(row).toMatchObject({ paidCents: 3_005_000, dueCents: 12_000_000, totalCents: 15_005_000 });
   });
 });

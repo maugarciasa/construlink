@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { expenseFormToInput } from "@/modules/expenses/form-input";
+import { expenseFormToInput, paymentFormToInput } from "@/modules/expenses/form-input";
 
 function form(values: Record<string, string>) {
   const f = new FormData();
@@ -33,5 +33,32 @@ describe("expenseFormToInput", () => {
   });
   it("yields NaN installments for garbage so Zod rejects", () => {
     expect(expenseFormToInput(form({ installments: "x" })).installments).toBeNaN();
+  });
+});
+
+describe("expenseFormToInput com pagamento parcial", () => {
+  it("paid=p vira despesa parcial, não paga", () => {
+    const input = expenseFormToInput(form({ paid: "p" }));
+    expect(input.paid).toBe(false);
+    expect(input.partial).toBe(true);
+  });
+  it("os casos antigos continuam iguais", () => {
+    expect(expenseFormToInput(form({ paid: "0" }))).toMatchObject({ paid: false, partial: false });
+    expect(expenseFormToInput(form({ paid: "1" }))).toMatchObject({ paid: true, partial: false });
+    expect(expenseFormToInput(form({}))).toMatchObject({ paid: true, partial: false });
+  });
+});
+
+describe("paymentFormToInput", () => {
+  const base = { workId: "w", expenseId: "e", requestKey: "k", amount: "30.000,00", paidOn: "2026-10-10" };
+  it("converte o valor para centavos e normaliza campos vazios", () => {
+    const input = paymentFormToInput(form({ ...base, method: "", description: "", notes: "", correctsId: "" }));
+    expect(input).toMatchObject({ workId: "w", expenseId: "e", requestKey: "k", amountCents: 3_000_000, paidOn: "2026-10-10" });
+    expect(input.method).toBeUndefined();
+    expect(input.correctsId).toBeUndefined();
+  });
+  it("repassa forma, etapa e correção", () => {
+    const input = paymentFormToInput(form({ ...base, method: "pix", description: "Etapa 1", correctsId: "p1" }));
+    expect(input).toMatchObject({ method: "pix", description: "Etapa 1", correctsId: "p1" });
   });
 });

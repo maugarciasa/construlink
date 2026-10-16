@@ -3,6 +3,7 @@ import { addDaysISO } from "@/lib/dates";
 export interface PendingExpense {
   id: string;
   description: string;
+  /** Saldo a pagar (valor total menos o já pago). */
   amount_cents: number;
   due_on: string | null;
 }
@@ -15,6 +16,7 @@ export interface PayablesSummary {
 }
 
 const UPCOMING_DAYS = 7;
+export const PARTIAL_BADGE_LABEL = "Parcialmente paga";
 
 /** Vencida: vencimento antes de hoje. Próximos: vence de hoje até hoje + 7 dias, do mais próximo ao mais distante. */
 export function summarizePayables(rows: PendingExpense[], today: string): PayablesSummary {
@@ -31,10 +33,14 @@ export function summarizePayables(rows: PendingExpense[], today: string): Payabl
 
 export type PaymentBadge = { label: string; variant: "warning" | "danger" };
 
-/** Selo da despesa na lista: nada se paga; "Vencida" se o vencimento passou. */
-export function paymentBadge(paid: boolean, dueOn: string | null, today: string): PaymentBadge | null {
+/**
+ * Selo da despesa na lista: nada se paga; "Vencida" se o vencimento passou;
+ * "Parcialmente paga" se já há pagamento parcial; senão "A pagar" (com a data, se houver).
+ */
+export function paymentBadge(paid: boolean, dueOn: string | null, today: string, paidCents = 0): PaymentBadge | null {
   if (paid) return null;
+  if (dueOn !== null && dueOn < today) return { label: "Vencida", variant: "danger" };
+  if (paidCents > 0) return { label: PARTIAL_BADGE_LABEL, variant: "warning" };
   if (dueOn === null) return { label: "A pagar", variant: "warning" };
-  if (dueOn < today) return { label: "Vencida", variant: "danger" };
   return { label: `A pagar · vence ${dueOn.slice(8, 10)}/${dueOn.slice(5, 7)}`, variant: "warning" };
 }

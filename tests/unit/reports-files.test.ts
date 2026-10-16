@@ -14,7 +14,7 @@ const make = (count: number, description = "Cimento") =>
     categories,
     today: "2026-10-07",
     expenses: Array.from({ length: count }, (_, i) => ({
-      occurred_on: "2026-10-01", amount_cents: 12_345 + i, description: `${description} ${i}`, counterparty: "Depósito", category_id: CAT, paid: i % 2 === 0, due_on: i % 2 ? "2026-10-01" : null,
+      occurred_on: "2026-10-01", amount_cents: 12_345 + i, paid_cents: i % 2 === 0 ? 12_345 + i : 0, description: `${description} ${i}`, counterparty: "Depósito", category_id: CAT, paid: i % 2 === 0, due_on: i % 2 ? "2026-10-01" : null,
     })),
   });
 
