@@ -317,6 +317,7 @@ export function ExpenseForm({
             onPartialChange={setPartial}
             paid={paid}
             partial={partial}
+            wasPaid={editing && (values.paid ?? false) && !(values.partial ?? false)}
           />
         )}
 
