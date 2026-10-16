@@ -1,5 +1,5 @@
 import { monthRange } from "@/lib/dates";
-import { paymentBadge } from "@/modules/dashboard/payables";
+import { PARTIAL_BADGE_LABEL, paymentBadge } from "@/modules/dashboard/payables";
 
 export const MAX_REPORT_ROWS = 5000;
 export const TOO_MANY_ROWS_ERROR = "Muitas despesas para exportar. Reduza o período.";
@@ -18,6 +18,8 @@ export interface ReportFilters {
 export interface ExpenseRow {
   occurred_on: string;
   amount_cents: number;
+  /** Já pago (pagamentos efetivos); o saldo é amount_cents - paid_cents. */
+  paid_cents: number;
   description: string;
   counterparty: string | null;
   category_id: string;
@@ -31,7 +33,7 @@ export interface CategoryRow {
   planned_cents: number;
 }
 
-export type ExpenseStatus = "Paga" | "A pagar" | "Vencida";
+export type ExpenseStatus = "Paga" | "A pagar" | "Vencida" | "Parcialmente paga";
 
 export interface ReportExpense {
   date: string;
@@ -75,10 +77,11 @@ export function periodLabel(filters: Pick<ReportFilters, "de" | "ate">) {
   return "Todo o período";
 }
 
-export function expenseStatus(paid: boolean, dueOn: string | null, today: string): ExpenseStatus {
-  const badge = paymentBadge(paid, dueOn, today);
+export function expenseStatus(paid: boolean, dueOn: string | null, today: string, paidCents = 0): ExpenseStatus {
+  const badge = paymentBadge(paid, dueOn, today, paidCents);
   if (!badge) return "Paga";
-  return badge.variant === "danger" ? "Vencida" : "A pagar";
+  if (badge.variant === "danger") return "Vencida";
+  return badge.label === PARTIAL_BADGE_LABEL ? "Parcialmente paga" : "A pagar";
 }
 
 /** Linhas e totais já com os filtros aplicados na consulta; o filtro de categoria também restringe o resumo. */
@@ -99,7 +102,7 @@ export function buildReport(input: {
     category: nameById.get(e.category_id) ?? "",
     counterparty: e.counterparty ?? "",
     amountCents: e.amount_cents,
-    status: expenseStatus(e.paid, e.due_on, today),
+    status: expenseStatus(e.paid, e.due_on, today, e.paid_cents),
     dueOn: e.paid ? null : e.due_on,
   }));
 
@@ -107,8 +110,8 @@ export function buildReport(input: {
   for (const e of input.expenses) {
     const sum = sums.get(e.category_id) ?? { spent: 0, paid: 0, pending: 0 };
     sum.spent += e.amount_cents;
-    if (e.paid) sum.paid += e.amount_cents;
-    else sum.pending += e.amount_cents;
+    sum.paid += e.paid_cents;
+    sum.pending += e.amount_cents - e.paid_cents;
     sums.set(e.category_id, sum);
   }
   const totalsByCategory: CategoryTotal[] = categories.map((c) => {
@@ -129,8 +132,8 @@ export function buildReport(input: {
     totals: {
       plannedCents: totalsByCategory.reduce((s, c) => s + c.plannedCents, 0),
       spentCents: input.expenses.reduce((s, e) => s + e.amount_cents, 0),
-      paidCents: input.expenses.reduce((s, e) => s + (e.paid ? e.amount_cents : 0), 0),
-      pendingCents: input.expenses.reduce((s, e) => s + (e.paid ? 0 : e.amount_cents), 0),
+      paidCents: input.expenses.reduce((s, e) => s + e.paid_cents, 0),
+      pendingCents: input.expenses.reduce((s, e) => s + (e.amount_cents - e.paid_cents), 0),
     },
   };
 }

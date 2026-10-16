@@ -24,7 +24,7 @@ export async function buildWorkbook(report: Report): Promise<Uint8Array> {
     { header: "Categoria", key: "category", width: 22 },
     { header: "Fornecedor", key: "counterparty", width: 26 },
     { header: "Valor", key: "amount", width: 16, style: { numFmt: CURRENCY } },
-    { header: "Situação", key: "status", width: 12 },
+    { header: "Situação", key: "status", width: 18 },
     { header: "Vencimento", key: "dueOn", width: 13, style: { numFmt: "dd/mm/yyyy" } },
   ];
   styleHeader(sheet.getRow(1));

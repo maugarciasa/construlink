@@ -8,13 +8,15 @@ import { READ_ONLY_ERROR } from "@/modules/sharing/invite";
 import { canLaunchExpense, getWorkAccess } from "@/modules/sharing/access";
 import { isReadOnlyWork } from "@/modules/sharing/service";
 import { brlToCents, formText } from "@/lib/form";
-import { expenseFormToInput } from "./form-input";
+import { expenseFormToInput, paymentFormToInput } from "./form-input";
 import { z } from "zod";
 import { attachReceipts, countReceipts, deleteExpenseWithReceipts, receiptFilesError, removeReceipt } from "./receipts";
 import { normalizeScanMimeType } from "@/modules/assistant/receipt-workflow";
 import { ARCHIVED_WORK_ERROR, isArchivedWork } from "@/modules/works/archived";
-import { expenseInputSchema } from "./schema";
+import { expenseInputSchema, paymentInputSchema, reversePaymentSchema } from "./schema";
 import { deleteCategory, findPossibleDuplicate, markExpensePaid, saveBudgetItem, saveCategory, saveExpense } from "./service";
+import { registerPayment, reversePayment } from "./payments";
+import { validationFailure } from "@/modules/shared/field-errors";
 
 function done(result: ServiceResult<{ id: string } | undefined>, workId: string, success: string): ActionState {
   if (!result.ok) return { error: result.error, ...(result.fieldErrors ? { fieldErrors: result.fieldErrors } : {}) };
@@ -107,6 +109,31 @@ export async function markExpensePaidAction(_prev: ActionState, formData: FormDa
   if (!result.ok) return { error: "Não foi possível marcar como paga. Tente de novo." };
   revalidatePath(`/obras/${parsed.data.workId}`, "layout");
   return { success: "Marcada como paga." };
+}
+
+export async function registerPaymentAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const s = await getSession();
+  if (!s) return NOT_SIGNED_IN;
+  const parsed = paymentInputSchema.safeParse(paymentFormToInput(formData));
+  if (!parsed.success) {
+    const failure = validationFailure(parsed.error);
+    return { error: failure.error, fieldErrors: failure.fieldErrors };
+  }
+  const { workId } = parsed.data;
+  if (await isReadOnlyWork(s.db, s.userId, workId)) return { error: READ_ONLY_ERROR };
+  if (await isArchivedWork(s.db, workId)) return { error: ARCHIVED_WORK_ERROR };
+  return done(await registerPayment(s.db, parsed.data), workId, "Pagamento registrado.");
+}
+
+export async function reversePaymentAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const s = await getSession();
+  if (!s) return NOT_SIGNED_IN;
+  const parsed = reversePaymentSchema.safeParse({ workId: formText(formData, "workId"), paymentId: formText(formData, "paymentId") });
+  if (!parsed.success) return { error: "Pagamento inválido." };
+  const { workId, paymentId } = parsed.data;
+  if (await isReadOnlyWork(s.db, s.userId, workId)) return { error: READ_ONLY_ERROR };
+  if (await isArchivedWork(s.db, workId)) return { error: ARCHIVED_WORK_ERROR };
+  return done(await reversePayment(s.db, paymentId), workId, "Pagamento estornado.");
 }
 
 export async function saveCategoryAction(_prev: ActionState, formData: FormData): Promise<ActionState> {

@@ -35,3 +35,18 @@ describe("summarizePayables", () => {
     expect(paymentBadge(false, "2027-01-02", today)?.label).toBe("A pagar · vence 02/01");
   });
 });
+
+describe("paymentBadge com pagamento parcial", () => {
+  const today = "2026-10-07";
+  it("parcial sem vencimento ou com vencimento futuro mostra Parcialmente paga", () => {
+    expect(paymentBadge(false, null, today, 3_000_000)).toEqual({ label: "Parcialmente paga", variant: "warning" });
+    expect(paymentBadge(false, "2026-10-20", today, 3_000_000)).toEqual({ label: "Parcialmente paga", variant: "warning" });
+  });
+  it("parcial vencida continua vencida", () => {
+    expect(paymentBadge(false, "2026-10-06", today, 3_000_000)).toEqual({ label: "Vencida", variant: "danger" });
+  });
+  it("sem pagamento nada muda", () => {
+    expect(paymentBadge(false, "2026-10-20", today, 0)).toEqual({ label: "A pagar · vence 20/10", variant: "warning" });
+    expect(paymentBadge(false, "2026-10-20", today)).toEqual({ label: "A pagar · vence 20/10", variant: "warning" });
+  });
+});
