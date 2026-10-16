@@ -108,7 +108,7 @@ export function PaymentForm({
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="grid gap-1.5">
             <FieldLabel htmlFor="payment-date">Data do pagamento</FieldLabel>
-            <Input defaultValue={today} id="payment-date" max={today} name="paidOn" required type="date" />
+            <Input defaultValue={today} id="payment-date" max={today} min="2000-01-01" name="paidOn" required type="date" />
           </div>
           <div className="grid gap-1.5">
             <FieldLabel htmlFor="payment-method">Forma de pagamento</FieldLabel>

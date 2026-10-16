@@ -11,6 +11,7 @@ const EXPENSE_ERRORS = { "23503": "A categoria ou a obra não existe mais. Recar
 const EXPENSE_HINT_ERRORS: Record<string, string> = {
   amount_below_paid: "O valor total não pode ficar abaixo do que já foi pago.",
   partial_has_payments: "Esta despesa tem pagamentos registrados: não dá para desligar o pagamento aos poucos.",
+  owner_only_amount: "Só o dono da obra altera o valor de uma despesa que já tem pagamentos.",
 };
 const expenseWriteError = (error: { code?: string; hint?: string | null; message: string }) =>
   (error.hint && EXPENSE_HINT_ERRORS[error.hint]) ? fail(EXPENSE_HINT_ERRORS[error.hint]) : dbError(error, EXPENSE_ERRORS);

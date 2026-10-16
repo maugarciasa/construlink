@@ -226,6 +226,10 @@ SELECT is((SELECT o_total_cents FROM public.claim_due_alerts('segredo-pagamento-
   600000::bigint, 'alerta de parcial usa o saldo (1.000.000 menos 400.000)');
 SET LOCAL ROLE authenticated;
 
+-- 19f. Data de pagamento antes de 2000 é recusada (piso: lixo como 0001-01-01 não entra)
+SELECT throws_ok($$SELECT public.register_expense_payment('47000000-0000-4000-8000-000000000001', '57000000-0000-4000-8000-000000000010', 100, '0001-01-01', NULL, NULL, NULL, NULL)$$,
+  '22023', 'A data do pagamento não pode ser anterior a 2000.', 'data anterior a 2000 é recusada');
+
 -- 20. Apagar a conta com histórico de pagamentos não esbarra na FK
 RESET ROLE;
 SELECT lives_ok($$DELETE FROM auth.users WHERE id = '17000000-0000-4000-8000-000000000001'$$,
