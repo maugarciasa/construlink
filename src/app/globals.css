@@ -1309,18 +1309,6 @@ textarea[aria-invalid="true"],
     transition: color 120ms ease, background-color 120ms ease;
   }
 
-  /* Teclado aberto (campo de texto focado): a barra sai do caminho e o campo continua visível.
-     Só campos que abrem teclado de texto: select, data, hora, checkbox, arquivo e faixa não escondem a barra.
-     Limitação conhecida: no Android o foco pode persistir após fechar o teclado com "voltar"; a barra só volta ao sair do campo. */
-  html:has(:is(input:is([type="text"], [type="search"], [type="email"], [type="tel"], [type="url"], [type="password"], [type="number"], :not([type])), textarea):focus) .mobile-bottom-bar {
-    display: none;
-  }
-
-  html:has(:is(input:is([type="text"], [type="search"], [type="email"], [type="tel"], [type="url"], [type="password"], [type="number"], :not([type])), textarea):focus) .expense-actions[data-pinned] {
-    position: static;
-    box-shadow: none;
-  }
-
   .mobile-bottom-item > svg {
     box-sizing: content-box;
     flex: none;
@@ -1585,15 +1573,11 @@ textarea[aria-invalid="true"],
     white-space: normal;
   }
 
-  /* Abaixo de ~24rem (320px de tela) os dois pares de colunas ficam apertados: valores em BRL
-     quebravam e a coluna "Comparação" vazava. Um cartão de uma coluna mantém o valor inteiro na linha. */
-  @media (max-width: 24rem) {
+  /* Só em 320px os dois pares de colunas ficam apertados (valores em BRL quebravam e "Comparação" vazava).
+     Telas de 360px em diante mantêm o cartão de duas colunas. */
+  @media (max-width: 21.5rem) {
     .data-table-stack tr {
       grid-template-columns: minmax(0, 1fr);
-    }
-
-    .data-table-stack td[data-numeric] {
-      white-space: nowrap;
     }
   }
 

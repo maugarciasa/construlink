@@ -51,7 +51,7 @@ export function WorkSettings({
           <input name="workId" type="hidden" value={workId} />
           <FieldLabel htmlFor="work-name">Nome</FieldLabel>
           <div className="flex flex-wrap gap-2">
-            <Input className="min-w-0 flex-[1_1_10rem]" defaultValue={name} id="work-name" maxLength={120} name="name" required />
+            <Input enterKeyHint="next" className="min-w-0 flex-[1_1_10rem]" defaultValue={name} id="work-name" maxLength={120} name="name" required />
             <Button className="shrink-0" disabled={renaming} type="submit" variant="secondary">Salvar</Button>
           </div>
           {renameState.error ? <FieldError id="rename-error">{renameState.error}</FieldError> : null}

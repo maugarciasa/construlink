@@ -55,7 +55,7 @@ export function PasswordUpdateForm() {
     <form className="grid gap-5" method="post" onSubmit={submit}>
       <div className="grid gap-1.5">
         <FieldLabel htmlFor="new-password">Nova senha (mínimo 6 caracteres)</FieldLabel>
-        <Input
+        <Input enterKeyHint="next"
           autoComplete="new-password"
           id="new-password"
           {...fieldErrorProps({ error: isError ? message : undefined, fieldErrors }, "password", "password-update-error")}
@@ -68,7 +68,7 @@ export function PasswordUpdateForm() {
 
       <div className="grid gap-1.5">
         <FieldLabel htmlFor="confirm-password">Confirmar nova senha</FieldLabel>
-        <Input
+        <Input enterKeyHint="next"
           autoComplete="new-password"
           id="confirm-password"
           {...fieldErrorProps({ error: isError ? message : undefined, fieldErrors }, "confirmation", "password-update-error")}

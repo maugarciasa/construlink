@@ -99,7 +99,7 @@ export function PublicLinkSettings({ workId, links, loadFailed = false }: { work
         <input name="workId" type="hidden" value={workId} />
         <div className="grid gap-1.5">
           <FieldLabel htmlFor="public-link-title-input">Título do link</FieldLabel>
-          <Input id="public-link-title-input" maxLength={80} name="title" placeholder="Ex.: Família" />
+          <Input enterKeyHint="done" id="public-link-title-input" maxLength={80} name="title" placeholder="Ex.: Família" />
         </div>
         <fieldset className="grid gap-2">
           <legend className="text-sm font-semibold">O que mostrar</legend>

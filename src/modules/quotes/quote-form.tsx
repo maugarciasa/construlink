@@ -68,7 +68,7 @@ export function OfferForm({ workId, quoteId, item }: { workId: string; quoteId: 
       </div>
       <div className="grid gap-1.5">
         <FieldLabel htmlFor={id("note")}>Observação (opcional)</FieldLabel>
-        <Input enterKeyHint="next" autoComplete="off" id={id("note")} maxLength={300} {...fieldErrorProps(state, "note", id("error"))} name="note" />
+        <Input enterKeyHint="send" autoComplete="off" id={id("note")} maxLength={300} {...fieldErrorProps(state, "note", id("error"))} name="note" />
       </div>
       <FieldMessages state={state} id={id("error")} />
       {state.error ? <FieldError id={id("error")}>{state.error}</FieldError> : null}

@@ -4,9 +4,7 @@ import { createWork, signIn, waitForPrivateHydration } from "./helpers";
 
 test.describe("regressões mobile", () => {
   test.skip(process.env.CONSTRULINK_E2E_CONFIG !== "valid", "requer stack local isolado");
-  test("diário e cronograma preservam preenchimento quando o servidor rejeita", async ({ page }, info) => {
-    // no celular este fluxo falha em #phase-error (causa não investigada); desktop cobre o fluxo
-    test.skip(info.project.name.startsWith("mobile"), "pendente: falha no celular, causa não investigada");
+  test("diário e cronograma preservam preenchimento quando o servidor rejeita", async ({ page }) => {
     const owner = await createLocalE2EUser();
     try {
       await signIn(page, owner.email, owner.password);
@@ -124,24 +122,34 @@ test.describe("regressões mobile", () => {
     } finally { await owner.dispose(); }
   });
 
-  test("teclado: campo de texto focado esconde a barra, o campo fica visível e a barra volta ao sair", async ({ page }, info) => {
-    test.skip(!info.project.name.startsWith("mobile"), "barra inferior só existe no celular");
+  test("Salvar envia no primeiro toque com campo de texto focado (cronograma e despesa)", async ({ page }, info) => {
+    test.skip(!info.project.name.startsWith("mobile"), "toque só no celular");
     const owner = await createLocalE2EUser();
     try {
       await signIn(page, owner.email, owner.password);
-      const workId = await createWork(page, `Teclado ${Date.now()}`);
+      const workId = await createWork(page, `Toque ${Date.now()}`);
+      await page.goto(`/obras/${workId}/cronograma`);
+      await waitForPrivateHydration(page);
+      await page.getByLabel("Fase", { exact: true }).fill("Toque fase");
+      await page.getByLabel("Início previsto").fill("2026-10-11");
+      await page.getByLabel("Fim previsto").fill("2026-10-12");
+      await page.getByLabel("Andamento (%)").focus();
+      await page.getByRole("button", { name: "Salvar fase" }).tap();
+      await expect(page.getByText("Fase salva", { exact: true })).toBeVisible();
+      await page.getByLabel("Fase", { exact: true }).fill("Toque fase dois");
+      await page.getByLabel("Início previsto").fill("2026-10-13");
+      await page.getByLabel("Fim previsto").fill("2026-10-14");
+      await page.getByLabel("Andamento (%)").focus();
+      await page.getByRole("button", { name: "Salvar fase" }).click();
+      await expect(page.getByLabel("Fase", { exact: true })).toHaveValue("");
+
       await page.goto(`/obras/${workId}/despesas/nova`);
       await waitForPrivateHydration(page);
-      const bar = page.locator(".mobile-bottom-bar");
-      const description = page.getByLabel("Descrição", { exact: true });
-      await expect(bar).toBeVisible();
-      await expect(page.locator(".expense-actions")).toBeVisible();
-      await description.focus();
-      await expect(bar).toBeHidden();
-      await expect(page.locator(".expense-actions")).toBeVisible();
-      await expect(description).toBeInViewport();
-      await description.blur();
-      await expect(bar).toBeVisible();
+      await page.getByLabel("Valor (R$)").fill("10,00");
+      await page.getByLabel("Descrição", { exact: true }).fill("Toque despesa");
+      await page.getByLabel("Descrição", { exact: true }).focus();
+      await page.getByRole("button", { name: "Salvar despesa" }).tap();
+      await expect(page).toHaveURL(new RegExp(`/obras/${workId}/despesas$`));
     } finally { await owner.dispose(); }
   });
 
@@ -154,6 +162,7 @@ test.describe("regressões mobile", () => {
         const workId = await createWork(page, `Texto ${scale} ${Date.now()}`);
         await page.goto(`/obras/${workId}`);
         await waitForPrivateHydration(page);
+        await page.setViewportSize({ width: 390, height: 844 });
         await page.evaluate((size) => { document.documentElement.style.fontSize = size; }, scale);
         const labels = page.locator(".mobile-bottom-bar .mobile-bottom-label");
         const count = await labels.count();
@@ -161,6 +170,13 @@ test.describe("regressões mobile", () => {
         for (let i = 0; i < count; i += 1) {
           const clipped = await labels.nth(i).evaluate((el) => el.scrollWidth > el.clientWidth + 1);
           expect(clipped, `rótulo ${i} corta horizontalmente a ${scale}`).toBe(false);
+          // a 130% cada rótulo cabe em 2 linhas; a 200% a palavra pode partir no meio, mas nunca é cortada
+          const lines = await labels.nth(i).evaluate((el) => {
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            return new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top))).size;
+          });
+          expect(lines, `rótulo ${i} ocupa ${lines} linhas a ${scale}`).toBeLessThanOrEqual(scale === "130%" ? 2 : 4);
         }
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         expect(overflow).toBeLessThanOrEqual(0);

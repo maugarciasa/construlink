@@ -42,7 +42,7 @@ export function NewWorkDialog() {
           <h2 className="text-lg font-bold" id="new-work-title">Nova obra</h2>
           <div className="grid gap-1.5">
             <FieldLabel htmlFor="new-work-name">Nome da obra</FieldLabel>
-            <Input
+            <Input enterKeyHint="next"
               aria-describedby={state.error ? "new-work-error" : undefined}
               aria-invalid={state.error ? true : undefined}
               autoFocus
