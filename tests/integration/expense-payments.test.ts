@@ -84,7 +84,11 @@ describe("pagamento parcial: fluxo do saldo", () => {
         id, workId: s.workA, categoryId: s.categoryA, occurredOn: PAID_ON, amountCents: 9_000_000, description: "Misto", paid: false, partial: true,
       }),
     ]);
+    // results[3] é o estorno (sempre ok: o seed está ativo); results[4] é a edição, que pode falhar
+    // legitimamente se os pagamentos confirmados antes dela já passam de 9M.
     expect(results[3]).toMatchObject({ ok: true });
+    const edit = results[4];
+    expect(edit.ok || (!edit.ok && edit.error === "O valor total não pode ficar abaixo do que já foi pago.")).toBe(true);
     const list = (await listPayments(s.userA.client, id)) ?? [];
     const activeSum = list.filter((p) => p.reversed_at === null).reduce((acc, p) => acc + p.amount_cents, 0);
     const final = await state(id);
