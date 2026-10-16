@@ -2,6 +2,7 @@ import { z } from "zod";
 import { READ_ONLY_ERROR } from "@/modules/sharing/invite";
 import { ARCHIVED_WORK_ERROR } from "@/modules/works/archived";
 import { validationFailure } from "@/modules/shared/field-errors";
+import { readAllPages } from "@/modules/shared/pagination";
 import { fail, GENERIC_ERROR, type Db, type ServiceResult } from "@/modules/shared/result";
 import { paymentInputSchema } from "./schema";
 
@@ -15,6 +16,7 @@ const HINT_ERRORS: Record<string, string> = {
   already_reversed: "Este pagamento já foi estornado.",
   request_key_reused: "Este pagamento já foi enviado com outros dados. Recarregue a página.",
   future_date: "A data do pagamento não pode ser no futuro.",
+  invalid_date: "Data do pagamento inválida.",
 };
 
 function paymentError(error: { code?: string; hint?: string | null }): string {
@@ -54,14 +56,16 @@ export async function reversePayment(db: Db, paymentId: string): Promise<Service
   return { ok: true, data: undefined };
 }
 
-/** Histórico da despesa em ordem cronológica. Null se a leitura falhar. */
+/** Histórico da despesa em ordem cronológica, em todas as páginas. Null se a leitura falhar. */
 export async function listPayments(db: Db, expenseId: string) {
-  const res = await db
-    .from("expense_payments")
-    .select(PAYMENT_COLUMNS)
-    .eq("expense_id", expenseId)
-    .order("paid_on", { ascending: true })
-    .order("created_at", { ascending: true })
-    .order("id", { ascending: true });
-  return res.error ? null : res.data;
+  return readAllPages((from, to) =>
+    db
+      .from("expense_payments")
+      .select(PAYMENT_COLUMNS)
+      .eq("expense_id", expenseId)
+      .order("paid_on", { ascending: true })
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, to),
+  );
 }

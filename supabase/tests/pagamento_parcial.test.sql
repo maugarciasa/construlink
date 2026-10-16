@@ -18,6 +18,17 @@ INSERT INTO public.work_members (work_id, user_id, role) VALUES
   ('27000000-0000-4000-8000-000000000001', '17000000-0000-4000-8000-000000000003', 'viewer'),
   ('27000000-0000-4000-8000-000000000001', '17000000-0000-4000-8000-000000000004', 'launcher');
 
+-- Executa o SQL e devolve 'SQLSTATE|hint' do erro (ou 'sem erro'). Casa o hint estável, não só a mensagem.
+CREATE FUNCTION pg_temp.erro_de(p_sql text) RETURNS text LANGUAGE plpgsql AS $$
+DECLARE v_state text; v_hint text;
+BEGIN
+  EXECUTE p_sql;
+  RETURN 'sem erro';
+EXCEPTION WHEN others THEN
+  GET STACKED DIAGNOSTICS v_state = RETURNED_SQLSTATE, v_hint = PG_EXCEPTION_HINT;
+  RETURN v_state || '|' || coalesce(v_hint, '');
+END $$;
+
 -- 1. Estrutura nova
 SELECT has_table('public', 'expense_payments', 'existe a tabela de lançamentos de pagamento');
 SELECT has_column('public', 'expenses', 'partial', 'despesa tem a marca de pagamento aos poucos');
@@ -201,6 +212,8 @@ SELECT lives_ok($$SELECT public.register_expense_payment('47000000-0000-4000-800
 SELECT set_config('request.jwt.claims', '{"sub":"17000000-0000-4000-8000-000000000004","role":"authenticated"}', true);
 SELECT throws_ok($$UPDATE public.expenses SET amount_cents = 1900000 WHERE id = '47000000-0000-4000-8000-000000000005'$$,
   '42501', 'Só o dono altera o valor de despesa parcial com pagamentos.', 'lançador não muda o total de parcial com pagamento');
+SELECT is(pg_temp.erro_de($$UPDATE public.expenses SET amount_cents = 1950000 WHERE id = '47000000-0000-4000-8000-000000000005'$$),
+  '42501|owner_only_amount', 'lançador: o erro de total traz o hint owner_only_amount');
 SELECT lives_ok($$UPDATE public.expenses SET description = 'Descrição do lançador' WHERE id = '47000000-0000-4000-8000-000000000005'$$,
   'lançador ainda edita a descrição com pagamento');
 SELECT set_config('request.jwt.claims', '{"sub":"17000000-0000-4000-8000-000000000001","role":"authenticated"}', true);
@@ -225,6 +238,15 @@ INSERT INTO public.push_subscriptions (user_id, endpoint, p256dh, auth) VALUES (
 SELECT is((SELECT o_total_cents FROM public.claim_due_alerts('segredo-pagamento-123456') WHERE o_user_id = '17000000-0000-4000-8000-000000000001' AND o_kind = 'antes'),
   600000::bigint, 'alerta de parcial usa o saldo (1.000.000 menos 400.000)');
 SET LOCAL ROLE authenticated;
+
+-- 19f. Data de pagamento antes de 2000 é recusada (piso: lixo como 0001-01-01 não entra)
+SELECT throws_ok($$SELECT public.register_expense_payment('47000000-0000-4000-8000-000000000001', '57000000-0000-4000-8000-000000000010', 100, '0001-01-01', NULL, NULL, NULL, NULL)$$,
+  '22023', 'A data do pagamento não pode ser anterior a 2000.', 'data anterior a 2000 é recusada');
+-- limites exatos do piso: 1999-12-31 recusa com hint; 2000-01-01 é aceito
+SELECT is(pg_temp.erro_de($$SELECT public.register_expense_payment('47000000-0000-4000-8000-000000000006', '57000000-0000-4000-8000-000000000011', 100, '1999-12-31', NULL, NULL, NULL, NULL)$$),
+  '22023|invalid_date', 'piso: 1999-12-31 recusado com hint invalid_date');
+SELECT is(pg_temp.erro_de($$SELECT public.register_expense_payment('47000000-0000-4000-8000-000000000006', '57000000-0000-4000-8000-000000000012', 100, '2000-01-01', NULL, NULL, NULL, NULL)$$),
+  'sem erro', 'piso: 2000-01-01 é aceito');
 
 -- 20. Apagar a conta com histórico de pagamentos não esbarra na FK
 RESET ROLE;

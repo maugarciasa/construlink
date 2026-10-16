@@ -1,5 +1,5 @@
 import { monthRange } from "@/lib/dates";
-import { PARTIAL_BADGE_LABEL, paymentBadge } from "@/modules/dashboard/payables";
+import { OVERDUE_PARTIAL_BADGE_LABEL, PARTIAL_BADGE_LABEL, paymentBadge } from "@/modules/dashboard/payables";
 
 export const MAX_REPORT_ROWS = 5000;
 export const TOO_MANY_ROWS_ERROR = "Muitas despesas para exportar. Reduza o período.";
@@ -33,7 +33,8 @@ export interface CategoryRow {
   planned_cents: number;
 }
 
-export type ExpenseStatus = "Paga" | "A pagar" | "Vencida" | "Parcialmente paga";
+/** "Vencida · parcial" é a forma curta de "Vencida · parcialmente paga", para caber na coluna Situação do PDF. */
+export type ExpenseStatus = "Paga" | "A pagar" | "Vencida" | "Vencida · parcial" | "Parcialmente paga";
 
 export interface ReportExpense {
   date: string;
@@ -80,7 +81,7 @@ export function periodLabel(filters: Pick<ReportFilters, "de" | "ate">) {
 export function expenseStatus(paid: boolean, dueOn: string | null, today: string, paidCents = 0): ExpenseStatus {
   const badge = paymentBadge(paid, dueOn, today, paidCents);
   if (!badge) return "Paga";
-  if (badge.variant === "danger") return "Vencida";
+  if (badge.variant === "danger") return badge.label === OVERDUE_PARTIAL_BADGE_LABEL ? "Vencida · parcial" : "Vencida";
   return badge.label === PARTIAL_BADGE_LABEL ? "Parcialmente paga" : "A pagar";
 }
 

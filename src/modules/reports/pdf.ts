@@ -29,9 +29,9 @@ function fit(text: string, font: PDFFont, size: number, width: number) {
 /** Larguras somam 706pt (a área útil da página). "Situação" cabe "Parcialmente paga (dd/mm)". */
 export const EXPENSE_COLUMNS: Column[] = [
   { title: "Data", width: 58 },
-  { title: "Descrição", width: 184 },
-  { title: "Categoria", width: 120 },
-  { title: "Fornecedor", width: 140 },
+  { title: "Descrição", width: 200 },
+  { title: "Categoria", width: 112 },
+  { title: "Fornecedor", width: 132 },
   { title: "Valor", width: 90, right: true },
   { title: "Situação", width: 114 },
 ];

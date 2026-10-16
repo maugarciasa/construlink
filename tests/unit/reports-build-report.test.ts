@@ -75,7 +75,7 @@ describe("período e situação", () => {
   it("expenseStatus mostra parcialmente paga sem vencer e vencida quando passa do prazo", () => {
     expect(expenseStatus(false, null, "2026-10-07", 30_000)).toBe("Parcialmente paga");
     expect(expenseStatus(false, "2026-10-20", "2026-10-07", 30_000)).toBe("Parcialmente paga");
-    expect(expenseStatus(false, "2026-10-06", "2026-10-07", 30_000)).toBe("Vencida");
+    expect(expenseStatus(false, "2026-10-06", "2026-10-07", 30_000)).toBe("Vencida · parcial");
     expect(expenseStatus(false, "2026-10-06", "2026-10-07", 0)).toBe("Vencida");
   });
   it("expenseStatus usa a regra de vencida do app", () => {

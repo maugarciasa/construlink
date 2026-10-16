@@ -42,8 +42,8 @@ describe("paymentBadge com pagamento parcial", () => {
     expect(paymentBadge(false, null, today, 3_000_000)).toEqual({ label: "Parcialmente paga", variant: "warning" });
     expect(paymentBadge(false, "2026-10-20", today, 3_000_000)).toEqual({ label: "Parcialmente paga", variant: "warning" });
   });
-  it("parcial vencida continua vencida", () => {
-    expect(paymentBadge(false, "2026-10-06", today, 3_000_000)).toEqual({ label: "Vencida", variant: "danger" });
+  it("parcial vencida mostra vencida e parcialmente paga", () => {
+    expect(paymentBadge(false, "2026-10-06", today, 3_000_000)).toEqual({ label: "Vencida · parcialmente paga", variant: "danger" });
   });
   it("sem pagamento nada muda", () => {
     expect(paymentBadge(false, "2026-10-20", today, 0)).toEqual({ label: "A pagar · vence 20/10", variant: "warning" });

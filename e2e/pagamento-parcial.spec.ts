@@ -66,4 +66,25 @@ test.describe("pagamento parcial", () => {
       await owner.dispose();
     }
   });
+
+  test("avisa ao converter despesa já paga em pagamento aos poucos", async ({ page }) => {
+    const owner = await createLocalE2EUser();
+    try {
+      await signIn(page, owner.email, owner.password);
+      const workId = await createWork(page, `Obra aviso ${randomUUID()}`);
+
+      await page.goto(`/obras/${workId}/despesas/nova`);
+      await page.getByLabel("Valor (R$)").fill("5.000,00");
+      await page.getByLabel("Descrição", { exact: true }).fill("Cimento já pago");
+      await page.getByRole("button", { name: "Salvar despesa" }).click();
+      await expect(page).toHaveURL(new RegExp(`/obras/${workId}/despesas$`));
+
+      await page.getByRole("link", { name: "Cimento já pago", exact: true }).click();
+      await expect(page.getByRole("note")).toHaveCount(0);
+      await page.getByText("Vou pagar aos poucos", { exact: true }).click();
+      await expect(page.getByRole("note")).toContainText("Esta despesa está marcada como paga.");
+    } finally {
+      await owner.dispose();
+    }
+  });
 });

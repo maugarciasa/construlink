@@ -63,6 +63,12 @@ describe("pagamento parcial: fluxo do saldo", () => {
     expect(await pay(common.data.id, 100)).toEqual({ ok: false, error: "Esta despesa não aceita pagamento parcial." });
   });
 
+  it("data anterior a 2000 (ex.: 0001-01-01) é recusada com mensagem", async () => {
+    const id = await partialExpense(1_000_000, "Data antiga");
+    expect(await pay(id, 100, { paidOn: "0001-01-01" })).toEqual({ ok: false, error: "Data do pagamento inválida." });
+    expect(await state(id)).toMatchObject({ paidCents: 0 });
+  });
+
   it("concorrência: 5 pagamentos de 10M em paralelo sobre 15M -> exatamente 1 passa", async () => {
     const id = await partialExpense(15_000_000, "Concorrente");
     const results = await Promise.all(Array.from({ length: 5 }, () => pay(id, 10_000_000)));
@@ -187,6 +193,25 @@ describe("pagamento parcial: fluxo do saldo", () => {
     expect(await state(partial)).toMatchObject({ paid: false, paidCents: 0 });
   });
 
+  it("lista situacao=pagas inclui parcial com pagamento e exclui pendente e parcial sem pagamento", async () => {
+    const withPayment = await partialExpense(8_000, "Lista parcial paga");
+    expect((await pay(withPayment, 3_000)).ok).toBe(true);
+    await partialExpense(8_000, "Lista parcial sem pagamento");
+    const pending = await saveExpense(s.userA.client, s.userA.id, {
+      workId: s.workA, categoryId: s.categoryA, occurredOn: PAID_ON, amountCents: 5000, description: "Lista pendente", paid: false, dueOn: "2026-11-01",
+    });
+    if (!pending.ok) throw new Error(pending.error);
+
+    const pagas = ((await listExpenses(s.userA.client, s.workA, { situation: "pagas" })) ?? []).map((e) => e.description);
+    expect(pagas).toContain("Lista parcial paga");
+    expect(pagas).not.toContain("Lista parcial sem pagamento");
+    expect(pagas).not.toContain("Lista pendente");
+
+    const aPagar = ((await listExpenses(s.userA.client, s.workA, { situation: "a-pagar" })) ?? []).map((e) => e.description);
+    // a pagar é o saldo: a parcial com pagamento também está aqui (paid = false)
+    expect(aPagar).toEqual(expect.arrayContaining(["Lista parcial paga", "Lista parcial sem pagamento", "Lista pendente"]));
+  });
+
   it("listExpenses expõe partial e paid_cents", async () => {
     const id = await partialExpense(8_000, "Lista");
     expect((await pay(id, 3_000)).ok).toBe(true);
@@ -232,6 +257,29 @@ describe("pagamento parcial: relatórios, profissionais e resumo sem dupla conta
     expect(report.expenses.find((e) => e.description === "Pedreiro empreitada")?.status).toBe("Parcialmente paga");
   });
 
+  it("filtro Pagas inclui a parcial com pagamento e soma o pago efetivo (150.000 com 30.000 pagos)", async () => {
+    // pendente e parcial sem pagamento entram só para provar que ficam de fora; saem no finally (os totais dos próximos testes não mudam)
+    const pending = await saveExpense(r.userA.client, r.userA.id, {
+      workId: r.workA, categoryId: r.categoryA, occurredOn: PAID_ON, amountCents: 700_000, description: "Filtro pendente", paid: false, dueOn: "2026-11-01",
+    });
+    const unpaidPartial = await saveExpense(r.userA.client, r.userA.id, {
+      workId: r.workA, categoryId: r.categoryA, occurredOn: PAID_ON, amountCents: 800_000, description: "Filtro parcial sem pagamento", paid: false, partial: true,
+    });
+    if (!pending.ok || !unpaidPartial.ok) throw new Error("setup");
+    try {
+      const loaded = await loadReportData(r.userA.client, r.workA, { situacao: "pagas" });
+      if (!loaded.ok) throw new Error(loaded.error);
+      const report = buildReport({ workName: loaded.data.workName, filters: { situacao: "pagas" }, categories: loaded.data.categories, expenses: loaded.data.expenses, today: TODAY });
+      // lista exata: pagas (Cimento), as duas parciais com pagamento (Pedreiro empreitada e Pedreiro Zé); fora: pendente e parcial sem pagamento
+      expect(report.expenses.map((e) => e.description).sort()).toEqual(["Cimento", "Pedreiro Zé", "Pedreiro empreitada"]);
+      expect(report.expenses.find((e) => e.description === "Pedreiro empreitada")).toMatchObject({ status: "Parcialmente paga", amountCents: 15_000_000 });
+      expect(report.totals.paidCents).toBe(6_002_500);
+    } finally {
+      expect((await deleteExpense(r.userA.client, pending.data.id)).ok).toBe(true);
+      expect((await deleteExpense(r.userA.client, unpaidPartial.data.id)).ok).toBe(true);
+    }
+  });
+
   it("get_work_summary: payables trazem o saldo e work_category_totals bate com o relatório", async () => {
     const summary = await r.userA.client.rpc("get_work_summary", { p_work_id: r.workA });
     const data = summary.data as unknown as { payables: { description: string; amount_cents: number }[] };
@@ -254,6 +302,38 @@ describe("pagamento parcial: relatórios, profissionais e resumo sem dupla conta
     const payables = await loadPayables(r.userA.client, r.workA, TODAY);
     expect(payables).toMatchObject({ count: 2, totalCents: 24_000_000 });
   });
+});
+
+describe("pagamento parcial: histórico acima de 1000 lançamentos", () => {
+  let s: Scenario;
+  beforeAll(async () => { s = await createScenario(); });
+  afterAll(async () => { await s?.cleanup(); });
+
+  it("listPayments lê todas as páginas (PostgREST corta em 1000) e mantém a ordem", async () => {
+    const saved = await saveExpense(s.userA.client, s.userA.id, {
+      workId: s.workA, categoryId: s.categoryA, occurredOn: PAID_ON, amountCents: 2_000, description: "Muitos pagamentos", paid: false, partial: true,
+    });
+    if (!saved.ok) throw new Error(saved.error);
+    // 1001 pagamentos de 1 centavo, em lotes (a despesa trava na fila, então o lote só acelera a ida e volta)
+    for (let batch = 0; batch < 1001; batch += 100) {
+      const results = await Promise.all(
+        Array.from({ length: Math.min(100, 1001 - batch) }, () =>
+          registerPayment(s.userA.client, { workId: s.workA, expenseId: saved.data.id, requestKey: randomUUID(), amountCents: 1, paidOn: PAID_ON })),
+      );
+      expect(results.every((r) => r.ok)).toBe(true);
+    }
+
+    const list = await listPayments(s.userA.client, saved.data.id);
+    expect(list).toHaveLength(1001);
+    expect(new Set((list ?? []).map((p) => p.id)).size).toBe(1001);
+    // ORDER BY paid_on, created_at, id: a mesma data, depois created_at (cronológico), depois id no empate
+    for (let i = 1; i < (list ?? []).length; i++) {
+      const prev = list![i - 1];
+      const next = list![i];
+      expect(prev.created_at <= next.created_at).toBe(true);
+      if (prev.created_at === next.created_at) expect(prev.id < next.id).toBe(true);
+    }
+  }, 180_000);
 });
 
 describe("pagamento parcial: permissões", () => {
@@ -298,6 +378,23 @@ describe("pagamento parcial: permissões", () => {
     expect((await acceptInvite(launcher.client, invite.data.token)).ok).toBe(true);
     expect(await listPayments(launcher.client, partialId)).toEqual([]);
     expect(await payIn(launcher.client, s.workA)).toEqual({ ok: false, error: READ_ONLY });
+  });
+
+  it("lançador não muda o total de parcial com pagamento: mensagem clara", async () => {
+    const launcher = await s.addUser();
+    const invite = await createInvite(s.userA.client, s.workA, "launcher");
+    if (!invite.ok) throw new Error(invite.error);
+    expect((await acceptInvite(launcher.client, invite.data.token)).ok).toBe(true);
+    // o lançador só edita o que criou (RLS): ele lança a parcial, o dono registra um pagamento, e o lançador tenta mudar o total
+    const created = await saveExpense(launcher.client, s.userA.id, {
+      workId: s.workA, categoryId: s.categoryA, occurredOn: PAID_ON, amountCents: 15_000_000, description: "Lançada pelo lançador", paid: false, partial: true,
+    });
+    if (!created.ok) throw new Error(created.error);
+    const paid = await registerPayment(s.userA.client, { workId: s.workA, expenseId: created.data.id, requestKey: randomUUID(), amountCents: 1_000_000, paidOn: PAID_ON });
+    if (!paid.ok) throw new Error(paid.error);
+    expect(await saveExpense(launcher.client, s.userA.id, {
+      id: created.data.id, workId: s.workA, categoryId: s.categoryA, occurredOn: PAID_ON, amountCents: 16_000_000, description: "Lançada pelo lançador", paid: false, partial: true,
+    })).toEqual({ ok: false, error: "Só o dono da obra altera o valor de uma despesa que já tem pagamentos." });
   });
 
   it("anônimo recebe erro de permissão", async () => {
