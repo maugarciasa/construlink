@@ -73,6 +73,25 @@ describe("pagamento parcial: fluxo do saldo", () => {
     expect(state2.paidCents).toBeLessThanOrEqual(state2.amountCents);
   });
 
+  it("concorrência mista: pagamentos, estorno e troca de total em paralelo mantêm o saldo", async () => {
+    const id = await partialExpense(15_000_000, "Misto");
+    const seed = await pay(id, 4_000_000);
+    if (!seed.ok) throw new Error(seed.error);
+    const results = await Promise.all([
+      ...Array.from({ length: 3 }, () => pay(id, 3_000_000)),
+      reversePayment(s.userA.client, seed.data.id),
+      saveExpense(s.userA.client, s.userA.id, {
+        id, workId: s.workA, categoryId: s.categoryA, occurredOn: PAID_ON, amountCents: 9_000_000, description: "Misto", paid: false, partial: true,
+      }),
+    ]);
+    expect(results[3]).toMatchObject({ ok: true });
+    const list = (await listPayments(s.userA.client, id)) ?? [];
+    const activeSum = list.filter((p) => p.reversed_at === null).reduce((acc, p) => acc + p.amount_cents, 0);
+    const final = await state(id);
+    expect(activeSum).toBeLessThanOrEqual(final.amountCents);
+    expect(final.paidCents).toBe(activeSum);
+  });
+
   it("idempotência: 5 chamadas em paralelo com a mesma chave -> uma linha e o mesmo id", async () => {
     const id = await partialExpense(15_000_000, "Clique duplo");
     const requestKey = randomUUID();
@@ -196,6 +215,8 @@ describe("pagamento parcial: relatórios, profissionais e resumo sem dupla conta
     });
     if (!zé.ok) throw new Error(zé.error);
     laborId = zé.data.id;
+    const zePaid = await registerPayment(r.userA.client, { workId: r.workA, expenseId: laborId, requestKey: randomUUID(), amountCents: 3_000_000, paidOn: PAID_ON });
+    if (!zePaid.ok) throw new Error(zePaid.error);
   });
   afterAll(async () => { await r?.cleanup(); });
 
@@ -203,7 +224,7 @@ describe("pagamento parcial: relatórios, profissionais e resumo sem dupla conta
     const loaded = await loadReportData(r.userA.client, r.workA, {});
     if (!loaded.ok) throw new Error(loaded.error);
     const report = buildReport({ workName: loaded.data.workName, filters: {}, categories: loaded.data.categories, expenses: loaded.data.expenses, today: TODAY });
-    expect(report.totals).toEqual({ plannedCents: 0, spentCents: 30_002_500, paidCents: 3_002_500, pendingCents: 27_000_000 });
+    expect(report.totals).toEqual({ plannedCents: 0, spentCents: 30_002_500, paidCents: 6_002_500, pendingCents: 24_000_000 });
     expect(report.expenses.find((e) => e.description === "Pedreiro empreitada")?.status).toBe("Parcialmente paga");
   });
 
@@ -215,20 +236,19 @@ describe("pagamento parcial: relatórios, profissionais e resumo sem dupla conta
 
     const totals = await r.userA.client.from("work_category_totals").select("spent_cents, paid_cents, pending_cents").eq("work_id", r.workA);
     const sum = (key: "spent_cents" | "paid_cents" | "pending_cents") => (totals.data ?? []).reduce((acc, row) => acc + (row[key] ?? 0), 0);
-    expect({ spent: sum("spent_cents"), paid: sum("paid_cents"), pending: sum("pending_cents") }).toEqual({ spent: 30_002_500, paid: 3_002_500, pending: 27_000_000 });
+    expect({ spent: sum("spent_cents"), paid: sum("paid_cents"), pending: sum("pending_cents") }).toEqual({ spent: 30_002_500, paid: 6_002_500, pending: 24_000_000 });
   });
 
   it("profissionais usam o saldo da despesa parcial de mão de obra", async () => {
     const res = await listProfessionals(r.userA.client, r.workA);
     expect(res.ok).toBe(true);
     if (!res.ok) return;
-    expect(res.data.find((p) => p.name === "Pedreiro Zé")).toMatchObject({ paidCents: 0, dueCents: 15_000_000, totalCents: 15_000_000 });
-    expect(laborId).toBeTruthy();
+    expect(res.data.find((p) => p.name === "Pedreiro Zé")).toMatchObject({ paidCents: 3_000_000, dueCents: 12_000_000, totalCents: 15_000_000 });
   });
 
   it("dashboard: a pagar soma os saldos", async () => {
     const payables = await loadPayables(r.userA.client, r.workA, TODAY);
-    expect(payables).toMatchObject({ count: 2, totalCents: 27_000_000 });
+    expect(payables).toMatchObject({ count: 2, totalCents: 24_000_000 });
   });
 });
 

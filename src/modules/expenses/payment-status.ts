@@ -15,6 +15,14 @@ export function paidPercent(amountCents: number, paidCents: number): number {
   return Math.floor((paidCents * 100) / amountCents);
 }
 
+/** Data e hora de registro no fuso de Brasília (o timestamp vem em UTC), ex.: "15/10/2026, 23:30". */
+export function formatRegisteredAt(iso: string): string {
+  return new Date(iso).toLocaleString("pt-BR", {
+    timeZone: "America/Sao_Paulo",
+    day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit",
+  });
+}
+
 /** Lançamento como a tela lê de `expense_payments` (ver PAYMENT_COLUMNS). */
 export interface PaymentRow {
   id: string;
@@ -22,6 +30,8 @@ export interface PaymentRow {
   amount_cents: number;
   method: string | null;
   description: string | null;
+  notes: string | null;
+  created_at: string;
   corrects_id: string | null;
   reversed_at: string | null;
   reversal_reason: string | null;

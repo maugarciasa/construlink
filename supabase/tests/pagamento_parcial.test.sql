@@ -136,11 +136,15 @@ SELECT set_config('request.jwt.claims', '{"sub":"17000000-0000-4000-8000-0000000
 SELECT lives_ok($$INSERT INTO public.expenses (id, owner_id, work_id, category_id, occurred_on, amount_cents, description, paid, partial)
   VALUES ('47000000-0000-4000-8000-000000000003', '17000000-0000-4000-8000-000000000001', '27000000-0000-4000-8000-000000000002', '37000000-0000-4000-8000-000000000002', current_date - 3, 1000000, 'Parcial da obra arquivada', false, true)$$,
   'despesa parcial em obra ativa é criada');
+SELECT lives_ok($$SELECT public.register_expense_payment('47000000-0000-4000-8000-000000000003', '57000000-0000-4000-8000-00000000000d', 400000, current_date - 2, 'pix', 'Antes de arquivar', NULL, NULL)$$,
+  'pagamento é registrado antes de arquivar a obra');
 RESET ROLE;
 UPDATE public.works SET status = 'archived' WHERE id = '27000000-0000-4000-8000-000000000002';
 SET LOCAL ROLE authenticated;
 SELECT throws_ok($$SELECT public.register_expense_payment('47000000-0000-4000-8000-000000000003', '57000000-0000-4000-8000-000000000009', 1000, current_date - 2, NULL, NULL, NULL, NULL)$$,
   'P0001', 'Obra arquivada. Reative para lançar despesas.', 'obra arquivada não recebe pagamento');
+SELECT throws_ok($$SELECT public.reverse_expense_payment((SELECT id FROM public.expense_payments WHERE request_key = '57000000-0000-4000-8000-00000000000d'), 'Teste')$$,
+  'P0001', 'Obra arquivada. Reative para lançar despesas.', 'estorno em obra arquivada não é aceito');
 
 -- 17. Data futura é recusada
 SELECT throws_ok($$SELECT public.register_expense_payment('47000000-0000-4000-8000-000000000001', '57000000-0000-4000-8000-00000000000a', 1000, current_date + 2, NULL, NULL, NULL, NULL)$$,
@@ -168,6 +172,59 @@ SELECT is((SELECT (public.get_public_summary('67000000-0000-4000-8000-0000000000
 SELECT throws_ok($$INSERT INTO public.expenses (id, owner_id, work_id, category_id, occurred_on, amount_cents, description, paid, partial, installment_group, installment_number, installment_count)
   VALUES ('47000000-0000-4000-8000-00000000000c', '17000000-0000-4000-8000-000000000001', '27000000-0000-4000-8000-000000000001', '37000000-0000-4000-8000-000000000001', current_date, 1000, 'Parcela inválida', false, true, '58000000-0000-4000-8000-000000000001', 1, 2)$$,
   '23514', NULL, 'parcial com grupo de parcelas é recusada no banco');
+
+-- 19b. Estorno: só o dono, em obra ativa. Outro dono, acompanhante e lançador recebem 42501
+SELECT set_config('test.pagamento_pid', (SELECT id::text FROM public.expense_payments WHERE request_key = '57000000-0000-4000-8000-000000000004'), true);
+SELECT set_config('request.jwt.claims', '{"sub":"17000000-0000-4000-8000-000000000002","role":"authenticated"}', true);
+SELECT throws_ok($$SELECT public.reverse_expense_payment(current_setting('test.pagamento_pid')::uuid, 'Outro dono')$$,
+  '42501', NULL, 'outro dono não estorna pagamento');
+SELECT set_config('request.jwt.claims', '{"sub":"17000000-0000-4000-8000-000000000003","role":"authenticated"}', true);
+SELECT throws_ok($$SELECT public.reverse_expense_payment(current_setting('test.pagamento_pid')::uuid, 'Acompanhante')$$,
+  '42501', NULL, 'acompanhante não estorna pagamento');
+SELECT set_config('request.jwt.claims', '{"sub":"17000000-0000-4000-8000-000000000004","role":"authenticated"}', true);
+SELECT throws_ok($$SELECT public.reverse_expense_payment(current_setting('test.pagamento_pid')::uuid, 'Lançador')$$,
+  '42501', NULL, 'lançador não estorna pagamento');
+SELECT set_config('request.jwt.claims', '{"sub":"17000000-0000-4000-8000-000000000001","role":"authenticated"}', true);
+SELECT is((SELECT reversed_at IS NULL FROM public.expense_payments WHERE request_key = '57000000-0000-4000-8000-000000000004'), true,
+  'nenhuma tentativa de estorno alterou o pagamento');
+
+-- 19c. Lançador muda o total da própria despesa parcial só enquanto não há pagamento
+SELECT set_config('request.jwt.claims', '{"sub":"17000000-0000-4000-8000-000000000004","role":"authenticated"}', true);
+SELECT lives_ok($$INSERT INTO public.expenses (id, owner_id, work_id, category_id, occurred_on, amount_cents, description, paid, partial, created_by)
+  VALUES ('47000000-0000-4000-8000-000000000005', '17000000-0000-4000-8000-000000000001', '27000000-0000-4000-8000-000000000001', '37000000-0000-4000-8000-000000000001', current_date - 1, 2000000, 'Lançada pelo lançador', false, true, '17000000-0000-4000-8000-000000000004')$$,
+  'lançador cria despesa parcial');
+SELECT lives_ok($$UPDATE public.expenses SET amount_cents = 1800000 WHERE id = '47000000-0000-4000-8000-000000000005'$$,
+  'lançador muda o total de parcial sem pagamento');
+SELECT set_config('request.jwt.claims', '{"sub":"17000000-0000-4000-8000-000000000001","role":"authenticated"}', true);
+SELECT lives_ok($$SELECT public.register_expense_payment('47000000-0000-4000-8000-000000000005', '57000000-0000-4000-8000-00000000000e', 500000, current_date - 1, 'pix', NULL, NULL, NULL)$$,
+  'dono paga parte da despesa lançada');
+SELECT set_config('request.jwt.claims', '{"sub":"17000000-0000-4000-8000-000000000004","role":"authenticated"}', true);
+SELECT throws_ok($$UPDATE public.expenses SET amount_cents = 1900000 WHERE id = '47000000-0000-4000-8000-000000000005'$$,
+  '42501', 'Só o dono altera o valor de despesa parcial com pagamentos.', 'lançador não muda o total de parcial com pagamento');
+SELECT lives_ok($$UPDATE public.expenses SET description = 'Descrição do lançador' WHERE id = '47000000-0000-4000-8000-000000000005'$$,
+  'lançador ainda edita a descrição com pagamento');
+SELECT set_config('request.jwt.claims', '{"sub":"17000000-0000-4000-8000-000000000001","role":"authenticated"}', true);
+SELECT lives_ok($$UPDATE public.expenses SET amount_cents = 1900000 WHERE id = '47000000-0000-4000-8000-000000000005'$$,
+  'dono muda o total acima do pago');
+SELECT is((SELECT paid_cents FROM public.expenses WHERE id = '47000000-0000-4000-8000-000000000005'), 500000::bigint,
+  'mudar o total não mexe no pago');
+
+-- 19d. Exportação do dono traz os pagamentos parciais
+SELECT ok(jsonb_array_length(public.export_my_data()->'expense_payments') > 0, 'exportação do dono inclui expense_payments');
+
+-- 19e. Alerta de vencimento de parcial usa o saldo, não o total
+SELECT lives_ok($$INSERT INTO public.expenses (id, owner_id, work_id, category_id, occurred_on, amount_cents, description, paid, partial, due_on)
+  VALUES ('47000000-0000-4000-8000-000000000006', '17000000-0000-4000-8000-000000000001', '27000000-0000-4000-8000-000000000001', '37000000-0000-4000-8000-000000000001', current_date - 10, 1000000, 'Parcial com vencimento', false, true, (now() AT TIME ZONE 'America/Sao_Paulo')::date + 3)$$,
+  'parcial com vencimento em 3 dias é criada');
+SELECT lives_ok($$SELECT public.register_expense_payment('47000000-0000-4000-8000-000000000006', '57000000-0000-4000-8000-00000000000f', 400000, current_date - 1, 'pix', NULL, NULL, NULL)$$,
+  'pagamento de 400.000 na parcial com vencimento');
+RESET ROLE;
+DELETE FROM app_private.job_secrets WHERE name = 'vencimentos';
+INSERT INTO app_private.job_secrets (name, secret_sha256) VALUES ('vencimentos', encode(sha256(convert_to('segredo-pagamento-123456', 'UTF8')), 'hex'));
+INSERT INTO public.push_subscriptions (user_id, endpoint, p256dh, auth) VALUES ('17000000-0000-4000-8000-000000000001', 'https://fcm.googleapis.com/fcm/send/pagamento-parcial', repeat('a', 30), repeat('b', 12));
+SELECT is((SELECT o_total_cents FROM public.claim_due_alerts('segredo-pagamento-123456') WHERE o_user_id = '17000000-0000-4000-8000-000000000001' AND o_kind = 'antes'),
+  600000::bigint, 'alerta de parcial usa o saldo (1.000.000 menos 400.000)');
+SET LOCAL ROLE authenticated;
 
 -- 20. Apagar a conta com histórico de pagamentos não esbarra na FK
 RESET ROLE;

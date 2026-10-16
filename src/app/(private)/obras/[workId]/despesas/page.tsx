@@ -140,8 +140,13 @@ export default async function ExpensesPage({
                     {badge ? (
                       <div className="expense-payment">
                         <Badge className="payment-badge" variant={badge.variant}>{badge.label}</Badge>
+                        {e.partial ? (
+                          <p className="text-sm text-[var(--muted)]">
+                            Pago <NumericText>{formatBRL(e.paid_cents)}</NumericText> · Saldo <NumericText>{formatBRL(e.amount_cents - e.paid_cents)}</NumericText>
+                          </p>
+                        ) : null}
                         {canEdit && work.status === "active" && e.partial ? (
-                          <Link className="ui-button ui-button-secondary" href={`/obras/${work.id}/despesas/${e.id}`}>Registrar pagamento</Link>
+                          <Link aria-label={`Registrar pagamento: ${e.description}`} className="ui-button ui-button-secondary" href={`/obras/${work.id}/despesas/${e.id}`}>Registrar pagamento</Link>
                         ) : canEdit && work.status === "active" ? (
                           <MarkPaidButton description={e.description} expenseId={e.id} workId={work.id} />
                         ) : null}

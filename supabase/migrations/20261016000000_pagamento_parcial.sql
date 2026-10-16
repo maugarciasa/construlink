@@ -91,6 +91,12 @@ begin
     if tg_op = 'UPDATE' then
       select coalesce(sum(p.amount_cents), 0) into v_paid from public.expense_payments p
         where p.expense_id = new.id and p.reversed_at is null;
+      -- o total é do dono: o lançador só muda o valor de despesa parcial sem nenhum pagamento
+      if new.amount_cents <> old.amount_cents and (select auth.uid()) is not null
+        and (select auth.uid()) <> old.owner_id
+        and exists (select 1 from public.expense_payments p where p.expense_id = new.id) then
+        raise exception 'Só o dono altera o valor de despesa parcial com pagamentos.' using errcode = '42501';
+      end if;
     end if;
     if new.amount_cents < v_paid then
       raise exception 'O valor total não pode ficar abaixo do que já foi pago.' using errcode = 'P0001', hint = 'amount_below_paid';

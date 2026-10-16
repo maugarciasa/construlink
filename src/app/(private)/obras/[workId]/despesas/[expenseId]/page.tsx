@@ -38,6 +38,11 @@ export default async function EditExpensePage({
   ) : null;
   // Histórico só para quem vê valores (o lançador não vê); null em qualquer outro caso.
   const history = canSeeMoney(role) ? payments : null;
+  // Falha ao ler o histórico de despesa parcial: avisa e não libera excluir (pode haver pagamentos).
+  const historyFailed = canSeeMoney(role) && e.partial && payments === null;
+  const historyError = historyFailed ? (
+    <p className="field-error" role="alert">Não foi possível carregar o histórico de pagamentos. Recarregue a página.</p>
+  ) : null;
   const paymentSummary = { id: e.id, amount_cents: e.amount_cents, paid_cents: e.paid_cents };
 
   if (!canLaunchExpense(role)) {
@@ -60,6 +65,7 @@ export default async function EditExpensePage({
           <p className="ui-page-description">Somente leitura.</p>
         </div>
         {receiptError}
+        {historyError}
         <dl className="grid gap-3">
           {rows.filter(([, value]) => value).map(([label, value]) => (
             <div className="grid gap-0.5" key={label}>
@@ -93,6 +99,7 @@ export default async function EditExpensePage({
         <h1 className="ui-page-title">Editar despesa</h1>
       </div>
       {receiptError}
+      {historyError}
       {e.partial ? (
         <>
           <PaymentPanel
@@ -114,7 +121,7 @@ export default async function EditExpensePage({
         </>
       ) : null}
       <ExpenseForm
-        canDelete={role === "owner" && !(payments?.length)}
+        canDelete={role === "owner" && !(payments?.length) && !historyFailed}
         categories={categories.data ?? []}
         counterparties={counterparties}
         values={{

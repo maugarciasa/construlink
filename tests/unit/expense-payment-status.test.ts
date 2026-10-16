@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { paidPercent, paymentSituation, SITUATION_LABEL } from "@/modules/expenses/payment-status";
+import { formatRegisteredAt, paidPercent, paymentSituation, SITUATION_LABEL } from "@/modules/expenses/payment-status";
+
+describe("formatRegisteredAt", () => {
+  it("mostra data e hora de Brasília, mesmo quando o dia muda pelo fuso (UTC 02:30 = 23:30 do dia anterior)", () => {
+    expect(formatRegisteredAt("2026-10-16T02:30:00.000+00:00")).toBe("15/10/2026, 23:30");
+  });
+});
 
 describe("paymentSituation", () => {
   it("pendente sem pagamento, parcial no meio do caminho, quitada no total", () => {

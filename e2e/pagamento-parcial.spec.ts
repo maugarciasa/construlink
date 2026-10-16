@@ -20,7 +20,7 @@ test.describe("pagamento parcial", () => {
       await page.getByRole("button", { name: "Salvar despesa" }).click();
       await expect(page).toHaveURL(new RegExp(`/obras/${workId}/despesas$`));
 
-      await page.getByRole("link", { name: "Pedreiro empreitada" }).click();
+      await page.getByRole("link", { name: "Pedreiro empreitada", exact: true }).click();
       const remaining = page.locator("dl > div", { hasText: "Restante" });
       const percent = page.locator("dl > div", { hasText: "% quitado" });
       const form = page.locator("#pagamento-form");

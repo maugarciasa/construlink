@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Badge, NumericText } from "@/components/ui";
 import { formatBRL, formatDateBR } from "@/lib/format";
 import { PAYMENT_METHODS } from "./schema";
-import { paidPercent, paymentSituation, SITUATION_LABEL, type PaymentRow } from "./payment-status";
+import { formatRegisteredAt, paidPercent, paymentSituation, SITUATION_LABEL, type PaymentRow } from "./payment-status";
 import { ReversePaymentButton } from "./reverse-payment-button";
 
 const SITUATION_VARIANT = { pendente: "warning", parcial: "info", quitada: "success" } as const;
@@ -82,6 +82,8 @@ export function PaymentPanel({
                         {reversed ? <s><NumericText>{formatBRL(p.amount_cents)}</NumericText></s> : <NumericText>{formatBRL(p.amount_cents)}</NumericText>}
                       </span>
                     </div>
+                    <p className="text-sm text-[var(--muted)]">Registrado em {formatRegisteredAt(p.created_at)}</p>
+                    {p.notes ? <p className="break-words text-sm">{p.notes}</p> : null}
                     {method || reversed || correctedDay || correctingId === p.id ? (
                       <div className="flex flex-wrap items-center gap-2 text-sm text-[var(--muted)]">
                         {method ? <span>{method}</span> : null}
