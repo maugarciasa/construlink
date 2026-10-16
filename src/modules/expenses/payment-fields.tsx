@@ -64,11 +64,14 @@ export function PaymentFields({
         </label>
       </div>
       {partial ? <p className="text-sm text-[var(--muted)]">Lance o valor total agora e registre cada pagamento na tela da despesa.</p> : null}
-      {partial && wasPaid ? (
-        <p aria-live="polite" className="text-sm text-[var(--muted)]" role="note">
-          Esta despesa está marcada como paga. Ao passar para pagamento aos poucos, ela volta a Pendente com o saldo integral e você registra os pagamentos depois.
-        </p>
-      ) : null}
+      {/* Região viva sempre montada: leitores de tela anunciam quando o texto muda dentro dela. */}
+      <div aria-live="polite">
+        {partial && wasPaid ? (
+          <p className="text-sm text-[var(--muted)]" role="note">
+            Esta despesa está marcada como paga. Ao passar para pagamento aos poucos, ela volta a Pendente com o saldo integral e você registra os pagamentos depois.
+          </p>
+        ) : null}
+      </div>
       {installmentLabel ? <p className="text-sm text-[var(--muted)]">{installmentLabel}</p> : null}
       {/* Na edição o serviço grava due_on = dueOn ?? null: reenviar o vencimento mesmo quando já pago. */}
       {paid && !partial && editing && dueOn ? <input {...fieldErrorProps(state, "dueOn", "expense-error")} name="dueOn" type="hidden" value={dueOn} /> : null}

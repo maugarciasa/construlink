@@ -193,6 +193,25 @@ describe("pagamento parcial: fluxo do saldo", () => {
     expect(await state(partial)).toMatchObject({ paid: false, paidCents: 0 });
   });
 
+  it("lista situacao=pagas inclui parcial com pagamento e exclui pendente e parcial sem pagamento", async () => {
+    const withPayment = await partialExpense(8_000, "Lista parcial paga");
+    expect((await pay(withPayment, 3_000)).ok).toBe(true);
+    await partialExpense(8_000, "Lista parcial sem pagamento");
+    const pending = await saveExpense(s.userA.client, s.userA.id, {
+      workId: s.workA, categoryId: s.categoryA, occurredOn: PAID_ON, amountCents: 5000, description: "Lista pendente", paid: false, dueOn: "2026-11-01",
+    });
+    if (!pending.ok) throw new Error(pending.error);
+
+    const pagas = ((await listExpenses(s.userA.client, s.workA, { situation: "pagas" })) ?? []).map((e) => e.description);
+    expect(pagas).toContain("Lista parcial paga");
+    expect(pagas).not.toContain("Lista parcial sem pagamento");
+    expect(pagas).not.toContain("Lista pendente");
+
+    const aPagar = ((await listExpenses(s.userA.client, s.workA, { situation: "a-pagar" })) ?? []).map((e) => e.description);
+    // a pagar é o saldo: a parcial com pagamento também está aqui (paid = false)
+    expect(aPagar).toEqual(expect.arrayContaining(["Lista parcial paga", "Lista parcial sem pagamento", "Lista pendente"]));
+  });
+
   it("listExpenses expõe partial e paid_cents", async () => {
     const id = await partialExpense(8_000, "Lista");
     expect((await pay(id, 3_000)).ok).toBe(true);
@@ -239,11 +258,26 @@ describe("pagamento parcial: relatórios, profissionais e resumo sem dupla conta
   });
 
   it("filtro Pagas inclui a parcial com pagamento e soma o pago efetivo (150.000 com 30.000 pagos)", async () => {
-    const loaded = await loadReportData(r.userA.client, r.workA, { situacao: "pagas" });
-    if (!loaded.ok) throw new Error(loaded.error);
-    const report = buildReport({ workName: loaded.data.workName, filters: { situacao: "pagas" }, categories: loaded.data.categories, expenses: loaded.data.expenses, today: TODAY });
-    expect(report.expenses.find((e) => e.description === "Pedreiro empreitada")).toMatchObject({ status: "Parcialmente paga", amountCents: 15_000_000 });
-    expect(report.totals.paidCents).toBe(6_002_500);
+    // pendente e parcial sem pagamento entram só para provar que ficam de fora; saem no finally (os totais dos próximos testes não mudam)
+    const pending = await saveExpense(r.userA.client, r.userA.id, {
+      workId: r.workA, categoryId: r.categoryA, occurredOn: PAID_ON, amountCents: 700_000, description: "Filtro pendente", paid: false, dueOn: "2026-11-01",
+    });
+    const unpaidPartial = await saveExpense(r.userA.client, r.userA.id, {
+      workId: r.workA, categoryId: r.categoryA, occurredOn: PAID_ON, amountCents: 800_000, description: "Filtro parcial sem pagamento", paid: false, partial: true,
+    });
+    if (!pending.ok || !unpaidPartial.ok) throw new Error("setup");
+    try {
+      const loaded = await loadReportData(r.userA.client, r.workA, { situacao: "pagas" });
+      if (!loaded.ok) throw new Error(loaded.error);
+      const report = buildReport({ workName: loaded.data.workName, filters: { situacao: "pagas" }, categories: loaded.data.categories, expenses: loaded.data.expenses, today: TODAY });
+      // lista exata: pagas (Cimento), as duas parciais com pagamento (Pedreiro empreitada e Pedreiro Zé); fora: pendente e parcial sem pagamento
+      expect(report.expenses.map((e) => e.description).sort()).toEqual(["Cimento", "Pedreiro Zé", "Pedreiro empreitada"]);
+      expect(report.expenses.find((e) => e.description === "Pedreiro empreitada")).toMatchObject({ status: "Parcialmente paga", amountCents: 15_000_000 });
+      expect(report.totals.paidCents).toBe(6_002_500);
+    } finally {
+      expect((await deleteExpense(r.userA.client, pending.data.id)).ok).toBe(true);
+      expect((await deleteExpense(r.userA.client, unpaidPartial.data.id)).ok).toBe(true);
+    }
   });
 
   it("get_work_summary: payables trazem o saldo e work_category_totals bate com o relatório", async () => {

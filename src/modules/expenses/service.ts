@@ -206,7 +206,9 @@ export async function listExpenses(db: Db, workId: string, filters: ExpenseListF
       query = query.gte("occurred_on", monthStart).lt("occurred_on", monthEnd);
     }
     if (filters.categoryId) query = query.eq("category_id", filters.categoryId);
-    if (filters.situation) query = query.eq("paid", filters.situation === "pagas");
+    // pagas: igual ao relatório, a parcial com algum pagamento entra; a pagar é o saldo (paid = false)
+    if (filters.situation === "pagas") query = query.or("paid.eq.true,paid_cents.gt.0");
+    else if (filters.situation) query = query.eq("paid", false);
     // a pagar: most urgent first; .order() calls stack, so the first one is the primary sort
     if (filters.situation === "a-pagar") query = query.order("due_on", { ascending: true, nullsFirst: false });
     return query
