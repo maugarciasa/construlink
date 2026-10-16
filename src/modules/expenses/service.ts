@@ -7,6 +7,13 @@ import { budgetItemInputSchema, categoryInputSchema, expenseInputSchema } from "
 
 // 23503 on expenses: the category or the work was deleted in another tab.
 const EXPENSE_ERRORS = { "23503": "A categoria ou a obra não existe mais. Recarregue a página." };
+// hints do gatilho que derivam paid/paid_cents (migration de pagamento parcial)
+const EXPENSE_HINT_ERRORS: Record<string, string> = {
+  amount_below_paid: "O valor total não pode ficar abaixo do que já foi pago.",
+  partial_has_payments: "Esta despesa tem pagamentos registrados: não dá para desligar o pagamento aos poucos.",
+};
+const expenseWriteError = (error: { code?: string; hint?: string | null; message: string }) =>
+  (error.hint && EXPENSE_HINT_ERRORS[error.hint]) ? fail(EXPENSE_HINT_ERRORS[error.hint]) : dbError(error, EXPENSE_ERRORS);
 const CATEGORY_ERRORS = { "23505": "Categoria já existe", "23503": "Categoria tem despesas" };
 
 /** Corta por code point: cortar no meio de um emoji deixa surrogate solto e o Postgres recusa a linha. */
@@ -23,7 +30,7 @@ function installmentDescription(description: string, number: number, count: numb
 export async function saveExpense(db: Db, ownerId: string, input: unknown): Promise<ServiceResult<{ id: string }>> {
   const parsed = expenseInputSchema.safeParse(input);
   if (!parsed.success) return validationFailure(parsed.error);
-  const { id, creationKey, workId, categoryId, occurredOn, amountCents, description, counterparty, notes, paid, dueOn, installments } = parsed.data;
+  const { id, creationKey, workId, categoryId, occurredOn, amountCents, description, counterparty, notes, paid, partial, dueOn, installments } = parsed.data;
   const row = {
     work_id: workId,
     category_id: categoryId,
@@ -32,9 +39,12 @@ export async function saveExpense(db: Db, ownerId: string, input: unknown): Prom
     description,
     counterparty: counterparty ?? null,
     notes: notes ?? null,
-    paid,
+    // pagamento aos poucos: ainda não está pago; o saldo vem dos lançamentos
+    paid: partial ? false : paid,
     due_on: dueOn ?? null,
   };
+  // partial só vai no payload quando true: retentativa offline de um comando antigo tem o mesmo jsonb
+  const created = partial ? { ...row, partial: true } : row;
   // Parcelas só nascem na criação: reenviar a compra com id (foto que falhou) gravaria o total na parcela 1.
   if (id && installments > 1) return fail("Esta compra parcelada já foi salva. Para anexar a foto, abra a parcela 1 na lista de despesas.");
   if (!id && installments > 1) {
@@ -85,14 +95,14 @@ export async function saveExpense(db: Db, ownerId: string, input: unknown): Prom
   }
   if (!id) {
     if (creationKey) {
-      const res = await db.rpc("create_expense_once", { p_creation_key: creationKey, p_rows: [row] });
+      const res = await db.rpc("create_expense_once", { p_creation_key: creationKey, p_rows: [created] });
       return res.error || !res.data ? fail(GENERIC_ERROR) : { ok: true, data: { id: res.data } };
     }
-    const res = await db.from("expenses").insert({ ...row, owner_id: ownerId }).select("id").single();
+    const res = await db.from("expenses").insert({ ...created, owner_id: ownerId }).select("id").single();
     return res.error ? dbError(res.error, EXPENSE_ERRORS) : { ok: true, data: { id: res.data.id } };
   }
-  const res = await db.from("expenses").update(row).eq("id", id).select("id");
-  if (res.error) return dbError(res.error, EXPENSE_ERRORS);
+  const res = await db.from("expenses").update({ ...row, partial }).eq("id", id).select("id");
+  if (res.error) return expenseWriteError(res.error);
   if (res.data.length === 0) return fail(GENERIC_ERROR);
   return { ok: true, data: { id } };
 }
@@ -116,13 +126,15 @@ export async function findPossibleDuplicate(
 
 export async function deleteExpense(db: Db, expenseId: string): Promise<ServiceResult> {
   const res = await db.from("expenses").delete().eq("id", expenseId).select("id");
+  // 23503: a despesa tem lançamentos de pagamento (FK sem cascata, para manter o histórico)
+  if (res.error?.code === "23503") return fail("Despesa com histórico de pagamentos não pode ser excluída.");
   if (res.error || res.data.length === 0) return fail(GENERIC_ERROR);
   return { ok: true, data: undefined };
 }
 
-/** Marca como paga; RLS garante que só o dono altera. Repetir não é erro. */
+/** Marca como paga; RLS garante que só o dono altera. Repetir não é erro. Despesa parcial não passa por aqui: o saldo é dos pagamentos. */
 export async function markExpensePaid(db: Db, expenseId: string): Promise<ServiceResult> {
-  const res = await db.from("expenses").update({ paid: true }).eq("id", expenseId).select("id");
+  const res = await db.from("expenses").update({ paid: true }).eq("id", expenseId).eq("partial", false).select("id");
   if (res.error || res.data.length === 0) return fail(GENERIC_ERROR);
   return { ok: true, data: undefined };
 }
@@ -160,7 +172,7 @@ export async function saveBudgetItem(db: Db, ownerId: string, input: unknown): P
   return res.error ? fail(GENERIC_ERROR) : { ok: true, data: undefined };
 }
 
-const EXPENSE_COLUMNS = "id, category_id, amount_cents, counterparty, description, notes, occurred_on, paid, due_on, installment_number, installment_count";
+const EXPENSE_COLUMNS = "id, category_id, amount_cents, counterparty, description, notes, occurred_on, paid, due_on, installment_number, installment_count, partial, paid_cents";
 
 /** One expense of a work with the columns the detail page shows; `data` is null when it is not visible. */
 export const getExpense = (db: Db, workId: string, expenseId: string) =>
@@ -186,7 +198,7 @@ export async function listExpenses(db: Db, workId: string, filters: ExpenseListF
   return readAllPages((from, to) => {
     let query = db
       .from("expenses")
-      .select("id, occurred_on, amount_cents, description, counterparty, category_id, paid, due_on")
+      .select("id, occurred_on, amount_cents, description, counterparty, category_id, paid, due_on, partial, paid_cents")
       .eq("work_id", workId);
     if (filters.month) {
       const { from: monthStart, to: monthEnd } = monthRange(filters.month);

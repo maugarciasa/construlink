@@ -44,7 +44,7 @@ async function readReportExpenses(db: Db, workId: string, filters: ReportFilters
   for (let offset = 0; ; offset += PAGE_SIZE) {
     let query = db
       .from("expenses")
-      .select("occurred_on, amount_cents, description, counterparty, category_id, paid, due_on")
+      .select("occurred_on, amount_cents, paid_cents, description, counterparty, category_id, paid, due_on")
       .eq("work_id", workId);
     if (from) query = query.gte("occurred_on", from);
     if (to) query = query.lt("occurred_on", to);

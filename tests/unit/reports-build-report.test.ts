@@ -8,9 +8,10 @@ const categories = [
   { id: CAT_A, name: "Materiais", planned_cents: 100_000 },
   { id: CAT_B, name: "Mão de obra", planned_cents: 0 },
 ];
-const row = (over: Partial<ExpenseRow>): ExpenseRow => ({
-  occurred_on: "2026-10-01", amount_cents: 1000, description: "Item", counterparty: null, category_id: CAT_A, paid: true, due_on: null, ...over,
-});
+const row = (over: Partial<ExpenseRow>): ExpenseRow => {
+  const base = { occurred_on: "2026-10-01", amount_cents: 1000, description: "Item", counterparty: null, category_id: CAT_A, paid: true, due_on: null, ...over };
+  return { paid_cents: base.paid ? base.amount_cents : 0, ...base, ...over };
+};
 
 describe("buildReport", () => {
   const expenses = [
@@ -41,6 +42,15 @@ describe("buildReport", () => {
     expect(only.periodLabel).toBe("09/2026 a 10/2026");
   });
 
+  it("despesa parcial: pago é o pagamento efetivo e a pagar é o saldo", () => {
+    const partial = buildReport({ workName: "Casa", filters: {}, categories, today: "2026-10-07", expenses: [
+      row({ amount_cents: 15_000_000, paid: false, paid_cents: 3_000_000, description: "Pedreiro" }),
+    ] });
+    expect(partial.expenses[0]).toMatchObject({ status: "Parcialmente paga", amountCents: 15_000_000 });
+    expect(partial.categories[0]).toMatchObject({ spentCents: 15_000_000, paidCents: 3_000_000, pendingCents: 12_000_000 });
+    expect(partial.totals).toEqual({ plannedCents: 100_000, spentCents: 15_000_000, paidCents: 3_000_000, pendingCents: 12_000_000 });
+  });
+
   it("não perde valores quando uma categoria não veio na leitura", () => {
     const result = buildReport({ workName: "Casa", filters: {}, categories: [], today: "2026-10-10", expenses: [
       row({ amount_cents: 12345 }),
@@ -61,6 +71,12 @@ describe("período e situação", () => {
     expect(periodLabel({ de: "2026-10", ate: "2026-10" })).toBe("10/2026");
     expect(periodLabel({ de: "2026-10" })).toBe("A partir de 10/2026");
     expect(periodLabel({ ate: "2026-10" })).toBe("Até 10/2026");
+  });
+  it("expenseStatus mostra parcialmente paga sem vencer e vencida quando passa do prazo", () => {
+    expect(expenseStatus(false, null, "2026-10-07", 30_000)).toBe("Parcialmente paga");
+    expect(expenseStatus(false, "2026-10-20", "2026-10-07", 30_000)).toBe("Parcialmente paga");
+    expect(expenseStatus(false, "2026-10-06", "2026-10-07", 30_000)).toBe("Vencida");
+    expect(expenseStatus(false, "2026-10-06", "2026-10-07", 0)).toBe("Vencida");
   });
   it("expenseStatus usa a regra de vencida do app", () => {
     expect(expenseStatus(true, "2020-01-01", "2026-10-07")).toBe("Paga");

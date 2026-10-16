@@ -26,6 +26,16 @@ function fit(text: string, font: PDFFont, size: number, width: number) {
   return `${out}...`;
 }
 
+/** Larguras somam 706pt (a área útil da página). "Situação" cabe "Parcialmente paga (dd/mm)". */
+export const EXPENSE_COLUMNS: Column[] = [
+  { title: "Data", width: 58 },
+  { title: "Descrição", width: 184 },
+  { title: "Categoria", width: 120 },
+  { title: "Fornecedor", width: 140 },
+  { title: "Valor", width: 90, right: true },
+  { title: "Situação", width: 114 },
+];
+
 export async function buildPdf(report: Report, generatedOn: string): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);
@@ -78,17 +88,9 @@ export async function buildPdf(report: Report, generatedOn: string): Promise<Uin
   page.drawText(fit(meta, font, SIZE, innerWidth), { x: MARGIN, y: y - 10, size: SIZE, font, color: MUTED });
   y -= 24;
 
-  const expenseColumns: Column[] = [
-    { title: "Data", width: 58 },
-    { title: "Descrição", width: 210 },
-    { title: "Categoria", width: 120 },
-    { title: "Fornecedor", width: 140 },
-    { title: "Valor", width: 90, right: true },
-    { title: "Situação", width: 88 },
-  ];
   if (report.expenses.length) {
     table(
-      expenseColumns,
+      EXPENSE_COLUMNS,
       report.expenses.map((e) => [
         formatDateBR(e.date),
         e.description,

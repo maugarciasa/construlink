@@ -4,6 +4,8 @@ export interface LaborExpense {
   counterparty: string | null;
   amount_cents: number;
   paid: boolean;
+  /** Já pago (pagamentos efetivos); a pagar é amount_cents - paid_cents. */
+  paid_cents: number;
 }
 
 export interface AgreementRow {
@@ -40,8 +42,8 @@ export function groupProfessionals(expenses: LaborExpense[], agreements: Agreeme
   for (const e of expenses) {
     const name = cleanName(e.counterparty);
     const g = group(normalizeName(name));
-    if (e.paid) g.paid += e.amount_cents;
-    else g.due += e.amount_cents;
+    g.paid += e.paid_cents;
+    g.due += e.amount_cents - e.paid_cents;
     if (name) g.names.set(name, (g.names.get(name) ?? 0) + 1);
   }
 
