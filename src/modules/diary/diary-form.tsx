@@ -67,11 +67,11 @@ export function DiaryForm({ workId, today }: { workId: string; today: string }) 
           <div className="grid grid-cols-2 gap-3">
             <div className="grid gap-1.5">
               <FieldLabel htmlFor="diary-workers">Pessoas na obra</FieldLabel>
-              <Input id="diary-workers" inputMode="numeric" max={500} min={0} name="workers" step={1} type="number" />
+              <Input enterKeyHint="next" id="diary-workers" inputMode="numeric" max={500} min={0} name="workers" step={1} type="number" />
             </div>
             <div className="grid gap-1.5">
               <FieldLabel htmlFor="diary-progress">Andamento (%)</FieldLabel>
-              <Input id="diary-progress" inputMode="numeric" max={100} min={0} name="progressPct" step={1} type="number" />
+              <Input enterKeyHint="next" id="diary-progress" inputMode="numeric" max={100} min={0} name="progressPct" step={1} type="number" />
             </div>
           </div>
           <div className="grid gap-1.5">
@@ -80,7 +80,7 @@ export function DiaryForm({ workId, today }: { workId: string; today: string }) 
           </div>
           <div className="grid gap-2">
             <FieldLabel htmlFor="diary-photo">Fotos (opcional)</FieldLabel>
-            <p className="text-xs text-[var(--muted)]">Até {MAX_PHOTOS} fotos.</p>
+            <p className="text-sm text-[var(--muted)]">Até {MAX_PHOTOS} fotos.</p>
             <input
               accept="image/jpeg,image/png,image/webp"
               className="peer sr-only"

@@ -106,9 +106,9 @@ export function PublicLinkSettings({ workId, links, loadFailed = false }: { work
           <label className="flex items-center gap-2 text-sm"><input defaultChecked name="showTotals" type="checkbox" />Totais (gasto, pago e a pagar)</label>
           <label className="flex items-center gap-2 text-sm"><input defaultChecked name="showCategories" type="checkbox" />Gasto por categoria</label>
           <label className="flex items-center gap-2 text-sm"><input aria-describedby="public-link-budget-hint" name="showBudget" type="checkbox" />Valor previsto</label>
-          <p className="text-xs text-[var(--muted)]" id="public-link-budget-hint">Mostra o valor previsto de cada categoria</p>
+          <p className="text-sm text-[var(--muted)]" id="public-link-budget-hint">Mostra o valor previsto de cada categoria</p>
           <label className="flex items-center gap-2 text-sm"><input aria-describedby="public-link-progress-hint" defaultChecked name="showProgress" type="checkbox" />Andamento (do diário de obra)</label>
-          <p className="text-xs text-[var(--muted)]" id="public-link-progress-hint">Mostra só o último percentual registrado no diário, nunca o texto</p>
+          <p className="text-sm text-[var(--muted)]" id="public-link-progress-hint">Mostra só o último percentual registrado no diário, nunca o texto</p>
         </fieldset>
         <div className="grid gap-1.5">
           <FieldLabel htmlFor="public-link-expires">Validade</FieldLabel>

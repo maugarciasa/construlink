@@ -87,4 +87,113 @@ test.describe("regressões mobile", () => {
       await expect.poll(colors).toEqual(["#f4f4f4", "#f4f4f4"]);
     } finally { await owner.dispose(); }
   });
+
+  test("diálogo modal não deixa a página de fundo rolar", async ({ page }) => {
+    const owner = await createLocalE2EUser();
+    try {
+      await signIn(page, owner.email, owner.password);
+      await expect(page).toHaveURL(/\/obras$/);
+      await waitForPrivateHydration(page);
+      await page.getByRole("button", { name: "Nova obra" }).click();
+      await expect(page.getByLabel("Nome da obra")).toBeVisible();
+      const overflow = await page.evaluate(() => getComputedStyle(document.documentElement).overflow);
+      expect(overflow).toBe("hidden");
+      await page.evaluate(() => window.scrollTo({ top: 400, behavior: "instant" }));
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+      await page.keyboard.press("Escape");
+      await expect(page.getByLabel("Nome da obra")).toBeHidden();
+      await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).overflow)).not.toBe("hidden");
+    } finally { await owner.dispose(); }
+  });
+
+  test("teclado aberto esconde a barra inferior e o campo focado continua visível", async ({ page }, info) => {
+    test.skip(!info.project.name.startsWith("mobile"), "barra inferior só existe no celular");
+    const owner = await createLocalE2EUser();
+    try {
+      await signIn(page, owner.email, owner.password);
+      const workId = await createWork(page, `Teclado ${Date.now()}`);
+      await page.goto(`/obras/${workId}/despesas/nova`);
+      await waitForPrivateHydration(page);
+      const bar = page.locator(".mobile-bottom-bar");
+      await expect(bar).toBeVisible();
+      await page.getByLabel("Descrição", { exact: true }).focus();
+      await expect(bar).toBeHidden();
+      await page.getByLabel("Descrição", { exact: true }).blur();
+      await expect(bar).toBeVisible();
+    } finally { await owner.dispose(); }
+  });
+
+  test("rótulos da barra inferior não truncam com texto ampliado (130%)", async ({ page }, info) => {
+    test.skip(!info.project.name.startsWith("mobile"), "barra inferior só existe no celular");
+    const owner = await createLocalE2EUser();
+    try {
+      await signIn(page, owner.email, owner.password);
+      const workId = await createWork(page, `Texto ampliado ${Date.now()}`);
+      await page.goto(`/obras/${workId}`);
+      await waitForPrivateHydration(page);
+      await page.evaluate(() => { document.documentElement.style.fontSize = "130%"; });
+      const labels = page.locator(".mobile-bottom-bar .mobile-bottom-label");
+      const count = await labels.count();
+      expect(count).toBeGreaterThan(2);
+      for (let i = 0; i < count; i += 1) {
+        const clipped = await labels.nth(i).evaluate((el) => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1);
+        expect(clipped).toBe(false);
+      }
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(overflow).toBeLessThanOrEqual(0);
+    } finally { await owner.dispose(); }
+  });
+
+  test("paisagem curta mantém a barra inferior compacta", async ({ page }, info) => {
+    test.skip(!info.project.name.startsWith("mobile"), "barra inferior só existe no celular");
+    const owner = await createLocalE2EUser();
+    try {
+      await signIn(page, owner.email, owner.password);
+      const workId = await createWork(page, `Paisagem ${Date.now()}`);
+      await page.setViewportSize({ width: 740, height: 360 });
+      await page.goto(`/obras/${workId}`);
+      await waitForPrivateHydration(page);
+      const bar = await page.locator(".mobile-bottom-bar").boundingBox();
+      expect(bar?.height ?? 999).toBeLessThanOrEqual(64);
+      const header = await page.locator(".app-header").evaluate((el) => getComputedStyle(el).position);
+      expect(header).toBe("static");
+    } finally { await owner.dispose(); }
+  });
+
+  test("Registrar pagamento da lista leva ao formulário de pagamento e erro marca o valor", async ({ page }) => {
+    const owner = await createLocalE2EUser();
+    try {
+      await signIn(page, owner.email, owner.password);
+      const workId = await createWork(page, `Pagamento CTA ${Date.now()}`);
+      await page.goto(`/obras/${workId}/despesas/nova`);
+      await page.getByLabel("Valor (R$)").fill("1.000,00");
+      await page.getByLabel("Descrição", { exact: true }).fill("Parcial CTA");
+      await page.getByText("Vou pagar aos poucos", { exact: true }).click();
+      await page.getByRole("button", { name: "Salvar despesa" }).click();
+      await expect(page).toHaveURL(new RegExp(`/obras/${workId}/despesas$`));
+      await page.getByRole("link", { name: "Registrar pagamento: Parcial CTA" }).click();
+      await expect(page).toHaveURL(/#pagamento-form$/);
+      const amount = page.getByLabel("Valor pago (R$)");
+      await amount.fill("2.000,00");
+      await page.locator("#pagamento-form").getByRole("button", { name: "Registrar pagamento" }).click();
+      await expect(amount).toHaveAttribute("aria-invalid", "true");
+      await expect(amount).toHaveAttribute("aria-describedby", /payment-error/);
+      await expect(page.locator("#payment-error")).toBeVisible();
+      await expect(amount).toBeFocused();
+      await expect(amount).toHaveAttribute("enterkeyhint", "next");
+    } finally { await owner.dispose(); }
+  });
+
+  test("erro de login é descrito pelos campos e foca o e-mail", async ({ page }) => {
+    await page.goto("/entrar");
+    await page.getByLabel("E-mail", { exact: true }).fill("ninguem@example.com");
+    await page.getByLabel("Senha", { exact: true }).fill("senha-errada-123");
+    await page.getByRole("button", { name: "Entrar", exact: true }).click();
+    await expect(page.locator("#login-error")).toBeVisible();
+    const email = page.getByLabel("E-mail", { exact: true });
+    // credenciais erradas não marcam campo (aria-invalid), por decisão de frontend-premium-auth
+    await expect(email).toHaveAttribute("aria-describedby", /login-error/);
+    await expect(email).toBeFocused();
+    await expect(email).toHaveAttribute("enterkeyhint", "next");
+  });
 });

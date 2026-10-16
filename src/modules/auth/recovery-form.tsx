@@ -13,6 +13,7 @@ export function RecoveryForm() {
         <FieldLabel htmlFor="recovery-email">E-mail cadastrado</FieldLabel>
         <Input
           autoComplete="email"
+          enterKeyHint="send"
           id="recovery-email"
           name="email"
           placeholder="seu@email.com"

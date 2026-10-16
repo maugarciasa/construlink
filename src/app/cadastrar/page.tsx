@@ -37,14 +37,14 @@ export default function RegisterPage() {
 
         <div className="mt-8">
           <Card className="p-6 sm:p-8 shadow-md border-[var(--line)]">
-            <div className="mb-4 flex items-center gap-2 text-xs font-semibold text-[var(--muted)]">
+            <div className="mb-4 flex items-center gap-2 text-sm font-semibold text-[var(--muted)]">
               <LockKeyhole size={14} className="text-[var(--accent)]" />
               <span>Acesso seguro com criptografia</span>
             </div>
             <AuthCard initialTab="signup" />
           </Card>
 
-          <p className="mt-6 text-center text-xs text-[var(--muted)]">
+          <p className="mt-6 text-center text-sm text-[var(--muted)]">
             <Link
               className="inline-flex min-h-11 items-center gap-1 font-semibold text-[var(--muted)] hover:text-[var(--text)] transition"
               href="/"

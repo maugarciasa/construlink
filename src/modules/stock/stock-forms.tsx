@@ -32,7 +32,7 @@ export function ItemForm({ workId, item }: { workId: string; item?: EditableItem
           <Input aria-describedby={id("min-hint")} defaultValue={item?.minQty ?? 0} id={id("min")} inputMode="decimal" min={0} name="minQty" step="any" type="number" />
         </div>
       </div>
-      <p className="text-xs text-[var(--muted)]" id={id("min-hint")}>Abaixo do mínimo, o item entra na lista de compras.</p>
+      <p className="text-sm text-[var(--muted)]" id={id("min-hint")}>Abaixo do mínimo, o item entra na lista de compras.</p>
       {state.error ? <FieldError id={id("item-error")}>{state.error}</FieldError> : null}
       {state.success ? <p className="text-sm text-[var(--muted)]" role="status">{state.success}</p> : null}
       <Button disabled={pending} type="submit" variant="primary">{pending ? (item ? "Salvando…" : "Criando…") : item ? "Salvar item" : "Criar item"}</Button>

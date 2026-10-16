@@ -5,11 +5,19 @@ import { useRouter } from "next/navigation";
 import { Button, Card, FieldError, FieldLabel, Input, NumericText } from "@/components/ui";
 import { centsToInput, formatBRL, formatDateBR } from "@/lib/format";
 import { FieldMessages } from "@/modules/shared/field-messages";
-import { fieldErrorProps } from "@/modules/shared/field-errors";
 import type { ActionState } from "@/modules/shared/result";
 import { registerPaymentAction } from "./actions";
 import { PAYMENT_METHODS } from "./schema";
 import type { PaymentRow } from "./payment-status";
+
+// Campo de cada erro de validação do pagamento (chave do fieldErrors -> id do input).
+const PAYMENT_FIELD_IDS: Record<string, string> = {
+  amountCents: "payment-amount",
+  paidOn: "payment-date",
+  method: "payment-method",
+  description: "payment-description",
+  notes: "payment-notes",
+};
 
 /**
  * Registra um pagamento. Cada tentativa tem uma requestKey: repetir o envio (clique duplo, resposta
@@ -48,6 +56,16 @@ export function PaymentForm({
     if (correcting) router.replace(`/obras/${workId}/despesas/${expenseId}#pagamento-form`);
   }, [state, correcting, expenseId, router, workId]);
 
+  // Falha: o foco volta ao primeiro campo com erro (ou ao valor, para erros gerais do pagamento).
+  const handledError = useRef<ActionState | null>(null);
+  useEffect(() => {
+    if (!state.error || handledError.current === state) return;
+    handledError.current = state;
+    const firstField = Object.keys(state.fieldErrors ?? {})[0];
+    const target = firstField ? document.getElementById(PAYMENT_FIELD_IDS[firstField] ?? "payment-amount") : amountRef.current;
+    target?.focus();
+  }, [state]);
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const body = new FormData(event.currentTarget);
@@ -56,9 +74,11 @@ export function PaymentForm({
   }
 
   const invalid = state.error && state.fieldErrors ? state.fieldErrors : undefined;
+  // Erro geral do pagamento (ex.: passa do saldo) também marca o valor; o erro de outro campo não.
+  const amountInvalid = Boolean(state.error) && (!invalid || Boolean(invalid.amountCents));
 
   return (
-    <Card className="grid gap-4" id="pagamento-form">
+    <Card className="grid scroll-mt-24 gap-4" id="pagamento-form">
       <div className="grid gap-1">
         <h2 className="text-lg font-bold">{correcting ? "Corrigir pagamento" : "Registrar pagamento"}</h2>
         <p aria-live="polite" className="text-sm text-[var(--muted)]">
@@ -80,8 +100,10 @@ export function PaymentForm({
           <FieldLabel htmlFor="payment-amount">Valor pago (R$)</FieldLabel>
           <div className="grid gap-2 sm:flex sm:items-center">
             <Input
-              {...fieldErrorProps(state, "amountCents", "payment-error")}
+              aria-describedby={amountInvalid ? (invalid ? "payment-error-amountCents" : "payment-error") : undefined}
+              aria-invalid={amountInvalid || undefined}
               defaultValue={correcting ? centsToInput(correcting.amount_cents) : ""}
+              enterKeyHint="next"
               id="payment-amount"
               inputMode="decimal"
               name="amount"
@@ -121,7 +143,7 @@ export function PaymentForm({
 
         <div className="grid gap-1.5">
           <FieldLabel htmlFor="payment-description">Etapa ou descrição</FieldLabel>
-          <Input id="payment-description" maxLength={200} name="description" placeholder="Ex.: Etapa 2, fundação" />
+          <Input enterKeyHint="send" id="payment-description" maxLength={200} name="description" placeholder="Ex.: Etapa 2, fundação" />
         </div>
 
         <details className="expense-options">
