@@ -97,7 +97,7 @@ export default defineConfig({
     {
       name: "mobile",
       use: { ...devices["Pixel 7"] },
-      testMatch: /(expenses|expense-regressions|work-lifecycle|conta|receipt-scanner|pagamento-parcial)\.spec\.ts/,
+      testMatch: /(expenses|expense-regressions|work-lifecycle|conta|receipt-scanner|pagamento-parcial|mobile-regressions)\.spec\.ts/,
     },
   ],
   webServer: {

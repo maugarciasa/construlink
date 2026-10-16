@@ -96,7 +96,7 @@ export default async function EditExpensePage({
     <div className="grid max-w-2xl gap-6">
       <div>
         <p className="ui-page-eyebrow">{work.name}</p>
-        <h1 className="ui-page-title">{e.partial ? e.description : "Editar despesa"}</h1>
+        <h1 className="ui-page-title break-words">{e.partial ? e.description : "Editar despesa"}</h1>
       </div>
       {receiptError}
       {historyError}

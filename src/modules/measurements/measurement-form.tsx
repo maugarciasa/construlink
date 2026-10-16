@@ -20,7 +20,7 @@ export function MeasurementForm({ workId, agreementId, name, lastPct, today }: {
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="grid gap-1.5">
           <FieldLabel htmlFor={id("pct")}>Andamento acumulado (%)</FieldLabel>
-          <Input id={id("pct")} inputMode="numeric" max={100} min={lastPct + 1} {...fieldErrorProps(state, "percentCumulative", id("error"))} name="percentCumulative" required step={1} type="number" />
+          <Input enterKeyHint="next" id={id("pct")} inputMode="numeric" max={100} min={lastPct + 1} {...fieldErrorProps(state, "percentCumulative", id("error"))} name="percentCumulative" required step={1} type="number" />
         </div>
         <div className="grid gap-1.5">
           <FieldLabel htmlFor={id("date")}>Data</FieldLabel>

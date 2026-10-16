@@ -81,7 +81,7 @@ export default async function ReceiptGalleryPage({
                 {item.mimeType === "application/pdf" ? (
                   <span className="grid justify-items-center gap-1 text-[var(--muted)]">
                     <FileText aria-hidden="true" size={40} />
-                    <span className="text-xs font-semibold">PDF</span>
+                    <span className="text-sm font-semibold">PDF</span>
                   </span>
                 ) : (
                   // eslint-disable-next-line @next/next/no-img-element -- URL assinada privada e temporária; o otimizador do Next não serve

@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useRef, useState } from "react";
 import Link from "next/link";
 import { Button, FieldError, FieldLabel, Input } from "@/components/ui";
 import { useHydrated } from "@/modules/shared/use-hydrated";
@@ -11,6 +11,7 @@ export function LoginForm({ onSwitchToSignUp, next = "/obras" }: { onSwitchToSig
   const hydrated = useHydrated();
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  const emailRef = useRef<HTMLInputElement>(null);
 
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -26,14 +27,14 @@ export function LoginForm({ onSwitchToSignUp, next = "/obras" }: { onSwitchToSig
       });
       if (loginError) {
         setError("E-mail ou senha inválidos. Verifique suas credenciais.");
-        globalThis.document?.getElementById("email")?.focus();
+        emailRef.current?.focus();
         return;
       }
       // Full navigation clears cached private RSC data at an authentication boundary.
       window.location.assign(next);
     } catch {
       setError("Não foi possível entrar. Tente novamente.");
-      globalThis.document?.getElementById("email")?.focus();
+      emailRef.current?.focus();
     } finally {
       setPending(false);
     }
@@ -46,6 +47,7 @@ export function LoginForm({ onSwitchToSignUp, next = "/obras" }: { onSwitchToSig
         <Input
           aria-describedby={error ? "login-error" : undefined}
           autoComplete="username"
+          ref={emailRef}
           enterKeyHint="next"
           id="email"
           name="email"

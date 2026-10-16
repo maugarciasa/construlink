@@ -26,7 +26,7 @@ export default function RegisterPage() {
               width={56}
             />
           </Link>
-          <span className="mt-3 text-xs font-extrabold uppercase tracking-widest text-[var(--accent)]">Construlink</span>
+          <span className="mt-3 text-sm font-extrabold uppercase tracking-widest text-[var(--accent)]">Construlink</span>
           <h1 className="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--text)]">
             Crie sua conta no Construlink
           </h1>

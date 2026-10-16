@@ -26,7 +26,7 @@ function CategoryRow({ workId, id, name, kind }: { workId: string; id: string; n
       <form action={save} className="flex flex-wrap gap-2" onSubmit={keepFieldsOnSubmit(save)}>
         <input name="workId" type="hidden" value={workId} />
         <input name="id" type="hidden" value={id} />
-        <Input aria-label={`Nome da categoria ${name}`} className="min-w-0 flex-[1_1_100%] sm:flex-[1_1_10rem]" defaultValue={name} maxLength={80} {...fieldErrorProps(saveState, "name", `category-error-${id}`)} name="name" required />
+        <Input enterKeyHint="next" aria-label={`Nome da categoria ${name}`} className="min-w-0 flex-[1_1_100%] sm:flex-[1_1_10rem]" defaultValue={name} maxLength={80} {...fieldErrorProps(saveState, "name", `category-error-${id}`)} name="name" required />
         <select aria-label={`Tipo de ${name}`} className="min-w-0 flex-[1_1_9rem] sm:flex-none" defaultValue={kind} {...fieldErrorProps(saveState, "kind", `category-error-${id}`)} name="kind">
           {kinds.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
         </select>

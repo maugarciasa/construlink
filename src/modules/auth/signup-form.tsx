@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useRef, useState } from "react";
 import Link from "next/link";
 import { Button, FieldError, FieldLabel, Input } from "@/components/ui";
 import { useHydrated } from "@/modules/shared/use-hydrated";
@@ -13,6 +13,9 @@ export function SignUpForm({ onSwitchToLogin, next }: { onSwitchToLogin?: () => 
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const [pending, setPending] = useState(false);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
+  const confirmationRef = useRef<HTMLInputElement>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -34,7 +37,8 @@ export function SignUpForm({ onSwitchToLogin, next }: { onSwitchToLogin?: () => 
         setError(parsed.error.issues[0]?.message ?? "Dados de cadastro inválidos.");
         setFieldErrors(failure.fieldErrors);
         // foco no primeiro campo com erro (email, password ou confirmation)
-        globalThis.document?.getElementById(`signup-${Object.keys(failure.fieldErrors)[0] ?? "email"}`)?.focus();
+        const firstInvalid = Object.keys(failure.fieldErrors)[0];
+        (firstInvalid === "password" ? passwordRef : firstInvalid === "confirmation" ? confirmationRef : emailRef).current?.focus();
         return;
       }
 
@@ -61,7 +65,7 @@ export function SignUpForm({ onSwitchToLogin, next }: { onSwitchToLogin?: () => 
         } else {
           setError("Não foi possível criar a conta. Tente novamente mais tarde.");
         }
-        globalThis.document?.getElementById("signup-email")?.focus();
+        emailRef.current?.focus();
         return;
       }
 
@@ -89,6 +93,7 @@ export function SignUpForm({ onSwitchToLogin, next }: { onSwitchToLogin?: () => 
           autoComplete="username"
           enterKeyHint="next"
           id="signup-email"
+          ref={emailRef}
           {...fieldErrorProps({ error, fieldErrors }, "email", "signup-error")}
           name="email"
           placeholder="seu@email.com"
@@ -103,6 +108,7 @@ export function SignUpForm({ onSwitchToLogin, next }: { onSwitchToLogin?: () => 
           autoComplete="new-password"
           enterKeyHint="next"
           id="signup-password"
+          ref={passwordRef}
           {...fieldErrorProps({ error, fieldErrors }, "password", "signup-error")}
           minLength={6}
           name="password"
@@ -118,6 +124,7 @@ export function SignUpForm({ onSwitchToLogin, next }: { onSwitchToLogin?: () => 
           autoComplete="new-password"
           enterKeyHint="go"
           id="signup-confirmation"
+          ref={confirmationRef}
           {...fieldErrorProps({ error, fieldErrors }, "confirmation", "signup-error")}
           minLength={6}
           name="confirmation"

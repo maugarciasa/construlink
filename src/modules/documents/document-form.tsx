@@ -32,7 +32,7 @@ export function DocumentForm({ workId }: { workId: string }) {
           </div>
           <div className="grid gap-1.5">
             <FieldLabel htmlFor="document-title">Título</FieldLabel>
-            <Input autoComplete="off" id="document-title" maxLength={150} name="title" required />
+            <Input enterKeyHint="next" autoComplete="off" id="document-title" maxLength={150} name="title" required />
           </div>
           <div className="grid gap-1.5">
             <FieldLabel htmlFor="document-expires">Validade (opcional)</FieldLabel>

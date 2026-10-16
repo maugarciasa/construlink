@@ -20,7 +20,7 @@ export function AgreementForm({ workId, names }: { workId: string; names: string
           <input name="workId" type="hidden" value={workId} />
           <div className="grid gap-1.5">
             <FieldLabel htmlFor="agreement-name">Profissional</FieldLabel>
-            <Input autoComplete="off" id="agreement-name" list="agreement-names" maxLength={150} name="name" required />
+            <Input enterKeyHint="next" autoComplete="off" id="agreement-name" list="agreement-names" maxLength={150} name="name" required />
             <datalist id="agreement-names">
               {names.map((name) => <option key={name} value={name} />)}
             </datalist>
@@ -34,7 +34,7 @@ export function AgreementForm({ workId, names }: { workId: string; names: string
           </div>
           <div className="grid gap-1.5">
             <FieldLabel htmlFor="agreement-value">Valor combinado (R$)</FieldLabel>
-            <Input id="agreement-value" inputMode="decimal" name="agreed" placeholder="0,00" required />
+            <Input enterKeyHint="next" id="agreement-value" inputMode="decimal" name="agreed" placeholder="0,00" required />
           </div>
           {state.error ? <FieldError id="agreement-error">{state.error}</FieldError> : null}
           {state.success ? <p className="text-sm text-[var(--muted)]" role="status">{state.success}</p> : null}

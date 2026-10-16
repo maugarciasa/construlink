@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button, Card, FieldError, FieldLabel, Input, NumericText } from "@/components/ui";
 import { centsToInput, formatBRL, formatDateBR } from "@/lib/format";
 import { FieldMessages } from "@/modules/shared/field-messages";
+import { fieldErrorProps } from "@/modules/shared/field-errors";
 import type { ActionState } from "@/modules/shared/result";
 import { registerPaymentAction } from "./actions";
 import { PAYMENT_METHODS } from "./schema";
@@ -78,7 +79,7 @@ export function PaymentForm({
   const amountInvalid = Boolean(state.error) && (!invalid || Boolean(invalid.amountCents));
 
   return (
-    <Card className="grid scroll-mt-24 gap-4" id="pagamento-form">
+    <Card className="grid gap-4" id="pagamento-form">
       <div className="grid gap-1">
         <h2 className="text-lg font-bold">{correcting ? "Corrigir pagamento" : "Registrar pagamento"}</h2>
         <p aria-live="polite" className="text-sm text-[var(--muted)]">
@@ -130,7 +131,7 @@ export function PaymentForm({
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="grid gap-1.5">
             <FieldLabel htmlFor="payment-date">Data do pagamento</FieldLabel>
-            <Input defaultValue={today} id="payment-date" max={today} min="2000-01-01" name="paidOn" required type="date" />
+            <Input defaultValue={today} id="payment-date" max={today} min="2000-01-01" name="paidOn" required type="date" {...fieldErrorProps(state, "paidOn", "payment-error")} />
           </div>
           <div className="grid gap-1.5">
             <FieldLabel htmlFor="payment-method">Forma de pagamento</FieldLabel>
@@ -143,7 +144,7 @@ export function PaymentForm({
 
         <div className="grid gap-1.5">
           <FieldLabel htmlFor="payment-description">Etapa ou descrição</FieldLabel>
-          <Input enterKeyHint="send" id="payment-description" maxLength={200} name="description" placeholder="Ex.: Etapa 2, fundação" />
+          <Input enterKeyHint="send" id="payment-description" maxLength={200} name="description" placeholder="Ex.: Etapa 2, fundação" {...fieldErrorProps(state, "description", "payment-error")} />
         </div>
 
         <details className="expense-options">
