@@ -22,16 +22,16 @@ export function QuoteForm({ workId }: { workId: string }) {
           <input name="workId" type="hidden" value={workId} />
           <div className="grid gap-1.5">
             <FieldLabel htmlFor="quote-item">Item</FieldLabel>
-            <Input autoComplete="off" id="quote-item" maxLength={150} {...fieldErrorProps(state, "item", "quote-error")} name="item" placeholder="Cimento CP-II 50 kg" required />
+            <Input enterKeyHint="next" autoComplete="off" id="quote-item" maxLength={150} {...fieldErrorProps(state, "item", "quote-error")} name="item" placeholder="Cimento CP-II 50 kg" required />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="grid gap-1.5">
               <FieldLabel htmlFor="quote-quantity">Quantidade</FieldLabel>
-              <Input defaultValue="1" id="quote-quantity" inputMode="decimal" min={0.001} {...fieldErrorProps(state, "quantity", "quote-error")} name="quantity" required step="any" type="number" />
+              <Input enterKeyHint="next" defaultValue="1" id="quote-quantity" inputMode="decimal" min={0.001} {...fieldErrorProps(state, "quantity", "quote-error")} name="quantity" required step="any" type="number" />
             </div>
             <div className="grid gap-1.5">
               <FieldLabel htmlFor="quote-unit">Unidade</FieldLabel>
-              <Input autoComplete="off" defaultValue="un" id="quote-unit" maxLength={20} {...fieldErrorProps(state, "unit", "quote-error")} name="unit" required />
+              <Input enterKeyHint="next" autoComplete="off" defaultValue="un" id="quote-unit" maxLength={20} {...fieldErrorProps(state, "unit", "quote-error")} name="unit" required />
             </div>
           </div>
           <FieldMessages state={state} id="quote-error" />
@@ -54,21 +54,21 @@ export function OfferForm({ workId, quoteId, item }: { workId: string; quoteId: 
       <input name="quoteId" type="hidden" value={quoteId} />
       <div className="grid gap-1.5">
         <FieldLabel htmlFor={id("supplier")}>Fornecedor</FieldLabel>
-        <Input autoComplete="off" id={id("supplier")} maxLength={150} {...fieldErrorProps(state, "supplier", id("error"))} name="supplier" required />
+        <Input enterKeyHint="next" autoComplete="off" id={id("supplier")} maxLength={150} {...fieldErrorProps(state, "supplier", id("error"))} name="supplier" required />
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div className="grid gap-1.5">
           <FieldLabel htmlFor={id("total")}>Valor total (R$)</FieldLabel>
-          <Input id={id("total")} inputMode="decimal" {...fieldErrorProps(state, "totalCents", id("error"))} name="total" placeholder="0,00" required />
+          <Input enterKeyHint="next" id={id("total")} inputMode="decimal" {...fieldErrorProps(state, "totalCents", id("error"))} name="total" placeholder="0,00" required />
         </div>
         <div className="grid gap-1.5">
           <FieldLabel htmlFor={id("days")}>Prazo (dias)</FieldLabel>
-          <Input id={id("days")} inputMode="numeric" max={365} min={0} {...fieldErrorProps(state, "deliveryDays", id("error"))} name="deliveryDays" step={1} type="number" />
+          <Input enterKeyHint="next" id={id("days")} inputMode="numeric" max={365} min={0} {...fieldErrorProps(state, "deliveryDays", id("error"))} name="deliveryDays" step={1} type="number" />
         </div>
       </div>
       <div className="grid gap-1.5">
         <FieldLabel htmlFor={id("note")}>Observação (opcional)</FieldLabel>
-        <Input autoComplete="off" id={id("note")} maxLength={300} {...fieldErrorProps(state, "note", id("error"))} name="note" />
+        <Input enterKeyHint="send" autoComplete="off" id={id("note")} maxLength={300} {...fieldErrorProps(state, "note", id("error"))} name="note" />
       </div>
       <FieldMessages state={state} id={id("error")} />
       {state.error ? <FieldError id={id("error")}>{state.error}</FieldError> : null}

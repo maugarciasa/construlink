@@ -20,6 +20,12 @@ describe("format", () => {
       expect(Number(parseBRL(centsToInput(cents)))).toBe(cents);
     }
   });
+  it("centsToInput groups thousands like the BRL display", () => {
+    expect(centsToInput(15_000_000)).toBe("150.000,00");
+    expect(centsToInput(500_000)).toBe("5.000,00");
+    expect(centsToInput(99_999)).toBe("999,99");
+    expect(centsToInput(-123_456)).toBe("-1.234,56");
+  });
   it("todayISO is a valid ISO date", () => {
     expect(todayISO()).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });

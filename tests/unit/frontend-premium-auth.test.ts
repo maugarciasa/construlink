@@ -12,6 +12,8 @@ vi.mock("react", async () => ({
     harness.setters.push(setter);
     return [harness.values[index] ?? initial, setter];
   },
+  // os formulários são chamados direto (sem renderizar): sem dispatcher, o ref vira um objeto simples
+  useRef: (initial: unknown) => ({ current: initial ?? null }),
 }));
 vi.mock("@/modules/auth/browser-client", () => ({ browserClient: harness.client }));
 vi.mock("@/modules/shared/use-hydrated", () => ({ useHydrated: () => true }));

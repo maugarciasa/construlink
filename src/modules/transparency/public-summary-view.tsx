@@ -25,7 +25,7 @@ export function PublicSummaryView({ summary }: { summary: PublicSummary }) {
           {summary.status === "archived" ? <Badge variant="neutral">Obra arquivada</Badge> : null}
           {summary.expectedEndOn ? <span className="text-sm text-[var(--muted)]">Previsão de término: {formatDateBR(summary.expectedEndOn)}</span> : null}
         </div>
-        <p className="text-xs text-[var(--muted)]">O nome da obra, o título e a previsão de término sempre aparecem neste link.</p>
+        <p className="text-sm text-[var(--muted)]">O nome da obra, o título e a previsão de término sempre aparecem neste link.</p>
       </header>
 
       {progress ? (
@@ -81,7 +81,7 @@ export function PublicSummaryView({ summary }: { summary: PublicSummary }) {
         </Table>
       ) : null}
 
-      <p className="text-xs text-[var(--muted)]">
+      <p className="text-sm text-[var(--muted)]">
         Resumo somente leitura, atualizado ao abrir a página. Para sua segurança, descrições, fornecedores, notas fiscais e o texto do diário de obra não aparecem aqui.
       </p>
     </div>

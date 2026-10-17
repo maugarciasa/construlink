@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useRef, useState } from "react";
 import Link from "next/link";
 import { Button, FieldError, FieldLabel, Input } from "@/components/ui";
 import { useHydrated } from "@/modules/shared/use-hydrated";
@@ -13,6 +13,9 @@ export function SignUpForm({ onSwitchToLogin, next }: { onSwitchToLogin?: () => 
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const [pending, setPending] = useState(false);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
+  const confirmationRef = useRef<HTMLInputElement>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -30,8 +33,12 @@ export function SignUpForm({ onSwitchToLogin, next }: { onSwitchToLogin?: () => 
       const { signUpSchema } = await import("./schemas");
       const parsed = signUpSchema.safeParse({ email, password, confirmation });
       if (!parsed.success) {
+        const failure = validationFailure(parsed.error);
         setError(parsed.error.issues[0]?.message ?? "Dados de cadastro inválidos.");
-        setFieldErrors(validationFailure(parsed.error).fieldErrors);
+        setFieldErrors(failure.fieldErrors);
+        // foco no primeiro campo com erro (email, password ou confirmation)
+        const firstInvalid = Object.keys(failure.fieldErrors)[0];
+        (firstInvalid === "password" ? passwordRef : firstInvalid === "confirmation" ? confirmationRef : emailRef).current?.focus();
         return;
       }
 
@@ -58,6 +65,7 @@ export function SignUpForm({ onSwitchToLogin, next }: { onSwitchToLogin?: () => 
         } else {
           setError("Não foi possível criar a conta. Tente novamente mais tarde.");
         }
+        emailRef.current?.focus();
         return;
       }
 
@@ -83,7 +91,9 @@ export function SignUpForm({ onSwitchToLogin, next }: { onSwitchToLogin?: () => 
         <FieldLabel htmlFor="signup-email">E-mail</FieldLabel>
         <Input
           autoComplete="username"
+          enterKeyHint="next"
           id="signup-email"
+          ref={emailRef}
           {...fieldErrorProps({ error, fieldErrors }, "email", "signup-error")}
           name="email"
           placeholder="seu@email.com"
@@ -96,7 +106,9 @@ export function SignUpForm({ onSwitchToLogin, next }: { onSwitchToLogin?: () => 
         <FieldLabel htmlFor="signup-password">Senha (mínimo 6 caracteres)</FieldLabel>
         <Input
           autoComplete="new-password"
+          enterKeyHint="next"
           id="signup-password"
+          ref={passwordRef}
           {...fieldErrorProps({ error, fieldErrors }, "password", "signup-error")}
           minLength={6}
           name="password"
@@ -110,7 +122,9 @@ export function SignUpForm({ onSwitchToLogin, next }: { onSwitchToLogin?: () => 
         <FieldLabel htmlFor="signup-confirmation">Confirmar senha</FieldLabel>
         <Input
           autoComplete="new-password"
+          enterKeyHint="go"
           id="signup-confirmation"
+          ref={confirmationRef}
           {...fieldErrorProps({ error, fieldErrors }, "confirmation", "signup-error")}
           minLength={6}
           name="confirmation"
@@ -143,7 +157,7 @@ export function SignUpForm({ onSwitchToLogin, next }: { onSwitchToLogin?: () => 
             ) : (
               <Link
                 href="/entrar"
-                className="inline-flex h-9 items-center justify-center rounded-lg bg-[var(--surface)] text-xs font-bold text-[var(--text)] shadow-xs hover:bg-[var(--surface-soft)]"
+                className="inline-flex h-9 items-center justify-center rounded-lg bg-[var(--surface)] text-sm font-bold text-[var(--text)] shadow-xs hover:bg-[var(--surface-soft)]"
               >
                 Ir para o Login →
               </Link>
@@ -162,7 +176,7 @@ export function SignUpForm({ onSwitchToLogin, next }: { onSwitchToLogin?: () => 
         {pending ? "Criando conta..." : "Criar minha conta"}
       </Button>
 
-      <p className="text-center text-xs text-[var(--muted)]">
+      <p className="text-center text-sm text-[var(--muted)]">
         Ao criar a conta você concorda com a{" "}
         <Link className="font-bold text-[var(--accent)] hover:underline" href="/privacidade">
           política de privacidade
@@ -170,7 +184,7 @@ export function SignUpForm({ onSwitchToLogin, next }: { onSwitchToLogin?: () => 
         .
       </p>
 
-      <div className="text-center text-xs text-[var(--muted)] pt-1">
+      <div className="text-center text-sm text-[var(--muted)] pt-1">
         Já possui uma conta?{" "}
         {onSwitchToLogin ? (
           <button

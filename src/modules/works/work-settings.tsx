@@ -43,7 +43,7 @@ export function WorkSettings({
     <Card className="work-settings-card grid gap-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-base font-bold">Ajustes da obra</h2>
-        <span className="text-xs text-[var(--muted)]">Administração e acessos</span>
+        <span className="text-sm text-[var(--muted)]">Administração e acessos</span>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 sm:items-start">
@@ -51,12 +51,12 @@ export function WorkSettings({
           <input name="workId" type="hidden" value={workId} />
           <FieldLabel htmlFor="work-name">Nome</FieldLabel>
           <div className="flex flex-wrap gap-2">
-            <Input className="min-w-0 flex-[1_1_10rem]" defaultValue={name} id="work-name" maxLength={120} name="name" required />
+            <Input enterKeyHint="next" className="min-w-0 flex-[1_1_10rem]" defaultValue={name} id="work-name" maxLength={120} name="name" required />
             <Button className="shrink-0" disabled={renaming} type="submit" variant="secondary">Salvar</Button>
           </div>
           {renameState.error ? <FieldError id="rename-error">{renameState.error}</FieldError> : null}
           {/* Status regions stay mounted (absolute while empty, so no grid gap) so the text change is announced. */}
-          <p className="text-xs text-[var(--muted)] empty:absolute" role="status">{renameState.success}</p>
+          <p className="text-sm text-[var(--muted)] empty:absolute" role="status">{renameState.success}</p>
         </form>
 
         <form action={saveEnd} className="grid gap-1.5 border-t border-[var(--line)] pt-3.5 sm:border-t-0 sm:pt-0" onSubmit={keepFieldsOnSubmit(saveEnd)}>
@@ -73,9 +73,9 @@ export function WorkSettings({
             />
             <Button className="shrink-0" disabled={savingEnd} type="submit" variant="secondary">Salvar</Button>
           </div>
-          <p className="text-xs text-[var(--muted)]" id="work-expected-end-hint">Usada para projetar o custo final. Deixe vazio para remover.</p>
+          <p className="text-sm text-[var(--muted)]" id="work-expected-end-hint">Usada para projetar o custo final. Deixe vazio para remover.</p>
           {endState.error ? <FieldError id="expected-end-error">{endState.error}</FieldError> : null}
-          <p className="text-xs text-[var(--muted)] empty:absolute" role="status">{endState.success}</p>
+          <p className="text-sm text-[var(--muted)] empty:absolute" role="status">{endState.success}</p>
         </form>
       </div>
 
@@ -86,7 +86,7 @@ export function WorkSettings({
       <div className="grid gap-3 border-t border-[var(--line)] pt-3.5 sm:grid-cols-2">
         <form action={setStatus} className="flex flex-wrap items-center justify-between gap-2.5">
           <input name="workId" type="hidden" value={workId} />
-          <p className="text-xs text-[var(--muted)] flex-1 min-w-[11rem]">
+          <p className="text-sm text-[var(--muted)] flex-1 min-w-[11rem]">
             {archived ? "Obra arquivada. Reative para lançar despesas de novo." : "Arquivar esconde a obra da lista ativa e preserva as despesas."}
           </p>
           <Button disabled={changing} type="submit" variant="secondary">
@@ -102,7 +102,7 @@ export function WorkSettings({
           ref={deleteForm}
         >
           <input name="workId" type="hidden" value={workId} />
-          <p className="text-xs text-[var(--muted)] flex-1 min-w-[11rem]">Só é possível excluir obra sem despesas.</p>
+          <p className="text-sm text-[var(--muted)] flex-1 min-w-[11rem]">Só é possível excluir obra sem despesas.</p>
           <ConfirmDialog
             confirmLabel="Excluir obra"
             description="Não dá para desfazer."

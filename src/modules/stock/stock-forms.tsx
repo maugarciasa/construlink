@@ -20,19 +20,19 @@ export function ItemForm({ workId, item }: { workId: string; item?: EditableItem
       {item ? <input name="itemId" type="hidden" value={item.id} /> : null}
       <div className="grid gap-1.5">
         <FieldLabel htmlFor={id("name")}>Item</FieldLabel>
-        <Input autoComplete="off" defaultValue={item?.name} id={id("name")} maxLength={100} name="name" placeholder="Cimento CP-II 50 kg" required />
+        <Input enterKeyHint="next" autoComplete="off" defaultValue={item?.name} id={id("name")} maxLength={100} name="name" placeholder="Cimento CP-II 50 kg" required />
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div className="grid gap-1.5">
           <FieldLabel htmlFor={id("unit")}>Unidade</FieldLabel>
-          <Input autoComplete="off" defaultValue={item?.unit ?? "un"} id={id("unit")} maxLength={20} name="unit" required />
+          <Input enterKeyHint="next" autoComplete="off" defaultValue={item?.unit ?? "un"} id={id("unit")} maxLength={20} name="unit" required />
         </div>
         <div className="grid gap-1.5">
           <FieldLabel htmlFor={id("min")}>Mínimo</FieldLabel>
-          <Input aria-describedby={id("min-hint")} defaultValue={item?.minQty ?? 0} id={id("min")} inputMode="decimal" min={0} name="minQty" step="any" type="number" />
+          <Input enterKeyHint="next" aria-describedby={id("min-hint")} defaultValue={item?.minQty ?? 0} id={id("min")} inputMode="decimal" min={0} name="minQty" step="any" type="number" />
         </div>
       </div>
-      <p className="text-xs text-[var(--muted)]" id={id("min-hint")}>Abaixo do mínimo, o item entra na lista de compras.</p>
+      <p className="text-sm text-[var(--muted)]" id={id("min-hint")}>Abaixo do mínimo, o item entra na lista de compras.</p>
       {state.error ? <FieldError id={id("item-error")}>{state.error}</FieldError> : null}
       {state.success ? <p className="text-sm text-[var(--muted)]" role="status">{state.success}</p> : null}
       <Button disabled={pending} type="submit" variant="primary">{pending ? (item ? "Salvando…" : "Criando…") : item ? "Salvar item" : "Criar item"}</Button>
@@ -61,7 +61,7 @@ export function MoveForm({ workId, itemId, name, today, expenses }: { workId: st
       <div className="grid gap-2 sm:grid-cols-2">
         <div className="grid gap-1">
           <FieldLabel htmlFor={id("qty")}>Quantidade</FieldLabel>
-          <Input id={id("qty")} inputMode="decimal" min={0.001} name="qty" required step="any" type="number" />
+          <Input enterKeyHint="next" id={id("qty")} inputMode="decimal" min={0.001} name="qty" required step="any" type="number" />
         </div>
         <div className="grid gap-1">
           <FieldLabel htmlFor={id("date")}>Data</FieldLabel>

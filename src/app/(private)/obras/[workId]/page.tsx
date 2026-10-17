@@ -119,7 +119,7 @@ export default async function WorkSummaryPage({
                     {planned > 0 ? (
                       <progress aria-label={`${category.name}: ${percent}% do previsto`} className="budget-progress" data-over={over || undefined} max={100} value={percent} />
                     ) : (
-                      <span className="text-xs text-[var(--muted)]">Sem previsão</span>
+                      <span className="text-sm text-[var(--muted)]">Sem previsão</span>
                     )}
                   </TableCell>
                 </TableRow>

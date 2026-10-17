@@ -26,7 +26,7 @@ export default function RecoverPasswordPage() {
               width={56}
             />
           </Link>
-          <span className="mt-3 text-xs font-extrabold uppercase tracking-widest text-[var(--accent)]">Recuperação de Acesso</span>
+          <span className="mt-3 text-sm font-extrabold uppercase tracking-widest text-[var(--accent)]">Recuperação de Acesso</span>
           <h1 className="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--text)]">
             Redefina sua senha
           </h1>
@@ -37,14 +37,14 @@ export default function RecoverPasswordPage() {
 
         <div className="mt-8">
           <Card className="p-6 sm:p-8 shadow-md border-[var(--line)]">
-            <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-[var(--muted)]">
+            <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-[var(--muted)]">
               <KeyRound size={14} className="text-[var(--accent)]" />
               <span>Instruções enviadas com segurança</span>
             </div>
             <RecoveryForm />
           </Card>
 
-          <p className="mt-6 text-center text-xs text-[var(--muted)]">
+          <p className="mt-6 text-center text-sm text-[var(--muted)]">
             <Link
               className="inline-flex min-h-11 items-center gap-1 font-semibold text-[var(--muted)] hover:text-[var(--text)] transition"
               href="/entrar"

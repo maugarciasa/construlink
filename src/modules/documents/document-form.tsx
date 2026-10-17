@@ -32,7 +32,7 @@ export function DocumentForm({ workId }: { workId: string }) {
           </div>
           <div className="grid gap-1.5">
             <FieldLabel htmlFor="document-title">Título</FieldLabel>
-            <Input autoComplete="off" id="document-title" maxLength={150} name="title" required />
+            <Input enterKeyHint="next" autoComplete="off" id="document-title" maxLength={150} name="title" required />
           </div>
           <div className="grid gap-1.5">
             <FieldLabel htmlFor="document-expires">Validade (opcional)</FieldLabel>
@@ -40,7 +40,7 @@ export function DocumentForm({ workId }: { workId: string }) {
           </div>
           <div className="grid gap-2">
             <FieldLabel htmlFor="document-file">Arquivo</FieldLabel>
-            <p className="text-xs text-[var(--muted)]">PDF, JPEG, PNG ou WebP, até 15 MiB.</p>
+            <p className="text-sm text-[var(--muted)]">PDF, JPEG, PNG ou WebP, até 15 MiB.</p>
             <input
               accept="application/pdf,image/jpeg,image/png,image/webp"
               className="peer sr-only"

@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useRef, useState } from "react";
 import Link from "next/link";
 import { Button, FieldError, FieldLabel, Input } from "@/components/ui";
 import { useHydrated } from "@/modules/shared/use-hydrated";
@@ -11,6 +11,7 @@ export function LoginForm({ onSwitchToSignUp, next = "/obras" }: { onSwitchToSig
   const hydrated = useHydrated();
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  const emailRef = useRef<HTMLInputElement>(null);
 
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -26,12 +27,14 @@ export function LoginForm({ onSwitchToSignUp, next = "/obras" }: { onSwitchToSig
       });
       if (loginError) {
         setError("E-mail ou senha inválidos. Verifique suas credenciais.");
+        emailRef.current?.focus();
         return;
       }
       // Full navigation clears cached private RSC data at an authentication boundary.
       window.location.assign(next);
     } catch {
       setError("Não foi possível entrar. Tente novamente.");
+      emailRef.current?.focus();
     } finally {
       setPending(false);
     }
@@ -42,7 +45,10 @@ export function LoginForm({ onSwitchToSignUp, next = "/obras" }: { onSwitchToSig
       <div className="grid gap-1.5">
         <FieldLabel htmlFor="email">E-mail</FieldLabel>
         <Input
+          aria-describedby={error ? "login-error" : undefined}
           autoComplete="username"
+          ref={emailRef}
+          enterKeyHint="next"
           id="email"
           name="email"
           placeholder="seu@email.com"
@@ -55,14 +61,16 @@ export function LoginForm({ onSwitchToSignUp, next = "/obras" }: { onSwitchToSig
         <div className="flex items-center justify-between">
           <FieldLabel htmlFor="password">Senha</FieldLabel>
           <Link
-            className="inline-flex min-h-11 items-center text-xs font-semibold text-[var(--accent)] hover:underline"
+            className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--accent)] hover:underline"
             href="/recuperar-senha"
           >
             Esqueci minha senha
           </Link>
         </div>
         <Input
+          aria-describedby={error ? "login-error" : undefined}
           autoComplete="current-password"
+          enterKeyHint="go"
           id="password"
           name="password"
           placeholder="Sua senha segura"
@@ -83,7 +91,7 @@ export function LoginForm({ onSwitchToSignUp, next = "/obras" }: { onSwitchToSig
         {pending ? "Acessando..." : "Entrar"}
       </Button>
 
-      <div className="text-center text-xs text-[var(--muted)] pt-1">
+      <div className="text-center text-sm text-[var(--muted)] pt-1">
         Não tem uma conta?{" "}
         {onSwitchToSignUp ? (
           <button

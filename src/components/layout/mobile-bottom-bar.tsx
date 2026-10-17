@@ -1,10 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { Calculator, House, LayoutDashboard, Menu, Plus, Receipt } from "lucide-react";
 import type { NavigationWork } from "./navigation-links";
+
+/** Filete no topo do item enquanto a rede carrega a próxima tela: feedback imediato, sem mexer no layout. */
+function PendingHint() {
+  const { pending } = useLinkStatus();
+  return <span aria-hidden className={`mobile-bottom-pending${pending ? " is-pending" : ""}`} />;
+}
 
 export interface MobileBottomBarProps {
   works?: NavigationWork[];
@@ -67,10 +73,12 @@ export function MobileBottomBar({ onOpenMore, readOnlyWorkIds = [], launcherWork
         <Link aria-current={isSummary ? "page" : undefined} className={`mobile-bottom-item ${isSummary ? "mobile-bottom-active" : ""}`} href={base}>
           <LayoutDashboard aria-hidden="true" size={20} />
           <span className="mobile-bottom-label">Resumo</span>
+          <PendingHint />
         </Link>
         <Link aria-current={isExpenses ? "page" : undefined} className={`mobile-bottom-item ${isExpenses ? "mobile-bottom-active" : ""}`} href={`${base}/despesas`}>
           <Receipt aria-hidden="true" size={20} />
           <span className="mobile-bottom-label">Despesas</span>
+          <PendingHint />
         </Link>
         {readOnlyWorkIds.includes(activeWorkId) || archivedWorkIds.includes(activeWorkId) ? null : (
           <div className="mobile-bottom-fab-wrap">
@@ -86,6 +94,7 @@ export function MobileBottomBar({ onOpenMore, readOnlyWorkIds = [], launcherWork
           <Link aria-current={isBudget ? "page" : undefined} className={`mobile-bottom-item ${isBudget ? "mobile-bottom-active" : ""}`} href={`${base}/orcamento`}>
             <Calculator aria-hidden="true" size={20} />
             <span className="mobile-bottom-label">Orçamento</span>
+            <PendingHint />
           </Link>
         )}
         {moreButton}
@@ -99,6 +108,7 @@ export function MobileBottomBar({ onOpenMore, readOnlyWorkIds = [], launcherWork
       <Link aria-current={isObras ? "page" : undefined} className={`mobile-bottom-item ${isObras ? "mobile-bottom-active" : ""}`} href="/obras">
         <House aria-hidden="true" size={20} />
         <span className="mobile-bottom-label">Obras</span>
+        <PendingHint />
       </Link>
       {moreButton}
     </nav>

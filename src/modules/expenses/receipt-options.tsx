@@ -72,13 +72,13 @@ export function ReceiptOptions({
     <details className="expense-options" open={open ? true : undefined}>
       <summary><Camera aria-hidden="true" size={18} />Foto, voz ou chave da nota</summary>
       <div className="grid gap-3 pt-3">
-        <p className="text-xs text-[var(--muted)]">Ao gravar, diga por exemplo: “Comprei 3 sacos de cimento por 150 reais no Depósito Central, ontem.”</p>
+        <p className="text-sm text-[var(--muted)]">Ao gravar, diga por exemplo: “Comprei 3 sacos de cimento por 150 reais no Depósito Central, ontem.”</p>
 
         <NfeKeyField notice={nfe.notice} onKey={nfe.onKey} onValueChange={nfe.onChange} value={nfe.text} />
 
         <div className="grid gap-2">
           <FieldLabel htmlFor="receipt">Foto da nota (opcional)</FieldLabel>
-          <p className="text-xs text-[var(--muted)]">Até {MAX_RECEIPT_FILES} fotos. A leitura da primeira começa assim que ela é escolhida.</p>
+          <p className="text-sm text-[var(--muted)]">Até {MAX_RECEIPT_FILES} fotos. A leitura da primeira começa assim que ela é escolhida.</p>
           {photos.fileNames.length ? (
             <Button disabled={scanning || photos.preparingPhotos || Boolean(photos.photoError)} onClick={onRead} type="button" variant="quiet">
               <ScanLine aria-hidden="true" size={16} />
