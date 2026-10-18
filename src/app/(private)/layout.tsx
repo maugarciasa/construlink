@@ -69,6 +69,10 @@ export default async function PrivateLayout({ children }: Readonly<{ children: R
         <main className="app-content" id="main-content" tabIndex={-1}>
           {children}
         </main>
+        <footer className="app-footer">
+          <span>Construlink · v{VERSAO}</span>
+          <Link className="app-footer-link" href="/privacidade">Privacidade</Link>
+        </footer>
         <MobileBottomBar archivedWorkIds={archivedWorkIds} launcherWorkIds={launcherWorkIds} readOnlyWorkIds={readOnlyWorkIds} works={works} />
         <MobileNavigation launcherWorkIds={launcherWorkIds} readOnlyWorkIds={readOnlyWorkIds} works={works} />
       </div>

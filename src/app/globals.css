@@ -109,8 +109,6 @@
 
 html {
   min-width: 0;
-  /* reserva a faixa da barra de rolagem: abrir um diálogo (que trava a rolagem) não desloca o layout */
-  scrollbar-gutter: stable;
   /* Anchors and focused fields clear the sticky .app-header; the mobile rule overrides this. */
   scroll-padding-top: 5rem;
   -webkit-text-size-adjust: 100%;
@@ -452,7 +450,7 @@ textarea[aria-invalid="true"],
 }
 
 .app-sidebar-footer {
-  display: none;
+  display: grid;
   gap: 0.5rem;
   margin-top: auto;
   border-top: 1px solid var(--line);
@@ -478,6 +476,9 @@ textarea[aria-invalid="true"],
 .app-layout-main {
   min-width: 0;
   margin-left: 15.5rem;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
 }
 
 .app-header {
@@ -529,6 +530,8 @@ textarea[aria-invalid="true"],
 
 .app-content {
   display: grid;
+  flex: 1 0 auto;
+  align-content: start;
   width: min(100%, 82rem);
   gap: 1.25rem;
   margin: 0 auto;
@@ -562,6 +565,32 @@ textarea[aria-invalid="true"],
 .app-content li {
   border-radius: 0.875rem;
   background: var(--surface);
+}
+
+.app-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: min(100%, 82rem);
+  margin: auto auto 0;
+  padding: 1rem clamp(1rem, 2.5vw, 2rem);
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-footer-link {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .app-footer-link:hover {
+    color: var(--text);
+    text-decoration: underline;
+  }
 }
 
 .mobile-navigation {
@@ -1263,7 +1292,11 @@ textarea[aria-invalid="true"],
 
   .app-content {
     gap: 1rem;
-    padding: 0.875rem max(0.875rem, var(--sal)) calc(5rem + var(--sab)) max(0.875rem, var(--sar));
+    padding: 0.875rem max(0.875rem, var(--sal)) 1.5rem max(0.875rem, var(--sar));
+  }
+
+  .app-footer {
+    padding-bottom: calc(5rem + var(--sab));
   }
 
   .app-content h1 {
@@ -1472,8 +1505,8 @@ textarea[aria-invalid="true"],
       display: none;
     }
 
-    .app-content {
-      padding-bottom: calc(4rem + var(--sab));
+    .app-footer {
+      padding-bottom: calc(3.5rem + var(--sab));
     }
   }
 

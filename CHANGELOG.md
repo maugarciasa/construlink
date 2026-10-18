@@ -2,6 +2,13 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/). A versão vive em `package.json`; o SHA do commit publicado aparece em `/api/health/release`.
 
+## [1.23.1] - 2026-10-18
+
+### Corrigido
+- Exibição garantida da versão no rodapé (`.app-footer` com `Construlink · v{VERSAO}`) em todas as telas da área privada no layout principal.
+- Habilitação irrestrita do rodapé da barra lateral desktop (`.app-sidebar-footer`) em todas as resoluções de desktop.
+- Remoção de `scrollbar-gutter: stable` no `html`, eliminando a calha/barra de rolagem fantasma em páginas cujo conteúdo cabe perfeitamente na viewport.
+
 ## [1.23.0] - 2026-10-18
 
 ### Alterado
