@@ -2,10 +2,10 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/). A versão vive em `package.json`; o SHA do commit publicado aparece em `/api/health/release`.
 
-## [1.3.0] - 2026-10-18
+## [1.21.0] - 2026-10-18
 
 ### Adicionado
-- Sistema de versionamento SemVer clonado do Nallon:
+- Sistema de versionamento SemVer clonado do Nallon com alinhamento retroativo dos 126 commits da `main` (21 features entregues desde o marco `1.0.0`):
   - `package.json` como fonte única da versão; bump derivado de Conventional Commits (`feat:` -> minor, outros -> patch, `!` -> major).
   - Utilitário e testes `scripts/versao.mjs` com validação de mensagens e bump automatizado (`npm run versao:bump`).
   - Injeção em build no `next.config.ts` (`NEXT_PUBLIC_VERSAO` e `deploymentId` para proteção de version skew).
