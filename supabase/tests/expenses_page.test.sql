@@ -1,0 +1,14 @@
+BEGIN;
+SELECT no_plan();
+SELECT has_function('public', 'list_expenses_page', ARRAY['uuid', 'text', 'uuid', 'text', 'integer']);
+SELECT ok(NOT p.prosecdef AND p.provolatile = 's' AND p.proconfig @> ARRAY['search_path=""'], 'stable invoker with fixed search_path') FROM pg_proc p WHERE p.oid = 'public.list_expenses_page(uuid,text,uuid,text,integer)'::regprocedure;
+SELECT ok(has_function_privilege('authenticated', 'public.list_expenses_page(uuid,text,uuid,text,integer)', 'EXECUTE'), 'authenticated executes');
+SELECT ok(NOT has_function_privilege('anon', 'public.list_expenses_page(uuid,text,uuid,text,integer)', 'EXECUTE'), 'anon cannot execute');
+SELECT is_empty($$SELECT 1 FROM pg_proc p, aclexplode(p.proacl) a WHERE p.oid = 'public.list_expenses_page(uuid,text,uuid,text,integer)'::regprocedure AND a.grantee = 0$$, 'PUBLIC has no privileges');
+SELECT throws_ok($$SELECT public.list_expenses_page(NULL)$$, '22023', NULL, 'work is required');
+SELECT throws_ok($$SELECT public.list_expenses_page(gen_random_uuid(), '2026-13')$$, '22023', NULL, 'month validated');
+SELECT throws_ok($$SELECT public.list_expenses_page(gen_random_uuid(), NULL, NULL, 'other')$$, '22023', NULL, 'situation validated');
+SELECT throws_ok($$SELECT public.list_expenses_page(gen_random_uuid(), NULL, NULL, NULL, NULL)$$, '22023', NULL, 'page required');
+SELECT is(public.list_expenses_page(gen_random_uuid(), NULL, NULL, NULL, 0)->>'page', '1', 'lower page clamp');
+SELECT * FROM finish();
+ROLLBACK;

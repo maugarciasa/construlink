@@ -7,15 +7,12 @@ import { MONTH_PATTERN } from "@/lib/dates";
 import { formatBRL, formatDateBR, todayISO } from "@/lib/format";
 import { paymentBadge } from "@/modules/dashboard/payables";
 import { MarkPaidButton } from "@/modules/expenses/mark-paid-button";
-import { listExpenses } from "@/modules/expenses/service";
+import { EXPENSE_PAGE_SIZE, listExpensesPage } from "@/modules/expenses/service";
 import { SITUATIONS } from "@/modules/reports/build-report";
 import { canLaunchExpense } from "@/modules/sharing/access";
 import { listCategories, loadWorkData } from "@/modules/works/queries";
 
 type Situation = keyof typeof SITUATIONS;
-// ponytail: the page still reads every matching row (light columns) for the count and total; only rendering is paged.
-// Move the sum to SQL if a single work ever reaches ~10k expenses.
-const PAGE_SIZE = 50;
 
 export const metadata = { title: "Despesas" };
 
@@ -32,26 +29,26 @@ export default async function ExpensesPage({
   const categoryId = z.uuid().safeParse(categoria).success ? categoria : undefined;
   const situation: Situation | "" = situacao === "pagas" || situacao === "a-pagar" ? situacao : "";
   const today = todayISO();
+  const requested = Number.parseInt(pagina ?? "1", 10);
 
   const { work, role, data: [loadedExpenses, categoriesResult] } = await loadWorkData(workId, (db) =>
     Promise.all([
-      listExpenses(db, workId, { month, categoryId, situation: situation || undefined }),
+      listExpensesPage(db, workId, { month, categoryId, situation: situation || undefined }, requested),
       listCategories(db, workId),
     ]),
   );
   const canEdit = role === "owner"; // marcar como paga
   const canLaunch = canLaunchExpense(role);
-  const expenses = loadedExpenses ?? [];
+  const expenses = loadedExpenses?.expenses ?? [];
   const loadFailed = loadedExpenses === null;
   const categories = categoriesResult.data ?? [];
   const categoryName = new Map(categories.map((c) => [c.id, c.name]));
-  const total = expenses.reduce((sum, e) => sum + e.amount_cents, 0);
+  const total = loadedExpenses?.totalCents ?? 0;
+  const count = loadedExpenses?.count ?? 0;
   const newHref = `/obras/${work.id}/despesas/nova`;
   const filtered = Boolean(month || categoryId || situation);
-  const pageCount = Math.max(1, Math.ceil(expenses.length / PAGE_SIZE));
-  const requested = Number.parseInt(pagina ?? "1", 10);
-  const page = Math.min(Math.max(1, Number.isFinite(requested) ? requested : 1), pageCount);
-  const visible = expenses.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const pageCount = Math.max(1, Math.ceil(count / EXPENSE_PAGE_SIZE));
+  const page = loadedExpenses?.page ?? 1;
 
   function pageHref(target: number) {
     const query = new URLSearchParams();
@@ -106,9 +103,9 @@ export default async function ExpensesPage({
         </div>
       </Form>
 
-      <p className="text-sm text-[var(--muted)]" hidden={loadFailed}>
-        {expenses.length} {expenses.length === 1 ? "despesa" : "despesas"}{role === "launcher" ? null : <> · Total: <strong><NumericText>{formatBRL(total)}</NumericText></strong></>}
-      </p>
+      {!loadFailed ? <p className="text-sm text-[var(--muted)]">
+        {count} {count === 1 ? "despesa" : "despesas"}{role === "launcher" ? null : <> · Total: <strong><NumericText>{formatBRL(total)}</NumericText></strong></>}
+      </p> : null}
 
       {loadFailed ? (
         <p className="field-error" role="alert">Não foi possível carregar as despesas. Recarregue a página.</p>
@@ -125,7 +122,7 @@ export default async function ExpensesPage({
             </TableRow>
           </TableHead>
           <TableBody>
-            {visible.map((e) => {
+            {expenses.map((e) => {
               const badge = paymentBadge(e.paid, e.due_on, today, e.paid_cents);
               return (
                 <TableRow key={e.id}>

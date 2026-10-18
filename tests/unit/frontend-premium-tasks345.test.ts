@@ -21,14 +21,15 @@ vi.mock("next/headers", () => ({
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/modules/works/queries", () => ({
   listCategories: vi.fn(async () => ({ data: [{ id: "cat-1", name: "Material" }] })),
-  loadWorkData: vi.fn(async (_workId: string, loader: (db: unknown) => Promise<unknown>) => ({
+  loadWorkData: vi.fn<(workId: string, loader: (db: unknown) => Promise<unknown>) => Promise<unknown>>(async () => ({
     work: { id: "work-1", name: "Casa", status: harness.workStatus },
     role: harness.role,
-    data: [await Promise.resolve([]), { data: [{ id: "cat-1", name: "Material" }] }],
+    data: [{ expenses: [], count: 0, totalCents: 0, page: 1 }, { data: [{ id: "cat-1", name: "Material" }] }],
   })),
 }));
 vi.mock("@/modules/expenses/service", () => ({
-  listExpenses: vi.fn(async () => []),
+  EXPENSE_PAGE_SIZE: 50,
+  listExpensesPage: vi.fn(async () => ({ expenses: [], count: 0, totalCents: 0, page: 1 })),
 }));
 
 import RootLayout, { THEME_INIT_SCRIPT } from "@/app/layout";

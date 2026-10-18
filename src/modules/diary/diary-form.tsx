@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useMemo, useState, type ChangeEvent } from "react";
+import { useActionState, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { Camera } from "lucide-react";
 import { Button, Card, CardContent, CardHeader, FieldError, FieldLabel, Input } from "@/components/ui";
 import { MAX_REQUEST_PHOTO_BYTES } from "@/modules/shared/receipt-limits";
@@ -19,22 +19,29 @@ export function DiaryForm({ workId, today }: { workId: string; today: string }) 
   const [photoLabel, setPhotoLabel] = useState({ successKey: 0, text: "" });
   const [photoError, setPhotoError] = useState("");
   const [preparing, setPreparing] = useState(false);
+  const selectionRef = useRef(0);
 
   async function onPick(event: ChangeEvent<HTMLInputElement>) {
+    const generation = ++selectionRef.current;
     const input = event.currentTarget;
     const picked = Array.from(input.files ?? []);
     setPhotoLabel({ successKey, text: picked.length ? `${picked.length} ${picked.length === 1 ? "foto" : "fotos"}` : "" });
     setPhotoError("");
+    if (picked.length > MAX_PHOTOS) {
+      setPreparing(false);
+      setPhotoError(`Escolha no máximo ${MAX_PHOTOS} fotos.`);
+      return;
+    }
     setPreparing(true);
     const photos = await Promise.all(picked.map(shrinkPhoto));
+    if (generation !== selectionRef.current) return;
     if (photos.some((photo, index) => photo !== picked[index])) {
       const transfer = new DataTransfer();
       for (const photo of photos) transfer.items.add(photo);
       input.files = transfer.files;
     }
     setPreparing(false);
-    if (photos.length > MAX_PHOTOS) setPhotoError(`Escolha no máximo ${MAX_PHOTOS} fotos.`);
-    else if (photos.reduce((sum, file) => sum + file.size, 0) > MAX_REQUEST_PHOTO_BYTES) setPhotoError("As fotos juntas passam de 15 MiB. Escolha menos fotos.");
+    if (photos.reduce((sum, file) => sum + file.size, 0) > MAX_REQUEST_PHOTO_BYTES) setPhotoError("As fotos juntas passam de 15 MiB. Escolha menos fotos.");
   }
 
   return (
