@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { validationFailure } from "@/modules/shared/field-errors";
 import { monthlyDueDates, monthRange } from "@/lib/dates";
 import { splitInstallments } from "@/lib/money";
@@ -192,6 +193,30 @@ export interface ExpenseListFilters {
   month?: string;
   categoryId?: string;
   situation?: "pagas" | "a-pagar";
+}
+
+export const EXPENSE_PAGE_SIZE = 50;
+const expensePageSchema = z.object({
+  expenses: z.array(z.object({
+    id: z.uuid(), category_id: z.uuid(), occurred_on: z.iso.date(),
+    amount_cents: z.number().int().nonnegative(), description: z.string(),
+    counterparty: z.string().nullable(), paid: z.boolean(), due_on: z.iso.date().nullable(),
+    partial: z.boolean(), paid_cents: z.number().int().nonnegative(),
+  })).max(EXPENSE_PAGE_SIZE),
+  count: z.number().int().nonnegative(), totalCents: z.number().int().nonnegative(),
+  page: z.number().int().positive(),
+});
+
+/** A página e seus agregados são calculados na mesma sessão/snapshot/RLS. Null é falha, não lista vazia. */
+export async function listExpensesPage(db: Db, workId: string, filters: ExpenseListFilters, requestedPage = 1) {
+  const page = Number.isFinite(requestedPage) ? Math.min(2147483647, Math.max(1, Math.trunc(requestedPage))) : 1;
+  const res = await db.rpc("list_expenses_page", {
+    p_work_id: workId, p_month: filters.month || undefined, p_category_id: filters.categoryId,
+    p_situation: filters.situation, p_page: page,
+  });
+  if (res.error) return null;
+  const parsed = expensePageSchema.safeParse(res.data);
+  return parsed.success ? parsed.data : null;
 }
 
 /** Todas as despesas da obra que batem com os filtros, sem o corte de 1000 linhas. Null se a leitura falhar. */

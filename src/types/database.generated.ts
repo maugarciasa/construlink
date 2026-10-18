@@ -557,6 +557,9 @@ isOneToOne: false
 "get_work_summary":
 { Args: { "p_work_id": string }; Returns: Json
                            },
+"list_expenses_page":
+{ Args: { "p_category_id"?: string,"p_month"?: string,"p_page"?: number,"p_situation"?: string,"p_work_id": string }; Returns: Json
+                           },
 "register_expense_payment":
 { Args: { "p_amount_cents": number,"p_corrects_id"?: string,"p_description"?: string,"p_expense_id": string,"p_method"?: string,"p_notes"?: string,"p_paid_on": string,"p_request_key": string }; Returns: string
                            },

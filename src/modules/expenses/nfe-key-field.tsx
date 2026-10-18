@@ -70,12 +70,14 @@ export function NfeKeyField({
     if (!detector || !video || !stream) return;
     video.srcObject = stream;
     void video.play().catch(() => undefined);
+    let cancelled = false;
     let busy = false;
     const timer = setInterval(async () => {
-      if (busy || video.readyState < 2) return;
+      if (cancelled || streamRef.current !== stream || busy || video.readyState < 2) return;
       busy = true;
       try {
         const codes = await detector.detect(video);
+        if (cancelled || !mountedRef.current || streamRef.current !== stream) return;
         for (const code of codes) {
           const parsed = parseNfeKey(code.rawValue);
           if (parsed.ok) {
@@ -92,7 +94,10 @@ export function NfeKeyField({
         busy = false;
       }
     }, 300);
-    return () => clearInterval(timer);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
   }, [scanning]);
 
   async function openCamera() {

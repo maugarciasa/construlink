@@ -31,7 +31,8 @@ export interface QuoteView {
   offers: QuoteOffer[];
 }
 
-export const quantityText = (quantity: number) => new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 3 }).format(quantity);
+const quantityFormatter = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 3 });
+export const quantityText = (quantity: number) => quantityFormatter.format(quantity);
 
 /** "Cimento (50 saco)": item até 150 letras, quantidade até 15 e unidade até 20 cabem nas 200 da descrição. */
 const quoteDescription = (item: string, quantity: number, unit: string) => `${item} (${quantityText(quantity)} ${unit})`;
@@ -46,10 +47,17 @@ export async function listQuotes(db: Db, workId: string): Promise<ServiceResult<
       .order("created_at"),
   ]);
   if (quotes.error || offers.error) return fail(GENERIC_ERROR);
+  const offersByQuote = new Map<string, typeof offers.data>();
+  for (const offer of offers.data) {
+    const quoteId = offer.quote_id;
+    const group = offersByQuote.get(quoteId);
+    if (group) group.push(offer);
+    else offersByQuote.set(quoteId, [offer]);
+  }
   return {
     ok: true,
     data: quotes.data.map((q) => {
-      const own = offers.data.filter((o) => o.quote_id === q.id);
+      const own = offersByQuote.get(q.id) ?? [];
       const byId = new Map(own.map((o) => [o.id, o]));
       const ranked = rankOffers(own.map((o) => ({ id: o.id, totalCents: o.total_cents, deliveryDays: o.delivery_days })));
       return {

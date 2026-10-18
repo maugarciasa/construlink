@@ -372,10 +372,10 @@ textarea[aria-invalid="true"],
 
 .app-active-obra-tag {
   font-size: 0.75rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--accent);
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--muted);
 }
 
 .app-active-obra-name {

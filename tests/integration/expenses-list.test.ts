@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createScenario, type Scenario } from "../helpers/scenario";
-import { listCounterparties, listExpenses } from "@/modules/expenses/service";
+import { listCounterparties, listExpenses, listExpensesPage } from "@/modules/expenses/service";
 
 // Acima do teto de 1000 linhas por resposta do PostgREST: a lista precisa vir inteira.
 const TOTAL = 1_050;
@@ -47,6 +47,16 @@ describe("listagem de despesas sem corte de 1000 linhas", () => {
     expect(await listExpenses(s.userA.client, workId, { month: "2026-10" })).toHaveLength(TOTAL);
     expect(await listExpenses(s.userA.client, workId, { month: "2026-09" })).toEqual([]);
     expect(await listExpenses(s.userA.client, workId, { situation: "a-pagar" })).toEqual([]);
+  });
+
+  it("pagina no banco, agrega além de 1000 e preserva ordenação e clamp", async () => {
+    const all = await listExpenses(s.userA.client, workId, {});
+    const first = await listExpensesPage(s.userA.client, workId, {}, 1);
+    const last = await listExpensesPage(s.userA.client, workId, {}, 999999);
+    expect(first).toEqual({ expenses: all?.slice(0, 50), count: TOTAL, totalCents: TOTAL * 100, page: 1 });
+    expect(last).toEqual({ expenses: all?.slice(1000), count: TOTAL, totalCents: TOTAL * 100, page: 21 });
+    expect(await listExpensesPage(s.userA.client, workId, { month: "2026-09" }, 999)).toEqual({ expenses: [], count: 0, totalCents: 0, page: 1 });
+    expect(await listExpensesPage(s.userB.client, workId, {}, 1)).toEqual({ expenses: [], count: 0, totalCents: 0, page: 1 });
   });
 
   it("listCounterparties traz nomes que estão além da primeira página", async () => {
