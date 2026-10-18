@@ -9,7 +9,7 @@ function fakeDb({ signInError = null as unknown, pages = [[] as string[]], workP
   const signOut = vi.fn(async () => ({ error: null }));
   const signIn = vi.fn<(credentials: { email: string; password: string }) => Promise<{ data: object; error: unknown }>>(async () => ({ data: {}, error: signInError }));
   const workRange = vi.fn(async (from: number) => ({ data: (workPages[from / 1000] ?? []).map((storage_path) => ({ storage_path })), error: workError }));
-  const workRemove = vi.fn(async () => ({ data: [], error: workRemoveError }));
+  const workRemove = vi.fn(async (_paths: string[]) => ({ data: [], error: workRemoveError }));
   const filters: Array<[string, string, string]> = [];
   const db = {
     auth: { signInWithPassword: signIn, signOut },
