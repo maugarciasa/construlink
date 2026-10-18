@@ -485,13 +485,13 @@ textarea[aria-invalid="true"],
   z-index: 10;
   top: 0;
   display: flex;
-  min-height: 4.5rem;
+  min-height: 3.75rem;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
   border-bottom: 1px solid var(--line);
   background: color-mix(in srgb, var(--canvas) 94%, transparent);
-  padding: 0.75rem clamp(1.25rem, 3vw, 2.5rem);
+  padding: 0.5rem clamp(1rem, 2.5vw, 2rem);
   backdrop-filter: blur(14px);
 }
 
@@ -530,10 +530,10 @@ textarea[aria-invalid="true"],
 .app-content {
   display: grid;
   width: min(100%, 82rem);
-  gap: 2rem;
+  gap: 1.25rem;
   margin: 0 auto;
-  padding: clamp(1.5rem, 4vw, 3rem) clamp(1.25rem, 3vw, 2.5rem);
-  scroll-margin-top: 5.5rem;
+  padding: clamp(1rem, 2.5vw, 1.75rem) clamp(1rem, 2.5vw, 2rem);
+  scroll-margin-top: 4.5rem;
 }
 
 .app-content > header {
@@ -930,23 +930,23 @@ textarea[aria-invalid="true"],
 /* UI Cards */
 .ui-card {
   display: grid;
-  gap: 1.25rem;
+  gap: 1rem;
   border: 1px solid var(--line);
-  border-radius: 1rem;
+  border-radius: 0.875rem;
   background: var(--surface);
-  padding: clamp(1.25rem, 2.5vw, 1.75rem);
+  padding: clamp(1rem, 2vw, 1.35rem);
   box-shadow: var(--shadow-card);
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .ui-card-header {
   display: grid;
-  gap: 0.35rem;
+  gap: 0.25rem;
 }
 
 .ui-card-title {
   margin: 0;
-  font-size: 1.125rem;
+  font-size: 1.0625rem;
   font-weight: 750;
   letter-spacing: -0.025em;
   color: var(--text);
@@ -955,13 +955,13 @@ textarea[aria-invalid="true"],
 .ui-card-description {
   margin: 0;
   color: var(--muted);
-  font-size: 0.84rem;
-  line-height: 1.5;
+  font-size: 0.8125rem;
+  line-height: 1.45;
 }
 
 .ui-card-content {
   display: grid;
-  gap: 1rem;
+  gap: 0.75rem;
 }
 
 .ui-card-footer {
@@ -970,7 +970,7 @@ textarea[aria-invalid="true"],
   align-items: center;
   gap: 0.75rem;
   border-top: 1px solid var(--line);
-  padding-top: 1rem;
+  padding-top: 0.875rem;
 }
 
 /* UI Badges */
@@ -1028,13 +1028,13 @@ textarea[aria-invalid="true"],
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 1.25rem;
-  padding-bottom: 0.5rem;
+  gap: 0.875rem;
+  padding-bottom: 0.25rem;
 }
 
 .ui-page-title {
-  margin: 0.25rem 0 0;
-  font-size: clamp(1.75rem, 3.5vw, 2.35rem);
+  margin: 0.15rem 0 0;
+  font-size: clamp(1.5rem, 3vw, 2rem);
   font-weight: 800;
   letter-spacing: -0.04em;
   color: var(--text);
@@ -1042,11 +1042,11 @@ textarea[aria-invalid="true"],
 }
 
 .ui-page-description {
-  margin: 0.4rem 0 0;
+  margin: 0.25rem 0 0;
   max-width: 46rem;
   color: var(--muted);
-  font-size: 0.9375rem;
-  line-height: 1.55;
+  font-size: 0.875rem;
+  line-height: 1.5;
 }
 
 .ui-page-eyebrow {
@@ -1262,12 +1262,12 @@ textarea[aria-invalid="true"],
   }
 
   .app-content {
-    gap: 1.5rem;
-    padding: 1.25rem max(1rem, var(--sal)) calc(6.5rem + var(--sab)) max(1rem, var(--sar));
+    gap: 1rem;
+    padding: 0.875rem max(0.875rem, var(--sal)) calc(5rem + var(--sab)) max(0.875rem, var(--sar));
   }
 
   .app-content h1 {
-    font-size: clamp(1.625rem, 7vw, 2rem);
+    font-size: clamp(1.5rem, 6vw, 1.875rem);
     line-height: 1.2;
     letter-spacing: -0.04em;
     text-wrap: balance;
