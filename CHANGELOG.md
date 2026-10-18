@@ -2,6 +2,11 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/). A versão vive em `package.json`; o SHA do commit publicado aparece em `/api/health/release`.
 
+## [1.22.0] - 2026-10-18
+
+### Adicionado
+- Exibição da versão (`v{VERSAO}`) no rodapé da landing page pública e nos rodapés de navegação da área privada (barra lateral desktop e gaveta mobile).
+
 ## [1.21.0] - 2026-10-18
 
 ### Adicionado

@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { formatBRL } from "@/lib/format";
 import styles from "./landing.module.css";
+import { VERSAO } from "@/lib/versao";
 
 // Display-only examples, never persisted or used in financial domain calculations.
 const categories = [
@@ -131,7 +132,7 @@ export default function Home() {
       </main>
 
       <footer className={styles.footer}>
-        <p>Construlink · Controle pessoal de gastos da obra.</p>
+        <p>Construlink · Controle pessoal de gastos da obra · <span className="font-mono tabular-nums">v{VERSAO}</span></p>
         <Link className={styles.quietLink} href="/privacidade">Política de privacidade</Link>
       </footer>
     </div>

@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 import { useCallback, useEffect, useRef } from "react";
 import { LogoutButton } from "@/modules/auth/logout-button";
 import { NavigationLinks, type NavigationWork } from "./navigation-links";
+import { VERSAO } from "@/lib/versao";
 
 export function MobileNavigation({ works, readOnlyWorkIds, launcherWorkIds }: { works: NavigationWork[]; readOnlyWorkIds?: string[]; launcherWorkIds?: string[] }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -75,7 +76,10 @@ export function MobileNavigation({ works, readOnlyWorkIds, launcherWorkIds }: { 
         </div>
         <NavigationLinks moreOnly launcherWorkIds={launcherWorkIds} readOnlyWorkIds={readOnlyWorkIds} works={works} onNavigate={() => dialogRef.current?.close()} />
         <div className="mobile-drawer-footer">
-          <Link className="ui-button ui-button-secondary" href="/conta" onClick={() => dialogRef.current?.close()}>Minha conta</Link>
+          <div className="flex items-center justify-between w-full">
+            <Link className="ui-button ui-button-secondary" href="/conta" onClick={() => dialogRef.current?.close()}>Minha conta</Link>
+            <span className="font-mono text-xs tabular-nums text-[var(--muted)] px-1">v{VERSAO}</span>
+          </div>
           <LogoutButton />
         </div>
       </dialog>
