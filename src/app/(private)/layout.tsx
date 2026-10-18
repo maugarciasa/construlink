@@ -10,6 +10,7 @@ import { DraftUserProvider } from "@/modules/expenses/draft-user";
 import { DraftSync } from "@/modules/expenses/draft-sync";
 import { ThemeSwitch } from "@/components/layout/theme-switch";
 import { loadWorkList } from "@/modules/works/queries";
+import { VERSAO } from "@/lib/versao";
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +42,10 @@ export default async function PrivateLayout({ children }: Readonly<{ children: R
         </Link>
         <NavigationLinks launcherWorkIds={launcherWorkIds} readOnlyWorkIds={readOnlyWorkIds} works={works} />
         <div className="app-sidebar-footer">
-          <Link className="app-sidebar-user" href="/conta" title={user.email ?? undefined}>{user.email ?? "Minha conta"}</Link>
+          <div className="flex items-center justify-between gap-1 w-full min-w-0">
+            <Link className="app-sidebar-user" href="/conta" title={user.email ?? undefined}>{user.email ?? "Minha conta"}</Link>
+            <span className="font-mono text-[10px] tabular-nums text-[var(--muted)] shrink-0">v{VERSAO}</span>
+          </div>
           <LogoutButton />
         </div>
       </aside>

@@ -14,6 +14,7 @@ describe("landing route", () => {
     expect(html).toMatch(/<a[^>]+href="\/entrar"[^>]*>Acessar minha obra<\/a>/);
     expect(html).toMatch(/<a[^>]+href="\/cadastrar"[^>]*>Criar minha conta<\/a>/);
     expect(html).toContain('href="/privacidade"');
+    expect(html).toMatch(/v\d+\.\d+\.\d+/);
     expect(html.match(/<h1\b/g)).toHaveLength(1);
     expect(html.match(/<main\b/g)).toHaveLength(1);
   });
