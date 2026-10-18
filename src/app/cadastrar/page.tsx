@@ -8,36 +8,36 @@ export const metadata = { title: "Criar conta" };
 
 export default function RegisterPage() {
   return (
-    <main className="min-h-dvh flex flex-col justify-center bg-[radial-gradient(ellipse_at_top,_color-mix(in_srgb,var(--accent-soft)_70%,transparent)_0%,_var(--canvas)_60%)] px-4 py-12 sm:px-6 lg:px-8">
+    <main className="min-h-dvh flex flex-col justify-center bg-[radial-gradient(ellipse_at_top,_color-mix(in_srgb,var(--accent-soft)_70%,transparent)_0%,_var(--canvas)_60%)] px-4 py-6 sm:py-8 sm:px-6 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
         <div className="flex flex-col items-center text-center">
           <Link
             aria-label="Construlink início"
-            className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl border border-[var(--line)] bg-white shadow-md transition hover:scale-105"
+            className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-2xl border border-[var(--line)] bg-white shadow-md transition hover:scale-105"
             href="/"
           >
             <Image
               alt=""
               aria-hidden="true"
               className="h-full w-full object-cover"
-              height={56}
+              height={48}
               src="/icons/icon-192.png"
               unoptimized
-              width={56}
+              width={48}
             />
           </Link>
-          <span className="mt-3 text-sm font-extrabold uppercase tracking-widest text-[var(--accent)]">Construlink</span>
-          <h1 className="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--text)]">
+          <span className="mt-2 text-xs font-extrabold uppercase tracking-widest text-[var(--accent)]">Construlink</span>
+          <h1 className="mt-1 text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--text)]">
             Crie sua conta no Construlink
           </h1>
-          <p className="mt-2 text-sm text-[var(--muted)]">
+          <p className="mt-1 text-xs sm:text-sm text-[var(--muted)]">
             Acompanhe o orçamento, pagamentos e evolução da sua construção.
           </p>
         </div>
 
-        <div className="mt-8">
-          <Card className="p-6 sm:p-8 shadow-md border-[var(--line)]">
-            <div className="mb-4 flex items-center gap-2 text-sm font-semibold text-[var(--muted)]">
+        <div className="mt-5">
+          <Card className="p-5 sm:p-6 shadow-md border-[var(--line)]">
+            <div className="mb-3 flex items-center gap-2 text-xs sm:text-sm font-semibold text-[var(--muted)]">
               <LockKeyhole size={14} className="text-[var(--accent)]" />
               <span>Acesso seguro com criptografia</span>
             </div>

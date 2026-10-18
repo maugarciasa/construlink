@@ -2,6 +2,16 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/). A versão vive em `package.json`; o SHA do commit publicado aparece em `/api/health/release`.
 
+## [1.23.0] - 2026-10-18
+
+### Alterado
+- Otimização e redução de scroll vertical em todo o site (Compact UI):
+  - Cabeçalho e área de conteúdo da aplicação com paddings e gaps mais compactos.
+  - Cartões e cabeçalhos de página com espaçamentos otimizados mantendo alvos de toque acessíveis (>= 44px).
+  - Landing page com proporções mais compactas nos blocos Hero, Preview, Processo e Rodapé, reduzindo a rolagem necessária.
+  - Telas de autenticação (entrar, cadastrar, recuperar senha) e privacidade otimizadas para caber na viewport sem scroll desnecessário.
+  - Resumo da obra com paddings e gaps refinados nos cartões de métricas.
+
 ## [1.22.0] - 2026-10-18
 
 ### Adicionado

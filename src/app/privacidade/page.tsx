@@ -7,7 +7,7 @@ const CONTACT = "mauriliogarciasa@gmail.com";
 
 export default function PrivacyPage() {
   return (
-    <main className="mx-auto grid max-w-2xl gap-6 px-4 py-12 text-[var(--text)] sm:px-6">
+    <main className="mx-auto grid max-w-2xl gap-4 px-4 py-6 text-[var(--text)] sm:px-6 sm:py-8">
       <Link className="inline-flex min-h-11 w-fit items-center gap-1 text-sm font-semibold text-[var(--muted)] hover:text-[var(--text)]" href="/">
         <ArrowLeft aria-hidden="true" size={14} />
         Voltar para a página inicial
