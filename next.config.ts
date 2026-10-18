@@ -1,7 +1,12 @@
 import type { NextConfig } from "next";
+import { version } from "./package.json";
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  env: {
+    NEXT_PUBLIC_VERSAO: version,
+  },
+  deploymentId: version.replaceAll(".", "-"),
   experimental: {
     serverActions: {
       // 15 MiB receipts plus multipart overhead; storage and server validation enforce the exact cap.

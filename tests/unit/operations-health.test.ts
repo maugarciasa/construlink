@@ -17,6 +17,7 @@ describe("health endpoints", () => {
     const body = await response.json();
 
     expect(response.status).toBe(200);
+    expect(response.headers.get("x-versao")).toMatch(/^\d+\.\d+\.\d+$/);
     expect(body).toEqual({ status: "live" });
     expect(JSON.stringify(body)).not.toContain("secret-project");
     expect(JSON.stringify(body)).not.toContain("publishable");
@@ -169,6 +170,7 @@ describe("health endpoints", () => {
     const body = await response.json();
 
     expect(response.status).toBe(200);
+    expect(response.headers.get("x-versao")).toMatch(/^\d+\.\d+\.\d+$/);
     expect(body).toEqual({ release: "abc1234" });
     expect(JSON.stringify(body)).not.toContain("must-never-appear");
   });

@@ -2,9 +2,15 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/). A versão vive em `package.json`; o SHA do commit publicado aparece em `/api/health/release`.
 
-## [Não lançado]
+## [1.3.0] - 2026-10-18
 
 ### Adicionado
+- Sistema de versionamento SemVer clonado do Nallon:
+  - `package.json` como fonte única da versão; bump derivado de Conventional Commits (`feat:` -> minor, outros -> patch, `!` -> major).
+  - Utilitário e testes `scripts/versao.mjs` com validação de mensagens e bump automatizado (`npm run versao:bump`).
+  - Injeção em build no `next.config.ts` (`NEXT_PUBLIC_VERSAO` e `deploymentId` para proteção de version skew).
+  - Módulo `src/lib/versao.ts` e cabeçalho `x-versao` emitido nas rotas de saúde `/api/health/*`.
+  - Exibição de versão na tela de Conta (`/conta`) e validação de títulos de PRs em `scripts/merge-sem-actions.sh`.
 - Despesa com pagamentos parciais: lance o valor total uma vez ("Vou pagar aos poucos") e registre cada pagamento na tela da despesa. O saldo, o percentual quitado e a situação (Pendente, Parcialmente paga, Quitada) se atualizam sozinhos; só o dono registra, corrige ou estorna, e o estorno mantém o lançamento no histórico.
 - Resumo da obra, link público, alertas de vencimento, relatórios (PDF e XLSX) e profissionais passam a contar o pago e o saldo pelos pagamentos efetivos, sem duplicar o valor contratado.
 

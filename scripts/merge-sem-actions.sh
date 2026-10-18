@@ -53,9 +53,9 @@ esac
 origem=$(git rev-parse --show-toplevel)
 wt="${TMPDIR:-/tmp}/construlink-merge-pr-$pr-$$"
 
-read -r estado topo base rascunho mergeable < <(gh pr view "$pr" \
-  --json state,headRefOid,baseRefName,isDraft,mergeable \
-  --jq '[.state, .headRefOid, .baseRefName, .isDraft, .mergeable] | @tsv')
+read -r estado topo base rascunho mergeable titulo < <(gh pr view "$pr" \
+  --json state,headRefOid,baseRefName,isDraft,mergeable,title \
+  --jq '[.state, .headRefOid, .baseRefName, .isDraft, .mergeable, .title] | @tsv')
 if [ "$estado" != "OPEN" ] || [ "$base" != "main" ] || [ "$rascunho" != "false" ]; then
   echo "ERRO: a PR #$pr precisa estar aberta, fora de rascunho e contra a main" >&2
   echo "(estado=$estado base=$base rascunho=$rascunho)." >&2
@@ -63,6 +63,11 @@ if [ "$estado" != "OPEN" ] || [ "$base" != "main" ] || [ "$rascunho" != "false" 
 fi
 if [ "$mergeable" = "CONFLICTING" ]; then
   echo "ERRO: a PR #$pr tem conflito com a main. Atualize o branch: git fetch origin main && git merge origin/main" >&2
+  exit 1
+fi
+
+if ! node scripts/versao.mjs validar "$titulo" >/dev/null 2>&1; then
+  echo "ERRO: o título da PR #$pr não segue Conventional Commits (validado por scripts/versao.mjs): \"$titulo\"" >&2
   exit 1
 fi
 
