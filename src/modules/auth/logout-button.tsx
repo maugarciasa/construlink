@@ -12,6 +12,19 @@ export function LogoutButton() {
   const userId = useDraftUser();
 
   async function logout() {
+    // Cancel delivery at the push provider, not just the database: a cron may already have claimed it.
+    try {
+      if ("serviceWorker" in navigator) {
+        const registration = await navigator.serviceWorker.getRegistration();
+        const subscription = await registration?.pushManager?.getSubscription();
+        if (subscription && !await subscription.unsubscribe()) throw new Error("Push unsubscribe failed");
+        const notifications = await registration?.getNotifications?.();
+        for (const notification of notifications ?? []) notification.close();
+      }
+    } catch {
+      setError("Não foi possível desativar os avisos deste aparelho. Tente sair novamente.");
+      return;
+    }
     const { createSupabaseBrowserClient } = await import("@/lib/supabase/client");
     const { error: logoutError } = await createSupabaseBrowserClient().auth.signOut();
     if (logoutError) {

@@ -384,13 +384,13 @@ isOneToOne: false
                   ]
                 },"work_quotes": {
                   Row: {
-                    "created_at": string,"expense_id": string | null,"id": string,"item": string,"owner_id": string,"quantity": number,"status": string,"unit": string,"updated_at": string,"work_id": string
+                    "created_at": string,"expense_id": string | null,"id": string,"item": string,"launched_at": string | null,"owner_id": string,"quantity": number,"status": string,"unit": string,"updated_at": string,"work_id": string
                   }
                   Insert: {
-                    "created_at"?: string,"expense_id"?: string | null,"id"?: string,"item": string,"owner_id": string,"quantity"?: number,"status"?: string,"unit"?: string,"updated_at"?: string,"work_id": string
+                    "created_at"?: string,"expense_id"?: string | null,"id"?: string,"item": string,"launched_at"?: string | null,"owner_id": string,"quantity"?: number,"status"?: string,"unit"?: string,"updated_at"?: string,"work_id": string
                   }
                   Update: {
-                    "created_at"?: string,"expense_id"?: string | null,"id"?: string,"item"?: string,"owner_id"?: string,"quantity"?: number,"status"?: string,"unit"?: string,"updated_at"?: string,"work_id"?: string
+                    "created_at"?: string,"expense_id"?: string | null,"id"?: string,"item"?: string,"launched_at"?: string | null,"owner_id"?: string,"quantity"?: number,"status"?: string,"unit"?: string,"updated_at"?: string,"work_id"?: string
                   }
                   Relationships: [
                     {
@@ -556,6 +556,9 @@ isOneToOne: false
                            },
 "get_work_summary":
 { Args: { "p_work_id": string }; Returns: Json
+                           },
+"launch_quote_offer":
+{ Args: { "p_category_id": string,"p_due_on": string,"p_occurred_on": string,"p_quote_id": string,"p_work_id": string }; Returns: string
                            },
 "list_expenses_page":
 { Args: { "p_category_id"?: string,"p_month"?: string,"p_page"?: number,"p_situation"?: string,"p_work_id": string }; Returns: Json

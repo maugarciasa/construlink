@@ -3,7 +3,34 @@ import { beforeEach, expect, it, vi } from "vitest";
 const { createClient, missing } = vi.hoisted(() => ({ createClient: vi.fn(), missing: vi.fn(() => { throw new Error("NOT_FOUND"); }) }));
 vi.mock("@/lib/supabase/server", () => ({ createSupabaseServerClient: createClient }));
 vi.mock("next/navigation", () => ({ notFound: missing }));
-import { loadWorkData } from "@/modules/works/queries";
+import { listMonthTotals, loadWorkData } from "@/modules/works/queries";
+import type { Db } from "@/modules/shared/result";
+
+it("includes every work/month beyond the API row ceiling", async () => {
+  const rows = Array.from({ length: 1200 }, (_, index) => ({ work_id: `work-${index}`, spent_cents: 10000 }));
+  const query = {
+    order: () => query,
+    range: async (from: number, to: number) => ({ data: rows.slice(from, to + 1), error: null }),
+    then: (resolve: (value: unknown) => unknown) => Promise.resolve(resolve({ data: rows.slice(0, 1000), error: null })),
+  };
+  const db = { from: () => ({ select: () => query }) } as unknown as Db;
+  const result = await listMonthTotals(db);
+  expect(result.error).toBeFalsy();
+  expect(result.data?.reduce((sum, row) => sum + (row.spent_cents ?? 0), 0)).toBe(12000000);
+});
+
+it("does not expose partial totals if a later page fails", async () => {
+  const query = {
+    order: () => query,
+    range: async (from: number) => from === 0
+      ? { data: Array.from({ length: 1000 }, () => ({ work_id: "w", spent_cents: 100 })), error: null }
+      : { data: null, error: { message: "unavailable" } },
+    then: (resolve: (value: unknown) => unknown) => Promise.resolve(resolve({ data: [{ work_id: "w", spent_cents: 100 }], error: null })),
+  };
+  const result = await listMonthTotals({ from: () => ({ select: () => query }) } as unknown as Db);
+  expect(result.error).toBeTruthy();
+  expect(result.data).toBeNull();
+});
 
 function deferred<T>() {
   let resolve!: (value: T) => void;

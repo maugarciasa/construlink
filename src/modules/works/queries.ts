@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { WorkRole } from "@/modules/sharing/access";
 import type { Db } from "@/modules/shared/result";
+import { readAllPages } from "@/modules/shared/pagination";
 
 export type { WorkRole } from "@/modules/sharing/access";
 
@@ -53,7 +54,11 @@ export const listCategories = (db: Db, workId: string) =>
   db.from("categories").select("id, name, kind").eq("work_id", workId).order("position");
 
 /** Spent per work and month, for the works list; RLS decides which works the user sees. */
-export const listMonthTotals = (db: Db) => db.from("work_month_totals").select("work_id, spent_cents");
+export async function listMonthTotals(db: Db) {
+  const data = await readAllPages((from, to) => db.from("work_month_totals")
+    .select("work_id, spent_cents").order("work_id").order("month").range(from, to));
+  return { data, error: data === null ? new Error("Não foi possível carregar os totais completos.") : null };
+}
 
 /** Planned and spent per category, in display order, for the budget page. */
 export const listCategoryTotals = (db: Db, workId: string) =>
