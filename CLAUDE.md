@@ -39,8 +39,13 @@ npm run build         # Next.js build
    - Segredos (chaves privadas, tokens) nunca recebem prefixo `NEXT_PUBLIC_` e são acessíveis apenas em tempo de execução no servidor (`server-only`).
    - Cookies de autenticação usam `secure: true` e `sameSite: "lax"` em produção.
    - Rotas de redirecionamento pós-auth devem usar `safeNextPath` para evitar open redirects.
-4. **Git & Deploy**:
+4. **Versionamento & Git**:
+   - SemVer (`vMAJOR.MINOR.PATCH`) com o campo `version` do `package.json` como fonte única da verdade; ninguém o edita à mão.
+   - Conventional Commits via `scripts/versao.mjs`: `feat:` sobe minor, qualquer outro tipo sobe patch, e `!` ou `BREAKING CHANGE:` sobem major (decisão do dono).
+   - Comandos de versão: `npm run versao:validar -- "<msg>"` e `npm run versao:bump -- "<msg>"`.
+   - `next.config.ts` injeta `NEXT_PUBLIC_VERSAO` em build e define `deploymentId` (versão com hífens) para proteção de version skew. O código consome via `VERSAO` de `@/lib/versao`.
+   - Cabeçalhos de saúde (`/api/health/*`) retornam o header `x-versao: VERSAO`.
    - Commits e pushes diretos na `main` são bloqueados por hooks (`.githooks/`).
-   - O fluxo oficial é: branch -> PR -> `bash scripts/merge-sem-actions.sh <pr>`. No GitHub, a `main` só aceita PR com squash.
+   - O fluxo oficial é: branch -> PR -> `bash scripts/merge-sem-actions.sh <pr>`. O script valida o título da PR contra Conventional Commits. No GitHub, a `main` só aceita PR com squash.
    - PR que toca `supabase/` só recebe `--banco-conferido` depois de tipos gerados sem diferença e `test:e2e` verde com o código da PR (pgTAP e integração já rodam no gate).
    - Migrations e administração do Supabase de produção (`construlink`, ref `rghklwmvjolbgjpsqaiv`): o agente tem autorização permanente do dono desde 2026-10-09. Use a sessão da CLI logada (`--project-ref rghklwmvjolbgjpsqaiv`), nunca senha ou connection string, e siga a ordem de `docs/operations/deploy.md#migrations-em-produção` (dump antes, migration antes da imagem). Operação que destrói dado de produção (`db reset --linked`, apagar linhas, bucket ou projeto, `--include-seed`) continua pedindo confirmação.

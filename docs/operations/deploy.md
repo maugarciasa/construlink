@@ -25,7 +25,12 @@ Defina `APP_PORT` para escolher outra porta local. Defina `APP_RELEASE_SHA` com 
 
 ## Versão e releases
 
-A versão fica em `package.json` (semver). Para publicar: atualize a versão (`npm version <x.y.z> --no-git-tag-version`) e o `CHANGELOG.md` na PR, faça o merge, depois crie a tag e a release no commit da `main` (`git tag vX.Y.Z && git push origin vX.Y.Z && gh release create vX.Y.Z --notes-from-tag` ou `--generate-notes`). O SHA em produção é conferido em `/api/health/release`.
+A versão segue SemVer (`vMAJOR.MINOR.PATCH`) e tem o campo `version` de `package.json` como fonte única da verdade; ninguém o edita à mão. O incremento é derivado do subject do commit seguindo Conventional Commits, via `scripts/versao.mjs` (ou `npm run versao:bump -- "<subject>"`):
+- `feat:` ou `feat(escopo):` incrementa a minor e zera o patch;
+- qualquer outro tipo (`fix`, `chore`, `docs`, etc.) incrementa o patch;
+- `!` depois do tipo (`feat!:`) ou `BREAKING CHANGE:` no início de uma linha do corpo incrementa a major e zera minor e patch (reservado à decisão do dono).
+
+No build do Next.js, `next.config.ts` injeta `NEXT_PUBLIC_VERSAO` e define `deploymentId` (versão com pontos substituídos por hífens) para proteção de version skew (recarga de abas com build antigo para evitar falha de Server Actions). As rotas `/api/health/*` emitem o cabeçalho `x-versao` para conferência do que está no ar, e o SHA publicado é conferido em `/api/health/release`. Tag Git e Release no GitHub são criadas a partir da versão aprovada e implantada.
 
 Commit publicado sem versão nova (correção urgente) recebe a tag `deploy-AAAA-MM-DD` no próprio commit, com sufixo `-2`, `-3` quando houver mais de um no dia (`deploy-2026-10-08` em `3673c72`, `deploy-2026-10-08-2` em `c0c98de`). Na VPS, o roteiro é o `release-<sha>-deploy.py` do deploy anterior em `/opt/construlink`, trocando só as imagens antiga e nova: ele guarda `compose.yaml` e `.env`, espera o container ficar saudável, roda o smoke test e restaura a versão anterior se algo falhar. Todo deploy ganha uma linha no registro de [environment-record.md](environment-record.md): sem ela não há para onde voltar num rollback.
 

@@ -3,6 +3,7 @@ import { Download } from "lucide-react";
 import { Card } from "@/components/ui";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { DeleteAccountForm } from "@/modules/account/delete-account-form";
+import { VERSAO } from "@/lib/versao";
 
 export const metadata = { title: "Minha conta" };
 
@@ -40,9 +41,12 @@ export default async function AccountPage() {
         <DeleteAccountForm />
       </Card>
 
-      <p className="text-sm text-[var(--muted)]">
-        Como seus dados são tratados: <Link className="font-semibold text-[var(--accent)] hover:underline" href="/privacidade">política de privacidade</Link>.
-      </p>
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-sm text-[var(--muted)]">
+        <p>
+          Como seus dados são tratados: <Link className="font-semibold text-[var(--accent)] hover:underline" href="/privacidade">política de privacidade</Link>.
+        </p>
+        <span className="text-xs font-mono tabular-nums text-[var(--muted)]">v{VERSAO}</span>
+      </div>
     </div>
   );
 }

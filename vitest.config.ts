@@ -18,6 +18,8 @@ try {
   }
 } catch {}
 
+import { version } from "./package.json";
+
 export default defineConfig({
   resolve: {
     alias: {
@@ -29,6 +31,9 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["tests/**/*.test.ts"],
+    env: {
+      NEXT_PUBLIC_VERSAO: version,
+    },
     coverage: { provider: "v8", include: ["src/lib/**", "src/modules/**/*.ts"], reporter: ["text-summary", "html", "json-summary"] },
   },
 });

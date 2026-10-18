@@ -1,6 +1,6 @@
 {
   "name": "construlink",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -22,6 +22,10 @@
     "db:types": "node scripts/generate-db-types.mjs",
     "test:db": "supabase test db --local --workdir .",
     "test:e2e": "playwright test",
+    "versao:validar": "node scripts/versao.mjs validar",
+    "versao:tipo": "node scripts/versao.mjs tipo",
+    "versao:bump": "node scripts/versao.mjs bump",
+    "versao:atual": "node scripts/versao.mjs atual",
     "prepare": "node -e \"try{require('child_process').execSync('git config core.hooksPath .githooks',{stdio:'ignore'})}catch{}\""
   },
   "dependencies": {

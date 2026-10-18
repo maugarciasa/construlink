@@ -1,4 +1,5 @@
 import { isIP } from "node:net";
+import { VERSAO } from "@/lib/versao";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -80,13 +81,13 @@ function probe(url: URL, key: string, headers: Record<string, string> = {}): Pro
 function ready(): Response {
   return Response.json(
     { status: "ready" },
-    { headers: { "Cache-Control": "no-store" } },
+    { headers: { "Cache-Control": "no-store", "x-versao": VERSAO } },
   );
 }
 
 function notReady(): Response {
   return Response.json(
     { status: "not_ready" },
-    { status: 503, headers: { "Cache-Control": "no-store" } },
+    { status: 503, headers: { "Cache-Control": "no-store", "x-versao": VERSAO } },
   );
 }
