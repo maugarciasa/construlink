@@ -1,15 +1,31 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import type { ChangeEvent, RefObject } from "react";
-import { Camera, ScanLine, X } from "lucide-react";
+import { Camera, Mic, ScanLine, X } from "lucide-react";
 import { Button, FieldError, FieldLabel } from "@/components/ui";
 import type { VoiceExpenseData } from "@/modules/assistant/actions";
 import { MAX_RECEIPT_FILES } from "@/modules/shared/receipt-limits";
 import type { NfeKey } from "./nfe-key";
-import { NfeKeyField } from "./nfe-key-field";
 import { ReceiptList } from "./receipt-list";
 import type { useReceiptPhotos } from "./use-receipt-photos";
-import { VoiceRecorder } from "./voice-recorder";
+
+const VoiceRecorder = dynamic(() => import("./voice-recorder").then((m) => m.VoiceRecorder), {
+  ssr: false,
+  loading: () => (
+    <div className="ui-button ui-button-secondary w-full min-w-0 opacity-60">
+      <span className="quick-pill">
+        <Mic aria-hidden="true" size={16} />
+        <span className="min-w-0 truncate max-[22rem]:sr-only">Gravar áudio</span>
+      </span>
+    </div>
+  ),
+});
+
+const NfeKeyField = dynamic(() => import("./nfe-key-field").then((m) => m.NfeKeyField), {
+  ssr: false,
+  loading: () => <div className="min-h-11 rounded-xl border border-[var(--line)] bg-[var(--surface-soft)] opacity-50" />,
+});
 
 /** Atalhos de um toque no topo do formulário: foto e voz preenchem os campos de forma ágil no mobile. */
 export function ReceiptQuickActions({
@@ -50,7 +66,7 @@ export function ReceiptQuickActions({
         <VoiceRecorder prepareResult={prepareVoiceResult} workId={workId} />
       </div>
       {photos.fileNames.length > 0 ? (
-        <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface-soft)] px-3 py-2 text-xs">
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface-soft)] px-3 py-1.5 text-xs">
           <span className="truncate font-medium text-[var(--text)]">📎 {photoLabel}</span>
           <button
             aria-label="Remover fotos selecionadas"
@@ -66,7 +82,7 @@ export function ReceiptQuickActions({
           </button>
         </div>
       ) : null}
-      {transcript ? <p className="text-sm text-[var(--muted)]">Entendi: “{transcript}”. Confira os campos antes de salvar.</p> : null}
+      {transcript ? <p className="text-xs text-[var(--muted)]">Entendi: “{transcript}”. Confira os campos antes de salvar.</p> : null}
     </div>
   );
 }
@@ -88,12 +104,12 @@ export function ReceiptOptions({
   return (
     <details className="expense-options" open={open ? true : undefined}>
       <summary><Camera aria-hidden="true" size={18} />Foto, voz ou chave da nota</summary>
-      <div className="grid gap-3 pt-3">
+      <div className="grid gap-2.5 pt-2">
         <NfeKeyField notice={nfe.notice} onKey={nfe.onKey} onValueChange={nfe.onChange} value={nfe.text} />
 
-        <div className="grid gap-2">
+        <div className="grid gap-1.5">
           <FieldLabel htmlFor="receipt">Foto da nota (opcional)</FieldLabel>
-          <p className="text-sm text-[var(--muted)]">Até {MAX_RECEIPT_FILES} fotos. A leitura da primeira começa assim que ela é escolhida.</p>
+          <p className="text-xs text-[var(--muted)]">Até {MAX_RECEIPT_FILES} fotos. A leitura da primeira começa assim que ela é escolhida.</p>
           {photos.fileNames.length ? (
             <Button disabled={scanning || photos.preparingPhotos || Boolean(photos.photoError)} onClick={onRead} type="button" variant="quiet">
               <ScanLine aria-hidden="true" size={16} />
