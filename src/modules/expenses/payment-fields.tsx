@@ -6,7 +6,7 @@ import { FieldLabel, Input } from "@/components/ui";
 import { installmentSummary } from "./form-helpers";
 
 const choice =
-  "flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-[var(--line)] px-3 text-base font-semibold has-checked:border-[var(--action)] has-checked:text-[var(--accent)]";
+  "flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 text-center text-sm font-semibold transition-colors has-checked:border-[var(--action)] has-checked:bg-[var(--surface-soft)] has-checked:text-[var(--accent)]";
 
 /**
  * Já paguei / Vou pagar depois / Vou pagar aos poucos. Envia `paid` ("1", "0" ou "p"), `dueOn`
@@ -49,18 +49,18 @@ export function PaymentFields({
   return (
     <fieldset className="grid gap-3">
       <legend className="field-label mb-1.5">Pagamento</legend>
-      <div className="grid gap-2 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         <label className={choice}>
           <input checked={paid && !partial} {...fieldErrorProps(state, "paid", "expense-error")} name="paid" onChange={() => { onPaidChange(true); onPartialChange(false); }} type="radio" value="1" />
-          Já paguei
+          <span>Já paguei</span>
         </label>
         <label className={choice}>
           <input checked={later} {...fieldErrorProps(state, "paid", "expense-error")} name="paid" onChange={() => { onPaidChange(false); onPartialChange(false); }} type="radio" value="0" />
-          Vou pagar depois
+          <span>Vou pagar depois</span>
         </label>
         <label className={choice}>
           <input checked={partial} {...fieldErrorProps(state, "paid", "expense-error")} name="paid" onChange={() => { onPaidChange(false); onPartialChange(true); }} type="radio" value="p" />
-          Vou pagar aos poucos
+          <span>Vou pagar aos poucos</span>
         </label>
       </div>
       {partial ? <p className="text-sm text-[var(--muted)]">Lance o valor total agora e registre cada pagamento na tela da despesa.</p> : null}

@@ -1,7 +1,7 @@
 "use client";
 
 import type { ChangeEvent, RefObject } from "react";
-import { Camera, ScanLine } from "lucide-react";
+import { Camera, ScanLine, X } from "lucide-react";
 import { Button, FieldError, FieldLabel } from "@/components/ui";
 import type { VoiceExpenseData } from "@/modules/assistant/actions";
 import { MAX_RECEIPT_FILES } from "@/modules/shared/receipt-limits";
@@ -11,7 +11,7 @@ import { ReceiptList } from "./receipt-list";
 import type { useReceiptPhotos } from "./use-receipt-photos";
 import { VoiceRecorder } from "./voice-recorder";
 
-/** Atalhos de um toque no topo do formulário: foto e voz preenchem os campos, então não ficam no bloco recolhido. */
+/** Atalhos de um toque no topo do formulário: foto e voz preenchem os campos de forma ágil no mobile. */
 export function ReceiptQuickActions({
   workId, transcript, prepareVoiceResult, photos, fileRef, scanning, onPick,
 }: {
@@ -49,6 +49,23 @@ export function ReceiptQuickActions({
         </label>
         <VoiceRecorder prepareResult={prepareVoiceResult} workId={workId} />
       </div>
+      {photos.fileNames.length > 0 ? (
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface-soft)] px-3 py-2 text-xs">
+          <span className="truncate font-medium text-[var(--text)]">📎 {photoLabel}</span>
+          <button
+            aria-label="Remover fotos selecionadas"
+            className="inline-flex items-center gap-1 font-semibold text-[var(--muted)] hover:text-[var(--danger)] transition-colors p-1 shrink-0"
+            onClick={() => {
+              photos.clear();
+              if (fileRef.current) fileRef.current.value = "";
+            }}
+            type="button"
+          >
+            <X aria-hidden="true" size={14} />
+            <span>Remover</span>
+          </button>
+        </div>
+      ) : null}
       {transcript ? <p className="text-sm text-[var(--muted)]">Entendi: “{transcript}”. Confira os campos antes de salvar.</p> : null}
     </div>
   );
@@ -72,8 +89,6 @@ export function ReceiptOptions({
     <details className="expense-options" open={open ? true : undefined}>
       <summary><Camera aria-hidden="true" size={18} />Foto, voz ou chave da nota</summary>
       <div className="grid gap-3 pt-3">
-        <p className="text-sm text-[var(--muted)]">Ao gravar, diga por exemplo: “Comprei 3 sacos de cimento por 150 reais no Depósito Central, ontem.”</p>
-
         <NfeKeyField notice={nfe.notice} onKey={nfe.onKey} onValueChange={nfe.onChange} value={nfe.text} />
 
         <div className="grid gap-2">

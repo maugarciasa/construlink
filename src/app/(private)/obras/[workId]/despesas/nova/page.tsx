@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
 import { todayISO } from "@/lib/format";
 import { ExpenseForm } from "@/modules/expenses/expense-form";
 import { listCounterparties } from "@/modules/expenses/service";
@@ -18,6 +20,10 @@ export default async function NewExpensePage({ params }: { params: Promise<{ wor
   return (
     <div className="grid max-w-2xl gap-6 max-lg:gap-3">
       <div className="expense-page-head">
+        <Link className="ui-page-back inline-flex items-center gap-1.5 text-sm font-medium text-[var(--muted)] hover:text-[var(--text)] transition-colors mb-1" href={`/obras/${work.id}/despesas`}>
+          <ArrowLeft aria-hidden="true" size={15} />
+          <span>Voltar para despesas</span>
+        </Link>
         <p className="ui-page-eyebrow">{work.name}</p>
         <h1 className="ui-page-title">Nova despesa</h1>
       </div>
