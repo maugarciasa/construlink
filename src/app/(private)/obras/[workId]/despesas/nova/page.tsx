@@ -18,10 +18,10 @@ export default async function NewExpensePage({ params }: { params: Promise<{ wor
   if (!canLaunchExpense(role) || work.status === "archived") redirect(`/obras/${work.id}/despesas`);
 
   return (
-    <div className="grid max-w-2xl gap-6 max-lg:gap-3">
+    <div className="grid max-w-2xl gap-4 max-lg:gap-2">
       <div className="expense-page-head">
-        <Link className="ui-page-back inline-flex items-center gap-1.5 text-sm font-medium text-[var(--muted)] hover:text-[var(--text)] transition-colors mb-1" href={`/obras/${work.id}/despesas`}>
-          <ArrowLeft aria-hidden="true" size={15} />
+        <Link className="ui-page-back inline-flex items-center gap-1.5 text-xs font-medium text-[var(--muted)] hover:text-[var(--text)] transition-colors mb-0.5" href={`/obras/${work.id}/despesas`}>
+          <ArrowLeft aria-hidden="true" size={14} />
           <span>Voltar para despesas</span>
         </Link>
         <p className="ui-page-eyebrow">{work.name}</p>

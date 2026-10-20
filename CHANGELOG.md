@@ -2,6 +2,17 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/). A versão vive em `package.json`; o SHA do commit publicado aparece em `/api/health/release`.
 
+## [1.24.1] - 2026-10-20
+
+### Otimizado
+- Redução máxima do scroll e ganho de tela útil em Nova Despesa mobile:
+  - Ocultação da barra inferior global (`.mobile-bottom-bar`) na tela de criação de despesa via `:has(.expense-page-head)`, liberando ~65px de altura útil.
+  - Ancoragem direta da barra de ações na borda inferior real (`bottom: calc(var(--sab) + 0.5rem)`).
+  - Seletor de pagamento compacto em 3 colunas horizontais (`grid-cols-3`), reduzindo 80px de altura vertical.
+  - Compactação de paddings e gaps verticais no formulário e cabeçalho da página.
+  - Teclado inteligente: `autoCapitalize="sentences"`, `autoCorrect="on"` e `enterKeyHint="next"`.
+  - Code splitting e dynamic import (`next/dynamic`) das rotinas de áudio (`VoiceRecorder`) e leitor de QR Code (`NfeKeyField`), aliviando o carregamento inicial da página.
+
 ## [1.24.0] - 2026-10-20
 
 ### Adicionado

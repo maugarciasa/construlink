@@ -232,8 +232,8 @@ export function ExpenseForm({
   const hint = (field: string) => (aiFilled.includes(field) ? <p className="text-xs text-[var(--muted)]">Preenchido automaticamente. Confira.</p> : null);
 
   return (
-    <Card className="grid gap-4">
-      <form className="grid gap-4" onSubmit={submit} onChange={(event) => {
+    <Card className="grid gap-3 p-3.5 sm:p-5">
+      <form className="grid gap-3" onSubmit={submit} onChange={(event) => {
         const target = event.nativeEvent.target;
         if (!(target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement)) return;
         const name = target.name;
@@ -245,8 +245,8 @@ export function ExpenseForm({
         <p className="text-sm font-semibold empty:absolute" role="status">{state.again ? "Despesa salva." : state.queued ? QUEUED_MESSAGE : ""}</p>
 
         {aiFilled.length > 0 ? (
-          <div className="flex items-center gap-2 rounded-xl border border-[var(--action)] bg-[var(--surface-soft)] px-3 py-2 text-xs font-semibold text-[var(--accent)]" role="status">
-            <Sparkles aria-hidden="true" size={15} />
+          <div className="flex items-center gap-1.5 rounded-xl border border-[var(--action)] bg-[var(--surface-soft)] px-2.5 py-1.5 text-xs font-semibold text-[var(--accent)]" role="status">
+            <Sparkles aria-hidden="true" size={14} />
             <span>{aiFilled.length} {aiFilled.length === 1 ? "campo preenchido" : "campos preenchidos"} pela nota ou áudio. Confira antes de salvar.</span>
           </div>
         ) : null}
@@ -265,7 +265,7 @@ export function ExpenseForm({
           workId={workId}
         />
 
-        <div className="grid gap-1.5">
+        <div className="grid gap-1">
           <FieldLabel htmlFor="amount">Valor (R$)</FieldLabel>
           <div className="expense-amount">
             <span aria-hidden="true">R$</span>
@@ -290,19 +290,19 @@ export function ExpenseForm({
           {hint("amount")}
         </div>
 
-        <div className="grid gap-1.5">
+        <div className="grid gap-1">
           <FieldLabel htmlFor="description">Descrição</FieldLabel>
-          <Input enterKeyHint="next" id="description" maxLength={200} {...fieldErrorProps(state, "description", "expense-error")} name="description" onChange={(e) => setDescription(e.target.value)} required value={description} />
+          <Input autoCapitalize="sentences" autoCorrect="on" enterKeyHint="next" id="description" maxLength={200} {...fieldErrorProps(state, "description", "expense-error")} name="description" onChange={(e) => setDescription(e.target.value)} required value={description} />
           {hint("description")}
         </div>
 
-        <div className="grid gap-1.5">
+        <div className="grid gap-1">
           <CategoryPicker state={state} categories={categories} onChange={setCategoryId} value={categoryId} />
           {hint("categoryId")}
         </div>
         {labor ? <LaborCalculator onUse={(value) => { bump("amount"); setAmount(value); }} /> : null}
 
-        <div className="grid gap-1.5">
+        <div className="grid gap-1">
           <FieldLabel htmlFor="occurredOn">Data</FieldLabel>
           <Input id="occurredOn" {...fieldErrorProps(state, "occurredOn", "expense-error")} name="occurredOn" onChange={(e) => setOccurredOn(e.target.value)} required type="date" value={occurredOn} />
           {hint("occurredOn")}
@@ -346,15 +346,15 @@ export function ExpenseForm({
 
         <details className="expense-options" open={counterparty || notes ? true : undefined}>
           <summary><Store aria-hidden="true" size={18} />Fornecedor e observação</summary>
-          <div className="grid gap-4 pt-3">
-            <div className="grid gap-1.5">
+          <div className="grid gap-3 pt-2">
+            <div className="grid gap-1">
               <FieldLabel htmlFor="counterparty">Fornecedor ou profissional</FieldLabel>
-              <Input id="counterparty" list="counterparty-options" maxLength={150} {...fieldErrorProps(state, "counterparty", "expense-error")} name="counterparty" onChange={(e) => setCounterparty(e.target.value)} value={counterparty} />
+              <Input autoCapitalize="words" id="counterparty" list="counterparty-options" maxLength={150} {...fieldErrorProps(state, "counterparty", "expense-error")} name="counterparty" onChange={(e) => setCounterparty(e.target.value)} value={counterparty} />
               <datalist id="counterparty-options">
                 {counterparties.map((name) => <option key={name} value={name} />)}
               </datalist>
               {counterparties.length > 0 ? (
-                <div className="flex flex-wrap gap-1.5 pt-1" aria-label="Sugestões de fornecedores recentes">
+                <div className="flex flex-wrap gap-1 pt-0.5" aria-label="Sugestões de fornecedores recentes">
                   {counterparties.slice(0, 5).map((name) => (
                     <button
                       key={name}
@@ -363,7 +363,7 @@ export function ExpenseForm({
                         bump("counterparty");
                         setCounterparty(name);
                       }}
-                      className="rounded-full border border-[var(--line)] bg-[var(--surface-soft)] px-2.5 py-1 text-xs font-medium text-[var(--muted)] hover:border-[var(--action)] hover:text-[var(--text)] transition-colors"
+                      className="rounded-full border border-[var(--line)] bg-[var(--surface-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--muted)] hover:border-[var(--action)] hover:text-[var(--text)] transition-colors"
                     >
                       {name}
                     </button>
@@ -373,9 +373,9 @@ export function ExpenseForm({
               {hint("counterparty")}
             </div>
 
-            <div className="grid gap-1.5">
+            <div className="grid gap-1">
               <FieldLabel htmlFor="notes">Observação</FieldLabel>
-              <textarea className="ui-input" id="notes" maxLength={500} {...fieldErrorProps(state, "notes", "expense-error")} name="notes" onChange={(e) => setNotes(e.target.value)} rows={2} value={notes} />
+              <textarea autoCapitalize="sentences" className="ui-input" id="notes" maxLength={500} {...fieldErrorProps(state, "notes", "expense-error")} name="notes" onChange={(e) => setNotes(e.target.value)} rows={2} value={notes} />
             </div>
 
           </div>
