@@ -2,6 +2,17 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/). A versão vive em `package.json`; o SHA do commit publicado aparece em `/api/health/release`.
 
+## [1.24.0] - 2026-10-20
+
+### Adicionado
+- Padronização e otimização do fluxo mobile de Nova Despesa:
+  - Link de retorno direto "Voltar para despesas" no cabeçalho da página.
+  - Pré-visualização com confirmação e remoção ágil de fotos capturadas nos atalhos rápidos do topo.
+  - Chips de toque rápido com os fornecedores mais recentes da obra abaixo do campo de fornecedor.
+  - Feedback visual limpo e centralizado de preenchimento automático por leitura de nota ou áudio.
+  - Padronização visual dos seletores de pagamento com estado ativo destacado.
+  - Integração do botão Cancelar na barra de ações fixa, mantendo as opções de navegação acessíveis em qualquer ponto da rolagem.
+
 ## [1.23.1] - 2026-10-18
 
 ### Corrigido

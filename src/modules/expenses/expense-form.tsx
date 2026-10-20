@@ -2,7 +2,7 @@
 
 import { startTransition, useActionState, useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Store } from "lucide-react";
+import { Sparkles, Store } from "lucide-react";
 import { Button, Card, FieldError, FieldLabel, Input } from "@/components/ui";
 import { centsToInput } from "@/lib/format";
 import { brlToCents } from "@/lib/form";
@@ -229,7 +229,7 @@ export function ExpenseForm({
     setNfeNotice(NFE_VALUE_NOTICE);
   }
 
-  const hint = (field: string) => (aiFilled.includes(field) ? <p className="text-sm text-[var(--muted)]">Preenchido pela leitura da nota. Confira.</p> : null);
+  const hint = (field: string) => (aiFilled.includes(field) ? <p className="text-xs text-[var(--muted)]">Preenchido automaticamente. Confira.</p> : null);
 
   return (
     <Card className="grid gap-4">
@@ -243,6 +243,13 @@ export function ExpenseForm({
         {expenseId ? <input name="id" type="hidden" value={expenseId} /> : null}
 
         <p className="text-sm font-semibold empty:absolute" role="status">{state.again ? "Despesa salva." : state.queued ? QUEUED_MESSAGE : ""}</p>
+
+        {aiFilled.length > 0 ? (
+          <div className="flex items-center gap-2 rounded-xl border border-[var(--action)] bg-[var(--surface-soft)] px-3 py-2 text-xs font-semibold text-[var(--accent)]" role="status">
+            <Sparkles aria-hidden="true" size={15} />
+            <span>{aiFilled.length} {aiFilled.length === 1 ? "campo preenchido" : "campos preenchidos"} pela nota ou áudio. Confira antes de salvar.</span>
+          </div>
+        ) : null}
 
         <ReceiptQuickActions
           fileRef={fileRef}
@@ -346,6 +353,23 @@ export function ExpenseForm({
               <datalist id="counterparty-options">
                 {counterparties.map((name) => <option key={name} value={name} />)}
               </datalist>
+              {counterparties.length > 0 ? (
+                <div className="flex flex-wrap gap-1.5 pt-1" aria-label="Sugestões de fornecedores recentes">
+                  {counterparties.slice(0, 5).map((name) => (
+                    <button
+                      key={name}
+                      type="button"
+                      onClick={() => {
+                        bump("counterparty");
+                        setCounterparty(name);
+                      }}
+                      className="rounded-full border border-[var(--line)] bg-[var(--surface-soft)] px-2.5 py-1 text-xs font-medium text-[var(--muted)] hover:border-[var(--action)] hover:text-[var(--text)] transition-colors"
+                    >
+                      {name}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
               {hint("counterparty")}
             </div>
 
@@ -374,15 +398,19 @@ export function ExpenseForm({
         ) : null}
 
         {/* Direct child of the form so it stays pinned above the bottom bar once the long form scrolls. */}
-        <div className={`expense-actions grid gap-2 sm:flex ${editing ? "" : "grid-cols-2"}`} data-pinned={scrolled ? "" : undefined}>
-          <Button className="w-full sm:w-auto" disabled={saving || photos.preparingPhotos} type="submit" variant={paymentIsPrimary ? "secondary" : "primary"}>{saving ? "Salvando…" : photos.preparingPhotos ? "Preparando fotos…" : "Salvar despesa"}</Button>
+        <div className={`expense-actions grid gap-2 sm:flex sm:items-center ${editing ? "" : "grid-cols-2"}`} data-pinned={scrolled ? "" : undefined}>
+          <Button className="w-full sm:w-auto" disabled={saving || photos.preparingPhotos} type="submit" variant={paymentIsPrimary ? "secondary" : "primary"}>
+            {saving ? "Salvando…" : photos.preparingPhotos ? "Preparando fotos…" : "Salvar despesa"}
+          </Button>
           {!editing ? (
             <Button className="w-full sm:w-auto" disabled={saving || photos.preparingPhotos} name="intent" type="submit" value="another" variant="secondary">
               Salvar e lançar outra
             </Button>
           ) : null}
+          <Button className="w-full sm:w-auto sm:ml-auto col-span-2 sm:col-span-1" onClick={() => router.push(listHref)} type="button" variant="quiet">
+            Cancelar
+          </Button>
         </div>
-        <Button className="w-full sm:w-auto sm:justify-self-end" onClick={() => router.push(listHref)} type="button" variant="quiet">Cancelar</Button>
       </form>
 
       {values.id && canDelete ? <DeleteExpenseForm expenseId={values.id} workId={workId} /> : null}

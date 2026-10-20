@@ -6,6 +6,15 @@ INSERT INTO auth.users (id, email) VALUES
   ('12000000-0000-4000-8000-0000000000b1', 'conta-b@construlink.test'),
   ('12000000-0000-4000-8000-0000000000c1', 'conta-c@construlink.test');
 
+-- GoTrue sessions and signed password evidence required by account deletion.
+INSERT INTO auth.sessions (id, user_id, created_at)
+SELECT id, id, now() FROM auth.users WHERE id IN (
+ '12000000-0000-4000-8000-0000000000a1', '12000000-0000-4000-8000-0000000000b1', '12000000-0000-4000-8000-0000000000c1');
+CREATE FUNCTION pg_temp.account_claims(user_id text) RETURNS text LANGUAGE sql AS $$
+ SELECT jsonb_build_object('sub', user_id, 'role', 'authenticated', 'session_id', user_id,
+ 'amr', jsonb_build_array(jsonb_build_object('method', 'password', 'timestamp', floor(extract(epoch from now())))))::text
+$$;
+
 -- A tem obra com categoria e despesa; B tem obra própria e é convidado na obra de A.
 INSERT INTO public.works (id, owner_id, name) VALUES
   ('12000000-0000-4000-8000-00000000a0a1', '12000000-0000-4000-8000-0000000000a1', 'Obra A'),
@@ -45,6 +54,9 @@ INSERT INTO public.work_diary_entries (id, owner_id, work_id, note, created_by) 
   ('12000000-0000-4000-8000-0000000d0c01', '12000000-0000-4000-8000-0000000000a1', '12000000-0000-4000-8000-00000000a0a1', 'Entrada do lançador', '12000000-0000-4000-8000-0000000000c1');
 INSERT INTO public.work_files (owner_id, work_id, kind, doc_type, title, storage_path, mime_type, size_bytes, created_by)
   VALUES ('12000000-0000-4000-8000-0000000000a1', '12000000-0000-4000-8000-00000000a0a1', 'document', 'alvara', 'Alvará', '12000000-0000-4000-8000-0000000000a1/12000000-0000-4000-8000-00000000a0a1/x.pdf', 'application/pdf', 10, '12000000-0000-4000-8000-0000000000a1');
+INSERT INTO public.work_files (owner_id, work_id, kind, ref_id, title, storage_path, mime_type, size_bytes, created_by)
+VALUES ('12000000-0000-4000-8000-0000000000a1', '12000000-0000-4000-8000-00000000a0a1', 'diary', '12000000-0000-4000-8000-0000000d0c01', 'Foto do lançador', '12000000-0000-4000-8000-0000000000a1/12000000-0000-4000-8000-00000000a0a1/launcher.jpg', 'image/jpeg', 1, '12000000-0000-4000-8000-0000000000c1');
+INSERT INTO storage.objects (bucket_id, name, owner_id) VALUES ('work-files', '12000000-0000-4000-8000-0000000000a1/12000000-0000-4000-8000-00000000a0a1/launcher.jpg', '12000000-0000-4000-8000-0000000000c1');
 INSERT INTO public.work_phases (owner_id, work_id, name, planned_start, planned_end)
   VALUES ('12000000-0000-4000-8000-0000000000a1', '12000000-0000-4000-8000-00000000a0a1', 'Fundação', '2026-10-01', '2026-10-31');
 INSERT INTO public.work_measurements (owner_id, work_id, agreement_id, percent_cumulative, amount_cents)
@@ -61,7 +73,7 @@ INSERT INTO public.work_stock_moves (owner_id, work_id, item_id, kind, qty)
 SET LOCAL ROLE authenticated;
 
 -- Exportação de A: só as linhas de A, convite sem token.
-SELECT set_config('request.jwt.claims', '{"sub":"12000000-0000-4000-8000-0000000000a1","role":"authenticated"}', true);
+SELECT set_config('request.jwt.claims', pg_temp.account_claims('12000000-0000-4000-8000-0000000000a1'), true);
 SELECT is(jsonb_array_length(public.export_my_data() -> 'works'), 1, 'A exporta só a própria obra');
 SELECT is(public.export_my_data() -> 'works' -> 0 ->> 'name', 'Obra A', 'a obra exportada é a de A');
 SELECT is(jsonb_array_length(public.export_my_data() -> 'expenses'), 2, 'A exporta as despesas da própria obra, inclusive a lançada por C');
@@ -72,11 +84,11 @@ SELECT is(jsonb_array_length(public.export_my_data() -> 'receipts'), 1, 'A expor
 SELECT is(
   (SELECT jsonb_object_agg(k, jsonb_array_length(public.export_my_data() -> k))
      FROM unnest(ARRAY['work_diary_entries','work_files','work_phases','work_measurements','work_quotes','work_quote_offers','work_stock_items','work_stock_moves']) k),
-  '{"work_diary_entries":2,"work_files":1,"work_phases":1,"work_measurements":1,"work_quotes":1,"work_quote_offers":1,"work_stock_items":1,"work_stock_moves":1}'::jsonb,
+  '{"work_diary_entries":2,"work_files":2,"work_phases":1,"work_measurements":1,"work_quotes":1,"work_quote_offers":1,"work_stock_items":1,"work_stock_moves":1}'::jsonb,
   'A exporta as linhas do diário, arquivos, cronograma, medição, cotações e estoque da própria obra');
 
 -- Exportação de B: a obra própria e a participação na obra de A, nada de A.
-SELECT set_config('request.jwt.claims', '{"sub":"12000000-0000-4000-8000-0000000000b1","role":"authenticated"}', true);
+SELECT set_config('request.jwt.claims', pg_temp.account_claims('12000000-0000-4000-8000-0000000000b1'), true);
 SELECT is(public.export_my_data() -> 'works' -> 0 ->> 'name', 'Obra B', 'B exporta só a própria obra');
 SELECT is(jsonb_array_length(public.export_my_data() -> 'expenses'), 0, 'B não exporta despesa de A');
 SELECT is(public.export_my_data() -> 'receipts', '[]'::jsonb, 'tabela sem linhas vira lista vazia');
@@ -89,7 +101,7 @@ SELECT is(
   'B não exporta nenhuma linha do plano "Obra e pessoas" da obra de A');
 
 -- Exportação de C (lançador): só a despesa que lançou, nada mais da obra de A.
-SELECT set_config('request.jwt.claims', '{"sub":"12000000-0000-4000-8000-0000000000c1","role":"authenticated"}', true);
+SELECT set_config('request.jwt.claims', pg_temp.account_claims('12000000-0000-4000-8000-0000000000c1'), true);
 SELECT is(jsonb_array_length(public.export_my_data() -> 'expenses'), 1, 'C exporta a despesa que lançou');
 SELECT is(public.export_my_data() -> 'expenses' -> 0 ->> 'description', 'Areia', 'a despesa exportada por C é a dele');
 SELECT is(jsonb_array_length(public.export_my_data() -> 'works'), 0, 'C não exporta a obra de A');
@@ -99,7 +111,7 @@ SELECT is(
 SELECT is(public.export_my_data() -> 'work_stock_items', '[]'::jsonb, 'C não exporta o estoque de A');
 
 -- B (convidado) exclui a conta: some B, a obra de A fica.
-SELECT set_config('request.jwt.claims', '{"sub":"12000000-0000-4000-8000-0000000000b1","role":"authenticated"}', true);
+SELECT set_config('request.jwt.claims', pg_temp.account_claims('12000000-0000-4000-8000-0000000000b1'), true);
 SELECT lives_ok($$SELECT public.delete_my_account()$$, 'B exclui a própria conta');
 RESET ROLE;
 SELECT is((SELECT count(*) FROM auth.users WHERE id = '12000000-0000-4000-8000-0000000000b1'), 0::bigint, 'usuário B apagado');
@@ -112,16 +124,22 @@ SELECT is((SELECT count(*) FROM public.expenses WHERE owner_id = '12000000-0000-
 
 -- C (lançador) exclui a conta: a despesa que lançou fica com A, sem autor.
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub":"12000000-0000-4000-8000-0000000000c1","role":"authenticated"}', true);
+SELECT set_config('request.jwt.claims', pg_temp.account_claims('12000000-0000-4000-8000-0000000000c1'), true);
 SELECT lives_ok($$SELECT public.delete_my_account()$$, 'C (lançador) exclui a própria conta');
 RESET ROLE;
 SELECT is((SELECT count(*) FROM auth.users WHERE id = '12000000-0000-4000-8000-0000000000c1'), 0::bigint, 'usuário C apagado');
 SELECT is((SELECT created_by FROM public.expenses WHERE id = '12000000-0000-4000-8000-0000000e0c01'), NULL::uuid, 'despesa lançada por C fica com A, sem autor');
 
+SELECT is((SELECT created_by FROM public.work_files WHERE title = 'Foto do lançador'), NULL::uuid, 'foto do lançador fica na obra do dono sem autor');
+SELECT is((SELECT count(*) FROM storage.objects WHERE bucket_id = 'work-files' AND name LIKE '12000000-0000-4000-8000-0000000000a1/%'), 1::bigint, 'exclusão do lançador preserva o arquivo no Storage da obra do dono');
+-- Simulate the owner's Storage API cleanup before account deletion.
+SELECT set_config('storage.allow_delete_query', 'true', true);
+DELETE FROM storage.objects WHERE bucket_id = 'work-files' AND name LIKE '12000000-0000-4000-8000-0000000000a1/%';
+
 -- A (dono com todos os dados) exclui a conta: tudo some, inclusive a despesa que
 -- trava a categoria (expenses -> categories é RESTRICT dentro da cascata da obra).
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub":"12000000-0000-4000-8000-0000000000a1","role":"authenticated"}', true);
+SELECT set_config('request.jwt.claims', pg_temp.account_claims('12000000-0000-4000-8000-0000000000a1'), true);
 SELECT lives_ok($$SELECT public.delete_my_account()$$, 'A (dono completo) exclui a própria conta');
 RESET ROLE;
 SELECT is((SELECT count(*) FROM auth.users WHERE id = '12000000-0000-4000-8000-0000000000a1'), 0::bigint, 'usuário A apagado');

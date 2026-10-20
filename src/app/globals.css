@@ -2176,10 +2176,13 @@ h3,
   .expense-actions[data-pinned] {
     position: sticky;
     /* acima da barra inferior e do botão central "+", que sobressai ~1rem dela */
-    bottom: calc(3.875rem + var(--sab) + 1.25rem);
-    z-index: 10;
+    bottom: calc(3.875rem + var(--sab) + 0.625rem);
+    z-index: 20;
     background: var(--surface);
-    box-shadow: 0 -6px 12px -4px rgb(0 0 0 / 8%);
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+    padding: 0.625rem;
+    box-shadow: 0 -4px 16px -2px rgb(0 0 0 / 12%);
   }
   /* "Salvar e lançar outra" é mais longo: fatia maior para caber em uma linha. */
   .expense-actions.grid-cols-2 { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); }
@@ -2233,3 +2236,4 @@ h3,
   .summary-categories td[data-wide]::before { display: none; }
   .summary-categories td[data-wide] { font-size: 0.8125rem; }
 }
+

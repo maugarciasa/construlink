@@ -72,6 +72,10 @@ describe("cotações de fornecedores", () => {
     const seen = await listQuotes(viewer.client, s.workA);
     expect(seen.ok && seen.data.map((q) => [q.item, q.offers.length])).toEqual([["Cimento", 3]]);
     expect(await chooseOffer(viewer.client, offers[2])).toEqual({ ok: false, error: "Proposta não encontrada." });
+    for (const user of [viewer, launcher, s.userB]) {
+      expect(await launchChosenOffer(user.client, s.userA.id, { workId: s.workA, quoteId, categoryId: s.categoryA, dueOn: "2026-11-10" }))
+        .toEqual({ ok: false, error: "Cotação não encontrada." });
+    }
     expect((await addOffer(viewer.client, s.userA.id, { workId: s.workA, quoteId, supplier: "Do acompanhante", totalCents: 1, deliveryDays: null })).ok).toBe(false);
     expect((await deleteQuote(viewer.client, s.workA, quoteId)).ok).toBe(false);
 

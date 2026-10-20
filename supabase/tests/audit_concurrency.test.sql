@@ -46,6 +46,10 @@ SELECT throws_ok($$SELECT public.save_professional_agreement('28000000-0000-4000
   '23505', NULL, 'duplicatas antigas exigem revisão');
 SELECT is((SELECT sum(agreed_cents) FROM public.professional_agreements WHERE work_id = '28000000-0000-4000-8000-0000000000a1'), 50000::numeric, 'valores legados intactos');
 
+RESET ROLE;
+INSERT INTO auth.sessions (id, user_id, created_at) VALUES ('18000000-0000-4000-8000-0000000000a1', '18000000-0000-4000-8000-0000000000a1', now());
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claims', jsonb_build_object('sub', '18000000-0000-4000-8000-0000000000a1', 'role', 'authenticated', 'session_id', '18000000-0000-4000-8000-0000000000a1', 'amr', jsonb_build_array(jsonb_build_object('method', 'password', 'timestamp', floor(extract(epoch from now())))))::text, true);
 SELECT lives_ok($$SELECT public.delete_my_account()$$, 'exclusão de conta continua funcionando com despesas e combinados');
 RESET ROLE;
 SELECT is((SELECT count(*) FROM public.expenses WHERE owner_id = '18000000-0000-4000-8000-0000000000a1'), 0::bigint, 'exclusão de conta conserva cascade explícito');
