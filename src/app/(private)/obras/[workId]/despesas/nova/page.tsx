@@ -27,6 +27,16 @@ export default async function NewExpensePage({ params }: { params: Promise<{ wor
         <p className="ui-page-eyebrow">{work.name}</p>
         <h1 className="ui-page-title">Nova despesa</h1>
       </div>
+      {categories.data?.length ? null : (
+        <p className="text-sm text-[var(--muted)]" role="note">
+          {categories.error ? "Não foi possível carregar as categorias. Recarregue a página." : role === "owner" ? (
+            <>
+              Esta obra ainda não tem categorias. Crie uma em{" "}
+              <Link className="underline" href={`/obras/${work.id}/categorias`}>Categorias</Link>.
+            </>
+          ) : "Esta obra ainda não tem categorias. Peça ao dono da obra para criar uma."}
+        </p>
+      )}
       <ExpenseForm
         categories={categories.data ?? []}
         counterparties={counterparties}

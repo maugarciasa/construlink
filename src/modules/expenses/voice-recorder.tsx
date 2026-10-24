@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { Mic, Square } from "lucide-react";
 import { Button, FieldError } from "@/components/ui";
 import { transcribeExpenseAction, type VoiceExpenseData } from "@/modules/assistant/actions";
+import { offlineMessageOrThrow } from "./offline-draft";
 
 const MAX_SECONDS = 90;
 
@@ -78,7 +79,7 @@ export function VoiceRecorder({ workId, prepareResult }: { workId: string; prepa
       body.set("file", new Blob(chunks, { type }), "voz");
       body.set("workId", workId);
       startProcessing(async () => {
-        const result = await transcribeExpenseAction(body);
+        const result = await transcribeExpenseAction(body).catch((error: unknown) => ({ ok: false as const, error: offlineMessageOrThrow(error) }));
         if (result.ok) onResult(result.data);
         else setError(result.error);
       });

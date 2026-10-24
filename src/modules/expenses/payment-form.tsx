@@ -8,6 +8,7 @@ import { FieldMessages } from "@/modules/shared/field-messages";
 import { fieldErrorProps } from "@/modules/shared/field-errors";
 import type { ActionState } from "@/modules/shared/result";
 import { registerPaymentAction } from "./actions";
+import { offlineMessageOrThrow } from "./offline-draft";
 import { PAYMENT_METHODS } from "./schema";
 import type { PaymentRow } from "./payment-status";
 
@@ -38,7 +39,10 @@ export function PaymentForm({
   correcting?: PaymentRow;
 }) {
   const router = useRouter();
-  const [state, save, saving] = useActionState<ActionState, FormData>(registerPaymentAction, {});
+  const [state, save, saving] = useActionState<ActionState, FormData>(
+    (prev, body) => registerPaymentAction(prev, body).catch((error: unknown) => ({ error: offlineMessageOrThrow(error) })),
+    {},
+  );
   const formRef = useRef<HTMLFormElement>(null);
   const amountRef = useRef<HTMLInputElement>(null);
   const requestKeyRef = useRef<string | undefined>(undefined);
