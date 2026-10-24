@@ -2,6 +2,18 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/). A versão vive em `package.json`; o SHA do commit publicado aparece em `/api/health/release`.
 
+## [1.24.2] - 2026-10-24
+
+### Segurança
+- Next.js 16.3.8 -> 16.4.3: corrige execução remota de código sem autenticação no Image Optimization com SVG (GHSA-2464-fhr4-w9xw) e em funções `use cache` (GHSA-673q-mjm6-r5xr), além de negação de serviço em Server Actions (GHSA-p3m5-59mp-jv5r).
+- Zod 4.6.5 -> 4.6.7: corrige exaustão de memória ao validar coleções grandes (GHSA-mrhx-c7xc-m3w5).
+- React 19.3.1, supabase-js 2.118.0 e Vitest 5.0.5 (dev, avisos do Vite e do mocker). `npm audit` sem vulnerabilidades.
+
+### Corrigido
+- Falha de rede ao ler nota, transcrever áudio ou registrar pagamento mostra "Sem sinal" em vez de trocar a página pela tela de erro e perder o que foi digitado.
+- Orçamento: apagar o valor previsto salva zero em vez de "Valor previsto inválido".
+- Nova despesa: sem categoria escolhida, a mensagem é "Escolha a categoria" (era "Invalid UUID"), e a página avisa quando a obra ainda não tem categorias.
+
 ## [1.24.1] - 2026-10-20
 
 ### Otimizado
