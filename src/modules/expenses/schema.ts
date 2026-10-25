@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MAX_AMOUNT_CENTS } from "@/modules/shared/money-limits";
+import { INVALID_AMOUNT_MESSAGE, MAX_AMOUNT_CENTS } from "@/modules/shared/money-limits";
 
 const optionalText = (max: number) =>
   z
@@ -28,8 +28,8 @@ export const expenseInputSchema = z
   categoryId: z.uuid("Escolha a categoria"),
   occurredOn: z.iso.date("Data inválida"),
   amountCents: z
-    .number("Valor inválido")
-    .int("Valor inválido")
+    .number(INVALID_AMOUNT_MESSAGE)
+    .int(INVALID_AMOUNT_MESSAGE)
     .positive("Informe um valor maior que zero")
     .max(MAX_AMOUNT_CENTS, "Valor alto demais"),
   description: z.string().trim().min(1, "Informe a descrição").max(200),
@@ -53,8 +53,8 @@ export const paymentInputSchema = z.object({
   expenseId: z.uuid(),
   requestKey: z.uuid(),
   amountCents: z
-    .number("Valor inválido")
-    .int("Valor inválido")
+    .number(INVALID_AMOUNT_MESSAGE)
+    .int(INVALID_AMOUNT_MESSAGE)
     .positive("Informe um valor maior que zero")
     .max(MAX_AMOUNT_CENTS, "Valor alto demais"),
   paidOn: z.iso.date("Data inválida"),

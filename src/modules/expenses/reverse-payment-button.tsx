@@ -6,7 +6,7 @@ import type { ActionState } from "@/modules/shared/result";
 import { reversePaymentAction } from "./actions";
 
 /** Estorno pede confirmação. O formulário só existe para o dono (a página decide). */
-export function ReversePaymentButton({ workId, paymentId }: { workId: string; paymentId: string }) {
+export function ReversePaymentButton({ workId, paymentId, label }: { workId: string; paymentId: string; label: string }) {
   const [state, reverse, pending] = useActionState<ActionState, FormData>(reversePaymentAction, {});
   const form = useRef<HTMLFormElement>(null);
   return (
@@ -20,7 +20,7 @@ export function ReversePaymentButton({ workId, paymentId }: { workId: string; pa
         title="Estornar este pagamento?"
         tone="danger"
         trigger={(open) => (
-          <Button disabled={pending} onClick={open} type="button" variant="danger-soft">
+          <Button aria-label={label} disabled={pending} onClick={open} type="button" variant="danger-soft">
             {pending ? "Estornando…" : "Estornar"}
           </Button>
         )}
