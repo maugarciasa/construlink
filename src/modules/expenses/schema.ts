@@ -25,7 +25,7 @@ export const expenseInputSchema = z
   id: z.uuid().optional(),
   creationKey: z.uuid().optional(),
   workId: z.uuid(),
-  categoryId: z.uuid(),
+  categoryId: z.uuid("Escolha a categoria"),
   occurredOn: z.iso.date("Data inválida"),
   amountCents: z
     .number("Valor inválido")

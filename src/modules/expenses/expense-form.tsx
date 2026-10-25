@@ -18,7 +18,7 @@ import { retryExpenseId } from "./form-helpers";
 import type { NfeKey } from "./nfe-key";
 import { NFE_VALUE_NOTICE } from "./nfe-key-field";
 import { useDraftUser } from "./draft-user";
-import { QUEUED_MESSAGE } from "./offline-draft";
+import { offlineMessageOrThrow, QUEUED_MESSAGE } from "./offline-draft";
 import { PaymentFields } from "./payment-fields";
 import { ReceiptOptions, ReceiptQuickActions } from "./receipt-options";
 import { photosError, useReceiptPhotos } from "./use-receipt-photos";
@@ -182,7 +182,7 @@ export function ExpenseForm({
     const body = new FormData();
     body.set("file", file);
     startScan(async () => {
-      const result = await scanReceiptAction(body);
+      const result = await scanReceiptAction(body).catch((error: unknown) => ({ ok: false as const, error: offlineMessageOrThrow(error) }));
       if (request !== scanRequest.current) return;
       if (!result.ok) {
         setScanError(result.error);

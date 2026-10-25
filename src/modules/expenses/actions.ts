@@ -166,7 +166,8 @@ export async function saveBudgetItemAction(_prev: ActionState, formData: FormDat
   const input = {
     workId: formText(formData, "workId"),
     categoryId: formText(formData, "categoryId"),
-    plannedCents: brlToCents(formText(formData, "planned")),
+    // Campo apagado é como a tela mostra "sem orçamento": vale zero.
+    plannedCents: formText(formData, "planned").trim() ? brlToCents(formText(formData, "planned")) : 0,
   };
   if (await isReadOnlyWork(s.db, s.userId, input.workId)) return { error: READ_ONLY_ERROR };
   return done(await saveBudgetItem(s.db, s.userId, input), input.workId, "Orçamento salvo");

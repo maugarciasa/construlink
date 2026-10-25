@@ -45,6 +45,12 @@ export function isNetworkFailure(error: unknown, online: boolean): boolean {
   return error.name === "TypeError" && NETWORK_MESSAGE.test(error.message);
 }
 
+// Falha de rede ao chamar uma Server Action vira aviso; qualquer outro erro segue para o error boundary.
+export function offlineMessageOrThrow(error: unknown, online = navigator.onLine): string {
+  if (isNetworkFailure(error, online)) return EDIT_OFFLINE_MESSAGE;
+  throw error;
+}
+
 export function draftFromFormData(formData: FormData): DraftFields {
   const fields = {} as DraftFields;
   for (const key of DRAFT_FIELDS) {

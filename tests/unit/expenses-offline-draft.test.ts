@@ -10,6 +10,8 @@ import {
   syncableDrafts,
   draftToFormData,
   isNetworkFailure,
+  offlineMessageOrThrow,
+  EDIT_OFFLINE_MESSAGE,
   offlineDecision,
   pendingLabel,
   sortDrafts,
@@ -143,5 +145,17 @@ describe("rascunhos por usuário e com erro", () => {
     const body = draftToFormData({ ...draftFromFormData(new FormData()), ...{ userId: "u1", lastError: "x" } } as never);
     expect(body.has("userId")).toBe(false);
     expect(body.has("lastError")).toBe(false);
+  });
+});
+
+describe("offlineMessageOrThrow", () => {
+  it("turns a network failure into the offline notice", () => {
+    expect(offlineMessageOrThrow(new TypeError("Failed to fetch"), true)).toBe(EDIT_OFFLINE_MESSAGE);
+    expect(offlineMessageOrThrow(new Error("qualquer"), false)).toBe(EDIT_OFFLINE_MESSAGE);
+  });
+
+  it("rethrows any other error for the error boundary", () => {
+    const bug = new TypeError("x is undefined");
+    expect(() => offlineMessageOrThrow(bug, true)).toThrow(bug);
   });
 });
