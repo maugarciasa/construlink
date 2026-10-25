@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { Trash2 } from "lucide-react";
 import { Button, Card, FieldError, FieldLabel, Input } from "@/components/ui";
 import { keepFieldsOnSubmit, useSuccessKey } from "@/modules/shared/keep-fields";
@@ -18,12 +18,14 @@ const kinds = [
 function CategoryRow({ workId, id, name, kind }: { workId: string; id: string; name: string; kind: string }) {
   const [saveState, save, saving] = useActionState<ActionState, FormData>(saveCategoryAction, {});
   const [deleteState, remove, deleting] = useActionState<ActionState, FormData>(deleteCategoryAction, {});
-  const error = saveState.error ?? deleteState.error;
+  // Mostra só o erro da última ação; senão um erro de salvar antigo esconde o de excluir.
+  const [last, setLast] = useState<"save" | "delete">("save");
+  const error = last === "save" ? saveState.error : deleteState.error;
   const deleteFormId = `delete-category-${id}`;
   return (
     <li className="grid gap-1 !rounded-none !bg-transparent py-3">
       {/* Excluir envia o form de exclusão abaixo (atributo form) e fica na mesma linha do Salvar. */}
-      <form action={save} className="flex flex-wrap gap-2" onSubmit={keepFieldsOnSubmit(save)}>
+      <form action={save} className="flex flex-wrap gap-2" onSubmit={(event) => { setLast("save"); keepFieldsOnSubmit(save)(event); }}>
         <input name="workId" type="hidden" value={workId} />
         <input name="id" type="hidden" value={id} />
         <Input enterKeyHint="next" aria-label={`Nome da categoria ${name}`} className="min-w-0 flex-[1_1_100%] sm:flex-[1_1_10rem]" defaultValue={name} maxLength={80} {...fieldErrorProps(saveState, "name", `category-error-${id}`)} name="name" required />
@@ -31,7 +33,7 @@ function CategoryRow({ workId, id, name, kind }: { workId: string; id: string; n
           {kinds.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
         </select>
         <Button disabled={saving} type="submit" variant="secondary">Salvar</Button>
-        <Button aria-label={`Excluir categoria ${name}`} className="ui-button-icon" disabled={deleting} form={deleteFormId} type="submit" variant="danger-soft">
+        <Button aria-label={`Excluir categoria ${name}`} className="ui-button-icon" disabled={deleting} form={deleteFormId} onClick={() => setLast("delete")} type="submit" variant="danger-soft">
           <Trash2 aria-hidden="true" size={16} />
         </Button>
       </form>

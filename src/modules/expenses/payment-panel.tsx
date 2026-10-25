@@ -99,10 +99,10 @@ export function PaymentPanel({
                     ) : null}
                     {canManage && !reversed ? (
                       <div className="flex flex-wrap items-center gap-2">
-                        <Link className="ui-button ui-button-secondary" href={`/obras/${workId}/despesas/${expense.id}?corrigir=${p.id}#pagamento-form`}>
+                        <Link aria-label={`Corrigir pagamento de ${formatDateBR(p.paid_on)}`} className="ui-button ui-button-secondary" href={`/obras/${workId}/despesas/${expense.id}?corrigir=${p.id}#pagamento-form`}>
                           Corrigir
                         </Link>
-                        <ReversePaymentButton paymentId={p.id} workId={workId} />
+                        <ReversePaymentButton label={`Estornar pagamento de ${formatDateBR(p.paid_on)}`} paymentId={p.id} workId={workId} />
                       </div>
                     ) : null}
                   </li>

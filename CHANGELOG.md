@@ -2,6 +2,13 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/). A versão vive em `package.json`; o SHA do commit publicado aparece em `/api/health/release`.
 
+## [1.24.3] - 2026-10-25
+
+### Corrigido
+- Categorias: o erro mostrado na linha é o da última ação (salvar ou excluir), não mais um erro antigo de salvar escondendo o de excluir.
+- Botões Estornar e Corrigir do histórico de pagamentos ganham nome acessível com a data do pagamento, para leitores de tela distinguirem os itens.
+- Valor digitado com ponto nos centavos (ex.: 1.23) segue recusado, agora com a dica "Use vírgula nos centavos, ex.: 1.234,56" em despesas, profissionais e cotações.
+
 ## [1.24.2] - 2026-10-24
 
 ### Segurança

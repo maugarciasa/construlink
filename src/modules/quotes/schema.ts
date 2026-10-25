@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { isISODate } from "@/lib/dates";
-import { MAX_AMOUNT_CENTS } from "@/modules/shared/money-limits";
+import { INVALID_AMOUNT_MESSAGE, MAX_AMOUNT_CENTS } from "@/modules/shared/money-limits";
 
 export const quoteInputSchema = z.object({
   workId: z.uuid("Obra inválida"),
@@ -14,7 +14,7 @@ export const offerInputSchema = z.object({
   workId: z.uuid("Obra inválida"),
   quoteId: z.uuid("Cotação não encontrada."),
   supplier: z.string().trim().min(1, "Informe o fornecedor").max(150, "Nome longo demais (máximo 150 letras)"),
-  totalCents: z.number("Valor inválido").int("Valor inválido").positive("Informe um valor maior que zero").max(MAX_AMOUNT_CENTS, "Valor alto demais"),
+  totalCents: z.number(INVALID_AMOUNT_MESSAGE).int(INVALID_AMOUNT_MESSAGE).positive("Informe um valor maior que zero").max(MAX_AMOUNT_CENTS, "Valor alto demais"),
   deliveryDays: z.number("Prazo inválido").int("Use um número inteiro de dias").min(0, "O prazo vai de 0 a 365 dias").max(365, "O prazo vai de 0 a 365 dias").nullable(),
   note: z
     .string()
