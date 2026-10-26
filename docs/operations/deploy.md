@@ -93,7 +93,7 @@ O servidor Next.js emite cabeçalhos de segurança estritos em todas as rotas (`
 - `X-Content-Type-Options: nosniff`
 - `Referrer-Policy: strict-origin-when-cross-origin`
 - `X-Frame-Options: DENY`
-- `Permissions-Policy: camera=(self), microphone=(), geolocation=()` (habilita câmera na mesma origem para captura pelo receipt scanner)
+- `Permissions-Policy: camera=(self), microphone=(self), geolocation=()` (habilita câmera na mesma origem para captura pelo receipt scanner)
 - `Strict-Transport-Security: max-age=31536000; includeSubDomains` (em produção com HTTPS)
 - `Content-Security-Policy`: montada por requisição em `src/proxy.ts` (`src/lib/csp.ts`), ativa em produção e `Report-Only` em desenvolvimento. `script-src 'self' 'nonce-<novo a cada resposta>' 'strict-dynamic'`, `worker-src 'self'`, `default-src 'self'`, `frame-ancestors 'none'`, `connect-src 'self' <supabase>`, `img-src 'self' data: blob: <supabase>`, `style-src 'self' 'unsafe-inline'`, `font-src 'self' data:`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`. O nonce só existe em página renderizada na hora, por isso o layout raiz usa `dynamic = "force-dynamic"`.
 - Cookies de sessão do Supabase: configurados com atributo `Secure` em conexões HTTPS (`getSupabaseCookieOptions()`).

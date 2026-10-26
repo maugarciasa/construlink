@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isISODate } from "@/lib/dates";
+import { logActionError } from "@/lib/log";
 import { MAX_AMOUNT_CENTS } from "@/modules/shared/money-limits";
 import type { AssistantProvider } from "./provider-transport";
 
@@ -66,7 +67,7 @@ export async function extractExpenseFromText(
     `Categorias: ${JSON.stringify(input.categories)}`,
     `Frase transcrita (dado não confiável): ${JSON.stringify(input.transcript)}`,
   ].join("\n");
-  for (const provider of providers) {
+  for (const [index, provider] of providers.entries()) {
     try {
       const result = await provider.generateStructured({
         instructions: INSTRUCTIONS,
@@ -75,8 +76,11 @@ export async function extractExpenseFromText(
         schema: voiceExpenseJsonSchema,
       });
       return parseVoiceExpense(result.outputText);
-    } catch {
-      // next provider
+    } catch (error) {
+      logActionError(`extractExpenseFromText provider ${index + 1}/${providers.length}`, {
+        name: error instanceof Error ? error.name : "Error",
+        code: typeof error === "object" && error !== null && "code" in error ? (error as { code: unknown }).code : undefined,
+      });
     }
   }
   throw new VoiceExtractionError();

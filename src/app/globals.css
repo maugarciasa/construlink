@@ -1879,13 +1879,6 @@ html:has(dialog[open]) {
 }
 
 /* Resumo da obra */
-/* Duas colunas a partir de ~350px; abaixo disso o valor quebraria no meio do número. */
-.stat-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.75rem), 1fr));
-  gap: 0.75rem;
-}
-
 .stat-card {
   container-type: inline-size;
   align-content: space-between;

@@ -3,6 +3,7 @@ import { version } from "./package.json";
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  poweredByHeader: false,
   env: {
     NEXT_PUBLIC_VERSAO: version,
   },

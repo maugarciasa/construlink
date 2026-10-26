@@ -7,7 +7,7 @@ import { MAX_RECEIPT_BYTES } from "@/modules/shared/receipt-limits";
 import { keepFieldsOnSubmit, useSuccessKey } from "@/modules/shared/keep-fields";
 import type { ActionState } from "@/modules/shared/result";
 import { uploadDocumentAction } from "./actions";
-import { DOC_TYPE_LABEL } from "./schema";
+import { DOC_TYPE_LABEL } from "./labels";
 
 export function DocumentForm({ workId }: { workId: string }) {
   const [state, upload, pending] = useActionState<ActionState, FormData>(uploadDocumentAction, {});

@@ -21,6 +21,11 @@ services:
       CONSTRULINK_AI_MAX_OUTPUT_TOKENS: ${CONSTRULINK_AI_MAX_OUTPUT_TOKENS:-}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       CONSTRULINK_OPENROUTER_MODEL: ${CONSTRULINK_OPENROUTER_MODEL:-}
+      # Alerta de vencimento: sem as quatro, /api/cron/vencimentos responde 503 e o aviso some em silêncio.
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
+      CRON_SECRET: ${CRON_SECRET:-}
     ports:
       - "127.0.0.1:${APP_PORT:-3000}:3000"
     healthcheck:

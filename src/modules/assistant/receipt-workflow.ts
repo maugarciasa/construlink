@@ -1,6 +1,14 @@
+import { logActionError } from "@/lib/log";
 import type { AssistantProvider } from "./provider-transport";
 import { parseReceiptExtraction, ReceiptScanError } from "./receipt-scanner";
 import type { ReceiptExtractionOutput } from "./schemas";
+
+/** Registra qual provedor falhou e por quê, sem a mensagem (pode carregar trecho da nota ou da frase). */
+function logProviderFailure(action: string, index: number, total: number, error: unknown): void {
+  const name = error instanceof Error ? error.name : "Error";
+  const code = typeof error === "object" && error !== null && "code" in error ? (error as { code: unknown }).code : undefined;
+  logActionError(`${action} provider ${index + 1}/${total}`, { name, code });
+}
 
 export const SCAN_MIME_TYPES = ["image/jpeg", "image/png", "image/webp", "application/pdf"] as const;
 
@@ -25,12 +33,12 @@ export async function scanReceiptImage(
   providers: AssistantProvider[],
   input: { imageBase64: string; mimeType: string },
 ): Promise<ReceiptExtractionOutput> {
-  for (const provider of providers) {
+  for (const [index, provider] of providers.entries()) {
     try {
       const result = await provider.generateMultimodal(input);
       return parseReceiptExtraction(result.outputText);
-    } catch {
-      // next provider
+    } catch (error) {
+      logProviderFailure("scanReceiptImage", index, providers.length, error);
     }
   }
   throw new ReceiptScanError();
