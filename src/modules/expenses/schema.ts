@@ -9,15 +9,7 @@ const optionalText = (max: number) =>
     .optional()
     .transform((value) => (value ? value : undefined));
 
-export const PAYMENT_METHODS = {
-  pix: "Pix",
-  dinheiro: "Dinheiro",
-  transferencia: "Transferência",
-  boleto: "Boleto",
-  cartao: "Cartão",
-  cheque: "Cheque",
-  outro: "Outro",
-} as const;
+export { PAYMENT_METHODS } from "./payment-methods";
 export const PAYMENT_METHOD_KEYS = ["pix", "dinheiro", "transferencia", "boleto", "cartao", "cheque", "outro"] as const;
 
 export const expenseInputSchema = z

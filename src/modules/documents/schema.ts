@@ -1,14 +1,7 @@
 import { z } from "zod";
 import { isISODate } from "@/lib/dates";
-import type { DocType } from "./work-files";
 
-export const DOC_TYPE_LABEL: Record<DocType, string> = {
-  alvara: "Alvará",
-  art: "ART",
-  projeto: "Projeto",
-  contrato: "Contrato",
-  outro: "Outro",
-};
+export { DOC_TYPE_LABEL } from "./labels";
 
 export const documentInputSchema = z.object({
   workId: z.uuid("Obra inválida"),

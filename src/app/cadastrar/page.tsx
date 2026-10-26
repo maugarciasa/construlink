@@ -21,7 +21,7 @@ export default function RegisterPage() {
               aria-hidden="true"
               className="h-full w-full object-cover"
               height={48}
-              src="/icons/icon-192.png"
+              src="/icons/logo-96.png"
               unoptimized
               width={48}
             />

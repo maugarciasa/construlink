@@ -9,7 +9,7 @@ import { fieldErrorProps } from "@/modules/shared/field-errors";
 import type { ActionState } from "@/modules/shared/result";
 import { registerPaymentAction } from "./actions";
 import { offlineMessageOrThrow } from "./offline-draft";
-import { PAYMENT_METHODS } from "./schema";
+import { PAYMENT_METHODS } from "./payment-methods";
 import type { PaymentRow } from "./payment-status";
 
 // Campo de cada erro de validação do pagamento (chave do fieldErrors -> id do input).

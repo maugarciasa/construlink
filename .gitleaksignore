@@ -9,3 +9,7 @@
 8271a62a77b76fdaecac9918d01a543690e4f517:tests/unit/cron-vencimentos-route.test.ts:generic-api-key:11
 # Fixture do teste de segredo curto do cron (commit 4451f93): valor fictício, não é credencial.
 4451f93045de833c044c714e5ce6d39c082338d9:tests/unit/cron-vencimentos-route.test.ts:generic-api-key:33
+# Fixtures fictícias nas branches atuais (hashes pós-squash), mesmo conteúdo das entradas acima.
+07b969ee11731cc2e68bbe4e8cc6a009b546eb6c:tests/unit/cron-vencimentos-route.test.ts:generic-api-key:33
+55f19f3d363c2e73c00d6b38c8de550917e275ba:docs/superpowers/plans/2026-10-10-02-alerta-vencimento-web-push.md:generic-api-key:639
+55f19f3d363c2e73c00d6b38c8de550917e275ba:docs/superpowers/plans/2026-10-10-02-alerta-vencimento-web-push.md:generic-api-key:778

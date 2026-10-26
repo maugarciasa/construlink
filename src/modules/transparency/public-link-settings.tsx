@@ -6,7 +6,8 @@ import { Button, ConfirmDialog, FieldError, FieldLabel, Input } from "@/componen
 import { formatTimestampBR } from "@/modules/sharing/invite";
 import type { ActionState } from "@/modules/shared/result";
 import { createPublicLinkAction, revokePublicLinkAction } from "./actions";
-import { type PublicLink, publicLinkPath } from "./service";
+import { publicLinkPath } from "./paths";
+import type { PublicLink } from "./service";
 
 function shows(link: PublicLink) {
   return [link.showTotals && "totais", link.showCategories && "categorias", link.showBudget && "previsto", link.showProgress && "andamento"].filter(Boolean).join(", ");

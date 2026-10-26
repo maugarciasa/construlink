@@ -9,7 +9,7 @@ export interface PublicLink {
   showTotals: boolean; showCategories: boolean; showBudget: boolean; showProgress: boolean; expiresAt: string | null;
 }
 
-export const publicLinkPath = (token: string) => `/transparencia/${token}`;
+export { publicLinkPath } from "./paths";
 
 export async function createPublicLink(db: Db, input: unknown): Promise<ServiceResult<{ token: string }>> {
   const parsed = publicLinkInputSchema.safeParse(input);

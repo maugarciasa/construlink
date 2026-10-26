@@ -2,6 +2,8 @@
 
 Atualizado em 08/10/2026. A produção está no ar em `https://construlink.nallon.com.br` (VPS `nexus` com `docker compose` em `/opt/construlink` e projeto Supabase próprio); o commit publicado e o histórico de deploys estão em [environment-record.md](environment-record.md). Staging, restore integral comprovado e rollback praticado continuam pendentes.
 
+> **Parcialmente histórico.** As partes sobre staging independente, EasyPanel e registro de imagens descrevem um plano que não foi adotado. O roteiro seguido de verdade (imagem construída localmente, `docker save | ssh`, script de release com rollback) está em [deploy.md](deploy.md) e [environment-record.md](environment-record.md). Em conflito, vale o `deploy.md`.
+
 ## 1. Ambientes independentes
 
 | Ambiente | Aplicação | Dados | Finalidade |
@@ -63,7 +65,7 @@ Cabeçalhos de segurança (configurados em `next.config.ts` e aplicados a todas 
 - `X-Content-Type-Options: nosniff`
 - `Referrer-Policy: strict-origin-when-cross-origin`
 - `X-Frame-Options: DENY`
-- `Permissions-Policy: camera=(self), microphone=(), geolocation=()` (habilita câmera na mesma origem para captura pelo receipt scanner)
+- `Permissions-Policy: camera=(self), microphone=(self), geolocation=()` (habilita câmera na mesma origem para captura pelo receipt scanner)
 - `Strict-Transport-Security: max-age=31536000; includeSubDomains` (em produção com HTTPS)
 - `Content-Security-Policy`: montada por requisição em `src/proxy.ts` (`src/lib/csp.ts`), ativa em produção e `Report-Only` em desenvolvimento. `script-src 'self' 'nonce-<novo a cada resposta>' 'strict-dynamic'`, `worker-src 'self'`, `default-src 'self'`, `frame-ancestors 'none'`, `connect-src 'self' <supabase>`, `img-src 'self' data: blob: <supabase>`, `style-src 'self' 'unsafe-inline'`, `font-src 'self' data:`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`. O nonce só existe em página renderizada na hora, por isso o layout raiz usa `dynamic = "force-dynamic"`.
 - Cookies de sessão do Supabase: configurados com flag `Secure` em conexões HTTPS (`getSupabaseCookieOptions()`).
