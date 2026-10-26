@@ -20,7 +20,7 @@ export default async function NewExpensePage({ params }: { params: Promise<{ wor
   return (
     <div className="grid max-w-2xl gap-4 max-lg:gap-2">
       <div className="expense-page-head">
-        <Link className="ui-page-back inline-flex items-center gap-1.5 text-xs font-medium text-[var(--muted)] hover:text-[var(--text)] transition-colors mb-0.5" href={`/obras/${work.id}/despesas`}>
+        <Link className="ui-page-back inline-flex min-h-11 items-center gap-1.5 text-xs font-medium text-[var(--muted)] hover:text-[var(--text)] transition-colors mb-0.5" href={`/obras/${work.id}/despesas`}>
           <ArrowLeft aria-hidden="true" size={14} />
           <span>Voltar para despesas</span>
         </Link>
