@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 const MODULES = join(process.cwd(), "src/modules");
 // Pré-login por natureza: quem esquece a senha não tem sessão; o limite por IP protege a ação.
 const PUBLIC_ACTIONS = new Set(["auth/requestPasswordRecoveryAction"]);
-const SESSION_CALL = /\b(getSession|getUser|ownerSession)\(/;
+const SESSION_CALL = /\b(getSession|getUser|requireWorkRole)\(/;
 
 function serverActions() {
   const found: { id: string; body: string }[] = [];

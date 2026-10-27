@@ -2,25 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { getSession } from "@/lib/supabase/server";
 import { formText } from "@/lib/form";
-import { type ActionState, type Db, NOT_SIGNED_IN } from "@/modules/shared/result";
-import { getWorkAccess } from "@/modules/sharing/access";
-import { READ_ONLY_ERROR } from "@/modules/sharing/invite";
+import { type ActionState } from "@/modules/shared/result";
+import { requireWorkRole } from "@/modules/sharing/guard";
 import { createItem, deleteItem, registerMove, updateItem } from "./service";
 
 // Estoque é só do dono: acompanhante só lê e lançador nem vê a página.
 
 const formNumber = (value: string) => (value.trim() === "" ? Number.NaN : Number(value));
-
-/** Sessão do dono da obra, ou o erro que a ação devolve. */
-async function ownerSession(workId: string): Promise<{ db: Db; userId: string } | ActionState> {
-  const s = await getSession();
-  if (!s) return NOT_SIGNED_IN;
-  const access = await getWorkAccess(s.db, s.userId, workId);
-  if (!access || access.role !== "owner") return { error: READ_ONLY_ERROR };
-  return s;
-}
 
 const done = (workId: string, state: ActionState): ActionState => {
   revalidatePath(`/obras/${workId}`, "layout");
@@ -29,7 +18,7 @@ const done = (workId: string, state: ActionState): ActionState => {
 
 export async function createItemAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const workId = formText(formData, "workId");
-  const s = await ownerSession(workId);
+  const s = await requireWorkRole(workId, "owner");
   if (!("db" in s)) return s;
   const minQty = formText(formData, "minQty");
   const result = await createItem(s.db, s.userId, {
@@ -44,7 +33,7 @@ export async function createItemAction(_prev: ActionState, formData: FormData): 
 
 export async function updateItemAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const workId = formText(formData, "workId");
-  const s = await ownerSession(workId);
+  const s = await requireWorkRole(workId, "owner");
   if (!("db" in s)) return s;
   const itemId = z.uuid().safeParse(formText(formData, "itemId"));
   if (!itemId.success) return { error: "Item não encontrado." };
@@ -61,7 +50,7 @@ export async function updateItemAction(_prev: ActionState, formData: FormData): 
 
 export async function registerMoveAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const workId = formText(formData, "workId");
-  const s = await ownerSession(workId);
+  const s = await requireWorkRole(workId, "owner");
   if (!("db" in s)) return s;
   const kind = formText(formData, "kind");
   const result = await registerMove(s.db, s.userId, {
@@ -83,7 +72,7 @@ export async function deleteItemAction(_prev: ActionState, formData: FormData): 
   const parsed = deleteSchema.safeParse({ workId: formText(formData, "workId"), id: formText(formData, "id") });
   if (!parsed.success) return { error: "Item não encontrado." };
   const { workId, id } = parsed.data;
-  const s = await ownerSession(workId);
+  const s = await requireWorkRole(workId, "owner");
   if (!("db" in s)) return s;
   const result = await deleteItem(s.db, workId, id);
   if (!result.ok) return { error: result.error };

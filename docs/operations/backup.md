@@ -5,7 +5,7 @@
 A produção guarda dados reais desde a 0.2.0 e, até 2026-10-08, não tinha backup demonstrado. O backup gerenciado do Supabase cobre só o banco: as fotos do bucket `receipts` ficam de fora. O script local (`scripts/backup.mjs`, abaixo) recusa banco remoto de propósito, então a rotina de produção usa a CLI do Supabase do projeto (`node_modules/.bin/supabase`, 2.118).
 
 1. **Backup gerenciado: não há.** Em 2026-10-09, `supabase backups list --project-ref rghklwmvjolbgjpsqaiv` respondeu `pitr_enabled: false` e nenhum backup físico. O plano atual não guarda cópia; a rotina abaixo é a única. Para ter backup diário gerenciado, mude o plano do projeto.
-2. **Cópia externa, semanal e antes de toda migration em produção.** Num terminal protegido, numa pasta vazia fora do repositório (`$BACKUP_ROOT`), com a CLI autenticada e ligada ao projeto de produção (`supabase link --project-ref <ref>`; confira o ref no painel antes):
+2. **Cópia externa, semanal e antes de toda migration em produção.** Atalho com cifragem (AES-256-GCM, chave por scrypt) e manifest com SHA-256: `BACKUP_ROOT=<pasta nova fora do repo> BACKUP_PASSPHRASE=<16+ caracteres> node scripts/backup-producao.mjs` faz os quatro comandos abaixo, cifra tudo em `cifrado/` e apaga o texto claro. Para ler de volta: `BACKUP_PASSPHRASE=... node scripts/backup-producao.mjs --decrypt <pasta-cifrada> <saida>` (confere o hash de cada arquivo). Guarde a frase-senha longe da pasta do backup. Passo a passo manual, sem cifragem: Num terminal protegido, numa pasta vazia fora do repositório (`$BACKUP_ROOT`), com a CLI autenticada e ligada ao projeto de produção (`supabase link --project-ref <ref>`; confira o ref no painel antes):
 
    ```powershell
    supabase db dump --linked --role-only -f "$BACKUP_ROOT/roles.sql"
@@ -17,6 +17,12 @@ A produção guarda dados reais desde a 0.2.0 e, até 2026-10-08, não tinha bac
 
    `data.sql` inclui `auth.users`. Confira a contagem: `select count(*) from public.receipts` no SQL Editor deve bater com o número de arquivos em `$BACKUP_ROOT/receipts`. Criptografe a pasta inteira antes de levá-la a armazenamento externo e guarde a chave em outro lugar.
 3. **Ensaio de restauração, uma vez e depois a cada mudança grande de schema**, num projeto Supabase novo e descartável (nunca a produção). Siga [backup e restore por CLI](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore) com os três `.sql`, copie as fotos de volta com `storage cp --project-ref <ref-do-ensaio> --recursive "$BACKUP_ROOT/receipts" ss:///receipts`, aponte um `next dev` local para o projeto de ensaio, entre com uma conta restaurada e abra uma despesa com foto. Registre data, duração e divergências em `environment-record.md` e apague o projeto de ensaio.
+
+## Ensaio de restauração do banco de produção (2026-10-27)
+
+`scripts/backup-producao.mjs` gerou o backup cifrado do projeto `rghklwmvjolbgjpsqaiv`; a decifragem devolveu os quatro arquivos com o SHA-256 do manifest. `roles.sql`, `schema.sql` e `data.sql` foram aplicados no Postgres do Supabase local (descartável, depois zerado com `db:reset:local`): voltaram 2 usuários Auth, 1 obra, 12 despesas e 3 recibos, os mesmos números de produção. Os erros do psql foram esperados no local (parâmetro de role sem permissão, chaves primárias repetidas porque o schema `app_private` já existia, bucket padrão e tabelas de vetores do Storage). Ficou sem prova: login após restore (GoTrue) e restore num projeto hospedado.
+
+**Limite conhecido:** a CLI 2.118 lista o bucket (`storage ls`) mas responde `StorageUnsupportedOperationError` em `storage cp` para disco. O script grava o inventário das fotos (`receipts-inventario.json`) e avisa que as imagens não foram copiadas; os comandos `storage cp ... ss:///receipts <pasta>` acima não funcionam nessa versão. Copiar as fotos exige outra versão da CLI ou a Storage API com a chave de serviço, fora do alcance do agente.
 
 ## Limite do script local
 
