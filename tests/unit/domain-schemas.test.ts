@@ -34,6 +34,11 @@ describe("quote schemas", () => {
     expect(quoteInputSchema.safeParse({ workId: id, item: " ", quantity: 1, unit: "un" }).success).toBe(false);
     expect(quoteInputSchema.safeParse({ workId: id, item: "Cimento", quantity: 0, unit: "un" }).success).toBe(false);
     expect(quoteInputSchema.safeParse({ workId: id, item: "Cimento", quantity: 10, unit: "sc" }).success).toBe(true);
+    expect(quoteInputSchema.safeParse({ workId: id, item: "Cimento", quantity: 1.234, unit: "sc" }).success).toBe(true);
+    expect(quoteInputSchema.safeParse({ workId: id, item: "Cimento", quantity: 0.001, unit: "sc" }).success).toBe(true);
+    expect(quoteInputSchema.safeParse({ workId: id, item: "Cimento", quantity: 999_999_999, unit: "sc" }).success).toBe(true);
+    expect(quoteInputSchema.safeParse({ workId: id, item: "Cimento", quantity: 0.0004, unit: "sc" }).success).toBe(false);
+    expect(quoteInputSchema.safeParse({ workId: id, item: "Cimento", quantity: 1.2345, unit: "sc" }).success).toBe(false);
   });
   const offer = { workId: id, quoteId: id, supplier: "Loja", totalCents: 1000, deliveryDays: 3 };
   it("bounds the offer amount and delivery days", () => {

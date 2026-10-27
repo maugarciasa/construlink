@@ -23,6 +23,16 @@ describe("parsePublicSummary", () => {
   });
 });
 
+describe("parsePublicSummary: limite de categorias", () => {
+  const base = { title: null, workName: "Casa", status: "active", expectedEndOn: null };
+  const many = (n: number) => Array.from({ length: n }, (_, i) => ({ name: `C${i}`, spentCents: 0 }));
+  it("aceita até 300 categorias e recusa 301", () => {
+    expect(parsePublicSummary({ ...base, categories: many(201) })).not.toBeNull();
+    expect(parsePublicSummary({ ...base, categories: many(300) })).not.toBeNull();
+    expect(parsePublicSummary({ ...base, categories: many(301) })).toBeNull();
+  });
+});
+
 describe("percentSpent", () => {
   it("arredonda e não divide por zero", () => {
     expect(percentSpent(13000, 50000)).toBe(26);

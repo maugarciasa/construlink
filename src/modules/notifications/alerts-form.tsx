@@ -36,9 +36,11 @@ export function AlertsForm({ vapidPublicKey, enabled, daysBefore, devices }: {
   const [unsubState, unsubscribe, unsubPending] = useActionState<ActionState, FormData>(unsubscribeAction, {});
   const [localError, setLocalError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [last, setLast] = useState<"sub" | "unsub">("sub");
 
   async function activate() {
     setLocalError(null);
+    setLast("sub");
     if (!vapidPublicKey) return;
     if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
       setLocalError(UNSUPPORTED);
@@ -65,6 +67,7 @@ export function AlertsForm({ vapidPublicKey, enabled, daysBefore, devices }: {
 
   async function deactivate() {
     setLocalError(null);
+    setLast("unsub");
     setBusy(true);
     try {
       const reg = await navigator.serviceWorker.ready;
@@ -85,7 +88,7 @@ export function AlertsForm({ vapidPublicKey, enabled, daysBefore, devices }: {
     }
   }
 
-  const deviceState = unsubState.success || unsubState.error ? unsubState : subState;
+  const deviceState = last === "unsub" ? unsubState : subState;
   const working = busy || subPending || unsubPending;
 
   return (

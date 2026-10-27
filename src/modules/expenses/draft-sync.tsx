@@ -68,8 +68,10 @@ export function DraftSync() {
             await removeDraft(draft.id);
             delivered += 1;
           } catch (error) {
-            if (!isNetworkFailure(error, navigator.onLine)) setProblem("Não foi possível enviar. Tente de novo.");
-            break;
+            if (isNetworkFailure(error, navigator.onLine)) break;
+            // exceção do servidor: conta a tentativa neste rascunho e segue a fila (após MAX_AUTOMATIC_ATTEMPTS ele vira "não enviado")
+            await markDraftFailed(draft, "Não foi possível enviar. Tente de novo.");
+            continue;
           }
         }
         if (delivered) {
@@ -121,7 +123,7 @@ export function DraftSync() {
   const strip = "border-b border-[var(--line)] bg-[var(--surface)] px-4 py-2 text-sm break-words";
   return (
     <>
-      <p className={`${strip} font-semibold empty:hidden`} role="status">
+      <p className={`${strip} font-semibold empty:sr-only`} role="status">
         {pending ? `${pendingLabel(pending)}${problem ? `. ${problem}` : "."}` : sent ? "Enviadas." : ""}
       </p>
       {failed.length ? (

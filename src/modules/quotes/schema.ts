@@ -5,8 +5,9 @@ import { INVALID_AMOUNT_MESSAGE, MAX_AMOUNT_CENTS } from "@/modules/shared/money
 export const quoteInputSchema = z.object({
   workId: z.uuid("Obra inválida"),
   item: z.string().trim().min(1, "Informe o item").max(150, "Item longo demais (máximo 150 letras)"),
-  // numeric(12,3) no banco: até 999.999.999,999 (casas além da terceira são arredondadas)
-  quantity: z.number("Quantidade inválida").positive("Informe uma quantidade maior que zero").max(999_999_999, "Quantidade alta demais"),
+  // numeric(12,3) no banco: até 999.999.999,999 (no máximo três casas decimais; não arredonda)
+  quantity: z.number("Quantidade inválida").positive("Informe uma quantidade maior que zero").max(999_999_999, "Quantidade alta demais")
+    .refine((n) => Number(n.toFixed(3)) === n, "Use no máximo três casas decimais"),
   unit: z.string().trim().min(1, "Informe a unidade").max(20, "Unidade longa demais (máximo 20 letras)"),
 });
 

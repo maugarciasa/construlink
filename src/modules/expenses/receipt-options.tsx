@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import type { ChangeEvent, RefObject } from "react";
+import { useStickyOpen } from "@/modules/shared/use-sticky-open";
 import { Camera, Mic, ScanLine, X } from "lucide-react";
 import { Button, FieldError, FieldLabel } from "@/components/ui";
 import type { VoiceExpenseData } from "@/modules/assistant/actions";
@@ -101,8 +102,9 @@ export function ReceiptOptions({
   scanning: boolean;
   onRead: () => void;
 }) {
+  const opened = useStickyOpen(open);
   return (
-    <details className="expense-options" open={open ? true : undefined}>
+    <details className="expense-options" open={opened ? true : undefined}>
       <summary><Camera aria-hidden="true" size={18} />Foto, voz ou chave da nota</summary>
       <div className="grid gap-2.5 pt-2">
         <NfeKeyField notice={nfe.notice} onKey={nfe.onKey} onValueChange={nfe.onChange} value={nfe.text} />

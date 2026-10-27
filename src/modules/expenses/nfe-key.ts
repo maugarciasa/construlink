@@ -54,3 +54,14 @@ export function parseNfeKey(input: string): ServiceResult<NfeKey> {
     },
   };
 }
+
+/** Mantém o dia já escolhido se ele estiver no mês da nota; senão usa o dia 1 do mês da nota. */
+export function dateForNfeMonth(current: string, issueMonth: string): string {
+  return current.startsWith(`${issueMonth}-`) ? current : `${issueMonth}-01`;
+}
+
+/** Troca a chave "NF-e <44 dígitos>" que já está nas observações pela nova; o resto do texto fica. */
+export function notesWithNfeKey(current: string, key: string): string {
+  const kept = current.split(" · ").map((part) => part.trim()).filter((part) => part && !/^NF-e \d{44}$/.test(part));
+  return [...kept, `NF-e ${key}`].join(" · ");
+}

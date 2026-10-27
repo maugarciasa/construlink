@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { budgetAlert } from "@/modules/dashboard/budget-alerts";
+import { budgetAlert, budgetPercent } from "@/modules/dashboard/budget-alerts";
+
+describe("budgetPercent", () => {
+  it("floor até 100, ceil acima, igual ao selo", () => {
+    expect(budgetPercent(10_000, 9_999)).toBe(99);
+    expect(budgetPercent(10_000, 7_950)).toBe(79);
+    expect(budgetPercent(10_000, 10_000)).toBe(100);
+    expect(budgetPercent(10_000, 10_001)).toBe(101);
+    for (const spent of [8_000, 9_999, 10_001, 25_000]) expect(budgetAlert(10_000, spent)?.percent).toBe(budgetPercent(10_000, spent));
+  });
+});
 
 describe("budgetAlert", () => {
   it("no alert without a planned amount, even with spending", () => {

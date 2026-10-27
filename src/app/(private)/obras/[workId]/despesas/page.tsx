@@ -45,6 +45,7 @@ export default async function ExpensesPage({
   const categoryName = new Map(categories.map((c) => [c.id, c.name]));
   const total = loadedExpenses?.totalCents ?? 0;
   const count = loadedExpenses?.count ?? 0;
+  const totalLabel = situation === "pagas" ? "Total pago" : situation === "a-pagar" ? "Saldo a pagar" : "Total";
   const newHref = `/obras/${work.id}/despesas/nova`;
   const filtered = Boolean(month || categoryId || situation);
   const pageCount = Math.max(1, Math.ceil(count / EXPENSE_PAGE_SIZE));
@@ -104,7 +105,7 @@ export default async function ExpensesPage({
       </Form>
 
       {!loadFailed ? <p className="text-sm text-[var(--muted)]">
-        {count} {count === 1 ? "despesa" : "despesas"}{role === "launcher" ? null : <> · Total: <strong><NumericText>{formatBRL(total)}</NumericText></strong></>}
+        {count} {count === 1 ? "despesa" : "despesas"}{role === "launcher" ? null : <> · {totalLabel}: <strong><NumericText>{formatBRL(total)}</NumericText></strong></>}
       </p> : null}
 
       {loadFailed ? (

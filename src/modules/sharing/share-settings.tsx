@@ -3,6 +3,7 @@
 import { useActionState, useRef, useState } from "react";
 import { Copy, Link2, UserMinus, X } from "lucide-react";
 import { Button, ConfirmDialog, FieldError, FieldLabel, Input } from "@/components/ui";
+import { keepFieldsOnSubmit } from "@/modules/shared/keep-fields";
 import type { ActionState } from "@/modules/shared/result";
 import { createInviteAction, removeMemberAction, revokeInviteAction } from "./actions";
 import { formatTimestampBR, type InviteRole, inviteUrl, memberLabel, ROLE_LABEL } from "./invite";
@@ -102,7 +103,7 @@ export function ShareSettings({ workId, members, invites, membersLoadFailed = fa
         </p>
       </div>
 
-      <form action={create} className="grid gap-3">
+      <form action={create} className="grid gap-3" onSubmit={keepFieldsOnSubmit(create)}>
         <input name="workId" type="hidden" value={workId} />
         <div className="grid gap-1.5">
           <FieldLabel htmlFor="invite-role">Papel da pessoa</FieldLabel>

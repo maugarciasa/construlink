@@ -4,6 +4,7 @@ import { useActionState, useRef, useState } from "react";
 import { Copy, Link2, X } from "lucide-react";
 import { Button, ConfirmDialog, FieldError, FieldLabel, Input } from "@/components/ui";
 import { formatTimestampBR } from "@/modules/sharing/invite";
+import { keepFieldsOnSubmit } from "@/modules/shared/keep-fields";
 import type { ActionState } from "@/modules/shared/result";
 import { createPublicLinkAction, revokePublicLinkAction } from "./actions";
 import { publicLinkPath } from "./paths";
@@ -96,7 +97,7 @@ export function PublicLinkSettings({ workId, links, loadFailed = false }: { work
         </p>
       </div>
 
-      <form action={create} className="grid gap-3" key={`form-${state.id ?? "new"}`}>
+      <form action={create} className="grid gap-3" key={`form-${state.id ?? "new"}`} onSubmit={keepFieldsOnSubmit(create)}>
         <input name="workId" type="hidden" value={workId} />
         <div className="grid gap-1.5">
           <FieldLabel htmlFor="public-link-title-input">Título do link</FieldLabel>

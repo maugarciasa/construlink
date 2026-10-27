@@ -20,6 +20,7 @@ export function PasswordUpdateForm() {
     setMessage("");
     setIsError(false);
     setFieldErrors({});
+    let navigating = false;
     try {
       const form = new FormData(event.currentTarget);
       const password = String(form.get("password") ?? "");
@@ -43,11 +44,12 @@ export function PasswordUpdateForm() {
       await clearPwaShellCache();
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- navegação completa de propósito (router.push manteria o cache RSC privado); o destino é fixo
       window.location.assign("/entrar?senha=atualizada");
+      navigating = true;
     } catch {
       setMessage("Não foi possível atualizar a senha. Tente novamente.");
       setIsError(true);
     } finally {
-      setPending(false);
+      if (!navigating) setPending(false);
     }
   }
 

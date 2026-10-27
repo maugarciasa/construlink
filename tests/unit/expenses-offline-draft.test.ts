@@ -12,6 +12,7 @@ import {
   isNetworkFailure,
   offlineMessageOrThrow,
   EDIT_OFFLINE_MESSAGE,
+  ACTION_FAILED_MESSAGE,
   offlineDecision,
   pendingLabel,
   sortDrafts,
@@ -154,8 +155,7 @@ describe("offlineMessageOrThrow", () => {
     expect(offlineMessageOrThrow(new Error("qualquer"), false)).toBe(EDIT_OFFLINE_MESSAGE);
   });
 
-  it("rethrows any other error for the error boundary", () => {
-    const bug = new TypeError("x is undefined");
-    expect(() => offlineMessageOrThrow(bug, true)).toThrow(bug);
+  it("returns a generic message (never throws) for any other error", () => {
+    expect(offlineMessageOrThrow(new TypeError("x is undefined"), true)).toBe(ACTION_FAILED_MESSAGE);
   });
 });

@@ -9,8 +9,8 @@ vi.mock("@/modules/works/queries", () => ({
 vi.mock("@/modules/expenses/mark-paid-button", () => ({ MarkPaidButton: () => null }));
 import ExpensesPage from "@/app/(private)/obras/[workId]/despesas/page";
 const item = { id: "expense", occurred_on: "2026-10-01", amount_cents: 100, description: "Última despesa", counterparty: null, category_id: "cat", paid: true, due_on: null, partial: false, paid_cents: 100 };
-async function render(pagina = "999") {
-  return renderToStaticMarkup(await ExpensesPage({ params: Promise.resolve({ workId: "work" }), searchParams: Promise.resolve({ pagina, mes: "2026-10", situacao: "pagas" }) }));
+async function render(pagina = "999", situacao = "pagas") {
+  return renderToStaticMarkup(await ExpensesPage({ params: Promise.resolve({ workId: "work" }), searchParams: Promise.resolve({ pagina, mes: "2026-10", situacao }) }));
 }
 describe("expense page database pagination", () => {
   beforeEach(() => { h.role = "owner"; h.page.mockReset().mockImplementation(async () => h.result); });
@@ -19,6 +19,7 @@ describe("expense page database pagination", () => {
     const html = await render();
     expect(h.page).toHaveBeenCalledWith({}, "work", { month: "2026-10", categoryId: undefined, situation: "pagas" }, 999);
     expect(html).toContain("1051 despesas");
+    expect(html).toContain("Total pago:");
     expect(html).toContain("1.051,00");
     expect(html).toContain("Última despesa");
     expect(html).toContain("Página 22 de 22");
@@ -32,6 +33,11 @@ describe("expense page database pagination", () => {
     expect(html).not.toContain("Total:");
     expect(html).not.toContain("Sem despesas");
     expect(html).not.toContain('aria-label="Paginação"');
+  });
+  it("rotula o total conforme a situação do filtro", async () => {
+    h.result = { expenses: [item], count: 1, totalCents: 100, page: 1 };
+    expect(await render("1", "a-pagar")).toContain("Saldo a pagar:");
+    expect(await render("1", "")).toContain("Total:");
   });
   it("keeps launcher totals hidden", async () => {
     h.role = "launcher";
