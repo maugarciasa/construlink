@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ session: vi.fn(), access: vi.fn(), readOnly: vi.fn() }));
+const mocks = vi.hoisted(() => ({ session: vi.fn(), access: vi.fn() }));
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ getSession: mocks.session }));
 vi.mock("@/modules/sharing/access", async (importOriginal) => ({ ...(await importOriginal<object>()), getWorkAccess: mocks.access }));
-vi.mock("@/modules/sharing/service", async (importOriginal) => ({ ...(await importOriginal<object>()), isReadOnlyWork: mocks.readOnly }));
+vi.mock("@/modules/sharing/service");
 vi.mock("@/modules/works/service");
 vi.mock("@/modules/professionals/service");
 vi.mock("@/modules/documents/service");
@@ -23,6 +23,7 @@ import * as worksService from "@/modules/works/service";
 import * as professionalsService from "@/modules/professionals/service";
 import * as documentsService from "@/modules/documents/service";
 import * as diaryService from "@/modules/diary/service";
+import * as sharingService from "@/modules/sharing/service";
 import { NOT_SIGNED_IN } from "@/modules/shared/result";
 import { READ_ONLY_ERROR } from "@/modules/sharing/invite";
 
@@ -54,6 +55,11 @@ const readOnlyGuarded: [string, Action][] = [
   ["professionals.save", professionals.saveAgreementAction], ["professionals.delete", professionals.deleteAgreementAction],
 ];
 
+const ownerGuarded: [string, Action][] = [
+  ["sharing.createInvite", sharing.createInviteAction], ["sharing.revokeInvite", sharing.revokeInviteAction],
+  ["sharing.removeMember", sharing.removeMemberAction],
+];
+
 const memberGuarded: [string, Action][] = [
   ["documents.upload", documents.uploadDocumentAction], ["documents.delete", documents.deleteDocumentAction],
   ["diary.save", diary.saveDiaryEntryAction], ["diary.delete", diary.deleteDiaryEntryAction],
@@ -63,7 +69,6 @@ describe("session-gated actions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.session.mockResolvedValue({ db: {}, userId: "user" });
-    mocks.readOnly.mockResolvedValue(true);
     mocks.access.mockResolvedValue({ role: "viewer", ownerId: "owner" });
   });
 
@@ -85,6 +90,17 @@ describe("session-gated actions", () => {
   it.each(memberGuarded)("%s refuses someone with no access to the work", async (_name, action) => {
     mocks.access.mockResolvedValue(null);
     expect(await action({}, form())).toEqual({ error: READ_ONLY_ERROR });
+  });
+
+  it.each(ownerGuarded)("%s refuses a viewer and never reaches the service", async (_name, action) => {
+    expect(await action({}, form())).toEqual({ error: READ_ONLY_ERROR });
+    for (const fn of Object.values(sharingService)) if (vi.isMockFunction(fn)) expect(fn).not.toHaveBeenCalled();
+  });
+
+  it("falha fechada: sem acesso à obra, a escrita é recusada", async () => {
+    mocks.access.mockResolvedValue(null);
+    const denied: Action[] = [works.updateWorkAction, professionals.saveAgreementAction, sharing.createInviteAction];
+    for (const action of denied) expect(await action({}, form())).toEqual({ error: READ_ONLY_ERROR });
   });
 
   it("asks the visitor to sign in before accepting an invite", async () => {

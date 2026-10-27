@@ -3,10 +3,10 @@ import { createScenario, type Scenario } from "../helpers/scenario";
 import { attachReceipt, deleteExpenseWithReceipts, listReceipts } from "@/modules/expenses/receipts";
 import { saveExpense } from "@/modules/expenses/service";
 import { READ_ONLY_ERROR } from "@/modules/sharing/invite";
+import { getWorkAccess } from "@/modules/sharing/access";
 import {
   acceptInvite,
   createInvite,
-  isReadOnlyWork,
   listMembers,
   listPendingInvites,
   removeMember,
@@ -74,8 +74,8 @@ describe("sharing service", () => {
 
   it("B não escreve na obra compartilhada", async () => {
     const db = s.userB.client;
-    expect(await isReadOnlyWork(db, s.userB.id, s.workA)).toBe(true);
-    expect(await isReadOnlyWork(s.userA.client, s.userA.id, s.workA)).toBe(false);
+    expect((await getWorkAccess(db, s.userB.id, s.workA))?.role).toBe("viewer");
+    expect((await getWorkAccess(s.userA.client, s.userA.id, s.workA))?.role).toBe("owner");
 
     const insert = await db
       .from("expenses")
@@ -180,6 +180,33 @@ describe("sharing service", () => {
     expect((await db.from("works").select("id").eq("id", s.workA)).data).toEqual([]);
     expect((await db.from("expenses").select("id").eq("work_id", s.workA)).data).toEqual([]);
     expect(await listReceipts(db, expenseA)).toEqual({ items: [], failed: false });
-    expect(await isReadOnlyWork(db, s.userB.id, s.workA)).toBe(false);
+    expect(await getWorkAccess(db, s.userB.id, s.workA)).toBeNull();
+  });
+
+  it("convite amarrado a um e-mail só é aceito por essa conta", async () => {
+    const alvo = await s.addUser();
+    const outra = await s.addUser();
+    const { data: alvoAuth } = await alvo.client.auth.getUser();
+    const email = alvoAuth.user?.email ?? "";
+    const invite = await createInvite(s.userA.client, s.workA, "viewer", `  ${email.toUpperCase()} `);
+    if (!invite.ok) throw new Error(invite.error);
+
+    const pending = await listPendingInvites(s.userA.client, s.workA);
+    expect(pending.ok && pending.data.find((i) => i.token === invite.data.token)?.inviteeEmail).toBe(email);
+
+    const wrong = await acceptInvite(outra.client, invite.data.token);
+    expect(wrong).toEqual({
+      ok: false,
+      error: "Este convite foi enviado para outro e-mail. Entre com a conta desse e-mail ou peça um link novo a quem compartilhou.",
+    });
+    const stillOpen = await listPendingInvites(s.userA.client, s.workA);
+    expect(stillOpen.ok && stillOpen.data.some((i) => i.token === invite.data.token)).toBe(true);
+
+    expect((await acceptInvite(alvo.client, invite.data.token)).ok).toBe(true);
+  });
+
+  it("e-mail de convite inválido não cria convite", async () => {
+    const result = await createInvite(s.userA.client, s.workA, "viewer", "nao-e-email");
+    expect(result).toEqual({ ok: false, error: "Informe um e-mail válido." });
   });
 });

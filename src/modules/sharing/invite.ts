@@ -21,6 +21,7 @@ export function acceptInviteErrorMessage(error: { code?: string; message?: strin
   if (error.code === "28000") return "Entre na sua conta para aceitar o convite.";
   if (message.includes("expirado")) return `Este convite expirou. ${ASK_NEW}`;
   if (message.includes("usado")) return `Este convite já foi usado. ${ASK_NEW}`;
+  if (message.includes("outro e-mail")) return "Este convite foi enviado para outro e-mail. Entre com a conta desse e-mail ou peça um link novo a quem compartilhou.";
   if (error.code === "P0002") return `Convite inválido ou cancelado. ${ASK_NEW}`;
   return "Não foi possível aceitar o convite. Tente de novo.";
 }

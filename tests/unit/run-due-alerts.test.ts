@@ -43,6 +43,15 @@ describe("runDueAlerts", () => {
     expect(log).toHaveBeenCalledTimes(1);
     log.mockRestore();
   });
+  it("erro em mark_due_alerts_sent é registrado e não derruba a execução", async () => {
+    const withIds = { ...row("hoje", [ep(1)]), o_expense_ids: ["e1"] };
+    const rpc = vi.fn(async (name: string) =>
+      name === "claim_due_alerts" ? { data: [withIds], error: null } : name === "mark_due_alerts_sent" ? { data: null, error: { code: "42501", message: "x" } } : { data: 0, error: null });
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await runDueAlerts({ rpc } as never, "x".repeat(24), vi.fn(async () => "sent" as const))).toEqual({ groups: 1, sent: 1, gone: 0, failed: 0 });
+    expect(log).toHaveBeenCalledTimes(1);
+    log.mockRestore();
+  });
   it("endpoint fora dos serviços de push conhecidos não recebe POST", async () => {
     const { db } = fakeDb([row("hoje", [{ ...ep(1), endpoint: "https://169.254.169.254/x" }, ep(2)])]);
     const send = vi.fn<PushSender>(async () => "sent");
@@ -57,6 +66,8 @@ describe("runDueAlerts", () => {
     expect(await runDueAlerts(db, "x".repeat(24), send)).toEqual({ groups: 2, sent: 1, gone: 0, failed: 2 });
     expect(rpc).toHaveBeenCalledWith("release_due_alerts", { p_secret: "x".repeat(24), p_expense_ids: ["e1", "e2"], p_kind: "hoje" });
     expect(rpc).not.toHaveBeenCalledWith("release_due_alerts", expect.objectContaining({ p_kind: "antes" }));
+    expect(rpc).toHaveBeenCalledWith("mark_due_alerts_sent", { p_secret: "x".repeat(24), p_expense_ids: ["e1", "e2"], p_kind: "antes" });
+    expect(rpc).not.toHaveBeenCalledWith("mark_due_alerts_sent", expect.objectContaining({ p_kind: "hoje" }));
   });
   it("sem nada a avisar, não chama drop_dead_subscriptions", async () => {
     const { db, rpc } = fakeDb([]);

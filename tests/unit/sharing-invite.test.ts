@@ -15,6 +15,7 @@ describe("invite helpers", () => {
     expect(acceptInviteErrorMessage({ code: "P0001", message: "Convite expirado." })).toMatch(/expirou/);
     expect(acceptInviteErrorMessage({ code: "P0001", message: "Convite já foi usado." })).toMatch(/já foi usado/);
     expect(acceptInviteErrorMessage({ code: "P0002", message: "Convite não encontrado." })).toMatch(/inválido ou cancelado/);
+    expect(acceptInviteErrorMessage({ code: "P0001", message: "Este convite foi enviado para outro e-mail." })).toMatch(/outro e-mail/);
     expect(acceptInviteErrorMessage({ code: "28000", message: "x" })).toMatch(/Entre/);
     expect(acceptInviteErrorMessage({ code: "XX000", message: "boom" })).toBe("Não foi possível aceitar o convite. Tente de novo.");
   });

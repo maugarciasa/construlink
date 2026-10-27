@@ -50,16 +50,16 @@ SELECT is((SELECT count(*)::int FROM public.categories), 3, 'launcher sees categ
 SELECT is((SELECT count(*)::int FROM public.budget_items), 0, 'launcher does not see the budget');
 SELECT is((SELECT count(*)::int FROM public.professional_agreements), 0, 'launcher does not see agreements');
 SELECT is((SELECT count(*)::int FROM public.expenses), 0, 'launcher does not see the other expenses');
-SELECT lives_ok($$INSERT INTO public.expenses (id, owner_id, work_id, category_id, amount_cents, description)
-  VALUES ('46000000-0000-4000-8000-000000000002', '16000000-0000-4000-8000-000000000001', '26000000-0000-4000-8000-000000000001', '36000000-0000-4000-8000-000000000001', 2500, 'Do lançador')$$,
+SELECT lives_ok($$INSERT INTO public.expenses (id, owner_id, work_id, category_id, amount_cents, description, paid, due_on)
+  VALUES ('46000000-0000-4000-8000-000000000002', '16000000-0000-4000-8000-000000000001', '26000000-0000-4000-8000-000000000001', '36000000-0000-4000-8000-000000000001', 2500, 'Do lançador', false, '2026-10-20')$$,
   'launcher inserts with the owner as owner_id (created_by defaults to him)');
 SELECT is((SELECT count(*)::int FROM public.expenses), 1, 'launcher sees only his own expense');
 SELECT is((SELECT created_by FROM public.expenses), '16000000-0000-4000-8000-000000000002'::uuid, 'created_by is the launcher');
-SELECT throws_ok($$INSERT INTO public.expenses (owner_id, work_id, category_id, amount_cents, description)
-  VALUES ('16000000-0000-4000-8000-000000000002', '26000000-0000-4000-8000-000000000001', '36000000-0000-4000-8000-000000000001', 100, 'dono errado')$$,
+SELECT throws_ok($$INSERT INTO public.expenses (owner_id, work_id, category_id, amount_cents, description, paid, due_on)
+  VALUES ('16000000-0000-4000-8000-000000000002', '26000000-0000-4000-8000-000000000001', '36000000-0000-4000-8000-000000000001', 100, 'dono errado', false, '2026-10-20')$$,
   '23503', NULL, 'launcher cannot insert with himself as owner_id (the composite FK to works refuses it)');
-SELECT throws_ok($$INSERT INTO public.expenses (owner_id, work_id, category_id, amount_cents, description, created_by)
-  VALUES ('16000000-0000-4000-8000-000000000001', '26000000-0000-4000-8000-000000000001', '36000000-0000-4000-8000-000000000001', 100, 'autor falso', '16000000-0000-4000-8000-000000000001')$$,
+SELECT throws_ok($$INSERT INTO public.expenses (owner_id, work_id, category_id, amount_cents, description, created_by, paid, due_on)
+  VALUES ('16000000-0000-4000-8000-000000000001', '26000000-0000-4000-8000-000000000001', '36000000-0000-4000-8000-000000000001', 100, 'autor falso', '16000000-0000-4000-8000-000000000001', false, '2026-10-20')$$,
   '42501', NULL, 'launcher cannot sign as someone else');
 WITH u AS (UPDATE public.expenses SET description = 'Editada' WHERE id = '46000000-0000-4000-8000-000000000002' RETURNING 1)
   SELECT is((SELECT count(*)::int FROM u), 1, 'launcher edits his expense');
@@ -74,8 +74,8 @@ SELECT throws_ok($$INSERT INTO public.budget_items (owner_id, work_id, category_
   '42501', NULL, 'launcher cannot write budget as the owner either');
 
 -- Lançador em duas obras: lança na segunda (dono2) com owner_id = dono2
-SELECT lives_ok($$INSERT INTO public.expenses (id, owner_id, work_id, category_id, amount_cents, description)
-  VALUES ('46000000-0000-4000-8000-000000000003', '16000000-0000-4000-8000-000000000005', '26000000-0000-4000-8000-000000000002', '36000000-0000-4000-8000-000000000002', 3000, 'Na outra obra')$$,
+SELECT lives_ok($$INSERT INTO public.expenses (id, owner_id, work_id, category_id, amount_cents, description, paid, due_on)
+  VALUES ('46000000-0000-4000-8000-000000000003', '16000000-0000-4000-8000-000000000005', '26000000-0000-4000-8000-000000000002', '36000000-0000-4000-8000-000000000002', 3000, 'Na outra obra', false, '2026-10-20')$$,
   'launcher inserts in his second work');
 SELECT is((SELECT count(*)::int FROM public.expenses), 2, 'launcher sees his expenses of both works');
 
@@ -135,18 +135,18 @@ SELECT is((SELECT count(*)::int FROM storage.objects WHERE name IN ('16000000-00
 
 -- Idempotência do lançador
 SELECT lives_ok($$SELECT public.create_expense_once('76000000-0000-4000-8000-000000000001',
-  '[{"work_id":"26000000-0000-4000-8000-000000000001","category_id":"36000000-0000-4000-8000-000000000001","occurred_on":"2026-10-10","amount_cents":1000,"description":"Offline","paid":true}]'::jsonb)$$,
+  '[{"work_id":"26000000-0000-4000-8000-000000000001","category_id":"36000000-0000-4000-8000-000000000001","occurred_on":"2026-10-10","amount_cents":1000,"description":"Offline","paid":false,"due_on":"2026-10-20"}]'::jsonb)$$,
   'launcher creates through create_expense_once');
 SELECT is(
   (SELECT public.create_expense_once('76000000-0000-4000-8000-000000000001',
-  '[{"work_id":"26000000-0000-4000-8000-000000000001","category_id":"36000000-0000-4000-8000-000000000001","occurred_on":"2026-10-10","amount_cents":1000,"description":"Offline","paid":true}]'::jsonb)),
+  '[{"work_id":"26000000-0000-4000-8000-000000000001","category_id":"36000000-0000-4000-8000-000000000001","occurred_on":"2026-10-10","amount_cents":1000,"description":"Offline","paid":false,"due_on":"2026-10-20"}]'::jsonb)),
   (SELECT id FROM public.expenses WHERE description = 'Offline'),
   'replaying the same key returns the same expense');
 SELECT is((SELECT count(*)::int FROM public.expenses WHERE description = 'Offline'), 1, 'replay did not duplicate');
 SELECT is((SELECT owner_id FROM public.expenses WHERE description = 'Offline'), '16000000-0000-4000-8000-000000000001'::uuid, 'created expense belongs to the work owner');
 SELECT is((SELECT created_by FROM public.expenses WHERE description = 'Offline'), '16000000-0000-4000-8000-000000000002'::uuid, 'created expense is signed by the launcher');
 SELECT throws_ok($$SELECT public.create_expense_once('76000000-0000-4000-8000-000000000001',
-  '[{"work_id":"26000000-0000-4000-8000-000000000001","category_id":"36000000-0000-4000-8000-000000000001","occurred_on":"2026-10-10","amount_cents":2000,"description":"Offline","paid":true}]'::jsonb)$$,
+  '[{"work_id":"26000000-0000-4000-8000-000000000001","category_id":"36000000-0000-4000-8000-000000000001","occurred_on":"2026-10-10","amount_cents":2000,"description":"Offline","paid":false,"due_on":"2026-10-20"}]'::jsonb)$$,
   '22023', NULL, 'same key with a different payload is refused');
 
 -- Acompanhante: vê tudo, não escreve

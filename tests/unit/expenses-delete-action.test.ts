@@ -4,7 +4,7 @@ const { deleteWithReceipts, redirect } = vi.hoisted(() => ({ deleteWithReceipts:
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect }));
 vi.mock("@/lib/supabase/server", () => ({ getSession: async () => ({ db: {}, userId: "owner" }) }));
-vi.mock("@/modules/sharing/service", () => ({ isReadOnlyWork: async () => false }));
+vi.mock("@/modules/sharing/access", async (importOriginal) => ({ ...(await importOriginal<object>()), getWorkAccess: async () => ({ role: "owner", ownerId: "owner" }) }));
 vi.mock("@/modules/expenses/receipts", () => ({ deleteExpenseWithReceipts: deleteWithReceipts }));
 
 import { deleteExpenseAction } from "@/modules/expenses/actions";

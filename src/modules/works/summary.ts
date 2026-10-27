@@ -12,8 +12,8 @@ const summarySchema = z.object({
   categories: z.array(z.object({ category_id: z.string().nullable(), name: z.string().nullable(), spent_cents: nullableNumber, planned_cents: nullableNumber, position: nullableNumber })).nullable(),
   months: z.array(z.object({ month: z.string().nullable(), spent_cents: nullableNumber, paid_cents: nullableNumber, pending_cents: nullableNumber })).nullable(),
   payables: z.array(z.object({ id: z.string(), description: z.string(), amount_cents: z.number(), due_on: z.string().nullable() })).nullable(),
-  members: z.array(z.object({ userId: z.string(), role: z.enum(["viewer", "launcher"]), joinedAt: z.string() })).nullable(),
-  invites: z.array(z.object({ token: z.string(), expiresAt: z.string() })).nullable(),
+  members: z.array(z.object({ userId: z.string(), role: z.enum(["viewer", "launcher"]), joinedAt: z.string(), inviteeEmail: z.string().nullable().optional() })).nullable(),
+  invites: z.array(z.object({ token: z.string(), expiresAt: z.string(), inviteeEmail: z.string().nullable().optional() })).nullable(),
   publicLinks: z.array(z.object({ token: z.string(), title: z.string().nullable(), showTotals: z.boolean(), showCategories: z.boolean(), showBudget: z.boolean(), showProgress: z.boolean(), expiresAt: z.string().nullable() })).nullable(),
 });
 
@@ -34,6 +34,8 @@ export async function loadWorkSummary(workId: string, today: string, client?: Db
     db, work: value.work, role: value.role,
     data: [financial(value.categories), financial(value.months),
       value.payables === null ? null : summarizePayables(value.payables, today),
-      settings(value.members), settings(value.invites), settings(value.publicLinks)] as const,
+      settings(value.members?.map((m) => ({ ...m, inviteeEmail: m.inviteeEmail ?? null })) ?? null),
+      settings(value.invites?.map((i) => ({ ...i, inviteeEmail: i.inviteeEmail ?? null })) ?? null),
+      settings(value.publicLinks)] as const,
   };
 }

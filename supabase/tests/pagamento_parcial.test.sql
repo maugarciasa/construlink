@@ -214,8 +214,8 @@ SELECT throws_ok($$UPDATE public.expenses SET amount_cents = 1900000 WHERE id = 
   '42501', 'Só o dono altera o valor de despesa parcial com pagamentos.', 'lançador não muda o total de parcial com pagamento');
 SELECT is(pg_temp.erro_de($$UPDATE public.expenses SET amount_cents = 1950000 WHERE id = '47000000-0000-4000-8000-000000000005'$$),
   '42501|owner_only_amount', 'lançador: o erro de total traz o hint owner_only_amount');
-SELECT lives_ok($$UPDATE public.expenses SET description = 'Descrição do lançador' WHERE id = '47000000-0000-4000-8000-000000000005'$$,
-  'lançador ainda edita a descrição com pagamento');
+SELECT throws_ok($$UPDATE public.expenses SET description = 'Descrição do lançador' WHERE id = '47000000-0000-4000-8000-000000000005'$$,
+  '42501', 'Only the owner can change or delete a paid expense', 'lançador não edita despesa com pagamento registrado');
 SELECT set_config('request.jwt.claims', '{"sub":"17000000-0000-4000-8000-000000000001","role":"authenticated"}', true);
 SELECT lives_ok($$UPDATE public.expenses SET amount_cents = 1900000 WHERE id = '47000000-0000-4000-8000-000000000005'$$,
   'dono muda o total acima do pago');

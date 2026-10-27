@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { signUpSchema } from "../../src/modules/auth/schemas";
+import { MIN_PASSWORD_LENGTH, signUpSchema } from "../../src/modules/auth/schemas";
 
 describe("signUpSchema", () => {
   it("aceita credenciais válidas com senha de 6+ caracteres", () => {
@@ -45,5 +45,11 @@ describe("signUpSchema", () => {
     if (!result.success) {
       expect(result.error.issues[0].message).toMatch(/não coincidem/i);
     }
+  });
+});
+
+describe("MIN_PASSWORD_LENGTH", () => {
+  it("expoe o minimo de senha do app", () => {
+    expect(MIN_PASSWORD_LENGTH).toBe(6);
   });
 });

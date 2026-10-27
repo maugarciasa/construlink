@@ -46,6 +46,7 @@ test.describe("papel lançador", () => {
       await expect(guest.getByRole("status").filter({ hasText: "Convite aceito" })).toBeVisible();
 
       await guest.getByRole("link", { name: "Nova despesa" }).first().click();
+      await expect(guest.getByText("Já paguei")).toHaveCount(0);
       await guest.getByLabel("Valor (R$)").fill("321,00");
       await guest.getByLabel("Descrição").fill("Areia lançada");
       await guest.getByRole("button", { name: "Salvar despesa" }).click();

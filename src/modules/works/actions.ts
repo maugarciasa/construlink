@@ -6,8 +6,7 @@ import { getSession } from "@/lib/supabase/server";
 import { z } from "zod";
 import { formText } from "@/lib/form";
 import { type ActionState, NOT_SIGNED_IN, type ServiceResult } from "@/modules/shared/result";
-import { READ_ONLY_ERROR } from "@/modules/sharing/invite";
-import { isReadOnlyWork } from "@/modules/sharing/service";
+import { requireWorkRole } from "@/modules/sharing/guard";
 import { archiveWork, createWork, deleteWork, unarchiveWork, updateWork, updateWorkExpectedEnd } from "./service";
 
 function done(result: ServiceResult<{ id: string } | undefined>, success: string): ActionState {
@@ -26,30 +25,27 @@ const workIdSchema = z.uuid();
 const INVALID_WORK: ActionState = { error: "Obra inválida." };
 
 export async function updateWorkAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const s = await getSession();
-  if (!s) return NOT_SIGNED_IN;
   const workId = workIdSchema.safeParse(formText(formData, "workId")).data;
   if (!workId) return INVALID_WORK;
-  if (await isReadOnlyWork(s.db, s.userId, workId)) return { error: READ_ONLY_ERROR };
+  const s = await requireWorkRole(workId, "owner");
+  if (!("db" in s)) return s;
   return done(await updateWork(s.db, workId, { name: formText(formData, "name") }), "Obra renomeada");
 }
 
 export async function updateWorkExpectedEndAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const s = await getSession();
-  if (!s) return NOT_SIGNED_IN;
   const workId = workIdSchema.safeParse(formText(formData, "workId")).data;
   if (!workId) return INVALID_WORK;
-  if (await isReadOnlyWork(s.db, s.userId, workId)) return { error: READ_ONLY_ERROR };
+  const s = await requireWorkRole(workId, "owner");
+  if (!("db" in s)) return s;
   const result = await updateWorkExpectedEnd(s.db, workId, { expectedEndOn: formText(formData, "expectedEndOn") });
   return done(result, "Previsão salva");
 }
 
 export async function archiveWorkAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const s = await getSession();
-  if (!s) return NOT_SIGNED_IN;
   const workId = workIdSchema.safeParse(formText(formData, "workId")).data;
   if (!workId) return INVALID_WORK;
-  if (await isReadOnlyWork(s.db, s.userId, workId)) return { error: READ_ONLY_ERROR };
+  const s = await requireWorkRole(workId, "owner");
+  if (!("db" in s)) return s;
   const result = await archiveWork(s.db, workId);
   if (!result.ok) return { error: result.error };
   revalidatePath("/obras", "layout");
@@ -57,20 +53,18 @@ export async function archiveWorkAction(_prev: ActionState, formData: FormData):
 }
 
 export async function unarchiveWorkAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const s = await getSession();
-  if (!s) return NOT_SIGNED_IN;
   const workId = workIdSchema.safeParse(formText(formData, "workId")).data;
   if (!workId) return INVALID_WORK;
-  if (await isReadOnlyWork(s.db, s.userId, workId)) return { error: READ_ONLY_ERROR };
+  const s = await requireWorkRole(workId, "owner");
+  if (!("db" in s)) return s;
   return done(await unarchiveWork(s.db, workId), "Obra reativada");
 }
 
 export async function deleteWorkAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const s = await getSession();
-  if (!s) return NOT_SIGNED_IN;
   const workId = workIdSchema.safeParse(formText(formData, "workId")).data;
   if (!workId) return INVALID_WORK;
-  if (await isReadOnlyWork(s.db, s.userId, workId)) return { error: READ_ONLY_ERROR };
+  const s = await requireWorkRole(workId, "owner");
+  if (!("db" in s)) return s;
   const result = await deleteWork(s.db, workId);
   if (!result.ok) return { error: result.error };
   revalidatePath("/obras", "layout");

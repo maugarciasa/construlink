@@ -47,11 +47,17 @@ export async function runDueAlerts(db: Db, secret: string, send: PushSender) {
       if (outcome === "failed") failedHere += 1;
       stats[outcome === "sent" ? "sent" : outcome === "gone" ? "gone" : "failed"] += 1;
     }
-    // Ninguém recebeu por falha de envio: desmarca o aviso para uma nova execução tentar de novo.
-    // Com um aparelho entregue não desmarca, para não repetir o aviso nos que já receberam.
-    if (delivered === 0 && failedHere > 0 && row.o_expense_ids?.length) {
-      const released = await db.rpc("release_due_alerts", { p_secret: secret, p_expense_ids: row.o_expense_ids, p_kind: group.kind });
-      if (released.error) logActionError("cron/vencimentos release_due_alerts", released.error);
+    // Release desmarca o aviso (ninguém recebeu por falha de envio, nova execução tenta de novo);
+    // mark confirma o envio (um aparelho recebeu, ou não há mais a quem enviar) e fecha o lease.
+    if (row.o_expense_ids?.length) {
+      if (delivered === 0 && failedHere > 0) {
+        const released = await db.rpc("release_due_alerts", { p_secret: secret, p_expense_ids: row.o_expense_ids, p_kind: group.kind });
+        if (released.error) logActionError("cron/vencimentos release_due_alerts", released.error);
+      } else {
+        // enviado (ou sem aparelho vivo): confirma. Se isto falhar, o lease vence e o aviso pode repetir; nunca se perde.
+        const marked = await db.rpc("mark_due_alerts_sent", { p_secret: secret, p_expense_ids: row.o_expense_ids, p_kind: group.kind });
+        if (marked.error) logActionError("cron/vencimentos mark_due_alerts_sent", marked.error);
+      }
     }
   }
   if (dead.size) {

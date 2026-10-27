@@ -80,6 +80,8 @@ SELECT is((SELECT count(*)::int FROM public.work_measurements), 0, 'stranger rea
 
 -- Apagar a despesa só desliga o vínculo (a medição continua marcada como liberada)
 RESET ROLE;
+-- sem JWT (SQL editor): o último JWT da sessão é de um estranho, e o lançador não pode apagar despesa paga
+SELECT set_config('request.jwt.claims', '{}', true);
 DELETE FROM public.expenses WHERE id = '58000000-0000-4000-8000-000000000001';
 SELECT is((SELECT expense_id FROM public.work_measurements WHERE id = '68000000-0000-4000-8000-000000000001'), NULL, 'deleting the expense nulls expense_id');
 SELECT isnt((SELECT released_at FROM public.work_measurements WHERE id = '68000000-0000-4000-8000-000000000001'), NULL, 'and keeps released_at');

@@ -252,13 +252,13 @@ isOneToOne: false
                   ]
                 },"work_invites": {
                   Row: {
-                    "accepted_by": string | null,"created_at": string,"expires_at": string,"owner_id": string,"role": string,"token": string,"work_id": string
+                    "accepted_at": string | null,"accepted_by": string | null,"created_at": string,"expires_at": string,"invitee_email": string | null,"owner_id": string,"role": string,"token": string,"work_id": string
                   }
                   Insert: {
-                    "accepted_by"?: string | null,"created_at"?: string,"expires_at"?: string,"owner_id"?: string,"role"?: string,"token"?: string,"work_id": string
+                    "accepted_at"?: string | null,"accepted_by"?: string | null,"created_at"?: string,"expires_at"?: string,"invitee_email"?: string | null,"owner_id"?: string,"role"?: string,"token"?: string,"work_id": string
                   }
                   Update: {
-                    "accepted_by"?: string | null,"created_at"?: string,"expires_at"?: string,"owner_id"?: string,"role"?: string,"token"?: string,"work_id"?: string
+                    "accepted_at"?: string | null,"accepted_by"?: string | null,"created_at"?: string,"expires_at"?: string,"invitee_email"?: string | null,"owner_id"?: string,"role"?: string,"token"?: string,"work_id"?: string
                   }
                   Relationships: [
                     {
@@ -562,6 +562,9 @@ isOneToOne: false
                            },
 "list_expenses_page":
 { Args: { "p_category_id"?: string,"p_month"?: string,"p_page"?: number,"p_situation"?: string,"p_work_id": string }; Returns: Json
+                           },
+"mark_due_alerts_sent":
+{ Args: { "p_expense_ids": (string)[],"p_kind": string,"p_secret": string }; Returns: number
                            },
 "register_expense_payment":
 { Args: { "p_amount_cents": number,"p_corrects_id"?: string,"p_description"?: string,"p_expense_id": string,"p_method"?: string,"p_notes"?: string,"p_paid_on": string,"p_request_key": string }; Returns: string

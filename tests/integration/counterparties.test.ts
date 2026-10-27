@@ -15,7 +15,7 @@ describe("distinct counterparties with real RLS", () => {
     for (let from = 0; from < names.length; from += 500) {
       const rows = names.slice(from, from + 500).map((counterparty, i) => ({
         owner_id: s.userA.id, work_id: s.workA, category_id: s.categoryA,
-        occurred_on: "2026-10-11", amount_cents: 100, description: `Compra ${from + i}`, counterparty,
+        occurred_on: "2026-10-11", amount_cents: 100, description: `Compra ${from + i}`, counterparty, paid: false, due_on: "2026-10-11",
       }));
       expect((await client.from("expenses").insert(rows)).error).toBeNull();
     }

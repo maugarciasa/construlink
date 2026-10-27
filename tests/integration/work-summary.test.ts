@@ -66,7 +66,7 @@ describe("work summary conditional RPC with RLS", () => {
     expect((await s.userA.client.from("work_public_links").insert([{ work_id: s.workA, title: "Válido" }, { work_id: s.workA, title: "Expirado", expires_at: "2020-01-01T00:00:00Z" }])).error).toBeNull();
     const result = await read(s.userA.client, s.workA);
     expect(result.error).toBeNull();
-    expect(result.data?.invites).toMatchObject([{ token: pending.data.token }]);
+    expect(result.data?.invites).toMatchObject([{ token: pending.data.token, inviteeEmail: null }]);
     expect(result.data?.publicLinks).toMatchObject([{ title: "Válido", showTotals: true }]);
   });
 });

@@ -48,6 +48,7 @@ export function ExpenseForm({
   receipts = [],
   canDelete = true,
   paymentIsPrimary = false,
+  canMarkPaid = true,
 }: {
   workId: string;
   categories: CategoryOption[];
@@ -58,6 +59,8 @@ export function ExpenseForm({
   canDelete?: boolean;
   /** Despesa parcial com saldo: o CTA primário é "Registrar pagamento" (acima), então salvar vira secundário. */
   paymentIsPrimary?: boolean;
+  /** Quem lança não marca como paga: o estado inicial é "a pagar". */
+  canMarkPaid?: boolean;
 }) {
   const router = useRouter();
   const userId = useDraftUser();
@@ -72,9 +75,9 @@ export function ExpenseForm({
   const [counterparty, setCounterparty] = useState(values.counterparty);
   const [notes, setNotes] = useState(values.notes);
   const [categoryId, setCategoryId] = useState(values.categoryId ?? categories[0]?.id ?? "");
-  const [paid, setPaid] = useState(values.paid ?? true);
+  const [paid, setPaid] = useState(values.paid ?? canMarkPaid);
   const [partial, setPartial] = useState(values.partial ?? false);
-  const [dueOn, setDueOn] = useState(values.dueOn ?? "");
+  const [dueOn, setDueOn] = useState(values.dueOn ?? (canMarkPaid ? "" : values.occurredOn));
   const [installments, setInstallments] = useState("1");
   const [transcript, setTranscript] = useState("");
   const [aiFilled, setAiFilled] = useState<string[]>([]);
@@ -132,9 +135,9 @@ export function ExpenseForm({
       setDescription("");
       setCounterparty("");
       setNotes("");
-      setPaid(true);
+      setPaid(canMarkPaid);
       setPartial(false);
-      setDueOn("");
+      setDueOn(canMarkPaid ? "" : occurredOn);
       setInstallments("1");
       setTranscript("");
       setAiFilled([]);
@@ -336,6 +339,7 @@ export function ExpenseForm({
             paid={paid}
             partial={partial}
             wasPaid={editing && (values.paid ?? false) && !(values.partial ?? false)}
+            canMarkPaid={canMarkPaid}
           />
         )}
 

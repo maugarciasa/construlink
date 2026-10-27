@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const { saveBudgetItem } = vi.hoisted(() => ({ saveBudgetItem: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ getSession: async () => ({ db: {}, userId: "owner" }) }));
-vi.mock("@/modules/sharing/service", () => ({ isReadOnlyWork: async () => false }));
+vi.mock("@/modules/sharing/access", async (importOriginal) => ({ ...(await importOriginal<object>()), getWorkAccess: async () => ({ role: "owner", ownerId: "owner" }) }));
 vi.mock("@/modules/expenses/service", async (importOriginal) => ({ ...(await importOriginal<object>()), saveBudgetItem }));
 
 import { saveBudgetItemAction } from "@/modules/expenses/actions";
