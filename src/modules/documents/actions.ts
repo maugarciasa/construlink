@@ -2,24 +2,21 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { getSession } from "@/lib/supabase/server";
 import { formText } from "@/lib/form";
 import { normalizeScanMimeType } from "@/modules/assistant/receipt-workflow";
 import { MAX_RECEIPT_BYTES } from "@/modules/shared/receipt-limits";
-import { type ActionState, NOT_SIGNED_IN } from "@/modules/shared/result";
-import { getWorkAccess } from "@/modules/sharing/access";
-import { READ_ONLY_ERROR } from "@/modules/sharing/invite";
+import { type ActionState } from "@/modules/shared/result";
+import { requireWorkRole } from "@/modules/sharing/guard";
 import { uploadDocument } from "./service";
 import { deleteWorkFile } from "./work-files";
 
 // Documentos são só do dono: acompanhante só lê e lançador nem vê a página.
 
 export async function uploadDocumentAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const s = await getSession();
-  if (!s) return NOT_SIGNED_IN;
   const workId = formText(formData, "workId");
-  const access = await getWorkAccess(s.db, s.userId, workId);
-  if (!access || access.role !== "owner") return { error: READ_ONLY_ERROR };
+  const s = await requireWorkRole(workId, "owner");
+  if (!("db" in s)) return s;
+  const { access } = s;
   const file = formData.get("file");
   if (!(file instanceof File) || file.size === 0) return { error: "Escolha o arquivo do documento." };
   if (file.size > MAX_RECEIPT_BYTES) return { error: "O arquivo deve ter até 15 MiB." };
@@ -43,13 +40,11 @@ export async function uploadDocumentAction(_prev: ActionState, formData: FormDat
 const deleteSchema = z.object({ workId: z.uuid(), id: z.uuid() });
 
 export async function deleteDocumentAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const s = await getSession();
-  if (!s) return NOT_SIGNED_IN;
   const parsed = deleteSchema.safeParse({ workId: formText(formData, "workId"), id: formText(formData, "id") });
   if (!parsed.success) return { error: "Documento não encontrado" };
   const { workId, id } = parsed.data;
-  const access = await getWorkAccess(s.db, s.userId, workId);
-  if (!access || access.role !== "owner") return { error: READ_ONLY_ERROR };
+  const s = await requireWorkRole(workId, "owner");
+  if (!("db" in s)) return s;
   const result = await deleteWorkFile(s.db, id);
   if (!result.ok) return { error: result.error };
   revalidatePath(`/obras/${workId}`, "layout");

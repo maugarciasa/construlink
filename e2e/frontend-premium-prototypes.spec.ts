@@ -155,6 +155,7 @@ async function assertSummary(page: Page, today: string) {
 
 test.describe("Gate B — frontend premium, dados fictícios locais", () => {
   test.skip(process.env.CONSTRULINK_E2E_CONFIG !== "valid", "requer Supabase local e Auth real");
+  test.skip(!["58521", "57421"].includes(localE2ETarget().port), "só roda nas stacks isoladas dos gates (mobile e navegação)");
   test.use({ serviceWorkers: "block", timezoneId: "America/Sao_Paulo" });
 
   test("landing then real owner summary: captures, semantics and native disclosure", async ({ page, context, baseURL }, info) => {
