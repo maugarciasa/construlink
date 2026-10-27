@@ -51,7 +51,7 @@ test.describe("pagamento parcial", () => {
       await expect(percent).toContainText("100%");
 
       const item = page.getByRole("listitem").filter({ hasText: "45.000,00" });
-      await item.getByRole("button", { name: "Estornar", exact: true }).click();
+      await item.getByRole("button", { name: /^Estornar pagamento de \d{2}\/\d{2}\/\d{4}$/ }).click();
       await page.getByRole("dialog").getByRole("button", { name: "Estornar pagamento" }).click();
       await expect(item.getByText("Estornado", { exact: true })).toBeVisible();
       await expect(remaining).toContainText("R$ 45.000,00");

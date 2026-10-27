@@ -87,6 +87,8 @@ Object.assign(process.env, authenticatedEnvironment);
 export default defineConfig({
   testDir: "./e2e",
   workers: 1,
+  // next dev compila cada rota na primeira visita; 5 s (padrão) estoura em página pesada.
+  expect: { timeout: 15_000 },
   use: {
     baseURL: appUrl,
     ...devices["Desktop Chrome"],

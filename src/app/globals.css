@@ -469,10 +469,6 @@ textarea[aria-invalid="true"],
   justify-self: start;
 }
 
-.desktop-logout {
-  display: block;
-}
-
 .app-layout-main {
   min-width: 0;
   margin-left: 15.5rem;
@@ -1261,8 +1257,7 @@ textarea[aria-invalid="true"],
   }
 
   .app-header-context,
-  .app-user-email,
-  .desktop-logout {
+  .app-user-email {
     display: none;
   }
 
@@ -1807,8 +1802,7 @@ textarea[aria-invalid="true"],
   }
 
   .app-header-context,
-  .app-user-email,
-  .desktop-logout {
+  .app-user-email {
     display: none;
   }
 }
