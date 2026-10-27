@@ -35,6 +35,7 @@ export const MAX_AUTOMATIC_ATTEMPTS = 10;
 export const QUEUED_MESSAGE = "Sem sinal. Despesa guardada neste aparelho e enviada quando voltar a conexão.";
 export const PHOTOS_OFFLINE_MESSAGE = "Sem sinal. Tire a foto de novo quando tiver sinal.";
 export const EDIT_OFFLINE_MESSAGE = "Sem sinal. Tente de novo quando voltar a conexão.";
+export const ACTION_FAILED_MESSAGE = "Não foi possível concluir. Tente de novo.";
 
 const NETWORK_MESSAGE = /failed to fetch|load failed|networkerror|network request failed|network connection was lost/i;
 
@@ -45,10 +46,10 @@ export function isNetworkFailure(error: unknown, online: boolean): boolean {
   return error.name === "TypeError" && NETWORK_MESSAGE.test(error.message);
 }
 
-// Falha de rede ao chamar uma Server Action vira aviso; qualquer outro erro segue para o error boundary.
+// Falha de rede vira o aviso offline; qualquer outro erro vira uma mensagem genérica (nunca derruba o formulário).
 export function offlineMessageOrThrow(error: unknown, online = navigator.onLine): string {
   if (isNetworkFailure(error, online)) return EDIT_OFFLINE_MESSAGE;
-  throw error;
+  return ACTION_FAILED_MESSAGE;
 }
 
 export function draftFromFormData(formData: FormData): DraftFields {

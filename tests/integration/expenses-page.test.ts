@@ -22,11 +22,13 @@ describe("expense page filters, ranking and caller RLS", () => {
     if (inserted.error) throw inserted.error;
     const partialId = inserted.data.find((r) => r.description === "Parcial paga")!.id;
     expect((await registerPayment(s.userA.client, { workId: s.workA, expenseId: partialId, requestKey: randomUUID(), amountCents: 200, paidOn: "2026-10-01" })).ok).toBe(true);
+    // Sem filtro: 5 x 1000. Pagas: Paga 1000 + Parcial paga 200. A pagar: Urgente 1000 + Sem vencimento 1000 + Parcial paga 800 + Parcial sem pagamento 1000.
+    const totals: Record<string, number> = { undefined: 5000, pagas: 1200, "a-pagar": 3800 };
     for (const situation of [undefined, "pagas", "a-pagar"] as const) {
       const filters = { month: "2026-10", categoryId: s.categoryA, situation };
       const all = await listExpenses(s.userA.client, s.workA, filters);
       const page = await listExpensesPage(s.userA.client, s.workA, filters, 1);
-      expect(page).toEqual({ expenses: all, count: all!.length, totalCents: all!.length * 1000, page: 1 });
+      expect(page).toEqual({ expenses: all, count: all!.length, totalCents: totals[String(situation)], page: 1 });
     }
     const paid = await listExpensesPage(s.userA.client, s.workA, { situation: "pagas" });
     expect(paid?.expenses.map((r) => r.description).sort()).toEqual(["Parcial paga", "Paga"].sort());

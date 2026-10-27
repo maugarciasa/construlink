@@ -24,6 +24,7 @@ export function SignUpForm({ onSwitchToLogin, next }: { onSwitchToLogin?: () => 
     setFieldErrors({});
     setSuccessMessage("");
     setPending(true);
+    let navigating = false;
     try {
       const form = new FormData(event.currentTarget);
       const email = String(form.get("email") ?? "").trim();
@@ -72,6 +73,7 @@ export function SignUpForm({ onSwitchToLogin, next }: { onSwitchToLogin?: () => 
       if (data.session) {
         // Full navigation clears cached private RSC data at an authentication boundary.
         window.location.assign(next ?? "/obras");
+        navigating = true;
         return;
       }
 
@@ -81,7 +83,7 @@ export function SignUpForm({ onSwitchToLogin, next }: { onSwitchToLogin?: () => 
     } catch {
       setError("Não foi possível criar a conta. Tente novamente.");
     } finally {
-      setPending(false);
+      if (!navigating) setPending(false);
     }
   }
 

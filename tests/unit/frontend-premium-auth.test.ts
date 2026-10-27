@@ -97,5 +97,30 @@ it("signup with session preserves requested full navigation", async () => {
   harness.client.mockResolvedValue({ auth: { signUp: vi.fn().mockResolvedValue({ data: { session: {} }, error: null }) } });
   await form.props.onSubmit(event());
   expect(assign).toHaveBeenCalledWith("/obras?created=1");
-  expect(harness.setters[2].mock.calls).toEqual([[true], [false]]);
+  expect(harness.setters[2].mock.calls).toEqual([[true]]);
+});
+it("login com sucesso navega e mantém pending (sem destravar o botão)", async () => {
+  const form = LoginForm({});
+  const assign = vi.fn();
+  vi.stubGlobal("window", { location: { assign } });
+  harness.client.mockResolvedValue({ auth: { signInWithPassword: vi.fn().mockResolvedValue({ data: {}, error: null }) } });
+  await form.props.onSubmit(event());
+  expect(assign).toHaveBeenCalledWith("/obras");
+  expect(harness.setters[1].mock.calls).toEqual([[true]]);
+});
+it("login com e-mail não confirmado mostra a mensagem específica", async () => {
+  const form = LoginForm({});
+  harness.client.mockResolvedValue({ auth: { signInWithPassword: vi.fn().mockResolvedValue({ data: {}, error: { code: "email_not_confirmed", message: "x" } }) } });
+  await form.props.onSubmit(event());
+  expect(harness.setters[0]).toHaveBeenLastCalledWith(expect.stringContaining("Confirme seu e-mail"));
+  expect(harness.setters[1].mock.calls).toEqual([[true], [false]]);
+});
+it("troca de senha com sucesso navega e mantém pending", async () => {
+  const form = PasswordUpdateForm();
+  const assign = vi.fn();
+  vi.stubGlobal("window", { location: { assign } });
+  harness.client.mockResolvedValue({ auth: { updateUser: vi.fn().mockResolvedValue({ data: {}, error: null }), signOut: vi.fn().mockResolvedValue({ error: null }) } });
+  await form.props.onSubmit(event());
+  expect(assign).toHaveBeenCalledWith("/entrar?senha=atualizada");
+  expect(harness.setters[2].mock.calls).toEqual([[true]]);
 });

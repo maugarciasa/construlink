@@ -12,7 +12,7 @@
       main { max-width: 30rem; }
       h1 { margin-bottom: .5rem; font-size: clamp(1.6rem, 6vw, 2.25rem); }
       p { line-height: 1.6; }
-      button { min-height: 2.75rem; margin-top: 1rem; padding: .6rem 1rem; border: 0; border-radius: .6rem; background: #0071e3; color: white; font: inherit; font-weight: 700; }
+      .retry { display: inline-flex; align-items: center; min-height: 2.75rem; box-sizing: border-box; margin-top: 1rem; padding: .6rem 1rem; border-radius: .6rem; background: #0071e3; color: white; font: inherit; font-weight: 700; text-decoration: none; }
       :focus-visible { outline: 3px solid #006b57; outline-offset: 3px; }
     </style>
   </head>
@@ -20,7 +20,7 @@
     <main>
       <h1>Sem conexão</h1>
       <p>Conecte-se à internet para acessar sua obra. Por segurança, dados financeiros e documentos não ficam disponíveis offline.</p>
-      <button type="button" onclick="location.reload()">Tentar novamente</button>
+      <a class="retry" href="">Tentar novamente</a>
     </main>
   </body>
 </html>

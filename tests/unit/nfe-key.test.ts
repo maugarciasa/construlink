@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseNfeKey } from "@/modules/expenses/nfe-key";
+import { dateForNfeMonth, notesWithNfeKey, parseNfeKey } from "@/modules/expenses/nfe-key";
 
 function dv(first43: string) {
   let sum = 0;
@@ -61,4 +61,19 @@ describe("parseNfeKey", () => {
     expect(parseNfeKey("https://example.com/qrcode?x=1").ok).toBe(false);
     expect(parseNfeKey("https://example.com/qrcode?p=123|2|1").ok).toBe(false);
   });
+});
+
+const key2 = key.replace(/.$/, (d) => String((Number(d) + 1) % 10));
+
+it("dateForNfeMonth mantém o dia dentro do mês da nota e usa dia 1 fora dele", () => {
+  expect(dateForNfeMonth("2025-03-17", "2025-03")).toBe("2025-03-17");
+  expect(dateForNfeMonth("2026-10-27", "2025-03")).toBe("2025-03-01");
+  expect(dateForNfeMonth("", "2025-03")).toBe("2025-03-01");
+});
+
+it("notesWithNfeKey substitui a chave antiga e preserva o texto", () => {
+  expect(notesWithNfeKey("", key)).toBe(`NF-e ${key}`);
+  expect(notesWithNfeKey(`Obs · NF-e ${key}`, key2)).toBe(`Obs · NF-e ${key2}`);
+  expect(notesWithNfeKey(`NF-e ${key}`, key2)).toBe(`NF-e ${key2}`);
+  expect(notesWithNfeKey("Obs", key)).toBe(`Obs · NF-e ${key}`);
 });

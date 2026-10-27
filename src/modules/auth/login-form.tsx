@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Button, FieldError, FieldLabel, Input } from "@/components/ui";
 import { useHydrated } from "@/modules/shared/use-hydrated";
 import { browserClient } from "./browser-client";
+import { loginErrorMessage } from "./login-error";
 
 /** `next` já chega validado por safeNextPath (página de login). */
 export function LoginForm({ onSwitchToSignUp, next = "/obras" }: { onSwitchToSignUp?: () => void; next?: string } = {}) {
@@ -18,6 +19,7 @@ export function LoginForm({ onSwitchToSignUp, next = "/obras" }: { onSwitchToSig
     event.preventDefault();
     setError("");
     setPending(true);
+    let navigating = false;
     try {
       const form = new FormData(event.currentTarget);
       const supabase = await browserClient();
@@ -26,17 +28,18 @@ export function LoginForm({ onSwitchToSignUp, next = "/obras" }: { onSwitchToSig
         password: String(form.get("password") ?? ""),
       });
       if (loginError) {
-        setError("E-mail ou senha inválidos. Verifique suas credenciais.");
+        setError(loginErrorMessage(loginError));
         emailRef.current?.focus();
         return;
       }
       // Full navigation clears cached private RSC data at an authentication boundary.
       window.location.assign(next);
+      navigating = true;
     } catch {
       setError("Não foi possível entrar. Tente novamente.");
       emailRef.current?.focus();
     } finally {
-      setPending(false);
+      if (!navigating) setPending(false);
     }
   }
 

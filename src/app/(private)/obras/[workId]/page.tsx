@@ -3,6 +3,7 @@ import { Plus } from "lucide-react";
 import { Badge, NumericText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
 import { formatBRL, todayISO } from "@/lib/format";
 import { BudgetAlert } from "@/modules/dashboard/budget-alert";
+import { budgetPercent } from "@/modules/dashboard/budget-alerts";
 import { LauncherHome } from "@/modules/dashboard/launcher-home";
 import { MonthChart } from "@/modules/dashboard/month-chart";
 import { projectFinalCost } from "@/modules/dashboard/projection";
@@ -103,7 +104,8 @@ export default async function WorkSummaryPage({
             {categories.map((category) => {
               const planned = category.planned_cents ?? 0;
               const spent = category.spent_cents ?? 0;
-              const percent = planned > 0 ? Math.min(100, Math.round((spent / planned) * 100)) : 0;
+              const shown = planned > 0 ? budgetPercent(planned, spent) : 0;
+              const percent = Math.min(100, shown);
               const over = planned > 0 && spent > planned;
               return (
                 <TableRow key={category.category_id}>
@@ -117,7 +119,7 @@ export default async function WorkSummaryPage({
                   <TableCell label="Gasto" numeric>{formatBRL(spent)}</TableCell>
                   <TableCell label="Progresso" wide>
                     {planned > 0 ? (
-                      <progress aria-label={`${category.name}: ${percent}% do previsto`} className="budget-progress" data-over={over || undefined} max={100} value={percent} />
+                      <progress aria-label={`${category.name}: ${shown}% do previsto`} className="budget-progress" data-over={over || undefined} max={100} value={percent} />
                     ) : (
                       <span className="text-sm text-[var(--muted)]">Sem previsão</span>
                     )}

@@ -17,6 +17,7 @@ const EXPENSE_HINT_ERRORS: Record<string, string> = {
 const expenseWriteError = (error: { code?: string; hint?: string | null; message: string }) =>
   (error.hint && EXPENSE_HINT_ERRORS[error.hint]) ? fail(EXPENSE_HINT_ERRORS[error.hint]) : dbError(error, EXPENSE_ERRORS);
 const CATEGORY_ERRORS = { "23505": "Categoria já existe", "23503": "Categoria tem despesas" };
+export const MAX_CATEGORIES_PER_WORK = 200;
 
 /** Corta por code point: cortar no meio de um emoji deixa surrogate solto e o Postgres recusa a linha. */
 function installmentDescription(description: string, number: number, count: number): string {
@@ -126,7 +127,13 @@ export async function findPossibleDuplicate(
   return hit ? { id: hit.id, description: hit.description } : null;
 }
 
+const MEASUREMENT_EXPENSE = "Esta despesa é o pagamento de uma medição liberada e não pode ser excluída.";
+
 export async function deleteExpense(db: Db, expenseId: string): Promise<ServiceResult> {
+  // Medição liberada guarda o vínculo (FK on delete set null) e não pode ser excluída: sem a despesa ela ficaria sem saída.
+  const linked = await db.from("work_measurements").select("id", { count: "exact", head: true }).eq("expense_id", expenseId).not("released_at", "is", null);
+  if (linked.error) return fail(GENERIC_ERROR);
+  if ((linked.count ?? 0) > 0) return fail(MEASUREMENT_EXPENSE);
   const res = await db.from("expenses").delete().eq("id", expenseId).select("id");
   // 23503: a despesa tem lançamentos de pagamento (FK sem cascata, para manter o histórico)
   if (res.error?.code === "23503") return fail("Despesa com histórico de pagamentos não pode ser excluída.");
@@ -146,6 +153,8 @@ export async function saveCategory(db: Db, ownerId: string, input: unknown): Pro
   if (!parsed.success) return validationFailure(parsed.error);
   const { id, workId, name, kind } = parsed.data;
   if (!id) {
+    const total = await db.from("categories").select("id", { count: "exact", head: true }).eq("work_id", workId);
+    if (!total.error && (total.count ?? 0) >= MAX_CATEGORIES_PER_WORK) return fail(`Limite de ${MAX_CATEGORIES_PER_WORK} categorias por obra.`);
     const last = await db.from("categories").select("position").eq("work_id", workId).order("position", { ascending: false }).limit(1);
     const position = (last.data?.[0]?.position ?? -1) + 1;
     const res = await db.from("categories").insert({ owner_id: ownerId, work_id: workId, name, kind, position }).select("id").single();

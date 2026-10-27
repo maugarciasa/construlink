@@ -1,4 +1,4 @@
-import type { ActionState } from "@/modules/shared/result";
+import { GENERIC_ERROR, type ActionState } from "@/modules/shared/result";
 import { saveExpenseAction } from "./actions";
 import { draftFromFormData, EDIT_OFFLINE_MESSAGE, isNetworkFailure, offlineDecision, PHOTOS_OFFLINE_MESSAGE } from "./offline-draft";
 import { enqueueDraft } from "./offline-queue";
@@ -22,6 +22,6 @@ export async function saveOrQueue(userId: string | null, prev: ActionState, form
     return await saveExpenseAction(prev, formData);
   } catch (error) {
     if (isNetworkFailure(error, navigator.onLine)) return offline();
-    throw error;
+    return { error: GENERIC_ERROR };
   }
 }

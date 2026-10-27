@@ -9,13 +9,14 @@ import { brlToCents } from "@/lib/form";
 import { scanReceiptAction, type VoiceExpenseData } from "@/modules/assistant/actions";
 import { FieldMessages } from "@/modules/shared/field-messages";
 import { fieldErrorProps } from "@/modules/shared/field-errors";
+import { useStickyOpen } from "@/modules/shared/use-sticky-open";
 import type { ActionState } from "@/modules/shared/result";
 import { CategoryPicker, LaborCalculator, type CategoryOption } from "./category-picker";
 import { DeleteExpenseForm } from "./delete-expense-form";
 import { DuplicateNotice } from "./duplicate-notice";
 import { saveOrQueue } from "./expense-save";
 import { retryExpenseId } from "./form-helpers";
-import type { NfeKey } from "./nfe-key";
+import { dateForNfeMonth, notesWithNfeKey, type NfeKey } from "./nfe-key";
 import { NFE_VALUE_NOTICE } from "./nfe-key-field";
 import { useDraftUser } from "./draft-user";
 import { offlineMessageOrThrow, QUEUED_MESSAGE } from "./offline-draft";
@@ -63,6 +64,7 @@ export function ExpenseForm({
   const listHref = `/obras/${workId}/despesas`;
   const [state, save, saving] = useActionState<ActionState, FormData>((prev, body) => saveOrQueue(userId, prev, body), {});
   const amountRef = useRef<HTMLInputElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
 
   const [amount, setAmount] = useState(values.amount);
   const [occurredOn, setOccurredOn] = useState(values.occurredOn);
@@ -79,6 +81,7 @@ export function ExpenseForm({
   const [scanError, setScanError] = useState("");
   const [nfeText, setNfeText] = useState("");
   const [nfeNotice, setNfeNotice] = useState("");
+  const optionsOpen = useStickyOpen(Boolean(counterparty || notes));
   const [scanning, startScan] = useTransition();
   const fileRef = useRef<HTMLInputElement>(null);
   const creationKeyRef = useRef<string | undefined>(undefined);
@@ -153,13 +156,18 @@ export function ExpenseForm({
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    send(event.currentTarget, (event.nativeEvent as SubmitEvent).submitter, false);
+  }
+
+  // `confirmDuplicate` = "Salvar mesmo assim": não é botão submit, então o Enter nunca o aciona.
+  function send(form: HTMLFormElement, submitter: HTMLElement | null, confirmDuplicate: boolean) {
     if (photos.photoError || photos.preparingPhotos) return;
     // FormData built here (not via `action`) so React does not reset the form: the photos survive an error.
-    const submitter = (event.nativeEvent as SubmitEvent).submitter;
-    const body = new FormData(event.currentTarget, submitter);
+    const body = new FormData(form, submitter);
     if (!expenseId || creationKeyRef.current) body.set("creationKey", creationKeyRef.current ??= crypto.randomUUID());
     // Safari < 16.4 / Chrome < 112 ignore the submitter argument.
     if (submitter instanceof HTMLButtonElement && submitter.name) body.set(submitter.name, submitter.value);
+    if (confirmDuplicate) body.set("confirmDuplicate", "1");
     // "Salvar mesmo assim" repeats the intent of the submit that hit the duplicate warning.
     if (body.get("confirmDuplicate") === "1") body.set("intent", intent);
     else setIntent(body.get("intent") === "another" ? "another" : "save");
@@ -219,12 +227,11 @@ export function ExpenseForm({
 
   function fillFromNfeKey(nfe: NfeKey) {
     setNfeText(nfe.key);
-    const line = `NF-e ${nfe.key}`;
     bump("notes");
-    setNotes((current) => (!current.trim() || current.startsWith("NF-e ") ? line : `${current} · ${line}`));
+    setNotes((current) => notesWithNfeKey(current, nfe.key));
     if (!values.id && occurredOn === values.occurredOn) {
       bump("occurredOn");
-      setOccurredOn(`${nfe.issueMonth}-01`);
+      setOccurredOn((current) => dateForNfeMonth(current, nfe.issueMonth));
     }
     setNfeNotice(NFE_VALUE_NOTICE);
   }
@@ -233,7 +240,7 @@ export function ExpenseForm({
 
   return (
     <Card className="grid gap-3 p-3.5 sm:p-5">
-      <form className="grid gap-3" onSubmit={submit} onChange={(event) => {
+      <form className="grid gap-3" onSubmit={submit} ref={formRef} onChange={(event) => {
         const target = event.nativeEvent.target;
         if (!(target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement)) return;
         const name = target.name;
@@ -344,7 +351,7 @@ export function ExpenseForm({
           workId={workId}
         />
 
-        <details className="expense-options" open={counterparty || notes ? true : undefined}>
+        <details className="expense-options" open={optionsOpen ? true : undefined}>
           <summary><Store aria-hidden="true" size={18} />Fornecedor e observação</summary>
           <div className="grid gap-3 pt-2">
             <div className="grid gap-1">
@@ -384,6 +391,9 @@ export function ExpenseForm({
         {duplicate ? (
           <DuplicateNotice
             description={duplicate.description}
+            onConfirm={() => {
+              if (formRef.current) send(formRef.current, null, true);
+            }}
             onReview={() => {
               setReviewed(state);
               amountRef.current?.focus();

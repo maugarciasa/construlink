@@ -181,4 +181,11 @@ describe("PWA privacy boundary", () => {
     const body = await (result.response as Response).text();
     expect(body).toContain("Sem conexão");
   });
+
+  it("offline.html e o fallback do SW não usam handlers inline (a CSP os bloqueia)", () => {
+    expect(offlineHtml).not.toMatch(/\son\w+\s*=/i);
+    expect(workerSource).not.toMatch(/\son(click|load|error)\s*=/i);
+    expect(offlineHtml).toContain('<a class="retry" href="">Tentar novamente</a>');
+    expect(workerSource).toContain('<a class="retry" href="">Tentar novamente</a>');
+  });
 });
