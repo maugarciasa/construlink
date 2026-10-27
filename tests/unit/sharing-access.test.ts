@@ -1,5 +1,4 @@
 import { describe, expect, it, vi } from "vitest";
-import { isReadOnlyWork } from "@/modules/sharing/service";
 import { getWorkAccess } from "@/modules/sharing/access";
 import type { Db } from "@/modules/shared/result";
 
@@ -16,18 +15,6 @@ function fakeDb(rows: Record<string, unknown>) {
   });
   return { db: { from } as unknown as Db, from };
 }
-
-describe("isReadOnlyWork", () => {
-  it("fails closed for a malformed id without touching the database", async () => {
-    const { db, from } = fakeDb({});
-    for (const id of ["", "not-a-uuid", `${WORK}/../${WORK}`]) expect(await isReadOnlyWork(db, OWNER, id)).toBe(true);
-    expect(from).not.toHaveBeenCalled();
-  });
-  it("is false for the owner and true for someone else's visible work", async () => {
-    expect(await isReadOnlyWork(fakeDb({ works: { owner_id: OWNER } }).db, OWNER, WORK)).toBe(false);
-    expect(await isReadOnlyWork(fakeDb({ works: { owner_id: "someone-else" } }).db, OWNER, WORK)).toBe(true);
-  });
-});
 
 describe("getWorkAccess", () => {
   it("returns null for a malformed id without touching the database", async () => {

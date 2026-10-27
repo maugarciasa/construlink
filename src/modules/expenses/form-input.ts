@@ -20,6 +20,12 @@ export function expenseFormToInput(formData: FormData): Record<string, unknown> 
   };
 }
 
+/** O lançador não marca despesa como paga (o banco recusa): vira "a pagar", vencendo na data da compra se ele não escolheu. */
+export function asLauncherInput(input: Record<string, unknown>): Record<string, unknown> {
+  const dueOn = input.dueOn || (input.partial ? undefined : input.occurredOn) || undefined;
+  return { ...input, paid: false, dueOn };
+}
+
 export function paymentFormToInput(formData: FormData): Record<string, unknown> {
   return {
     workId: formText(formData, "workId"),

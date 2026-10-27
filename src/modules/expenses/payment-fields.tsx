@@ -26,6 +26,7 @@ export function PaymentFields({
   editing,
   installmentLabel,
   wasPaid = false,
+  canMarkPaid = true,
 }: {
   state?: ActionState;
   paid: boolean;
@@ -41,6 +42,8 @@ export function PaymentFields({
   installmentLabel?: string;
   /** Edição de despesa já paga (não parcial): passar para parcial zera o pago. */
   wasPaid?: boolean;
+  /** Quem lança não marca despesa como paga: o dono confirma o pagamento. */
+  canMarkPaid?: boolean;
 }) {
   const count = Number(installments);
   const summary = Number.isInteger(count) && count >= 1 && count <= 24 ? installmentSummary(amount, count) : null;
@@ -49,11 +52,13 @@ export function PaymentFields({
   return (
     <fieldset className="grid gap-2">
       <legend className="field-label mb-1">Pagamento</legend>
-      <div className="grid grid-cols-3 gap-1.5">
-        <label className={choice}>
-          <input checked={paid && !partial} {...fieldErrorProps(state, "paid", "expense-error")} name="paid" onChange={() => { onPaidChange(true); onPartialChange(false); }} type="radio" value="1" />
-          <span>Já paguei</span>
-        </label>
+      <div className={canMarkPaid ? "grid grid-cols-3 gap-1.5" : "grid grid-cols-2 gap-1.5"}>
+        {canMarkPaid ? (
+          <label className={choice}>
+            <input checked={paid && !partial} {...fieldErrorProps(state, "paid", "expense-error")} name="paid" onChange={() => { onPaidChange(true); onPartialChange(false); }} type="radio" value="1" />
+            <span>Já paguei</span>
+          </label>
+        ) : null}
         <label className={choice}>
           <input checked={later} {...fieldErrorProps(state, "paid", "expense-error")} name="paid" onChange={() => { onPaidChange(false); onPartialChange(false); }} type="radio" value="0" />
           <span>Vou pagar depois</span>
@@ -63,6 +68,7 @@ export function PaymentFields({
           <span>Vou pagar aos poucos</span>
         </label>
       </div>
+      {canMarkPaid ? null : <p className="text-xs text-[var(--muted)]">Quem lança não marca como paga: o dono da obra confirma o pagamento.</p>}
       {partial ? <p className="text-xs text-[var(--muted)]">Lance o valor total agora e registre cada pagamento na tela da despesa.</p> : null}
       {/* Região viva sempre montada: leitores de tela anunciam quando o texto muda dentro dela. */}
       <div aria-live="polite">

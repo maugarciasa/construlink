@@ -33,6 +33,10 @@ describe("Server Actions", () => {
     expect(unguarded).toEqual([]);
   });
 
+  it("nenhuma ação usa a guarda que falha aberto (isReadOnlyWork)", () => {
+    expect(actions.filter((a) => /isReadOnlyWork\(/.test(a.body)).map((a) => a.id)).toEqual([]);
+  });
+
   it("the allowlist only names actions that still exist", () => {
     const ids = new Set(actions.map((a) => a.id));
     for (const id of PUBLIC_ACTIONS) expect(ids.has(id)).toBe(true);

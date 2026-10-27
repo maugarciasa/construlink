@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { expenseFormToInput, paymentFormToInput } from "@/modules/expenses/form-input";
+import { asLauncherInput, expenseFormToInput, paymentFormToInput } from "@/modules/expenses/form-input";
 
 function form(values: Record<string, string>) {
   const f = new FormData();
@@ -60,5 +60,22 @@ describe("paymentFormToInput", () => {
   it("repassa forma, etapa e correção", () => {
     const input = paymentFormToInput(form({ ...base, method: "pix", description: "Etapa 1", correctsId: "p1" }));
     expect(input).toMatchObject({ method: "pix", description: "Etapa 1", correctsId: "p1" });
+  });
+});
+
+describe("asLauncherInput", () => {
+  it("troca 'já paguei' por a pagar, vencendo na data da compra", () => {
+    expect(asLauncherInput({ paid: true, occurredOn: "2026-10-07" })).toMatchObject({ paid: false, dueOn: "2026-10-07" });
+  });
+  it("preserva o vencimento informado", () => {
+    expect(asLauncherInput({ paid: true, occurredOn: "2026-10-07", dueOn: "2026-11-15" })).toMatchObject({ paid: false, dueOn: "2026-11-15" });
+  });
+  it("parcial continua parcial, sem vencimento se vazio", () => {
+    const out = asLauncherInput({ paid: true, partial: true, occurredOn: "2026-10-07", dueOn: "" });
+    expect(out).toMatchObject({ paid: false, partial: true });
+    expect(out.dueOn).toBeUndefined();
+  });
+  it("data da compra vazia não vira vencimento vazio", () => {
+    expect(asLauncherInput({ paid: true, occurredOn: "" }).dueOn).toBeUndefined();
   });
 });

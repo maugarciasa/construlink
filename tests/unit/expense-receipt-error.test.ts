@@ -19,7 +19,8 @@ describe("expense receipt read errors", () => {
     const html = renderToStaticMarkup(await EditExpensePage({ params: Promise.resolve({ workId: "work", expenseId: "expense" }), searchParams: Promise.resolve({}) }));
     expect(html).toContain('role="alert"');
     expect(html).toContain("Não foi possível carregar as notas");
-    expect(html).toContain(role === "viewer" ? "Cimento" : "Editar despesa");
+    // lançador vê a despesa paga em leitura (o dono já pagou); o alerta de notas aparece nos dois casos
+    expect(html).toContain(role === "owner" ? "Editar despesa" : "Cimento");
   });
 
   it("shows no error for a successful empty receipt list", async () => {

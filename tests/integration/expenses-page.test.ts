@@ -49,7 +49,7 @@ describe("expense page filters, ranking and caller RLS", () => {
     }
     expect(await listExpensesPage(viewer.client, s.workA, {})).toEqual(await listExpensesPage(s.userA.client, s.workA, {}));
     expect(await listExpensesPage(launcher.client, s.workA, {})).toEqual({ expenses: [], count: 0, totalCents: 0, page: 1 });
-    const saved = await saveExpense(launcher.client, s.userA.id, { workId: s.workA, categoryId: s.categoryA, amountCents: 321, description: "Do lançador", occurredOn: "2026-10-01" });
+    const saved = await saveExpense(launcher.client, s.userA.id, { workId: s.workA, categoryId: s.categoryA, amountCents: 321, description: "Do lançador", occurredOn: "2026-10-01", paid: false, dueOn: "2026-10-01" });
     expect(saved.ok).toBe(true);
     const own = await listExpensesPage(launcher.client, s.workA, {}, 999);
     expect(own).toMatchObject({ count: 1, totalCents: 321, page: 1 });

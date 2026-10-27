@@ -2,21 +2,18 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { getSession } from "@/lib/supabase/server";
 import { formText } from "@/lib/form";
 import { ARCHIVED_WORK_ERROR, isArchivedWork } from "@/modules/works/archived";
-import { type ActionState, NOT_SIGNED_IN } from "@/modules/shared/result";
-import { READ_ONLY_ERROR } from "@/modules/sharing/invite";
-import { isReadOnlyWork } from "@/modules/sharing/service";
+import { type ActionState } from "@/modules/shared/result";
+import { requireWorkRole } from "@/modules/sharing/guard";
 import { createMeasurement, deleteMeasurement, releaseMeasurement } from "./service";
 
-// Medição é só do dono: acompanhante e lançador caem em isReadOnlyWork.
+// Medição é só do dono: acompanhante e lançador caem em requireWorkRole(owner).
 
 export async function createMeasurementAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const s = await getSession();
-  if (!s) return NOT_SIGNED_IN;
   const workId = formText(formData, "workId");
-  if (await isReadOnlyWork(s.db, s.userId, workId)) return { error: READ_ONLY_ERROR };
+  const s = await requireWorkRole(workId, "owner");
+  if (!("db" in s)) return s;
   const percent = formText(formData, "percentCumulative").trim();
   const result = await createMeasurement(s.db, s.userId, {
     workId,
@@ -31,10 +28,9 @@ export async function createMeasurementAction(_prev: ActionState, formData: Form
 }
 
 export async function releaseMeasurementAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const s = await getSession();
-  if (!s) return NOT_SIGNED_IN;
   const workId = formText(formData, "workId");
-  if (await isReadOnlyWork(s.db, s.userId, workId)) return { error: READ_ONLY_ERROR };
+  const s = await requireWorkRole(workId, "owner");
+  if (!("db" in s)) return s;
   if (await isArchivedWork(s.db, workId)) return { error: ARCHIVED_WORK_ERROR };
   const result = await releaseMeasurement(s.db, s.userId, {
     workId,
@@ -50,12 +46,11 @@ export async function releaseMeasurementAction(_prev: ActionState, formData: For
 const deleteMeasurementSchema = z.object({ workId: z.uuid(), id: z.uuid() });
 
 export async function deleteMeasurementAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const s = await getSession();
-  if (!s) return NOT_SIGNED_IN;
   const parsed = deleteMeasurementSchema.safeParse({ workId: formText(formData, "workId"), id: formText(formData, "id") });
   if (!parsed.success) return { error: "Medição não encontrada" };
   const { workId, id } = parsed.data;
-  if (await isReadOnlyWork(s.db, s.userId, workId)) return { error: READ_ONLY_ERROR };
+  const s = await requireWorkRole(workId, "owner");
+  if (!("db" in s)) return s;
   const result = await deleteMeasurement(s.db, workId, id);
   if (!result.ok) return { error: result.error, ...(result.fieldErrors ? { fieldErrors: result.fieldErrors } : {}) };
   revalidatePath(`/obras/${workId}`, "layout");

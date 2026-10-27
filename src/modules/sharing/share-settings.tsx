@@ -50,7 +50,7 @@ function MemberRow({ workId, member, index }: { workId: string; member: WorkMemb
         <input name="userId" type="hidden" value={member.userId} />
         <span className="text-sm">
           <strong>{label}</strong>
-          <span className="text-[var(--muted)]"> · {ROLE_LABEL[member.role]} · entrou em {formatTimestampBR(member.joinedAt)}</span>
+          <span className="text-[var(--muted)]"> · {ROLE_LABEL[member.role]} · entrou em {formatTimestampBR(member.joinedAt)}{member.inviteeEmail ? ` · convite para ${member.inviteeEmail}` : ""}</span>
         </span>
         <ConfirmDialog
           confirmLabel="Remover acesso"
@@ -79,7 +79,9 @@ function InviteRow({ workId, invite }: { workId: string; invite: PendingInvite }
       <form action={revoke} className="flex flex-wrap items-center justify-between gap-2">
         <input name="workId" type="hidden" value={workId} />
         <input name="token" type="hidden" value={invite.token} />
-        <span className="text-sm">Link não usado · vale até {until}</span>
+        <span className="text-sm">
+          {invite.inviteeEmail ? <>Link para <strong>{invite.inviteeEmail}</strong> não usado · vale até {until}</> : <>Link não usado · vale até {until}</>}
+        </span>
         <Button aria-label={`Cancelar link que vale até ${until}`} disabled={pending} type="submit" variant="quiet">
           <X aria-hidden="true" size={16} />
           <span>Cancelar link</span>
@@ -99,7 +101,7 @@ export function ShareSettings({ workId, members, invites, membersLoadFailed = fa
       <div className="grid gap-1">
         <h3 className="text-base font-bold" id="share-title">Compartilhar</h3>
         <p className="text-sm text-[var(--muted)]">
-          Escolha o que a pessoa pode fazer: acompanhar a obra sem editar, ou só lançar despesas (sem ver orçamento nem relatórios). O link funciona uma vez e vale 7 dias. A pessoa precisa entrar com uma conta do Construlink.
+          Escolha o que a pessoa pode fazer: acompanhar a obra sem editar, ou só lançar despesas (sem ver orçamento nem relatórios). O link funciona uma vez e vale 7 dias. A pessoa precisa entrar com uma conta do Construlink. Você pode amarrar o link ao e-mail da pessoa.
         </p>
       </div>
 
@@ -110,6 +112,11 @@ export function ShareSettings({ workId, members, invites, membersLoadFailed = fa
           <select defaultValue="viewer" id="invite-role" name="role">
             {INVITE_ROLES.map((role) => <option key={role} value={role}>{ROLE_LABEL[role]}</option>)}
           </select>
+        </div>
+        <div className="grid gap-1.5">
+          <FieldLabel htmlFor="invite-email">E-mail da pessoa (opcional)</FieldLabel>
+          <Input autoComplete="off" id="invite-email" inputMode="email" maxLength={254} name="inviteeEmail" placeholder="nome@exemplo.com" type="email" />
+          <p className="text-xs text-[var(--muted)]">Se preencher, só quem entrar com esse e-mail consegue aceitar o convite.</p>
         </div>
         <Button className="w-full sm:w-auto" disabled={creating} type="submit" variant="secondary">
           <Link2 aria-hidden="true" size={16} />

@@ -30,9 +30,14 @@ describe("lançador", () => {
     const planned = await s.userA.client.from("budget_items").insert({ owner_id: s.userA.id, work_id: s.workA, category_id: s.categoryA, planned_cents: 50000 });
     expect(planned.error).toBeNull();
     const saved = await saveExpense(s.userB.client, s.userA.id, {
-      workId: s.workA, categoryId: s.categoryA, occurredOn: "2026-10-10", amountCents: 1500, description: "Cimento do mestre", paid: true,
+      workId: s.workA, categoryId: s.categoryA, occurredOn: "2026-10-10", amountCents: 1500, description: "Cimento do mestre", paid: false, dueOn: "2026-10-10",
     });
     expect(saved.ok).toBe(true);
+    const paidByLauncher = await saveExpense(s.userB.client, s.userA.id, {
+      workId: s.workA, categoryId: s.categoryA, occurredOn: "2026-10-10", amountCents: 1600, description: "Já paguei", paid: true,
+    });
+    // o banco recusa (paid_locked); o serviço não traduz esse erro na criação, só a ação coage paid antes
+    expect(paidByLauncher.ok).toBe(false);
     const rows = await s.userB.client.from("expenses").select("description, owner_id, created_by").eq("work_id", s.workA);
     expect(rows.data).toEqual([{ description: "Cimento do mestre", owner_id: s.userA.id, created_by: s.userB.id }]);
     const budget = await s.userB.client.from("budget_items").select("id").eq("work_id", s.workA);
@@ -45,7 +50,7 @@ describe("lançador", () => {
   });
 
   it("reenvio com a mesma creationKey não duplica", async () => {
-    const input = { workId: s.workA, categoryId: s.categoryA, occurredOn: "2026-10-10", amountCents: 700, description: "Offline", paid: true, creationKey: crypto.randomUUID() };
+    const input = { workId: s.workA, categoryId: s.categoryA, occurredOn: "2026-10-10", amountCents: 700, description: "Offline", paid: false, dueOn: "2026-10-10", creationKey: crypto.randomUUID() };
     const a = await saveExpense(s.userB.client, s.userA.id, input);
     const b = await saveExpense(s.userB.client, s.userA.id, input);
     expect(a.ok && b.ok && a.data.id === b.data.id).toBe(true);

@@ -53,7 +53,7 @@ it("successful empty summary sharing loads contain no failure alerts", async () 
 });
 
 it("failed members preserve nonempty successful invites and public links", async () => {
-  const invite: import("@/modules/sharing/service").PendingInvite = { token: "pending-invite", expiresAt: "2026-10-20T12:00:00.000Z" };
+  const invite: import("@/modules/sharing/service").PendingInvite = { token: "pending-invite", expiresAt: "2026-10-20T12:00:00.000Z", inviteeEmail: null };
   const link: import("@/modules/transparency/service").PublicLink = { token: "family-public-link", title: "Resumo para a família", showTotals: true, showCategories: true, showBudget: false, showProgress: false, expiresAt: null };
   vi.mocked(loadWorkSummary).mockResolvedValue({ db: {}, work, role: "owner", data: [{ data: [], error: null }, { data: [], error: null }, { totalCents: 0, count: 0, overdueCount: 0, upcoming: [] }, { ok: false, error: "fail" }, { ok: true, data: [invite] }, { ok: true, data: [link] }] } as never);
   const html = renderToStaticMarkup(await WorkSummaryPage({ params: Promise.resolve({ workId: "work" }), searchParams: Promise.resolve({}) }));

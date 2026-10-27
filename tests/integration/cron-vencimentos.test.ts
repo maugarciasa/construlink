@@ -32,6 +32,17 @@ describe("cron de vencimentos (banco real)", () => {
     expect(second).toEqual({ groups: 0, sent: 0, gone: 0, failed: 0 });
   });
 
+  it("aviso reclamado e não enviado volta após o lease; enviado nunca volta", async () => {
+    await saveExpense(s.userA.client, s.userA.id, { workId: s.workA, categoryId: s.categoryA, occurredOn: todayISO(), amountCents: 4000, description: "Vence hoje 2", paid: false, dueOn: todayISO() });
+    const crash = async () => { throw new Error("processo caiu"); };
+    await expect(runDueAlerts(anon() as never, JOB_PASS_FIXTURE, crash as never)).rejects.toThrow("processo caiu");
+    expect(await runDueAlerts(anon() as never, JOB_PASS_FIXTURE, send)).toEqual({ groups: 0, sent: 0, gone: 0, failed: 0 });
+    s.sql("update app_private.notification_log set claimed_at = now() - interval '20 minutes' where sent_at is null");
+    const retry = await runDueAlerts(anon() as never, JOB_PASS_FIXTURE, send);
+    expect(retry.sent).toBeGreaterThanOrEqual(1);
+    expect(await runDueAlerts(anon() as never, JOB_PASS_FIXTURE, send)).toEqual({ groups: 0, sent: 0, gone: 0, failed: 0 });
+  });
+
   it("segredo errado é recusado pelo banco", async () => {
     await expect(runDueAlerts(anon() as never, "y".repeat(32), send)).rejects.toThrow(/claim_due_alerts/);
   });

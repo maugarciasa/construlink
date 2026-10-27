@@ -29,6 +29,7 @@ test.describe("compartilhar obra", () => {
       if (expense.error) throw expense.error;
 
       await page.locator("summary").filter({ hasText: "Ajustes da obra" }).click();
+      await expect(page.getByLabel("E-mail da pessoa (opcional)")).toBeVisible();
       await page.getByRole("button", { name: "Gerar link de convite" }).click();
       const link = page.getByLabel("Link do convite");
       await expect(link).toHaveValue(/\/convite\/[0-9a-f-]{36}$/);

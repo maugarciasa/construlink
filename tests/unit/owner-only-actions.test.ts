@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   session: vi.fn(),
   access: vi.fn(),
-  readOnly: vi.fn(),
   services: {
     createItem: vi.fn(), updateItem: vi.fn(), registerMove: vi.fn(), deleteItem: vi.fn(),
     createQuote: vi.fn(), addOffer: vi.fn(), chooseOffer: vi.fn(), launchChosenOffer: vi.fn(), deleteQuote: vi.fn(),
@@ -16,7 +15,6 @@ const mocks = vi.hoisted(() => ({
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ getSession: mocks.session }));
 vi.mock("@/modules/sharing/access", () => ({ getWorkAccess: mocks.access }));
-vi.mock("@/modules/sharing/service", () => ({ isReadOnlyWork: mocks.readOnly }));
 vi.mock("@/modules/works/archived", () => ({ ARCHIVED_WORK_ERROR: "arquivada", isArchivedWork: async () => false }));
 vi.mock("@/modules/stock/service", () => mocks.services);
 vi.mock("@/modules/quotes/service", () => mocks.services);
@@ -59,7 +57,6 @@ describe("owner-only actions", () => {
     vi.clearAllMocks();
     mocks.session.mockResolvedValue({ db: {}, userId: "user" });
     mocks.access.mockResolvedValue({ role: "viewer" });
-    mocks.readOnly.mockResolvedValue(true);
   });
 
   it.each(ownerOnly)("%s needs a session", async (_name, action) => {
@@ -97,7 +94,11 @@ describe("owner-only actions", () => {
 });
 
 describe("public link actions", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.session.mockResolvedValue({ db: {}, userId: "user" });
+    mocks.access.mockResolvedValue({ role: "owner", ownerId: "user" });
+  });
   it("need a session", async () => {
     mocks.session.mockResolvedValue(null);
     expect(await transparency.createPublicLinkAction({}, form())).toEqual(NOT_SIGNED_IN);
@@ -112,5 +113,12 @@ describe("public link actions", () => {
     data.set("expiresInDays", "7");
     expect(await transparency.createPublicLinkAction({}, data)).toEqual({ success: "Link criado", id: "tok" });
     expect(mocks.services.createPublicLink).toHaveBeenCalledWith({}, expect.objectContaining({ workId: WORK, showTotals: true, showBudget: false, expiresInDays: 7 }));
+  });
+  it("refuses a viewer and never reaches the service", async () => {
+    mocks.access.mockResolvedValue({ role: "viewer", ownerId: "dono" });
+    expect(await transparency.createPublicLinkAction({}, form())).toEqual({ error: READ_ONLY_ERROR });
+    expect(await transparency.revokePublicLinkAction({}, form())).toEqual({ error: READ_ONLY_ERROR });
+    expect(mocks.services.createPublicLink).not.toHaveBeenCalled();
+    expect(mocks.services.revokePublicLink).not.toHaveBeenCalled();
   });
 });

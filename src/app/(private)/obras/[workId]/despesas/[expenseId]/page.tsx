@@ -45,7 +45,9 @@ export default async function EditExpensePage({
   ) : null;
   const paymentSummary = { id: e.id, amount_cents: e.amount_cents, paid_cents: e.paid_cents };
 
-  if (!canLaunchExpense(role)) {
+  // Lançador não mexe em despesa que o dono já pagou: abre só leitura.
+  const lockedForLauncher = role === "launcher" && (e.paid || e.paid_cents > 0);
+  if (!canLaunchExpense(role) || lockedForLauncher) {
     const category = (categories.data ?? []).find((c) => c.id === e.category_id)?.name ?? "";
     const situation = e.partial ? `${SITUATION_LABEL[paymentSituation(e.amount_cents, e.paid_cents)]} · ${formatBRL(e.paid_cents)} pagos de ${formatBRL(e.amount_cents)}` : null;
     const rows: [string, string][] = [
@@ -62,7 +64,7 @@ export default async function EditExpensePage({
         <div>
           <p className="ui-page-eyebrow">{work.name}</p>
           <h1 className="ui-page-title break-words">{e.description}</h1>
-          <p className="ui-page-description">Somente leitura.</p>
+          <p className="ui-page-description">{lockedForLauncher ? "Somente leitura: o dono já registrou o pagamento." : "Somente leitura."}</p>
         </div>
         {receiptError}
         {historyError}
@@ -123,6 +125,7 @@ export default async function EditExpensePage({
       {e.partial ? <h2 className="text-lg font-bold">Dados da despesa</h2> : null}
       <ExpenseForm
         canDelete={role === "owner" && !(payments?.length) && !historyFailed}
+        canMarkPaid={role === "owner"}
         paymentIsPrimary={e.partial && canManage && (remaining > 0 || Boolean(correcting))}
         categories={categories.data ?? []}
         counterparties={counterparties}

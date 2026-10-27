@@ -7,7 +7,6 @@ let signedIn = true;
 vi.mock("@/lib/supabase/server", () => ({
   getSession: async () => (signedIn ? { db: {}, userId: "u1" } : undefined),
 }));
-vi.mock("@/modules/sharing/service", () => ({ isReadOnlyWork: async () => false }));
 vi.mock("@/modules/sharing/access", async (importOriginal) => ({ ...(await importOriginal<object>()), getWorkAccess: async () => access }));
 let access: { role: string; ownerId: string } | null = { role: "owner", ownerId: "u1" };
 vi.mock("@/modules/expenses/receipts", async (importOriginal) => ({ ...(await importOriginal<object>()), countReceipts: async () => 0 }));

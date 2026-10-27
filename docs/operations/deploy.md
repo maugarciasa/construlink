@@ -101,6 +101,8 @@ O servidor Next.js emite cabeçalhos de segurança estritos em todas as rotas (`
 No Supabase remoto (Dashboard -> Authentication), configure obrigatoriamente:
 - "Secure password change" / "Require reauthentication to update password" (`secure_password_change = true`).
 - "Inactivity timeout" de 168 horas (7 dias) em `[auth.sessions]`.
+- Conferir `minimum_password_length`. O app só exige `MIN_PASSWORD_LENGTH` (6, em `src/modules/auth/schemas.ts`); o Auth recusa o que estiver abaixo do configurado no painel (o `supabase/config.toml` local usa 12). Se o painel exigir mais que o app, o cadastro e a troca de senha passam pela validação do app e falham no Auth com mensagem genérica. A configuração de produção não está no repositório: conferir no painel e registrar o valor em `environment-record.md`.
+- Conferir `enable_confirmations` (confirmação de e-mail). Desligada, qualquer pessoa cria conta com e-mail alheio. Dependem dela para proteger de verdade: o convite amarrado a e-mail e a cota de IA para contas novas. Avaliar também CAPTCHA em Authentication > Attack Protection.
 
 ## Health checks
 

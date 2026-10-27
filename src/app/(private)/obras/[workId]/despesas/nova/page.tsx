@@ -41,6 +41,7 @@ export default async function NewExpensePage({ params }: { params: Promise<{ wor
         categories={categories.data ?? []}
         counterparties={counterparties}
         values={{ amount: "", counterparty: "", description: "", notes: "", occurredOn: todayISO() }}
+        canMarkPaid={role === "owner"}
         workId={work.id}
       />
     </div>
