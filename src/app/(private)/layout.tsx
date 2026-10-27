@@ -34,7 +34,7 @@ export default async function PrivateLayout({ children }: Readonly<{ children: R
       <a className="skip-link" href="#main-content">Ir para conteúdo</a>
       <aside aria-label="Navegação da área pessoal" className="app-sidebar">
         <Link aria-label="Construlink, início" className="app-brand" href="/obras">
-          <Image alt="" aria-hidden="true" className="app-brand-mark" height={40} src="/icons/logo-96.png" unoptimized width={40} />
+          <Image alt="" aria-hidden="true" className="app-brand-mark" height={40} loading="eager" src="/icons/logo-96.png" unoptimized width={40} />
           <span>
             <span className="app-brand-name">Construlink</span>
             <span className="app-brand-caption">Acompanhamento pessoal</span>
@@ -54,7 +54,7 @@ export default async function PrivateLayout({ children }: Readonly<{ children: R
         <header className="app-header">
           <div className="app-header-leading">
             <Link aria-label="Construlink, início" className="app-brand mobile-brand" href="/obras">
-              <Image alt="" aria-hidden="true" className="app-brand-mark" height={32} src="/icons/logo-96.png" unoptimized width={32} />
+              <Image alt="" aria-hidden="true" className="app-brand-mark" height={32} loading="eager" src="/icons/logo-96.png" unoptimized width={32} />
               <span className="app-brand-name">Construlink</span>
             </Link>
             <span className="app-header-context">Acompanhamento da construção</span>

@@ -21,6 +21,7 @@ export default function RecoverPasswordPage() {
               aria-hidden="true"
               className="h-full w-full object-cover"
               height={48}
+              loading="eager"
               src="/icons/logo-96.png"
               unoptimized
               width={48}
