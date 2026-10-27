@@ -39,6 +39,7 @@ export default function Home() {
               aria-hidden="true"
               className={styles.brandIcon}
               height={32}
+              loading="eager"
               src="/icons/logo-96.png"
               unoptimized
               width={32}
