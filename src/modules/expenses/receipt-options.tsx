@@ -13,7 +13,7 @@ import type { useReceiptPhotos } from "./use-receipt-photos";
 const VoiceRecorder = dynamic(() => import("./voice-recorder").then((m) => m.VoiceRecorder), {
   ssr: false,
   loading: () => (
-    <div className="ui-button ui-button-secondary w-full min-w-0 opacity-60">
+    <div aria-hidden="true" className="ui-button ui-button-secondary pointer-events-none w-full min-w-0">
       <span className="quick-pill">
         <Mic aria-hidden="true" size={16} />
         <span className="min-w-0 truncate max-[22rem]:sr-only">Gravar áudio</span>

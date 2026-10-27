@@ -62,7 +62,6 @@ export default async function PrivateLayout({ children }: Readonly<{ children: R
           <div className="app-header-actions">
             <Link className="app-user-email" href="/conta" title={user.email ?? undefined}>{user.email ?? "Minha conta"}</Link>
             <ThemeSwitch />
-            <div className="desktop-logout"><LogoutButton /></div>
           </div>
         </header>
         <DraftSync />

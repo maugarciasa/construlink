@@ -141,6 +141,8 @@ test.describe("auditoria mobile completa", () => {
         findings.push({ route: "despesa/opções-abertas", viewport: `${viewport.width}x${viewport.height}`, theme: "dark", issues: await inspect(page) });
         await page.goto(`/obras/${workId}/estoque`);
         await page.locator("summary", { hasText: "Editar Areia" }).click();
+        // a barra fixa inferior cobre o fim do formulário até a pessoa rolar; mede com o campo à vista
+        await page.locator("#stock-unit").evaluate((el) => el.scrollIntoView({ block: "center" }));
         findings.push({ route: "estoque/edição-aberta", viewport: `${viewport.width}x${viewport.height}`, theme: "dark", issues: await inspect(page) });
         await page.goto(`/obras/${workId}`);
         const more = page.getByRole("button", { name: "Mais seções da obra" });
