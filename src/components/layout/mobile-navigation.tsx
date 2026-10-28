@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { X } from "lucide-react";
 import { useCallback, useEffect, useRef } from "react";
+import { triggerHaptic } from "@/lib/haptics";
 import { LogoutButton } from "@/modules/auth/logout-button";
 import { NavigationLinks, type NavigationWork } from "./navigation-links";
 import { VERSAO } from "@/lib/versao";
@@ -11,6 +12,9 @@ export function MobileNavigation({ works, readOnlyWorkIds, launcherWorkIds }: { 
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
   const previousOverflow = useRef("");
+  const touchStartY = useRef(0);
+  const touchDeltaY = useRef(0);
+  const isDragging = useRef(false);
 
   const openNavigation = useCallback((trigger?: HTMLElement) => {
     const dialog = dialogRef.current;
@@ -22,12 +26,49 @@ export function MobileNavigation({ works, readOnlyWorkIds, launcherWorkIds }: { 
     dialog.querySelector<HTMLAnchorElement>("a")?.focus();
   }, []);
 
+  function handleTouchStart(e: React.TouchEvent) {
+    touchStartY.current = e.touches[0].clientY;
+    touchDeltaY.current = 0;
+    isDragging.current = true;
+  }
+
+  function handleTouchMove(e: React.TouchEvent) {
+    if (!isDragging.current || !dialogRef.current) return;
+    const currentY = e.touches[0].clientY;
+    const diff = currentY - touchStartY.current;
+    if (diff > 0) {
+      touchDeltaY.current = diff;
+      dialogRef.current.style.transform = `translateY(${diff}px)`;
+      dialogRef.current.style.transition = "none";
+    }
+  }
+
+  function handleTouchEnd() {
+    if (!isDragging.current || !dialogRef.current) return;
+    isDragging.current = false;
+    const dialog = dialogRef.current;
+    if (touchDeltaY.current > 75) {
+      triggerHaptic("light");
+      dialog.style.transform = "";
+      dialog.style.transition = "";
+      dialog.close();
+    } else {
+      dialog.style.transform = "";
+      dialog.style.transition = "transform var(--duration-fast) var(--ease-out)";
+    }
+    touchDeltaY.current = 0;
+  }
+
   useEffect(() => {
     const dialog = dialogRef.current;
     function handleOpenEvent(event: Event) {
       openNavigation((event as CustomEvent<{ trigger?: HTMLElement }>).detail?.trigger);
     }
     function handleClose() {
+      if (dialog) {
+        dialog.style.transform = "";
+        dialog.style.transition = "";
+      }
       document.body.style.overflow = previousOverflow.current;
       if (triggerRef.current?.getClientRects().length) triggerRef.current.focus();
     }
@@ -63,7 +104,20 @@ export function MobileNavigation({ works, readOnlyWorkIds, launcherWorkIds }: { 
         }}
         ref={dialogRef}
       >
-        <div className="mobile-drawer-header">
+        <div
+          className="mobile-drawer-handle-zone cursor-grab touch-none"
+          onTouchEnd={handleTouchEnd}
+          onTouchMove={handleTouchMove}
+          onTouchStart={handleTouchStart}
+        >
+          <div aria-hidden="true" className="mobile-drawer-handle" />
+        </div>
+        <div
+          className="mobile-drawer-header touch-none"
+          onTouchEnd={handleTouchEnd}
+          onTouchMove={handleTouchMove}
+          onTouchStart={handleTouchStart}
+        >
           <span className="mobile-drawer-title" id="mobile-navigation-title">Navegação principal</span>
           <button
             aria-label="Fechar navegação"

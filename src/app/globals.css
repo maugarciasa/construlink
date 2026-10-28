@@ -657,6 +657,21 @@ textarea[aria-invalid="true"],
   }
 }
 
+.mobile-drawer-handle-zone {
+  display: flex;
+  justify-content: center;
+  padding-top: 0.25rem;
+  padding-bottom: 0.5rem;
+  user-select: none;
+}
+
+.mobile-drawer-handle {
+  width: 2.75rem;
+  height: 0.25rem;
+  border-radius: 9999px;
+  background: var(--line);
+}
+
 .mobile-drawer-header {
   display: flex;
   align-items: center;
