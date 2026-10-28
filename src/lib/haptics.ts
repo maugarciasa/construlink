@@ -1,6 +1,7 @@
 /**
  * Feedback tátil seguro para navegadores móveis com suporte a navigator.vibrate.
- * Degrada silenciosamente em desktops ou navegadores sem suporte.
+ * Degrada silenciosamente em desktops, navegadores sem suporte ou se o usuário
+ * solicitar redução de movimento (prefers-reduced-motion).
  */
 export type HapticType = "light" | "success" | "warning";
 
@@ -15,6 +16,9 @@ export function triggerHaptic(type: HapticType = "light"): boolean {
     return false;
   }
   try {
+    if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      return false;
+    }
     return navigator.vibrate(PATTERNS[type]);
   } catch {
     // Falha silenciosa em navegadores com permissões restritas.

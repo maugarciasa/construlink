@@ -51,4 +51,26 @@ describe("triggerHaptic", () => {
     });
     expect(triggerHaptic("success")).toBe(false);
   });
+
+  it("não vibra quando o usuário prefere movimento reduzido", () => {
+    const vibrateMock = vi.fn().mockReturnValue(true);
+    Object.defineProperty(navigator, "vibrate", {
+      value: vibrateMock,
+      configurable: true,
+      writable: true,
+    });
+    vi.stubGlobal("window", {
+      matchMedia: vi.fn().mockImplementation((query: string) => ({
+        matches: query.includes("prefers-reduced-motion: reduce"),
+        media: query,
+      })),
+    });
+
+    try {
+      expect(triggerHaptic("light")).toBe(false);
+      expect(vibrateMock).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });
