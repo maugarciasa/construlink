@@ -29,6 +29,7 @@ export default async function ExpensesPage({
   const categoryId = z.uuid().safeParse(categoria).success ? categoria : undefined;
   const situation: Situation | "" = situacao === "pagas" || situacao === "a-pagar" ? situacao : "";
   const today = todayISO();
+  const currentMonth = today.slice(0, 7);
   const requested = Number.parseInt(pagina ?? "1", 10);
 
   const { work, role, data: [loadedExpenses, categoriesResult] } = await loadWorkData(workId, (db) =>
@@ -76,6 +77,50 @@ export default async function ExpensesPage({
             </Link>
           </div>
         ) : null}
+      </div>
+
+      {/* Atalhos de filtros rápidos com um toque para polegar */}
+      <div aria-label="Filtros rápidos" className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs sm:text-sm no-scrollbar" role="navigation">
+        <Link
+          className={`inline-flex min-h-8 items-center rounded-full px-3 py-1 font-semibold transition-colors shrink-0 ${
+            !filtered
+              ? "bg-[var(--action)] text-white shadow-xs"
+              : "border border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--text)]"
+          }`}
+          href={`/obras/${work.id}/despesas`}
+        >
+          Todas
+        </Link>
+        <Link
+          className={`inline-flex min-h-8 items-center rounded-full px-3 py-1 font-semibold transition-colors shrink-0 ${
+            situation === "a-pagar" && !categoryId && !month
+              ? "bg-[var(--action)] text-white shadow-xs"
+              : "border border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--text)]"
+          }`}
+          href={`/obras/${work.id}/despesas?situacao=a-pagar`}
+        >
+          A pagar
+        </Link>
+        <Link
+          className={`inline-flex min-h-8 items-center rounded-full px-3 py-1 font-semibold transition-colors shrink-0 ${
+            situation === "pagas" && !categoryId && !month
+              ? "bg-[var(--action)] text-white shadow-xs"
+              : "border border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--text)]"
+          }`}
+          href={`/obras/${work.id}/despesas?situacao=pagas`}
+        >
+          Pagas
+        </Link>
+        <Link
+          className={`inline-flex min-h-8 items-center rounded-full px-3 py-1 font-semibold transition-colors shrink-0 ${
+            month === currentMonth && !situation && !categoryId
+              ? "bg-[var(--action)] text-white shadow-xs"
+              : "border border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--text)]"
+          }`}
+          href={`/obras/${work.id}/despesas?mes=${currentMonth}`}
+        >
+          Este mês
+        </Link>
       </div>
 
       <Form action={`/obras/${work.id}/despesas`} className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end" key={`${month}|${categoryId ?? ""}|${situation}`}>

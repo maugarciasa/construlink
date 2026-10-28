@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { QrCode, X } from "lucide-react";
 import { Button, FieldError, FieldLabel, Input } from "@/components/ui";
+import { triggerHaptic } from "@/lib/haptics";
 import { parseNfeKey, type NfeKey } from "./nfe-key";
 
 // BarcodeDetector é experimental e não está nos tipos do TypeScript.
@@ -136,7 +137,10 @@ export function NfeKeyField({
     onValueChange(next);
     const parsed = parseNfeKey(next);
     setError("");
-    if (parsed.ok) onKey(parsed.data);
+    if (parsed.ok) {
+      triggerHaptic("success");
+      onKey(parsed.data);
+    }
   }
 
   function check() {

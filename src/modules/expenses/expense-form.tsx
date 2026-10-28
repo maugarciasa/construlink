@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Sparkles, Store } from "lucide-react";
 import { Button, Card, FieldError, FieldLabel, Input } from "@/components/ui";
 import { centsToInput } from "@/lib/format";
+import { triggerHaptic } from "@/lib/haptics";
 import { brlToCents } from "@/lib/form";
 import { scanReceiptAction, type VoiceExpenseData } from "@/modules/assistant/actions";
 import { FieldMessages } from "@/modules/shared/field-messages";
@@ -122,7 +123,10 @@ export function ExpenseForm({
   }, []);
 
   useEffect(() => {
-    if (state.success && !state.again) router.push(listHref);
+    if (state.success) {
+      triggerHaptic("success");
+      if (!state.again) router.push(listHref);
+    }
   }, [state, router, listHref]);
 
   // "Salvar e lançar outra": clear the fields during render (keeps category and date)...
@@ -206,6 +210,7 @@ export function ExpenseForm({
       if (unchanged("description") && summary && !description.trim()) { setDescription(summary); filled.push("description"); }
       if (unchanged("counterparty") && counterpartyName && !counterparty.trim()) { setCounterparty(counterpartyName); filled.push("counterparty"); }
       bump(...filled);
+      if (filled.length) triggerHaptic("light");
       setAiFilled(filled);
     });
   }
@@ -224,6 +229,7 @@ export function ExpenseForm({
       if (unchanged("counterparty") && data.counterparty && !counterparty.trim()) { setCounterparty(data.counterparty); filled.push("counterparty"); }
       if (unchanged("categoryId") && data.categoryId) { setCategoryId(data.categoryId); filled.push("categoryId"); }
       bump(...filled);
+      if (filled.length) triggerHaptic("light");
       setAiFilled(filled);
     };
   }
@@ -345,6 +351,8 @@ export function ExpenseForm({
 
         <ReceiptOptions
           canDelete={canDelete}
+          fileRef={fileRef}
+          onPick={photos.onPick}
           nfe={{ text: nfeText, notice: nfeNotice, onKey: fillFromNfeKey, onChange: (value) => { setNfeText(value); setNfeNotice(""); } }}
           onRead={readReceipt}
           open={receipts.length > 0 || Boolean(photos.photoError || scanError)}

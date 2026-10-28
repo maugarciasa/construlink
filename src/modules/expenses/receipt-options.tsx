@@ -90,7 +90,7 @@ export function ReceiptQuickActions({
 
 /** Bloco "Foto, voz ou chave da nota" do formulário de despesa; o estado fica no formulário. */
 export function ReceiptOptions({
-  open, workId, receipts, canDelete, nfe, photos, scanError, scanning, onRead,
+  open, workId, receipts, canDelete, nfe, photos, scanError, scanning, onRead, fileRef, onPick,
 }: {
   open: boolean;
   workId: string;
@@ -101,8 +101,20 @@ export function ReceiptOptions({
   scanError: string;
   scanning: boolean;
   onRead: () => void;
+  fileRef?: RefObject<HTMLInputElement | null>;
+  onPick?: (event: ChangeEvent<HTMLInputElement>) => void;
 }) {
   const opened = useStickyOpen(open);
+
+  function handleCameraCapture(event: ChangeEvent<HTMLInputElement>) {
+    if (fileRef?.current && event.target.files?.length && onPick) {
+      const transfer = new DataTransfer();
+      for (const file of Array.from(event.target.files)) transfer.items.add(file);
+      fileRef.current.files = transfer.files;
+      onPick({ currentTarget: fileRef.current, target: fileRef.current } as ChangeEvent<HTMLInputElement>);
+    }
+  }
+
   return (
     <details className="expense-options" open={opened ? true : undefined}>
       <summary><Camera aria-hidden="true" size={18} />Foto, voz ou chave da nota</summary>
@@ -112,12 +124,33 @@ export function ReceiptOptions({
         <div className="grid gap-1.5">
           <FieldLabel htmlFor="receipt">Foto da nota (opcional)</FieldLabel>
           <p className="text-xs text-[var(--muted)]">Até {MAX_RECEIPT_FILES} fotos. A leitura da primeira começa assim que ela é escolhida.</p>
-          {photos.fileNames.length ? (
-            <Button disabled={scanning || photos.preparingPhotos || Boolean(photos.photoError)} onClick={onRead} type="button" variant="quiet">
-              <ScanLine aria-hidden="true" size={16} />
-              <span>{scanning ? "Lendo a nota…" : "Ler a nota de novo"}</span>
-            </Button>
-          ) : null}
+          <div className="flex flex-wrap items-center gap-2">
+            {fileRef && onPick ? (
+              <>
+                <input
+                  accept="image/*"
+                  capture="environment"
+                  className="peer sr-only"
+                  id="receipt-camera"
+                  onChange={handleCameraCapture}
+                  type="file"
+                />
+                <label
+                  className="ui-button ui-button-secondary cursor-pointer inline-flex items-center gap-1.5 text-xs sm:text-sm"
+                  htmlFor="receipt-camera"
+                >
+                  <Camera aria-hidden="true" size={16} />
+                  <span>Tirar foto na obra</span>
+                </label>
+              </>
+            ) : null}
+            {photos.fileNames.length ? (
+              <Button disabled={scanning || photos.preparingPhotos || Boolean(photos.photoError)} onClick={onRead} type="button" variant="quiet">
+                <ScanLine aria-hidden="true" size={16} />
+                <span>{scanning ? "Lendo a nota…" : "Ler a nota de novo"}</span>
+              </Button>
+            ) : null}
+          </div>
           {photos.photoError ? <FieldError id="photo-error">{photos.photoError}</FieldError> : null}
           {scanError ? <FieldError id="scan-error">{scanError}</FieldError> : null}
           <ReceiptList canRemove={canDelete} receipts={receipts} workId={workId} />
