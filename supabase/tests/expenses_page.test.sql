@@ -1,4 +1,5 @@
 BEGIN;
+SET LOCAL timezone = 'America/Sao_Paulo';
 SELECT no_plan();
 SELECT has_function('public', 'list_expenses_page', ARRAY['uuid', 'text', 'uuid', 'text', 'integer']);
 SELECT ok(NOT p.prosecdef AND p.provolatile = 's' AND p.proconfig @> ARRAY['search_path=""'], 'stable invoker with fixed search_path') FROM pg_proc p WHERE p.oid = 'public.list_expenses_page(uuid,text,uuid,text,integer)'::regprocedure;
@@ -14,12 +15,12 @@ INSERT INTO auth.users (id, email) VALUES ('a9000000-0000-4000-8000-0000000000e1
 INSERT INTO public.works (id, owner_id, name) VALUES ('b9000000-0000-4000-8000-0000000000e1', 'a9000000-0000-4000-8000-0000000000e1', 'Obra total');
 INSERT INTO public.categories (id, owner_id, work_id, name, kind, position) VALUES ('c9000000-0000-4000-8000-0000000000e1', 'a9000000-0000-4000-8000-0000000000e1', 'b9000000-0000-4000-8000-0000000000e1', 'Cat', 'other', 0);
 INSERT INTO public.expenses (id, owner_id, work_id, category_id, occurred_on, amount_cents, description, paid, due_on, partial) VALUES
-  ('d9000000-0000-4000-8000-0000000000e1', 'a9000000-0000-4000-8000-0000000000e1', 'b9000000-0000-4000-8000-0000000000e1', 'c9000000-0000-4000-8000-0000000000e1', current_date, 1000, 'Paga', true, NULL, false),
-  ('d9000000-0000-4000-8000-0000000000e2', 'a9000000-0000-4000-8000-0000000000e1', 'b9000000-0000-4000-8000-0000000000e1', 'c9000000-0000-4000-8000-0000000000e1', current_date, 500, 'Aberta', false, current_date + 5, false),
-  ('d9000000-0000-4000-8000-0000000000e3', 'a9000000-0000-4000-8000-0000000000e1', 'b9000000-0000-4000-8000-0000000000e1', 'c9000000-0000-4000-8000-0000000000e1', current_date, 1000, 'Parcial', false, NULL, true);
+  ('d9000000-0000-4000-8000-0000000000e1', 'a9000000-0000-4000-8000-0000000000e1', 'b9000000-0000-4000-8000-0000000000e1', 'c9000000-0000-4000-8000-0000000000e1', (now() at time zone 'America/Sao_Paulo')::date, 1000, 'Paga', true, NULL, false),
+  ('d9000000-0000-4000-8000-0000000000e2', 'a9000000-0000-4000-8000-0000000000e1', 'b9000000-0000-4000-8000-0000000000e1', 'c9000000-0000-4000-8000-0000000000e1', (now() at time zone 'America/Sao_Paulo')::date, 500, 'Aberta', false, (now() at time zone 'America/Sao_Paulo')::date + 5, false),
+  ('d9000000-0000-4000-8000-0000000000e3', 'a9000000-0000-4000-8000-0000000000e1', 'b9000000-0000-4000-8000-0000000000e1', 'c9000000-0000-4000-8000-0000000000e1', (now() at time zone 'America/Sao_Paulo')::date, 1000, 'Parcial', false, NULL, true);
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claims', '{"sub":"a9000000-0000-4000-8000-0000000000e1","role":"authenticated"}', true);
-SELECT lives_ok($$SELECT public.register_expense_payment('d9000000-0000-4000-8000-0000000000e3', 'e9000000-0000-4000-8000-0000000000e1', 200, current_date, NULL, NULL, NULL, NULL)$$, 'pagamento parcial de 200');
+SELECT lives_ok($$SELECT public.register_expense_payment('d9000000-0000-4000-8000-0000000000e3', 'e9000000-0000-4000-8000-0000000000e1', 200, (now() at time zone 'America/Sao_Paulo')::date, NULL, NULL, NULL, NULL)$$, 'pagamento parcial de 200');
 SELECT is((public.list_expenses_page('b9000000-0000-4000-8000-0000000000e1')->>'totalCents')::bigint, 2500::bigint, 'sem filtro: soma o valor');
 SELECT is((public.list_expenses_page('b9000000-0000-4000-8000-0000000000e1', NULL, NULL, 'pagas')->>'totalCents')::bigint, 1200::bigint, 'Pagas: soma o pago (1000 + 200)');
 SELECT is((public.list_expenses_page('b9000000-0000-4000-8000-0000000000e1', NULL, NULL, 'a-pagar')->>'totalCents')::bigint, 1300::bigint, 'A pagar: soma o saldo (500 + 800)');
