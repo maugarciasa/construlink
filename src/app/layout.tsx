@@ -10,9 +10,33 @@ export const THEME_INIT_SCRIPT =
   'try{var t=window.localStorage.getItem("construlink-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch{}';
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://construlink.nallon.com.br"),
   title: { default: "Construlink", template: "%s · Construlink" },
-  description: "Controle pessoal da construção da sua casa.",
+  description: "Controle pessoal de gastos, notas fiscais e orçamento de obras.",
+  applicationName: "Construlink",
   appleWebApp: { capable: true, statusBarStyle: "default", title: "Construlink" },
+  openGraph: {
+    type: "website",
+    locale: "pt_BR",
+    url: "/",
+    siteName: "Construlink",
+    title: "Construlink · Controle de gastos da obra",
+    description: "Cada gasto no seu lugar. Registre despesas, confira dados da nota e acompanhe os gastos por categoria em tempo real.",
+    images: [
+      {
+        url: "/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: "Construlink · Controle de gastos da obra",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Construlink · Controle de gastos da obra",
+    description: "Cada gasto no seu lugar. Registre despesas, confira dados da nota e acompanhe os gastos por categoria em tempo real.",
+    images: ["/og-image.png"],
+  },
   icons: {
     icon: [
       { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },

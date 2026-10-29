@@ -11,7 +11,36 @@
   font-size: 0.875rem;
 }
 
-.pwa-install-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.pwa-notice-content {
+  display: grid;
+  gap: 0.25rem;
+  max-width: 32rem;
+  text-align: center;
+}
+
+@media (min-width: 48rem) {
+  .pwa-notice-content {
+    text-align: left;
+  }
+}
+
+.pwa-notice-title {
+  font-weight: 700;
+  font-size: 0.9375rem;
+}
+
+.pwa-notice-sub {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.pwa-install-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
 
 .pwa-install, .pwa-dismiss {
   min-height: 2.75rem;
