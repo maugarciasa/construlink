@@ -3,6 +3,7 @@ import { Download } from "lucide-react";
 import { Card } from "@/components/ui";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { DeleteAccountForm } from "@/modules/account/delete-account-form";
+import { InstallGuideCard } from "@/modules/pwa/install-guide-card";
 import { VERSAO } from "@/lib/versao";
 
 export const metadata = { title: "Minha conta" };
@@ -20,6 +21,8 @@ export default async function AccountPage() {
           <p className="ui-page-description">{data.user?.email}</p>
         </div>
       </div>
+
+      <InstallGuideCard />
 
       <Card className="grid gap-3">
         <h2 className="text-base font-bold">Exportar meus dados</h2>

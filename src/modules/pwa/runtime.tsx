@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import "./runtime.css";
 
 interface InstallPromptEvent extends Event {
@@ -74,8 +74,27 @@ export function dismissPwaInstall(now = Date.now()): void {
   }
 }
 
+export function isIosSafari(): boolean {
+  if (typeof window === "undefined" || typeof navigator === "undefined") return false;
+  const ua = navigator.userAgent;
+  const isIOS =
+    /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isStandalone =
+    window.matchMedia?.("(display-mode: standalone)").matches ||
+    Boolean((navigator as unknown as { standalone?: boolean }).standalone);
+  return isIOS && !isStandalone;
+}
+
+const subscribeNever = () => () => undefined;
+
+function getIosGuideNeeded(): boolean {
+  return isIosSafari() && !isPwaInstallDismissed();
+}
+
 export function PwaRuntime() {
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);
+  const [iosDismissed, setIosDismissed] = useState(false);
+  const isIos = useSyncExternalStore(subscribeNever, getIosGuideNeeded, () => false);
 
   useEffect(() => {
     if ("serviceWorker" in navigator) {
@@ -87,7 +106,10 @@ export function PwaRuntime() {
       if (isPwaInstallDismissed()) return;
       setInstallPrompt(event as InstallPromptEvent);
     };
-    const onInstalled = () => setInstallPrompt(null);
+    const onInstalled = () => {
+      setInstallPrompt(null);
+      setIosDismissed(true);
+    };
     window.addEventListener("beforeinstallprompt", onInstallAvailable);
     window.addEventListener("appinstalled", onInstalled);
     return () => {
@@ -95,8 +117,6 @@ export function PwaRuntime() {
       window.removeEventListener("appinstalled", onInstalled);
     };
   }, []);
-
-  if (!installPrompt) return null;
 
   async function install() {
     if (!installPrompt) return;
@@ -109,11 +129,33 @@ export function PwaRuntime() {
   function dismiss() {
     dismissPwaInstall();
     setInstallPrompt(null);
+    setIosDismissed(true);
   }
+
+  if (isIos && !iosDismissed) {
+    return (
+      <aside aria-label="Instalação do aplicativo" className="pwa-install-notice pwa-ios-notice">
+        <div className="pwa-notice-content">
+          <p className="pwa-notice-title">Instale o Construlink no seu iPhone</p>
+          <p className="pwa-notice-sub">
+            Toque em <strong>Compartilhar</strong> (ícone <span aria-hidden="true">⎋</span> na barra inferior do Safari) e selecione <strong>Adicionar à Tela de Início</strong>.
+          </p>
+        </div>
+        <div className="pwa-install-actions">
+          <button className="pwa-dismiss" onClick={dismiss} type="button">Entendi</button>
+        </div>
+      </aside>
+    );
+  }
+
+  if (!installPrompt) return null;
 
   return (
     <aside aria-label="Instalação do aplicativo" className="pwa-install-notice">
-      <p>Tenha o Construlink na tela inicial.</p>
+      <div className="pwa-notice-content">
+        <p className="pwa-notice-title">Tenha o Construlink na tela inicial.</p>
+        <p className="pwa-notice-sub">Acesso instantâneo e navegação em tela cheia no canteiro de obras.</p>
+      </div>
       <div className="pwa-install-actions">
         <button className="pwa-install" onClick={install} type="button">Instalar app</button>
         <button className="pwa-dismiss" onClick={dismiss} type="button">Agora não</button>
