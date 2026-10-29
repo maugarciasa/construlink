@@ -47,12 +47,20 @@ export function getLocalCredentials(): LocalCredentials {
   if (cachedLocalCredentials) return cachedLocalCredentials;
 
   const cli = resolve(projectRoot, "node_modules/supabase/dist/supabase.js");
-  const output = execFileSync(process.execPath, [cli, "status", "--workdir", workdir, "-o", "env"], {
-    cwd: projectRoot,
-    encoding: "utf8",
-    windowsHide: true,
-    stdio: ["ignore", "pipe", "pipe"],
-  });
+  let output: string;
+  try {
+    output = execFileSync(process.execPath, [cli, "status", "--workdir", workdir, "-o", "env"], {
+      cwd: projectRoot,
+      encoding: "utf8",
+      windowsHide: true,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+  } catch (cause) {
+    throw new Error(
+      "O Supabase local não está rodando ou não respondeu ao status. Inicie o stack com 'npx supabase start' ou utilize 'npm run test:navigation' para rodar no stack efêmero isolado.",
+      { cause },
+    );
+  }
   const environment = parseStatusEnvironment(output);
   const url = environment.get("API_URL") ?? "";
   const parsedUrl = new URL(url);

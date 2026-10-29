@@ -18,7 +18,7 @@ try {
   }
 } catch {}
 
-import { version } from "./package.json";
+const { version } = JSON.parse(readFileSync(fileURLToPath(new URL("./package.json", import.meta.url)), "utf8"));
 
 export default defineConfig({
   resolve: {

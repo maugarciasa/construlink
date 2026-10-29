@@ -2,6 +2,10 @@ name: CI
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
 
 permissions:
   contents: read
@@ -22,7 +26,7 @@ jobs:
       - run: npm run test:unit
       - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1.7.3
         with:
-          version: 2.118.0
+          version: 2.122.0
       - run: npm exec -- supabase start --workdir .
       - run: npm run db:reset:local
       - run: npm run db:types
