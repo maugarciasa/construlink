@@ -13,7 +13,7 @@ async function clearPwaShellCacheInPage() {
   const names = await window.caches.keys();
   await Promise.all(
     names
-      .filter((name) => name.startsWith("construlink-shell-") && name !== "construlink-shell-v3")
+      .filter((name) => name.startsWith("construlink-shell-") && name !== "construlink-shell-v4")
       .map((name) => window.caches.delete(name)),
   );
 }
