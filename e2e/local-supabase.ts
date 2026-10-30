@@ -14,6 +14,19 @@ function getCredentials() {
   return { url, publishableKey, secretKey };
 }
 
+async function retryAuth<T>(fn: () => Promise<T>, attempts = 3, delayMs = 1000): Promise<T> {
+  let lastError: unknown;
+  for (let i = 0; i < attempts; i++) {
+    try {
+      return await fn();
+    } catch (err) {
+      lastError = err;
+      if (i < attempts - 1) await new Promise((r) => setTimeout(r, delayMs));
+    }
+  }
+  throw lastError;
+}
+
 export interface LocalE2EUser {
   id: string;
   email: string;
@@ -29,17 +42,23 @@ export async function createLocalE2EUser(): Promise<LocalE2EUser> {
   });
   const email = `e2e-${randomUUID()}@example.test`;
   const password = `${randomBytes(24).toString("base64url")}aA1!`;
-  const created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
-  if (created.error) throw created.error;
+  const created = await retryAuth(async () => {
+    const res = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+    if (res.error) throw res.error;
+    return res;
+  });
 
   const client = createClient(url, publishableKey, {
     auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
   });
-  const signedIn = await client.auth.signInWithPassword({ email, password });
-  if (signedIn.error) {
-    await admin.auth.admin.deleteUser(created.data.user.id);
-    throw signedIn.error;
-  }
+  await retryAuth(async () => {
+    const res = await client.auth.signInWithPassword({ email, password });
+    if (res.error) throw res.error;
+    return res;
+  }).catch(async (err) => {
+    await admin.auth.admin.deleteUser(created.data.user.id).catch(() => {});
+    throw err;
+  });
 
   return {
     id: created.data.user.id,
@@ -47,10 +66,12 @@ export async function createLocalE2EUser(): Promise<LocalE2EUser> {
     password,
     client,
     async dispose() {
-      await client.auth.signOut();
+      await client.auth.signOut().catch(() => {});
       // cascade em auth.users apaga obras, despesas e comprovantes
-      const deleted = await admin.auth.admin.deleteUser(created.data.user.id);
-      if (deleted.error) throw new Error("Could not remove local E2E Auth user.");
+      await retryAuth(async () => {
+        const deleted = await admin.auth.admin.deleteUser(created.data.user.id);
+        if (deleted.error) throw new Error("Could not remove local E2E Auth user.");
+      }).catch(() => {});
     },
   };
 }
