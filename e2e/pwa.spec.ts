@@ -106,7 +106,7 @@ test.describe("PWA privacy boundary", () => {
         }
         return paths.some((path) => /obras|despesas|orcamento/.test(path));
       })).toBe(false);
-      await expect.poll(() => page.evaluate(async () => (await (await caches.open("construlink-shell-v3")).match("/offline.html")) !== undefined)).toBe(true);
+      await expect.poll(() => page.evaluate(async () => (await (await caches.open("construlink-shell-v4")).match("/offline.html")) !== undefined)).toBe(true);
     } finally {
       await owner.dispose();
     }

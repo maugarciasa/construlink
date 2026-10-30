@@ -49,7 +49,30 @@ const nextConfig: NextConfig = {
       });
     }
 
+    const staticCacheHeaders = [
+      {
+        key: "Cache-Control",
+        value: "public, max-age=86400, stale-while-revalidate=604800",
+      },
+    ];
+
     return [
+      {
+        source: "/icons/:path*",
+        headers: staticCacheHeaders,
+      },
+      {
+        source: "/manifest.webmanifest",
+        headers: staticCacheHeaders,
+      },
+      {
+        source: "/favicon.ico",
+        headers: staticCacheHeaders,
+      },
+      {
+        source: "/og-image.png",
+        headers: staticCacheHeaders,
+      },
       {
         source: "/:path*",
         headers: securityHeaders,

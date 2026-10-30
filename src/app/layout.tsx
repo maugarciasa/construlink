@@ -1,7 +1,14 @@
 import type { Metadata, Viewport } from "next";
+import { Manrope } from "next/font/google";
 import { headers } from "next/headers";
 import { PwaRuntime } from "@/modules/pwa/runtime";
 import "./globals.css";
+
+const manrope = Manrope({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-sans",
+});
 
 // Every page renders per request: the CSP nonce from src/proxy.ts exists only then.
 export const dynamic = "force-dynamic";
@@ -62,7 +69,7 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
-    <html data-scroll-behavior="smooth" lang="pt-BR" suppressHydrationWarning>
+    <html className={manrope.variable} data-scroll-behavior="smooth" lang="pt-BR" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} nonce={nonce} />
       </head>
