@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import { getAuthClaims, getAuthUser } from "@/lib/supabase/server";
+
+vi.mock("@/lib/environment", () => ({
+  readPublicEnvironment: vi.fn(() => ({
+    NEXT_PUBLIC_SUPABASE_URL: "https://test.supabase.co",
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "test-anon-key",
+  })),
+}));
 
 vi.mock("next/headers", () => ({
   cookies: vi.fn(async () => ({
@@ -16,6 +22,8 @@ vi.mock("@supabase/ssr", () => ({
     },
   })),
 }));
+
+import { getAuthClaims, getAuthUser } from "@/lib/supabase/server";
 
 describe("server Supabase request caching", () => {
   it("deduplicates getAuthUser calls within the same request cache scope", async () => {
