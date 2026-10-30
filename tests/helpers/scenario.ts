@@ -174,11 +174,11 @@ export async function createScenario(): Promise<Scenario> {
       },
       // cascade em auth.users apaga obras e filhos
       cleanup: async () => {
-        for (const id of userIds) await admin.auth.admin.deleteUser(id);
+        for (const id of userIds) await admin.auth.admin.deleteUser(id).catch(() => {});
       },
     };
   } catch (error) {
-    for (const id of userIds) await admin.auth.admin.deleteUser(id);
+    for (const id of userIds) await admin.auth.admin.deleteUser(id).catch(() => {});
     throw error;
   }
 }

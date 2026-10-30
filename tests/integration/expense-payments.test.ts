@@ -315,9 +315,9 @@ describe("pagamento parcial: histórico acima de 1000 lançamentos", () => {
     });
     if (!saved.ok) throw new Error(saved.error);
     // 1001 pagamentos de 1 centavo, em lotes (a despesa trava na fila, então o lote só acelera a ida e volta)
-    for (let batch = 0; batch < 1001; batch += 100) {
+    for (let batch = 0; batch < 1001; batch += 50) {
       const results = await Promise.all(
-        Array.from({ length: Math.min(100, 1001 - batch) }, () =>
+        Array.from({ length: Math.min(50, 1001 - batch) }, () =>
           registerPayment(s.userA.client, { workId: s.workA, expenseId: saved.data.id, requestKey: randomUUID(), amountCents: 1, paidOn: PAID_ON })),
       );
       expect(results.every((r) => r.ok)).toBe(true);
