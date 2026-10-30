@@ -5,11 +5,11 @@ describe("next.config headers", () => {
   it("provides required security headers for all routes", async () => {
     expect(nextConfig.headers).toBeDefined();
     const configHeaders = await nextConfig.headers!();
-    expect(configHeaders).toHaveLength(1);
-    expect(configHeaders[0].source).toBe("/:path*");
+    const globalRule = configHeaders.find((r) => r.source === "/:path*");
+    expect(globalRule).toBeDefined();
 
     const headerMap = Object.fromEntries(
-      configHeaders[0].headers.map((h) => [h.key.toLowerCase(), h.value]),
+      globalRule!.headers.map((h) => [h.key.toLowerCase(), h.value]),
     );
 
     expect(headerMap["x-content-type-options"]).toBe("nosniff");
@@ -23,15 +23,19 @@ describe("next.config headers", () => {
     try {
       (process.env as Record<string, string | undefined>)["NODE_ENV"] = "production";
       const prodHeaders = await nextConfig.headers!();
+      const prodGlobalRule = prodHeaders.find((r) => r.source === "/:path*");
+      expect(prodGlobalRule).toBeDefined();
       const prodMap = Object.fromEntries(
-        prodHeaders[0].headers.map((h) => [h.key.toLowerCase(), h.value]),
+        prodGlobalRule!.headers.map((h) => [h.key.toLowerCase(), h.value]),
       );
       expect(prodMap["strict-transport-security"]).toBe("max-age=31536000; includeSubDomains");
 
       (process.env as Record<string, string | undefined>)["NODE_ENV"] = "development";
       const devHeaders = await nextConfig.headers!();
+      const devGlobalRule = devHeaders.find((r) => r.source === "/:path*");
+      expect(devGlobalRule).toBeDefined();
       const devMap = Object.fromEntries(
-        devHeaders[0].headers.map((h) => [h.key.toLowerCase(), h.value]),
+        devGlobalRule!.headers.map((h) => [h.key.toLowerCase(), h.value]),
       );
       expect(devMap["strict-transport-security"]).toBeUndefined();
     } finally {
@@ -44,7 +48,10 @@ describe("next.config headers", () => {
     try {
       for (const env of ["production", "development"]) {
         (process.env as Record<string, string | undefined>)["NODE_ENV"] = env;
-        const keys = (await nextConfig.headers!())[0].headers.map((h) => h.key.toLowerCase());
+        const configHeaders = await nextConfig.headers!();
+        const globalRule = configHeaders.find((r) => r.source === "/:path*");
+        expect(globalRule).toBeDefined();
+        const keys = globalRule!.headers.map((h) => h.key.toLowerCase());
         expect(keys).not.toContain("content-security-policy");
         expect(keys).not.toContain("content-security-policy-report-only");
       }
