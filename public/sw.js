@@ -81,6 +81,9 @@ self.addEventListener("fetch", (event) => {
         }
         return response;
       }).catch(() => cached ?? Response.error());
+      if (cached) {
+        event.waitUntil(networkFetch);
+      }
       return cached ?? networkFetch;
     }));
   }
