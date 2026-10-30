@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cache } from "react";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { readPublicEnvironment } from "@/lib/environment";
@@ -25,7 +26,7 @@ export const loggingFetch: typeof fetch = async (input, init) => {
   return response;
 };
 
-export async function createSupabaseServerClient() {
+export const createSupabaseServerClient = cache(async () => {
   const environment = readPublicEnvironment({
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
@@ -54,7 +55,7 @@ export async function createSupabaseServerClient() {
       },
     },
   );
-}
+});
 
 /** Server Action entry: the request's client and the signed-in user id, or undefined without a valid session. */
 export async function getSession() {
@@ -62,3 +63,15 @@ export async function getSession() {
   const { data } = await db.auth.getUser();
   return data.user ? { db, userId: data.user.id } : undefined;
 }
+
+/** Memoized per-request authentication check to avoid redundant roundtrips across layouts and pages. */
+export const getAuthUser = cache(async () => {
+  const db = await createSupabaseServerClient();
+  return db.auth.getUser();
+});
+
+/** Memoized per-request token claims to avoid redundant roundtrips across layouts and queries. */
+export const getAuthClaims = cache(async () => {
+  const db = await createSupabaseServerClient();
+  return db.auth.getClaims();
+});

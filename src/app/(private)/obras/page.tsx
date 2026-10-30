@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, Building2 } from "lucide-react";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServerClient, getAuthClaims } from "@/lib/supabase/server";
 import { Badge, Card } from "@/components/ui";
 import { formatBRL } from "@/lib/format";
 import { NewWorkDialog } from "@/modules/works/new-work-dialog";
@@ -14,7 +14,7 @@ export default async function WorksPage() {
   const [{ works: worksResult, memberships: { data: memberships } }, totalsResult, { data: claims }] = await Promise.all([
     loadWorkList(),
     listMonthTotals(db),
-    db.auth.getClaims(),
+    getAuthClaims(),
   ]);
   const userId = claims?.claims.sub;
   // lançador não vê agregados de dinheiro

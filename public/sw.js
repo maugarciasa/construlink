@@ -73,15 +73,15 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (SHELL_ASSETS.includes(url.pathname)) {
-    event.respondWith(fetch(request).then(async (response) => {
-      if (response.ok && response.type === "basic") {
-        const shell = await caches.open(SHELL_CACHE);
-        await shell.put(request, response.clone());
-      }
-      return response;
-    }).catch(async () => {
-      const shell = await caches.open(SHELL_CACHE);
-      return (await shell.match(request)) ?? Response.error();
+    event.respondWith(caches.open(SHELL_CACHE).then(async (shell) => {
+      const cached = await shell.match(request);
+      const networkFetch = fetch(request).then((response) => {
+        if (response.ok && response.type === "basic") {
+          shell.put(request, response.clone());
+        }
+        return response;
+      }).catch(() => cached ?? Response.error());
+      return cached ?? networkFetch;
     }));
   }
 });
