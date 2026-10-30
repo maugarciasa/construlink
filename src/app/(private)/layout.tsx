@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LogoutButton } from "@/modules/auth/logout-button";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getAuthUser } from "@/lib/supabase/server";
 import { MobileNavigation } from "@/components/layout/mobile-navigation";
 import { MobileBottomBar } from "@/components/layout/mobile-bottom-bar";
 import { NavigationLinks, type NavigationWork } from "@/components/layout/navigation-links";
@@ -15,10 +15,9 @@ import { VERSAO } from "@/lib/versao";
 export const dynamic = "force-dynamic";
 
 export default async function PrivateLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const supabase = await createSupabaseServerClient();
   // Both at once: without a session RLS returns no works, and the redirect below still runs first.
   const [{ data: { user }, error }, { works: { data: sourceWorks }, memberships: { data: memberships } }] = await Promise.all([
-    supabase.auth.getUser(),
+    getAuthUser(),
     loadWorkList(),
   ]);
   if (error || !user) redirect("/entrar");

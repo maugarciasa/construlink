@@ -17,6 +17,12 @@ describe("next.config headers", () => {
     const manifestRule = headerRules.find((rule) => rule.source === "/manifest.webmanifest");
     expect(manifestRule).toBeDefined();
 
+    const offlineRule = headerRules.find((rule) => rule.source === "/offline.html");
+    expect(offlineRule).toBeDefined();
+
+    const robotsRule = headerRules.find((rule) => rule.source === "/robots.txt");
+    expect(robotsRule).toBeDefined();
+
     const globalSecurityRule = headerRules.find((rule) => rule.source === "/:path*");
     expect(globalSecurityRule).toBeDefined();
     expect(globalSecurityRule?.headers.some((h) => h.key === "X-Frame-Options")).toBe(true);

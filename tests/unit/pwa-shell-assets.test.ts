@@ -14,4 +14,9 @@ describe("PWA Shell Assets", () => {
     expect(runtimeContent).toContain("construlink-shell-v4");
     expect(runtimeContent).not.toContain("construlink-shell-v3");
   });
+
+  it("atende SHELL_ASSETS via estratégia Stale-While-Revalidate com retorno imediato do cache", () => {
+    const swContent = readFileSync(resolve(process.cwd(), "public/sw.js"), "utf8");
+    expect(swContent).toMatch(/cached\s*\?\?\s*networkFetch/);
+  });
 });

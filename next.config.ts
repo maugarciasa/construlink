@@ -74,6 +74,14 @@ const nextConfig: NextConfig = {
         headers: staticCacheHeaders,
       },
       {
+        source: "/offline.html",
+        headers: staticCacheHeaders,
+      },
+      {
+        source: "/robots.txt",
+        headers: staticCacheHeaders,
+      },
+      {
         source: "/:path*",
         headers: securityHeaders,
       },

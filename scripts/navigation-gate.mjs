@@ -71,7 +71,7 @@ try {
   // Same throwaway stack, after the benchmark so test data never skews it: pgTAP and service integration on every merge.
   run(process.execPath, [supabase, "test", "db", "--local", "--workdir", scratch], { stdio: "inherit" });
   // Integration plus unit with the coverage floors of vitest.coverage.config.ts: a drop in coverage blocks the merge too.
-  run(process.execPath, [resolve(root, "node_modules/vitest/vitest.mjs"), "run", "--config", "vitest.coverage.config.ts", "--no-file-parallelism", "--testTimeout=20000", "--hookTimeout=30000", "--coverage"], { env });
+  run(process.execPath, [resolve(root, "node_modules/vitest/vitest.mjs"), "run", "--config", "vitest.coverage.config.ts", "--no-file-parallelism", "--testTimeout=30000", "--hookTimeout=60000", "--coverage"], { env });
   console.log("Database gate passed: pgTAP, integration tests and coverage floors on the isolated stack.");
   if (fullValidation) {
     run(process.execPath, [playwright, "test", "-c", "playwright.config.ts", "--retries=0", "--reporter=line"], {

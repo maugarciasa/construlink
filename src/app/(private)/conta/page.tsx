@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Download } from "lucide-react";
 import { Card } from "@/components/ui";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getAuthUser } from "@/lib/supabase/server";
 import { DeleteAccountForm } from "@/modules/account/delete-account-form";
 import { InstallGuideCard } from "@/modules/pwa/install-guide-card";
 import { VERSAO } from "@/lib/versao";
@@ -9,8 +9,7 @@ import { VERSAO } from "@/lib/versao";
 export const metadata = { title: "Minha conta" };
 
 export default async function AccountPage() {
-  const db = await createSupabaseServerClient();
-  const { data } = await db.auth.getUser();
+  const { data } = await getAuthUser();
 
   return (
     <div className="grid gap-8">
