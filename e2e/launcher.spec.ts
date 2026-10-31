@@ -36,7 +36,7 @@ test.describe("papel lançador", () => {
       await expect(guest.getByRole("heading", { name })).toBeVisible();
       await expect(guest.getByText("Você lança despesas nesta obra")).toBeVisible();
       await expect(guest.getByRole("link", { name: "Despesas", exact: true })).toBeVisible();
-      for (const label of ["Orçamento", "Profissionais", "Notas", "Relatórios", "Categorias"]) {
+      for (const label of ["Orçamento", "Profissionais", "Notas", "Relatórios", "Assistente", "Categorias"]) {
         await expect(guest.getByRole("link", { name: label, exact: true })).toHaveCount(0);
       }
 
@@ -81,7 +81,7 @@ test.describe("papel lançador", () => {
       await expect(guest.getByRole("button", { name: "Excluir despesa" })).toHaveCount(0);
 
       // com loading.tsx a resposta é streamed (status 200); o notFound() aparece no conteúdo
-      for (const section of ["orcamento", "profissionais", "relatorios", "notas", "categorias"]) {
+      for (const section of ["orcamento", "profissionais", "relatorios", "notas", "assistente", "categorias"]) {
         await guest.goto(`/obras/${workId}/${section}`);
         await expect(guest.getByRole("heading", { name: "Página não encontrada" })).toBeVisible();
       }

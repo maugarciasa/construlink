@@ -43,8 +43,8 @@ O ambiente usa estas variáveis, sem incluir credenciais nos args de build:
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Build da imagem e cliente | Chave publicável, protegida por RLS |
 | `NEXT_PUBLIC_APP_URL` | Build e runtime servidor | Origem canônica e validação de redirects |
 | `CONSTRULINK_SUPABASE_INTERNAL_URL` | Runtime servidor, opcional | URL alcançável pelo container para sondar PostgREST; vazia, usa a URL pública |
-| `OPENAI_API_KEY`, `CONSTRULINK_AI_MODEL` | Runtime servidor, opcional | Provedor principal de "Ler nota" e "Gravar áudio"; sem elas o formulário funciona à mão |
-| `OPENROUTER_API_KEY`, `CONSTRULINK_OPENROUTER_MODEL` | Runtime servidor, opcional | Provedor reserva da leitura |
+| `OPENAI_API_KEY`, `CONSTRULINK_AI_MODEL` | Runtime servidor, opcional | Provedor principal de "Ler nota", "Gravar áudio" e assistente de perguntas (duas chamadas da cota diária por pergunta); sem elas o formulário funciona à mão e o assistente fica indisponível |
+| `OPENROUTER_API_KEY`, `CONSTRULINK_OPENROUTER_MODEL` | Runtime servidor, opcional | Provedor reserva da leitura e do assistente de perguntas |
 | `CONSTRULINK_TRANSCRIBE_MODEL` | Runtime servidor, opcional | Modelo de transcrição do áudio (padrão `gpt-4o-mini-transcribe`) |
 | `CONSTRULINK_AI_MAX_OUTPUT_TOKENS` | Runtime servidor, opcional | Limite de saída, 1 a 4096 (padrão 1024) |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Runtime servidor, apenas servidor | Chaves VAPID do Web Push do alerta de vencimento (nenhuma é `NEXT_PUBLIC_`) |
