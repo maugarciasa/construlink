@@ -123,12 +123,12 @@ export default async function ExpensesPage({
         </Link>
       </div>
 
-      <Form action={`/obras/${work.id}/despesas`} className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end" key={`${month}|${categoryId ?? ""}|${situation}`}>
-        <label className="grid min-w-0 gap-1.5 text-sm font-semibold">
+      <Form action={`/obras/${work.id}/despesas`} className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 grid grid-cols-2 gap-2.5 sm:p-0 sm:border-0 sm:bg-transparent sm:flex sm:flex-wrap sm:items-end sm:gap-3" key={`${month}|${categoryId ?? ""}|${situation}`}>
+        <label className="grid min-w-0 gap-1 text-xs font-semibold text-[var(--muted)] sm:text-sm sm:text-[var(--text)] sm:gap-1.5">
           Mês
           <input className="ui-input w-full min-w-0" defaultValue={month} name="mes" type="month" />
         </label>
-        <label className="grid min-w-0 gap-1.5 text-sm font-semibold">
+        <label className="grid min-w-0 gap-1 text-xs font-semibold text-[var(--muted)] sm:text-sm sm:text-[var(--text)] sm:gap-1.5">
           Categoria
           <select className="w-full min-w-0" defaultValue={categoryId ?? ""} name="categoria">
             <option value="">Todas</option>
@@ -136,14 +136,14 @@ export default async function ExpensesPage({
           </select>
         </label>
         {/* Sem filtro ativo, Situação e Filtrar dividem a linha: menos rolagem no celular. */}
-        <label className={`${filtered ? "col-span-2" : ""} grid min-w-0 gap-1.5 text-sm font-semibold sm:col-span-1`}>
+        <label className={`${filtered ? "col-span-2" : ""} grid min-w-0 gap-1 text-xs font-semibold text-[var(--muted)] sm:text-sm sm:text-[var(--text)] sm:gap-1.5 sm:col-span-1`}>
           Situação
           <select className="w-full min-w-0" defaultValue={situation} name="situacao">
             <option value="">Todas</option>
             {Object.entries(SITUATIONS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </label>
-        <div className={`${filtered ? "col-span-2" : ""} flex items-end gap-3`}>
+        <div className={`${filtered ? "col-span-2" : ""} flex items-end gap-2.5`}>
           <button className="ui-button ui-button-secondary flex-1 sm:flex-none" type="submit">Filtrar</button>
           {filtered ? <Link className="ui-button ui-button-quiet flex-1 sm:flex-none" href={`/obras/${work.id}/despesas`}>Limpar</Link> : null}
         </div>
