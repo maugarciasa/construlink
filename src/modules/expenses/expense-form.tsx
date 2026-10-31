@@ -286,7 +286,7 @@ export function ExpenseForm({
           workId={workId}
         />
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 max-lg:grid-cols-[1.25fr_1fr] gap-3 max-lg:gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 max-lg:grid-cols-[1fr_1.15fr] gap-3 max-lg:gap-2">
           <div className="grid gap-1 min-w-0">
             <FieldLabel htmlFor="amount">Valor (R$)</FieldLabel>
             <div className="expense-amount">

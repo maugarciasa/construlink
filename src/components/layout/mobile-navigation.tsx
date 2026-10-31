@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { X } from "lucide-react";
+import { User, X } from "lucide-react";
 import { useCallback, useEffect, useRef } from "react";
 import { triggerHaptic } from "@/lib/haptics";
 import { LogoutButton } from "@/modules/auth/logout-button";
@@ -130,11 +130,18 @@ export function MobileNavigation({ works, readOnlyWorkIds, launcherWorkIds }: { 
         </div>
         <NavigationLinks moreOnly launcherWorkIds={launcherWorkIds} readOnlyWorkIds={readOnlyWorkIds} works={works} onNavigate={() => dialogRef.current?.close()} />
         <div className="mobile-drawer-footer">
-          <div className="flex items-center justify-between w-full">
-            <Link className="ui-button ui-button-secondary" href="/conta" onClick={() => dialogRef.current?.close()}>Minha conta</Link>
-            <span className="font-mono text-xs tabular-nums text-[var(--muted)] px-1">v{VERSAO}</span>
+          <div className="mobile-drawer-footer-actions">
+            <Link className="mobile-drawer-footer-btn" href="/conta" onClick={() => dialogRef.current?.close()}>
+              <User aria-hidden="true" size={16} />
+              <span>Minha conta</span>
+            </Link>
+            <LogoutButton className="mobile-drawer-footer-btn mobile-drawer-footer-btn-danger" />
           </div>
-          <LogoutButton />
+          <div className="mobile-drawer-meta">
+            <span>Construlink</span>
+            <span aria-hidden="true">·</span>
+            <span className="font-mono tabular-nums">v{VERSAO}</span>
+          </div>
         </div>
       </dialog>
     </div>

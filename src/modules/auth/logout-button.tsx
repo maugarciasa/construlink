@@ -7,7 +7,7 @@ import { useDraftUser } from "@/modules/expenses/draft-user";
 import { clearDrafts, listDrafts } from "@/modules/expenses/offline-queue";
 import { clearPwaShellCache } from "@/modules/pwa/runtime";
 
-export function LogoutButton() {
+export function LogoutButton({ className }: { className?: string } = {}) {
   const [error, setError] = useState("");
   const userId = useDraftUser();
 
@@ -40,7 +40,7 @@ export function LogoutButton() {
   }
 
   return (
-    <div className="flex items-center gap-2">
+    <div className={className ? "w-full min-w-0" : "flex items-center gap-2"}>
       {error ? <span className="text-sm text-[var(--danger-text)]" role="alert">{error}</span> : null}
       <ConfirmDialog
         confirmLabel="Sair e apagar"
@@ -51,7 +51,7 @@ export function LogoutButton() {
         trigger={(open) => (
           <button
             aria-label="Sair"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 text-sm font-semibold text-[var(--muted)] transition hover:bg-[var(--surface-soft)] hover:text-[var(--danger-text)]"
+            className={className ?? "inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 text-sm font-semibold text-[var(--muted)] transition hover:bg-[var(--surface-soft)] hover:text-[var(--danger-text)]"}
             onClick={async () => {
               const pending = userId ? await listDrafts(userId).catch(() => []) : [];
               if (pending.length) open();

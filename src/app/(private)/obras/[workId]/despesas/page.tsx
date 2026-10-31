@@ -124,11 +124,11 @@ export default async function ExpensesPage({
       </div>
 
       <Form action={`/obras/${work.id}/despesas`} className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 grid grid-cols-2 gap-2.5 sm:p-0 sm:border-0 sm:bg-transparent sm:flex sm:flex-wrap sm:items-end sm:gap-3" key={`${month}|${categoryId ?? ""}|${situation}`}>
-        <label className="grid min-w-0 gap-1 text-xs font-semibold text-[var(--muted)] sm:text-sm sm:text-[var(--text)] sm:gap-1.5">
+        <label className="grid min-w-0 overflow-hidden gap-1 text-xs font-semibold text-[var(--muted)] sm:text-sm sm:text-[var(--text)] sm:gap-1.5">
           Mês
           <input className="ui-input w-full min-w-0" defaultValue={month} name="mes" type="month" />
         </label>
-        <label className="grid min-w-0 gap-1 text-xs font-semibold text-[var(--muted)] sm:text-sm sm:text-[var(--text)] sm:gap-1.5">
+        <label className="grid min-w-0 overflow-hidden gap-1 text-xs font-semibold text-[var(--muted)] sm:text-sm sm:text-[var(--text)] sm:gap-1.5">
           Categoria
           <select className="ui-input w-full min-w-0" defaultValue={categoryId ?? ""} name="categoria">
             <option value="">Todas</option>
