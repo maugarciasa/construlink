@@ -53,7 +53,6 @@ export default function Home() {
       <main id="conteudo" className={styles.main} tabIndex={-1}>
         <section className={styles.hero} aria-labelledby="landing-title">
           <div className={styles.editorial}>
-            <p className={styles.intro}>Cada gasto, no seu lugar.</p>
             <h1 id="landing-title">Saiba quanto sua obra já custou.</h1>
             <p className={styles.description}>Registre despesas, confira os dados da nota e acompanhe os gastos por categoria.</p>
             {configured ? (
@@ -121,13 +120,12 @@ export default function Home() {
 
         <section id="pilares" className={styles.process} aria-labelledby="process-title">
           <div className={styles.processIntro}>
-            <p className={styles.intro}>Da nota ao orçamento</p>
             <h2 id="process-title">Um registro que ajuda a enxergar o todo.</h2>
           </div>
           <ol className={styles.steps}>
-            <li><span aria-hidden="true">01</span><div><h3>Registre a despesa</h3><p>Organize valores, categorias e parcelas. Anexe a foto da nota para manter o comprovante junto ao gasto.</p></div></li>
-            <li><span aria-hidden="true">02</span><div><h3>Confira antes de salvar</h3><p>A leitura por IA ajuda a preencher os dados da nota. Revise os valores e as informações antes de confirmar.</p></div></li>
-            <li><span aria-hidden="true">03</span><div><h3>Acompanhe o orçamento</h3><p>Compare o gasto com o planejado por categoria e veja o que já foi pago e o que ainda está pendente.</p></div></li>
+            <li><div><h3>Registre a despesa</h3><p>Organize valores, categorias e parcelas. Anexe a foto da nota para manter o comprovante junto ao gasto.</p></div></li>
+            <li><div><h3>Confira antes de salvar</h3><p>A leitura por IA ajuda a preencher os dados da nota. Revise os valores e as informações antes de confirmar.</p></div></li>
+            <li><div><h3>Acompanhe o orçamento</h3><p>Compare o gasto com o planejado por categoria e veja o que já foi pago e o que ainda está pendente.</p></div></li>
           </ol>
         </section>
       </main>

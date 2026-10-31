@@ -1909,7 +1909,6 @@ html:has(dialog[open]) {
 
 .stat-card[data-primary] {
   border-color: color-mix(in srgb, var(--accent) 32%, var(--line));
-  border-left: 3px solid var(--accent);
   background-color: color-mix(in srgb, var(--accent-soft) 28%, var(--surface));
 }
 
