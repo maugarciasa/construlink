@@ -29,7 +29,7 @@ export function CategoryPicker({
     <fieldset className="grid gap-2">
       <legend className="field-label mb-1.5">Categoria</legend>
       {/* The label keeps the 44px touch target; the visible pill is smaller. */}
-      <div className="flex flex-wrap gap-x-1.5">
+      <div className="flex flex-wrap max-lg:flex-nowrap max-lg:overflow-x-auto max-lg:pb-1 max-lg:scrollbar-none gap-x-1.5 gap-y-1">
         {categories.map((category) => (
           <label className="flex min-h-11 cursor-pointer items-center" key={category.id}>
             <input
@@ -41,7 +41,7 @@ export function CategoryPicker({
               type="radio"
               value={category.id}
             />
-            <span className="rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 text-sm font-semibold peer-checked:border-[var(--action)] peer-checked:bg-[var(--action)] peer-checked:text-white peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--focus)]">
+            <span className="rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 text-sm font-semibold whitespace-nowrap peer-checked:border-[var(--action)] peer-checked:bg-[var(--action)] peer-checked:text-white peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--focus)]">
               {category.name}
             </span>
           </label>
