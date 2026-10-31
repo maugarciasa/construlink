@@ -50,9 +50,15 @@ typography:
   title-sm:
     fontFamily: "Manrope Variable, Manrope, sans-serif"
     fontSize: "28px"
+  title-fluid-mid:
+    fontFamily: "Manrope Variable, Manrope, sans-serif"
+    fontSize: "1.875rem"
   heading-lg:
     fontFamily: "Manrope Variable, Manrope, sans-serif"
     fontSize: "26px"
+  title-fluid-min:
+    fontFamily: "Manrope Variable, Manrope, sans-serif"
+    fontSize: "1.5rem"
   heading-md:
     fontFamily: "Manrope Variable, Manrope, sans-serif"
     fontSize: "20px"
@@ -65,6 +71,9 @@ typography:
   subheading:
     fontFamily: "Manrope Variable, Manrope, sans-serif"
     fontSize: "18px"
+  card-title:
+    fontFamily: "Manrope Variable, Manrope, sans-serif"
+    fontSize: "1.0625rem"
   body-lg:
     fontFamily: "Manrope Variable, Manrope, sans-serif"
     fontSize: "1rem"

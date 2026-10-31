@@ -25,6 +25,9 @@ describe("triggerHaptic", () => {
       writable: true,
     });
 
+    expect(triggerHaptic("selection")).toBe(true);
+    expect(vibrateMock).toHaveBeenCalledWith(10);
+
     expect(triggerHaptic("light")).toBe(true);
     expect(vibrateMock).toHaveBeenCalledWith(15);
 

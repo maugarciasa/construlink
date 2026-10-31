@@ -1,6 +1,9 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Sparkles } from "lucide-react";
+import { triggerHaptic } from "@/lib/haptics";
+import { VERSAO } from "@/lib/versao";
 import "./runtime.css";
 
 interface InstallPromptEvent extends Event {
@@ -74,6 +77,53 @@ export function dismissPwaInstall(now = Date.now()): void {
   }
 }
 
+export const PWA_UPDATE_DISMISS_KEY = "construlink-pwa-update-dismissed";
+export const PWA_UPDATE_DISMISS_MS = 60 * 60 * 1000; // 1 hora
+
+export function isPwaUpdateDismissed(version: string, now = Date.now()): boolean {
+  try {
+    if (typeof window === "undefined" || !window.sessionStorage) return false;
+    const raw = window.sessionStorage.getItem(PWA_UPDATE_DISMISS_KEY);
+    if (!raw) return false;
+    const parsed = JSON.parse(raw) as { version: string; until: number };
+    return parsed.version === version && parsed.until > now;
+  } catch {
+    return false;
+  }
+}
+
+export function dismissPwaUpdate(version: string, now = Date.now()): void {
+  try {
+    if (typeof window === "undefined" || !window.sessionStorage) return;
+    window.sessionStorage.setItem(
+      PWA_UPDATE_DISMISS_KEY,
+      JSON.stringify({ version, until: now + PWA_UPDATE_DISMISS_MS }),
+    );
+  } catch {
+    // Storage unavailable
+  }
+}
+
+export async function checkAppLiveVersion(): Promise<string | null> {
+  if (typeof window === "undefined" || (typeof navigator !== "undefined" && !navigator.onLine)) {
+    return null;
+  }
+  try {
+    const res = await fetch("/api/health/live", {
+      cache: "no-store",
+      headers: { "x-pwa-check": "1" },
+    });
+    if (!res.ok) return null;
+    const liveVersion = res.headers.get("x-versao");
+    if (liveVersion && liveVersion !== VERSAO && liveVersion !== "dev" && VERSAO !== "dev") {
+      return liveVersion;
+    }
+  } catch {
+    // Falha de rede ou offline
+  }
+  return null;
+}
+
 export function isIosSafari(): boolean {
   if (typeof window === "undefined" || typeof navigator === "undefined") return false;
   const ua = navigator.userAgent;
@@ -94,12 +144,50 @@ function getIosGuideNeeded(): boolean {
 export function PwaRuntime() {
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);
   const [iosDismissed, setIosDismissed] = useState(false);
+  const [updateVersion, setUpdateVersion] = useState<string | null>(null);
   const isIos = useSyncExternalStore(subscribeNever, getIosGuideNeeded, () => false);
+  const checkTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     if ("serviceWorker" in navigator) {
-      void navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => undefined);
+      navigator.serviceWorker
+        .register("/sw.js", { scope: "/" })
+        .then((reg) => {
+          if (reg.waiting && navigator.serviceWorker.controller) {
+            setUpdateVersion((curr) => curr ?? "nova");
+          }
+          reg.addEventListener("updatefound", () => {
+            const newWorker = reg.installing;
+            if (!newWorker) return;
+            newWorker.addEventListener("statechange", () => {
+              if (newWorker.state === "installed" && navigator.serviceWorker.controller) {
+                setUpdateVersion((curr) => curr ?? "nova");
+              }
+            });
+          });
+        })
+        .catch(() => undefined);
     }
+
+    const checkUpdate = async () => {
+      const version = await checkAppLiveVersion();
+      if (version && !isPwaUpdateDismissed(version)) {
+        setUpdateVersion(version);
+      }
+    };
+
+    checkTimerRef.current = window.setTimeout(() => {
+      void checkUpdate();
+    }, 3_000);
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        if ("serviceWorker" in navigator) {
+          navigator.serviceWorker.getRegistration("/").then((reg) => reg?.update()).catch(() => undefined);
+        }
+        void checkUpdate();
+      }
+    };
 
     const onInstallAvailable = (event: Event) => {
       event.preventDefault();
@@ -110,13 +198,41 @@ export function PwaRuntime() {
       setInstallPrompt(null);
       setIosDismissed(true);
     };
+
     window.addEventListener("beforeinstallprompt", onInstallAvailable);
     window.addEventListener("appinstalled", onInstalled);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
     return () => {
+      if (checkTimerRef.current !== null) window.clearTimeout(checkTimerRef.current);
       window.removeEventListener("beforeinstallprompt", onInstallAvailable);
       window.removeEventListener("appinstalled", onInstalled);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
     };
   }, []);
+
+  async function applyUpdate() {
+    triggerHaptic("light");
+    if ("serviceWorker" in navigator) {
+      try {
+        const reg = await navigator.serviceWorker.getRegistration("/");
+        if (reg?.waiting) {
+          reg.waiting.postMessage({ type: "SKIP_WAITING" });
+        }
+      } catch {
+        // Falha silenciosa
+      }
+    }
+    await clearPwaShellCache();
+    window.location.reload();
+  }
+
+  function dismissUpdate() {
+    if (updateVersion) {
+      dismissPwaUpdate(updateVersion);
+    }
+    setUpdateVersion(null);
+  }
 
   async function install() {
     if (!installPrompt) return;
@@ -130,6 +246,37 @@ export function PwaRuntime() {
     dismissPwaInstall();
     setInstallPrompt(null);
     setIosDismissed(true);
+  }
+
+  if (updateVersion) {
+    return (
+      <aside
+        aria-label="Atualização disponível"
+        aria-live="polite"
+        className="pwa-update-notice"
+        role="status"
+      >
+        <div className="pwa-update-icon-wrapper" aria-hidden="true">
+          <Sparkles className="pwa-update-icon" size={18} />
+        </div>
+        <div className="pwa-notice-content">
+          <p className="pwa-notice-title">
+            {updateVersion === "nova" ? "Nova versão pronta para uso" : `Atualização disponível (v${updateVersion})`}
+          </p>
+          <p className="pwa-notice-sub">
+            Toque para carregar as melhorias e correções recentes.
+          </p>
+        </div>
+        <div className="pwa-update-actions">
+          <button className="pwa-update-btn" onClick={applyUpdate} type="button">
+            Atualizar
+          </button>
+          <button aria-label="Lembrar mais tarde" className="pwa-update-dismiss" onClick={dismissUpdate} type="button">
+            Depois
+          </button>
+        </div>
+      </aside>
+    );
   }
 
   if (isIos && !iosDismissed) {

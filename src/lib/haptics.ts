@@ -3,9 +3,10 @@
  * Degrada silenciosamente em desktops, navegadores sem suporte ou se o usuário
  * solicitar redução de movimento (prefers-reduced-motion).
  */
-export type HapticType = "light" | "success" | "warning";
+export type HapticType = "light" | "selection" | "success" | "warning";
 
 const PATTERNS: Record<HapticType, number | number[]> = {
+  selection: 10,
   light: 15,
   success: [20, 40, 20],
   warning: [40, 60, 40],

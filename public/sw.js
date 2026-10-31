@@ -3,7 +3,7 @@ const SHELL_CACHE = "construlink-shell-v4";
 const SHELL_ASSETS = ["/offline.html", "/icons/logo-96.png", "/icons/icon-180.png", "/icons/icon-192.png", "/icons/icon-512.png"];
 const PRIVATE_PATH = /^\/(?:api(?:\/|$)|auth(?:\/|$)|rest(?:\/|$)|storage(?:\/|$)|functions(?:\/|$)|realtime(?:\/|$)|graphql(?:\/|$)|obras(?:\/|$)|configuracoes(?:\/|$))/i;
 const SHELL_URL = new URL("/offline.html", self.location.origin).href;
-const FALLBACK_OFFLINE_HTML = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sem conexão · Construlink</title><style>:root{color-scheme:light dark;font-family:system-ui,sans-serif;background:#f4f6f2;color:#18231e}@media (prefers-color-scheme:dark){:root{background:#101815;color:#eff5f1}}body{box-sizing:border-box;display:grid;min-height:100svh;margin:0;padding:1.5rem;place-items:center}main{max-width:30rem}h1{margin-bottom:.5rem;font-size:clamp(1.6rem,6vw,2.25rem)}p{line-height:1.6}.retry{display:inline-flex;align-items:center;min-height:2.75rem;box-sizing:border-box;margin-top:1rem;padding:.6rem 1rem;border-radius:.6rem;background:#0071e3;color:white;font:inherit;font-weight:700;text-decoration:none}</style></head><body><main><h1>Sem conexão</h1><p>Conecte-se à internet para acessar sua obra. Por segurança, dados financeiros e documentos não ficam disponíveis offline.</p><a class="retry" href="">Tentar novamente</a></main></body></html>`;
+const FALLBACK_OFFLINE_HTML = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sem conexão · Construlink</title><style>:root{color-scheme:light dark;font-family:system-ui,sans-serif;background:#f4f4f4;color:#333333}@media (prefers-color-scheme:dark){:root{background:#1b2631;color:#f4f4f4}}body{box-sizing:border-box;display:grid;min-height:100svh;margin:0;padding:1.5rem;place-items:center}main{max-width:30rem}h1{margin-bottom:.5rem;font-size:clamp(1.25rem,5vw,2rem)}p{line-height:1.6}.retry{display:inline-flex;align-items:center;min-height:2.75rem;box-sizing:border-box;margin-top:1rem;padding:.6rem 1rem;border-radius:.6rem;background:#0071e3;color:white;font:inherit;font-weight:700;text-decoration:none}:focus-visible{outline:3px solid #0071e3;outline-offset:3px}</style></head><body><main><h1>Sem conexão</h1><p>Conecte-se à internet para acessar sua obra. Por segurança, dados financeiros e documentos não ficam disponíveis offline.</p><a class="retry" href="">Tentar novamente</a></main></body></html>`;
 
 function getOfflineFallbackResponse() {
   return new Response(FALLBACK_OFFLINE_HTML, {
@@ -32,6 +32,10 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("message", (event) => {
+  if (event.data?.type === "SKIP_WAITING") {
+    self.skipWaiting();
+    return;
+  }
   if (event.data?.type === "CLEAR_PWA_SHELL") {
     event.waitUntil((async () => {
       await clearOldShellCaches();
