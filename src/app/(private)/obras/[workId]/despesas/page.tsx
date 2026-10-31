@@ -130,7 +130,7 @@ export default async function ExpensesPage({
         </label>
         <label className="grid min-w-0 gap-1 text-xs font-semibold text-[var(--muted)] sm:text-sm sm:text-[var(--text)] sm:gap-1.5">
           Categoria
-          <select className="w-full min-w-0" defaultValue={categoryId ?? ""} name="categoria">
+          <select className="ui-input w-full min-w-0" defaultValue={categoryId ?? ""} name="categoria">
             <option value="">Todas</option>
             {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
@@ -138,12 +138,12 @@ export default async function ExpensesPage({
         {/* Sem filtro ativo, Situação e Filtrar dividem a linha: menos rolagem no celular. */}
         <label className={`${filtered ? "col-span-2" : ""} grid min-w-0 gap-1 text-xs font-semibold text-[var(--muted)] sm:text-sm sm:text-[var(--text)] sm:gap-1.5 sm:col-span-1`}>
           Situação
-          <select className="w-full min-w-0" defaultValue={situation} name="situacao">
+          <select className="ui-input w-full min-w-0" defaultValue={situation} name="situacao">
             <option value="">Todas</option>
             {Object.entries(SITUATIONS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </label>
-        <div className={`${filtered ? "col-span-2" : ""} flex items-end gap-2.5`}>
+        <div className={`${filtered ? "col-span-2" : ""} flex items-end gap-2.5 min-w-0`}>
           <button className="ui-button ui-button-secondary flex-1 sm:flex-none" type="submit">Filtrar</button>
           {filtered ? <Link className="ui-button ui-button-quiet flex-1 sm:flex-none" href={`/obras/${work.id}/despesas`}>Limpar</Link> : null}
         </div>

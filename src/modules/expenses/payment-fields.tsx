@@ -6,7 +6,7 @@ import { FieldLabel, Input } from "@/components/ui";
 import { installmentSummary } from "./form-helpers";
 
 const choice =
-  "flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-1.5 py-1 text-center text-xs sm:text-sm font-semibold transition-colors has-checked:border-[var(--action)] has-checked:bg-[var(--surface-soft)] has-checked:text-[var(--accent)]";
+  "flex min-h-10 min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-1.5 py-1 text-center text-xs sm:text-sm font-semibold transition-colors has-checked:border-[var(--action)] has-checked:bg-[var(--surface-soft)] has-checked:text-[var(--accent)]";
 
 /**
  * Já paguei / Vou pagar depois / Vou pagar aos poucos. Envia `paid` ("1", "0" ou "p"), `dueOn`
@@ -82,13 +82,13 @@ export function PaymentFields({
       {/* Na edição o serviço grava due_on = dueOn ?? null: reenviar o vencimento mesmo quando já pago. */}
       {paid && !partial && editing && dueOn ? <input {...fieldErrorProps(state, "dueOn", "expense-error")} name="dueOn" type="hidden" value={dueOn} /> : null}
       {later ? (
-        <div className="grid gap-3 sm:grid-cols-2 pt-1">
-          <div className="grid gap-1">
+        <div className="grid gap-3 sm:grid-cols-2 pt-1 min-w-0">
+          <div className="grid gap-1 min-w-0">
             <FieldLabel htmlFor="dueOn">Vencimento</FieldLabel>
             <Input id="dueOn" {...fieldErrorProps(state, "dueOn", "expense-error")} name="dueOn" onChange={(e) => onDueOnChange(e.target.value)} required type="date" value={dueOn} />
           </div>
           {!editing ? (
-            <div className="grid gap-1">
+            <div className="grid gap-1 min-w-0">
               <FieldLabel htmlFor="installments">Parcelas</FieldLabel>
               <Input
                 {...fieldErrorProps(state, "installments", "expense-error", "installments-summary")}
