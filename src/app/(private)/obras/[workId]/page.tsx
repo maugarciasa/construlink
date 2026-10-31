@@ -7,6 +7,8 @@ import { budgetPercent } from "@/modules/dashboard/budget-alerts";
 import { LauncherHome } from "@/modules/dashboard/launcher-home";
 import { MonthChart } from "@/modules/dashboard/month-chart";
 import { projectFinalCost } from "@/modules/dashboard/projection";
+import { OverrunCard } from "@/modules/dashboard/overrun-card";
+import { loadCategoryForecasts } from "@/modules/dashboard/service";
 import { PayablesCard, ProjectionCard, StatCard } from "@/modules/dashboard/summary-cards";
 import { monthSeries } from "@/modules/expenses/totals";
 import { inviteAcceptedNotice } from "@/modules/sharing/invite";
@@ -48,6 +50,8 @@ export default async function WorkSummaryPage({
     today,
     expectedEndOn: work.expected_end_on,
   });
+
+  const forecasts = !loadFailed ? await loadCategoryForecasts(db, workId, today, work.expected_end_on) : null;
 
   return (
     <div className={styles.summary}>
@@ -135,6 +139,9 @@ export default async function WorkSummaryPage({
 
       {!loadFailed && projection && work.expected_end_on ? (
         <ProjectionCard budgetCents={budget} expectedEndOn={work.expected_end_on} projection={projection} />
+      ) : null}
+      {!loadFailed ? (
+        <OverrunCard forecasts={forecasts} />
       ) : null}
 
       {isOwner ? (
