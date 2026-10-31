@@ -27,8 +27,7 @@ export default function RecoverPasswordPage() {
               width={48}
             />
           </Link>
-          <span className="mt-2 text-xs font-extrabold uppercase tracking-widest text-[var(--accent)]">Recuperação de Acesso</span>
-          <h1 className="mt-1 text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--text)]">
+          <h1 className="mt-3 text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--text)]">
             Redefina sua senha
           </h1>
           <p className="mt-1 text-xs sm:text-sm text-[var(--muted)]">

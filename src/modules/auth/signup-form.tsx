@@ -178,7 +178,7 @@ export function SignUpForm({ onSwitchToLogin, next }: { onSwitchToLogin?: () => 
         {pending ? "Criando conta..." : "Criar minha conta"}
       </Button>
 
-      <p className="text-center text-sm text-[var(--muted)]">
+      <p className="text-center text-sm text-[var(--muted)] [text-wrap:pretty]">
         Ao criar a conta você concorda com a{" "}
         <Link className="font-bold text-[var(--accent)] hover:underline" href="/privacidade">
           política de privacidade
