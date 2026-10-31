@@ -3,22 +3,30 @@ import { EmptyState } from "@/components/ui";
 import { todayISO } from "@/lib/format";
 import { QuoteCard } from "@/modules/quotes/quote-card";
 import { QuoteForm } from "@/modules/quotes/quote-form";
-import { listQuotes } from "@/modules/quotes/service";
+import { PriceSearch } from "@/modules/quotes/price-search";
+import { summarizePriceHistory } from "@/modules/quotes/price-history";
+import { listQuotes, loadWorkPriceRecords } from "@/modules/quotes/service";
 import { listCategories, loadWorkData } from "@/modules/works/queries";
 
 export const metadata = { title: "Cotações" };
 
 export default async function QuotesPage({ params }: { params: Promise<{ workId: string }> }) {
   const { workId } = await params;
-  const { work, role, data: [result, categories] } = await loadWorkData(workId, (db) =>
+  const {
+    work,
+    role,
+    data: [result, categories, priceRecords],
+  } = await loadWorkData(workId, (db) =>
     Promise.all([
       listQuotes(db, workId),
       listCategories(db, workId),
+      loadWorkPriceRecords(db, workId),
     ]),
   );
   if (role === "launcher") notFound();
   const canEdit = role === "owner";
   const quotes = result.ok ? result.data : [];
+  const records = priceRecords ?? [];
   const today = todayISO();
 
   return (
@@ -30,13 +38,22 @@ export default async function QuotesPage({ params }: { params: Promise<{ workId:
           Compare os orçamentos dos fornecedores antes de comprar. A proposta escolhida pode virar uma despesa a pagar.
         </p>
       </div>
-      {canEdit ? (
-        <div className="max-w-xl">
-          <QuoteForm workId={work.id} />
+
+      <div className="grid gap-6 md:grid-cols-2">
+        {canEdit ? (
+          <div>
+            <QuoteForm workId={work.id} />
+          </div>
+        ) : null}
+        <div>
+          <PriceSearch records={records} />
         </div>
-      ) : null}
+      </div>
+
       {!result.ok ? (
-        <p className="text-sm text-[var(--danger-text)]" role="alert">{result.error}</p>
+        <p className="text-sm text-[var(--danger-text)]" role="alert">
+          {result.error}
+        </p>
       ) : quotes.length === 0 ? (
         <EmptyState
           description={canEdit ? "Crie uma cotação para o item e anote o preço de cada fornecedor." : "Ainda não há cotações nesta obra."}
@@ -44,11 +61,21 @@ export default async function QuotesPage({ params }: { params: Promise<{ workId:
         />
       ) : (
         <ul className="grid gap-4">
-          {quotes.map((quote) => (
-            <li key={quote.id}>
-              <QuoteCard canEdit={canEdit} categories={categories.data ?? []} quote={quote} today={today} workId={work.id} />
-            </li>
-          ))}
+          {quotes.map((quote) => {
+            const priceSummary = summarizePriceHistory(quote.item, records);
+            return (
+              <li key={quote.id}>
+                <QuoteCard
+                  canEdit={canEdit}
+                  categories={categories.data ?? []}
+                  priceSummary={priceSummary}
+                  quote={quote}
+                  today={today}
+                  workId={work.id}
+                />
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>

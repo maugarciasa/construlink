@@ -4,6 +4,7 @@ import { todayISO } from "@/lib/format";
 import { fail, GENERIC_ERROR, type Db, type ServiceResult } from "@/modules/shared/result";
 import { rankOffers } from "./compare";
 import { launchInputSchema, offerInputSchema, quoteInputSchema } from "./schema";
+import { summarizePriceHistory, type ItemPriceSummary, type PriceRecord } from "./price-history";
 
 export interface QuoteOffer {
   id: string;
@@ -127,4 +128,64 @@ export async function deleteQuote(db: Db, workId: string, quoteId: string): Prom
   const res = await db.from("work_quotes").delete().eq("id", quoteId).eq("work_id", workId).select("id");
   if (res.error || res.data.length === 0) return fail(GENERIC_ERROR);
   return { ok: true, data: undefined };
+}
+
+
+export async function loadWorkPriceRecords(db: Db, workId: string): Promise<PriceRecord[]> {
+  const [expensesRes, quotesRes, offersRes] = await Promise.all([
+    db
+      .from("expenses")
+      .select("id, description, counterparty, amount_cents, occurred_on")
+      .eq("work_id", workId)
+      .order("occurred_on", { ascending: false }),
+    db
+      .from("work_quotes")
+      .select("id, item, quantity, unit")
+      .eq("work_id", workId),
+    db
+      .from("work_quote_offers")
+      .select("id, quote_id, supplier, total_cents, created_at, chosen")
+      .eq("work_id", workId),
+  ]);
+
+  const records: PriceRecord[] = [];
+
+  if (expensesRes.data) {
+    for (const exp of expensesRes.data) {
+      records.push({
+        id: exp.id,
+        itemDescription: exp.description,
+        counterparty: exp.counterparty ?? "(sem fornecedor)",
+        amountCents: exp.amount_cents,
+        occurredOn: exp.occurred_on,
+        source: "expense",
+      });
+    }
+  }
+
+  if (quotesRes.data && offersRes.data) {
+    const quotesMap = new Map(quotesRes.data.map((q) => [q.id, q]));
+    for (const off of offersRes.data) {
+      const q = quotesMap.get(off.quote_id);
+      if (!q) continue;
+      records.push({
+        id: off.id,
+        itemDescription: q.item,
+        counterparty: off.supplier,
+        amountCents: off.total_cents,
+        quantity: q.quantity,
+        unit: q.unit,
+        unitPriceCents: q.quantity > 0 ? Math.round(off.total_cents / q.quantity) : null,
+        occurredOn: off.created_at.slice(0, 10),
+        source: "quote",
+      });
+    }
+  }
+
+  return records;
+}
+
+export async function loadItemPriceHistory(db: Db, workId: string, itemQuery: string): Promise<ItemPriceSummary> {
+  const records = await loadWorkPriceRecords(db, workId);
+  return summarizePriceHistory(itemQuery, records);
 }
