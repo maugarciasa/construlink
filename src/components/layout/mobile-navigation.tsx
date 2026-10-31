@@ -14,7 +14,12 @@ export function MobileNavigation({ works, readOnlyWorkIds, launcherWorkIds }: { 
   const previousOverflow = useRef("");
   const touchStartY = useRef(0);
   const touchDeltaY = useRef(0);
+  const touchPrevY = useRef(0);
+  const touchPrevTime = useRef(0);
+  const touchVelocity = useRef(0);
   const isDragging = useRef(false);
+  const thresholdTriggered = useRef(false);
+  const closeTimeout = useRef<number | null>(null);
 
   const openNavigation = useCallback((trigger?: HTMLElement) => {
     const dialog = dialogRef.current;
@@ -27,18 +32,48 @@ export function MobileNavigation({ works, readOnlyWorkIds, launcherWorkIds }: { 
   }, []);
 
   function handleTouchStart(e: React.TouchEvent) {
-    touchStartY.current = e.touches[0].clientY;
+    if (closeTimeout.current !== null) {
+      window.clearTimeout(closeTimeout.current);
+      closeTimeout.current = null;
+    }
+    const y = e.touches[0].clientY;
+    touchStartY.current = y;
+    touchPrevY.current = y;
+    const now = performance.now();
+    touchPrevTime.current = now;
+    touchVelocity.current = 0;
     touchDeltaY.current = 0;
+    thresholdTriggered.current = false;
     isDragging.current = true;
   }
 
   function handleTouchMove(e: React.TouchEvent) {
     if (!isDragging.current || !dialogRef.current) return;
     const currentY = e.touches[0].clientY;
-    const diff = currentY - touchStartY.current;
-    if (diff > 0) {
-      touchDeltaY.current = diff;
-      dialogRef.current.style.transform = `translateY(${diff}px)`;
+    const now = performance.now();
+    const timeDelta = now - touchPrevTime.current;
+    if (timeDelta > 0) {
+      touchVelocity.current = (currentY - touchPrevY.current) / timeDelta;
+      touchPrevY.current = currentY;
+      touchPrevTime.current = now;
+    }
+
+    const rawDiff = currentY - touchStartY.current;
+    if (rawDiff > 0) {
+      touchDeltaY.current = rawDiff;
+      dialogRef.current.style.transform = `translateY(${rawDiff}px)`;
+      dialogRef.current.style.transition = "none";
+
+      if (rawDiff >= 75 && !thresholdTriggered.current) {
+        thresholdTriggered.current = true;
+        triggerHaptic("selection");
+      } else if (rawDiff < 60 && thresholdTriggered.current) {
+        thresholdTriggered.current = false;
+      }
+    } else {
+      const rubber = -Math.min(24, Math.pow(Math.abs(rawDiff), 0.65) * 1.8);
+      touchDeltaY.current = rubber;
+      dialogRef.current.style.transform = `translateY(${rubber}px)`;
       dialogRef.current.style.transition = "none";
     }
   }
@@ -47,16 +82,42 @@ export function MobileNavigation({ works, readOnlyWorkIds, launcherWorkIds }: { 
     if (!isDragging.current || !dialogRef.current) return;
     isDragging.current = false;
     const dialog = dialogRef.current;
-    if (touchDeltaY.current > 75) {
+    const delta = touchDeltaY.current;
+    const velocity = touchVelocity.current;
+
+    const shouldClose = delta > 75 || (delta > 25 && velocity > 0.45);
+
+    if (shouldClose) {
       triggerHaptic("light");
-      dialog.style.transform = "";
-      dialog.style.transition = "";
-      dialog.close();
+      const prefersReduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      if (prefersReduced) {
+        dialog.style.transform = "";
+        dialog.style.opacity = "";
+        dialog.style.transition = "";
+        dialog.close();
+      } else {
+        dialog.style.transition = "transform var(--duration-normal) var(--ease-drawer), opacity var(--duration-fast) var(--ease-out)";
+        dialog.style.transform = "translateY(100%)";
+        dialog.style.opacity = "0";
+        closeTimeout.current = window.setTimeout(() => {
+          dialog.close();
+          dialog.style.transform = "";
+          dialog.style.opacity = "";
+          dialog.style.transition = "";
+          closeTimeout.current = null;
+        }, 220);
+      }
     } else {
-      dialog.style.transform = "";
-      dialog.style.transition = "transform var(--duration-fast) var(--ease-out)";
+      dialog.style.transition = "transform 320ms cubic-bezier(0.32, 0.72, 0, 1)";
+      dialog.style.transform = "translateY(0)";
+      closeTimeout.current = window.setTimeout(() => {
+        if (dialog) dialog.style.transition = "";
+        closeTimeout.current = null;
+      }, 320);
     }
     touchDeltaY.current = 0;
+    touchVelocity.current = 0;
+    thresholdTriggered.current = false;
   }
 
   useEffect(() => {
@@ -65,8 +126,13 @@ export function MobileNavigation({ works, readOnlyWorkIds, launcherWorkIds }: { 
       openNavigation((event as CustomEvent<{ trigger?: HTMLElement }>).detail?.trigger);
     }
     function handleClose() {
+      if (closeTimeout.current !== null) {
+        window.clearTimeout(closeTimeout.current);
+        closeTimeout.current = null;
+      }
       if (dialog) {
         dialog.style.transform = "";
+        dialog.style.opacity = "";
         dialog.style.transition = "";
       }
       document.body.style.overflow = previousOverflow.current;
@@ -81,6 +147,7 @@ export function MobileNavigation({ works, readOnlyWorkIds, launcherWorkIds }: { 
     dialog?.addEventListener("close", handleClose);
     desktop.addEventListener("change", handleResize);
     return () => {
+      if (closeTimeout.current !== null) window.clearTimeout(closeTimeout.current);
       window.removeEventListener("open-mobile-drawer", handleOpenEvent);
       dialog?.removeEventListener("close", handleClose);
       desktop.removeEventListener("change", handleResize);

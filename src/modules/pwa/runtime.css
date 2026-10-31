@@ -65,3 +65,111 @@
     padding-bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px));
   }
 }
+
+/* Floating Update Notification */
+.pwa-update-notice {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+  z-index: 50;
+  width: min(calc(100vw - 1.5rem), 32rem);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 1rem;
+  border: 1px solid var(--action);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 8px 32px -4px rgb(40 58 73 / 24%), 0 2px 8px -2px rgb(40 58 73 / 12%);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  animation: pwa-slide-up var(--duration-normal) var(--ease-spring);
+}
+
+@keyframes pwa-slide-up {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 1.25rem);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+.pwa-update-icon-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.625rem;
+  background: color-mix(in srgb, var(--action) 12%, transparent);
+  color: var(--action);
+  flex-shrink: 0;
+}
+
+.pwa-update-notice .pwa-notice-content {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+
+.pwa-update-notice .pwa-notice-title {
+  font-size: 0.875rem;
+  line-height: 1.25;
+}
+
+.pwa-update-notice .pwa-notice-sub {
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+.pwa-update-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.pwa-update-btn, .pwa-update-dismiss {
+  min-height: 2.25rem;
+  padding: 0.4rem 0.85rem;
+  border-radius: 0.625rem;
+  font-size: 0.8125rem;
+}
+
+.pwa-update-btn {
+  background: var(--action);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.pwa-update-btn:hover {
+  filter: brightness(1.08);
+}
+
+.pwa-update-btn:active {
+  transform: scale(0.97);
+}
+
+.pwa-update-dismiss {
+  background: var(--surface-soft);
+  color: var(--muted);
+}
+
+.pwa-update-dismiss:hover {
+  color: var(--text);
+}
+
+@media (min-width: 48rem) {
+  .pwa-update-notice {
+    bottom: 1.5rem;
+    padding: 0.875rem 1.25rem;
+  }
+}
