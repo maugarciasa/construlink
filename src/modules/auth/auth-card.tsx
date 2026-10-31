@@ -33,7 +33,7 @@ export function AuthCard({ initialTab = "login", next }: { initialTab?: "login" 
           <button
             aria-controls="auth-tabpanel"
             aria-selected={tab === id}
-            className={`flex-1 rounded-lg py-2 text-center transition-[background-color,color,box-shadow,transform] duration-150 active:scale-[0.98] ${
+            className={`flex-1 min-h-11 inline-flex items-center justify-center rounded-lg py-2 px-3 text-center transition-[background-color,color,box-shadow,transform] duration-150 active:scale-[0.98] ${
               tab === id
                 ? "bg-[var(--surface)] text-[var(--text)] shadow-sm font-bold"
                 : "text-[var(--muted)] hover:text-[var(--text)]"

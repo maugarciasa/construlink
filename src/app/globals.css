@@ -2333,11 +2333,13 @@ h3,
     box-shadow: var(--shadow-md);
   }
 
-  /* Na tela de nova despesa, a bottom-bar global dá lugar à barra de salvar dedicada */
-  body:has(.expense-page-head) .mobile-bottom-bar {
+  /* Na tela de nova ou edição de despesa, a bottom-bar global dá lugar à barra de salvar dedicada */
+  body:has(.expense-page-head) .mobile-bottom-bar,
+  body:has(.expense-actions) .mobile-bottom-bar {
     display: none !important;
   }
-  body:has(.expense-page-head) .app-content {
+  body:has(.expense-page-head) .app-content,
+  body:has(.expense-actions) .app-content {
     padding-bottom: calc(var(--sab) + 4.5rem) !important;
   }
   body:has(.expense-page-head) .expense-page-head {

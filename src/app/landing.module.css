@@ -135,13 +135,11 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .landing, .landing * {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
   }
   .landing :where(a, button) {
     transform: none !important;
-    transition-duration: 0.08s !important;
+    transition: opacity 140ms ease !important;
   }
 }
 @media (prefers-reduced-transparency: reduce) {

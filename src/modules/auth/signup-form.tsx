@@ -192,7 +192,7 @@ export function SignUpForm({ onSwitchToLogin, next }: { onSwitchToLogin?: () => 
           <button
             type="button"
             onClick={onSwitchToLogin}
-            className="px-1.5 font-bold text-[var(--accent)] hover:underline"
+            className="inline-flex min-h-11 items-center px-1.5 font-bold text-[var(--accent)] hover:underline"
           >
             Entrar
           </button>
