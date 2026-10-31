@@ -173,6 +173,7 @@ export function MobileNavigation({ works, readOnlyWorkIds, launcherWorkIds }: { 
       >
         <div
           className="mobile-drawer-handle-zone cursor-grab touch-none"
+          onTouchCancel={handleTouchEnd}
           onTouchEnd={handleTouchEnd}
           onTouchMove={handleTouchMove}
           onTouchStart={handleTouchStart}
@@ -181,6 +182,7 @@ export function MobileNavigation({ works, readOnlyWorkIds, launcherWorkIds }: { 
         </div>
         <div
           className="mobile-drawer-header touch-none"
+          onTouchCancel={handleTouchEnd}
           onTouchEnd={handleTouchEnd}
           onTouchMove={handleTouchMove}
           onTouchStart={handleTouchStart}
