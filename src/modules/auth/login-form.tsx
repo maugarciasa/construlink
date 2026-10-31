@@ -100,7 +100,7 @@ export function LoginForm({ onSwitchToSignUp, next = "/obras" }: { onSwitchToSig
           <button
             type="button"
             onClick={onSwitchToSignUp}
-            className="px-1.5 font-bold text-[var(--accent)] hover:underline"
+            className="inline-flex min-h-11 items-center px-1.5 font-bold text-[var(--accent)] hover:underline"
           >
             Criar conta
           </button>

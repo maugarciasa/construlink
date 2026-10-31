@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
 import { z } from "zod";
 import { centsToInput, formatBRL, formatDateBR, todayISO } from "@/lib/format";
 import { ExpenseForm } from "@/modules/expenses/expense-form";
@@ -61,11 +63,17 @@ export default async function EditExpensePage({
     ];
     return (
       <div className="grid max-w-2xl gap-6">
-        <div>
-          <p className="ui-page-eyebrow">{work.name}</p>
-          <h1 className="ui-page-title break-words">{e.description}</h1>
-          <p className="ui-page-description">{lockedForLauncher ? "Somente leitura: o dono já registrou o pagamento." : "Somente leitura."}</p>
+        <div className="expense-page-head flex flex-col max-lg:flex-row max-lg:items-center max-lg:justify-between max-lg:gap-2">
+          <Link className="ui-page-back inline-flex min-h-11 items-center gap-1.5 text-xs font-medium text-[var(--muted)] hover:text-[var(--text)] transition-colors mb-0.5 max-lg:mb-0" href={`/obras/${work.id}/despesas`}>
+            <ArrowLeft aria-hidden="true" size={14} />
+            <span>Voltar para despesas</span>
+          </Link>
+          <div className="max-lg:text-right">
+            <p className="ui-page-eyebrow max-lg:hidden">{work.name}</p>
+            <h1 className="ui-page-title text-xl sm:text-2xl font-bold tracking-tight text-[var(--text)] break-words">{e.description}</h1>
+          </div>
         </div>
+        <p className="ui-page-description">{lockedForLauncher ? "Somente leitura: o dono já registrou o pagamento." : "Somente leitura."}</p>
         {receiptError}
         {historyError}
         <dl className="grid gap-3">
@@ -96,9 +104,15 @@ export default async function EditExpensePage({
 
   return (
     <div className="grid max-w-2xl gap-6">
-      <div>
-        <p className="ui-page-eyebrow">{work.name}</p>
-        <h1 className="ui-page-title break-words">{e.partial ? e.description : "Editar despesa"}</h1>
+      <div className="expense-page-head flex flex-col max-lg:flex-row max-lg:items-center max-lg:justify-between max-lg:gap-2">
+        <Link className="ui-page-back inline-flex min-h-11 items-center gap-1.5 text-xs font-medium text-[var(--muted)] hover:text-[var(--text)] transition-colors mb-0.5 max-lg:mb-0" href={`/obras/${work.id}/despesas`}>
+          <ArrowLeft aria-hidden="true" size={14} />
+          <span>Voltar para despesas</span>
+        </Link>
+        <div className="max-lg:text-right">
+          <p className="ui-page-eyebrow max-lg:hidden">{work.name}</p>
+          <h1 className="ui-page-title text-xl sm:text-2xl font-bold tracking-tight text-[var(--text)] break-words">{e.partial ? e.description : "Editar despesa"}</h1>
+        </div>
       </div>
       {receiptError}
       {historyError}

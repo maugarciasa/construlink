@@ -86,7 +86,13 @@
   box-shadow: 0 8px 32px -4px rgb(40 58 73 / 24%), 0 2px 8px -2px rgb(40 58 73 / 12%);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  animation: pwa-slide-up var(--duration-normal) var(--ease-spring);
+  animation: pwa-slide-up var(--duration-normal) var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pwa-update-notice {
+    animation: none;
+  }
 }
 
 @keyframes pwa-slide-up {

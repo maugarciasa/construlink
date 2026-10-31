@@ -82,7 +82,7 @@ export default async function ExpensesPage({
       {/* Atalhos de filtros rápidos com um toque para polegar */}
       <div aria-label="Filtros rápidos" className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs sm:text-sm no-scrollbar" role="navigation">
         <Link
-          className={`inline-flex min-h-8 items-center rounded-full px-3 py-1 font-semibold transition-colors shrink-0 ${
+          className={`inline-flex min-h-11 items-center rounded-full px-3.5 py-1.5 font-semibold transition-colors shrink-0 ${
             !filtered
               ? "bg-[var(--action)] text-white shadow-xs"
               : "border border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--text)]"
@@ -92,7 +92,7 @@ export default async function ExpensesPage({
           Todas
         </Link>
         <Link
-          className={`inline-flex min-h-8 items-center rounded-full px-3 py-1 font-semibold transition-colors shrink-0 ${
+          className={`inline-flex min-h-11 items-center rounded-full px-3.5 py-1.5 font-semibold transition-colors shrink-0 ${
             situation === "a-pagar" && !categoryId && !month
               ? "bg-[var(--action)] text-white shadow-xs"
               : "border border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--text)]"
@@ -102,7 +102,7 @@ export default async function ExpensesPage({
           A pagar
         </Link>
         <Link
-          className={`inline-flex min-h-8 items-center rounded-full px-3 py-1 font-semibold transition-colors shrink-0 ${
+          className={`inline-flex min-h-11 items-center rounded-full px-3.5 py-1.5 font-semibold transition-colors shrink-0 ${
             situation === "pagas" && !categoryId && !month
               ? "bg-[var(--action)] text-white shadow-xs"
               : "border border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--text)]"
@@ -112,7 +112,7 @@ export default async function ExpensesPage({
           Pagas
         </Link>
         <Link
-          className={`inline-flex min-h-8 items-center rounded-full px-3 py-1 font-semibold transition-colors shrink-0 ${
+          className={`inline-flex min-h-11 items-center rounded-full px-3.5 py-1.5 font-semibold transition-colors shrink-0 ${
             month === currentMonth && !situation && !categoryId
               ? "bg-[var(--action)] text-white shadow-xs"
               : "border border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--text)]"
