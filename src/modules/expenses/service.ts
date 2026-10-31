@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { validationFailure } from "@/modules/shared/field-errors";
-import { monthlyDueDates, monthRange } from "@/lib/dates";
+import { addDaysISO, monthlyDueDates, monthRange } from "@/lib/dates";
+import { DUPLICATE_WINDOW_DAYS, isPossibleDuplicate } from "./duplicates";
 import { splitInstallments } from "@/lib/money";
 import { readAllPages } from "@/modules/shared/pagination";
 import { dbError, fail, GENERIC_ERROR, type Db, type ServiceResult } from "@/modules/shared/result";
@@ -117,14 +118,19 @@ export async function findPossibleDuplicate(
 ): Promise<{ id: string; description: string } | null> {
   let query = db
     .from("expenses")
-    .select("id, description, counterparty")
+    .select("id, description, counterparty, occurred_on")
     .eq("work_id", q.workId)
     .eq("amount_cents", q.amountCents)
-    .eq("occurred_on", q.occurredOn);
+    .gte("occurred_on", addDaysISO(q.occurredOn, -DUPLICATE_WINDOW_DAYS))
+    .lte("occurred_on", addDaysISO(q.occurredOn, DUPLICATE_WINDOW_DAYS));
   if (q.ignoreId) query = query.neq("id", q.ignoreId);
   const res = await query;
-  const wanted = q.counterparty?.trim().toLowerCase();
-  const hit = (res.data ?? []).find((r) => !wanted || (r.counterparty ?? "").trim().toLowerCase() === wanted);
+
+  const hit = (res.data ?? []).find((r) =>
+    isPossibleDuplicate(
+      { amountCents: q.amountCents, occurredOn: q.occurredOn, counterparty: q.counterparty },
+      { amountCents: q.amountCents, occurredOn: r.occurred_on, counterparty: r.counterparty },
+    ));
   return hit ? { id: hit.id, description: hit.description } : null;
 }
 

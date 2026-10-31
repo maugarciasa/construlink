@@ -212,7 +212,9 @@ describe("expenses service", () => {
       expect(await findPossibleDuplicate(s.userA.client, { ...p, counterparty: undefined })).not.toBeNull();
       expect(await findPossibleDuplicate(s.userA.client, { ...p, counterparty: "Outro" })).toBeNull();
       expect(await findPossibleDuplicate(s.userA.client, { ...p, amountCents: 7778 })).toBeNull();
-      expect(await findPossibleDuplicate(s.userA.client, { ...p, occurredOn: "2026-09-02" })).toBeNull();
+      expect(await findPossibleDuplicate(s.userA.client, { ...p, occurredOn: "2026-09-02" })).toEqual({ id: made.data.id, description: "Tinta" });
+      expect(await findPossibleDuplicate(s.userA.client, { ...p, occurredOn: "2026-09-10" })).toBeNull();
+      expect(await findPossibleDuplicate(s.userA.client, { ...p, occurredOn: "2026-09-02", counterparty: undefined })).toBeNull();
       expect(await findPossibleDuplicate(s.userA.client, { ...p, ignoreId: made.data.id })).toBeNull();
       expect(await findPossibleDuplicate(s.userB.client, p)).toBeNull();
     });
