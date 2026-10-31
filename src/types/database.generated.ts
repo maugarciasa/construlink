@@ -189,13 +189,13 @@ isOneToOne: false
                   ]
                 },"receipts": {
                   Row: {
-                    "created_at": string,"expense_id": string,"id": string,"mime_type": string,"owner_id": string,"size_bytes": number,"storage_path": string
+                    "content_sha256": string | null,"created_at": string,"expense_id": string,"id": string,"mime_type": string,"owner_id": string,"size_bytes": number,"storage_path": string
                   }
                   Insert: {
-                    "created_at"?: string,"expense_id": string,"id"?: string,"mime_type": string,"owner_id": string,"size_bytes": number,"storage_path": string
+                    "content_sha256"?: string | null,"created_at"?: string,"expense_id": string,"id"?: string,"mime_type": string,"owner_id": string,"size_bytes": number,"storage_path": string
                   }
                   Update: {
-                    "created_at"?: string,"expense_id"?: string,"id"?: string,"mime_type"?: string,"owner_id"?: string,"size_bytes"?: number,"storage_path"?: string
+                    "content_sha256"?: string | null,"created_at"?: string,"expense_id"?: string,"id"?: string,"mime_type"?: string,"owner_id"?: string,"size_bytes"?: number,"storage_path"?: string
                   }
                   Relationships: [
                     {

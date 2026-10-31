@@ -7,11 +7,11 @@ import { requireWorkRole } from "@/modules/sharing/guard";
 import { brlToCents, formText } from "@/lib/form";
 import { asLauncherInput, expenseFormToInput, paymentFormToInput } from "./form-input";
 import { z } from "zod";
-import { attachReceipts, countReceipts, deleteExpenseWithReceipts, receiptFilesError, removeReceipt } from "./receipts";
+import { attachReceipts, countReceipts, deleteExpenseWithReceipts, receiptFilesError, removeReceipt, sha256Hex } from "./receipts";
 import { normalizeScanMimeType } from "@/modules/assistant/receipt-workflow";
 import { ARCHIVED_WORK_ERROR, isArchivedWork } from "@/modules/works/archived";
 import { expenseInputSchema, paymentInputSchema, reversePaymentSchema } from "./schema";
-import { deleteCategory, findPossibleDuplicate, markExpensePaid, saveBudgetItem, saveCategory, saveExpense } from "./service";
+import { deleteCategory, findDuplicateReceipt, findPossibleDuplicate, markExpensePaid, saveBudgetItem, saveCategory, saveExpense } from "./service";
 import { registerPayment, reversePayment } from "./payments";
 import { validationFailure } from "@/modules/shared/field-errors";
 
@@ -45,6 +45,15 @@ export async function saveExpenseAction(_prev: ActionState, formData: FormData):
     const existing = parsed.success && parsed.data.id && !parsed.data.creationKey ? await countReceipts(s.db, parsed.data.id) : 0;
     const filesError = receiptFilesError(files.map((file) => file.size), existing);
     if (filesError) return { error: filesError, id: existingId };
+    if (formText(formData, "confirmDuplicate") !== "1") {
+      for (const file of files) {
+        const sha256 = sha256Hex(new Uint8Array(await file.arrayBuffer()));
+        const duplicateReceipt = await findDuplicateReceipt(s.db, String(input.workId), sha256, existingId);
+        if (duplicateReceipt) {
+          return { error: "Esta foto de nota já foi usada em outra despesa desta obra.", duplicate: duplicateReceipt, id: existingId };
+        }
+      }
+    }
   }
   const saved = await saveExpense(s.db, access.ownerId, input);
   if (!saved.ok) return { error: saved.error, id: existingId, ...(saved.fieldErrors ? { fieldErrors: saved.fieldErrors } : {}) };

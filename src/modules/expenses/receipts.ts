@@ -13,6 +13,8 @@ const EXTENSIONS: Record<string, string> = {
   "application/pdf": "pdf",
 };
 
+export const sha256Hex = (bytes: Uint8Array): string => createHash("sha256").update(bytes).digest("hex");
+
 export interface ReceiptFileInput {
   bytes: Uint8Array;
   mimeType: string;
@@ -43,7 +45,7 @@ export async function attachReceipt(db: Db, ownerId: string, expenseId: string, 
 
   const row = await db
     .from("receipts")
-    .insert({ id: receiptId, owner_id: ownerId, expense_id: expenseId, storage_path: storagePath, mime_type: file.mimeType, size_bytes: file.bytes.byteLength })
+    .insert({ id: receiptId, owner_id: ownerId, expense_id: expenseId, storage_path: storagePath, mime_type: file.mimeType, size_bytes: file.bytes.byteLength, content_sha256: sha256Hex(file.bytes) })
     .select("id")
     .single();
   if (row.error) {

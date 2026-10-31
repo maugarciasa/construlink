@@ -134,6 +134,25 @@ export async function findPossibleDuplicate(
   return hit ? { id: hit.id, description: hit.description } : null;
 }
 
+export async function findDuplicateReceipt(
+  db: Db,
+  workId: string,
+  sha256: string,
+  ignoreExpenseId?: string,
+): Promise<{ id: string; description: string } | null> {
+  let query = db
+    .from("receipts")
+    .select("expense_id, expenses!inner(id, description, work_id)")
+    .eq("content_sha256", sha256)
+    .eq("expenses.work_id", workId)
+    .limit(1);
+  if (ignoreExpenseId) query = query.neq("expense_id", ignoreExpenseId);
+  const res = await query;
+  const raw = (res.data?.[0] as { expenses?: { id: string; description: string } | { id: string; description: string }[] } | undefined)?.expenses;
+  const row = Array.isArray(raw) ? raw[0] : raw;
+  return row ? { id: row.id, description: row.description } : null;
+}
+
 const MEASUREMENT_EXPENSE = "Esta despesa é o pagamento de uma medição liberada e não pode ser excluída.";
 
 export async function deleteExpense(db: Db, expenseId: string): Promise<ServiceResult> {
