@@ -200,6 +200,7 @@ textarea {
   border-radius: 0.625rem;
   background: var(--surface);
   color: var(--text);
+  max-width: 100%;
 }
 
 /* Zero specificity so .ui-input:focus and [aria-invalid] override the border color. */
@@ -210,6 +211,30 @@ textarea {
 input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
 select {
   padding: 0.625rem 0.75rem;
+}
+
+/* Reseta o layout nativo do WebKit/iOS Safari para inputs de data/mês/hora,
+   evitando estouro de largura mínima intrínseca em contêineres grid/flex e desalinhamento */
+input[type="date"],
+input[type="month"],
+input[type="time"],
+input[type="datetime-local"] {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  -webkit-appearance: none;
+  appearance: none;
+  box-sizing: border-box;
+}
+
+input[type="date"]::-webkit-date-and-time-value,
+input[type="month"]::-webkit-date-and-time-value,
+input[type="time"]::-webkit-date-and-time-value,
+input[type="datetime-local"]::-webkit-date-and-time-value {
+  text-align: start;
+  min-height: 1.5em;
+  display: block;
 }
 
 /* 16px: abaixo disso o iOS dá zoom ao focar o campo. */
@@ -1108,6 +1133,9 @@ textarea[aria-invalid="true"],
 
 .ui-input {
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   transition: border-color 140ms ease, box-shadow 140ms ease;
 }
 

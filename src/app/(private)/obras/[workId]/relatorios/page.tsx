@@ -57,14 +57,14 @@ export default async function ReportsPage({
         </label>
         <label className="grid min-w-0 gap-1.5 text-sm font-semibold">
           Categoria
-          <select className="w-full min-w-0" defaultValue={filters.categoria ?? ""} name="categoria">
+          <select className="ui-input w-full min-w-0" defaultValue={filters.categoria ?? ""} name="categoria">
             <option value="">Todas</option>
             {(categories ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </label>
         <label className="grid min-w-0 gap-1.5 text-sm font-semibold">
           Situação
-          <select className="w-full min-w-0" defaultValue={filters.situacao ?? ""} name="situacao">
+          <select className="ui-input w-full min-w-0" defaultValue={filters.situacao ?? ""} name="situacao">
             <option value="">Todas</option>
             {Object.entries(SITUATIONS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>

@@ -311,19 +311,19 @@ export function ExpenseForm({
           {hint("amount")}
         </div>
 
-        <div className="grid gap-1">
+        <div className="grid gap-1 min-w-0">
           <FieldLabel htmlFor="description">Descrição</FieldLabel>
           <Input autoCapitalize="sentences" autoCorrect="on" enterKeyHint="next" id="description" maxLength={200} {...fieldErrorProps(state, "description", "expense-error")} name="description" onChange={(e) => setDescription(e.target.value)} required value={description} />
           {hint("description")}
         </div>
 
-        <div className="grid gap-1">
+        <div className="grid gap-1 min-w-0">
           <CategoryPicker state={state} categories={categories} onChange={setCategoryId} value={categoryId} />
           {hint("categoryId")}
         </div>
         {labor ? <LaborCalculator onUse={(value) => { bump("amount"); setAmount(value); }} /> : null}
 
-        <div className="grid gap-1">
+        <div className="grid gap-1 min-w-0">
           <FieldLabel htmlFor="occurredOn">Data</FieldLabel>
           <Input id="occurredOn" {...fieldErrorProps(state, "occurredOn", "expense-error")} name="occurredOn" onChange={(e) => setOccurredOn(e.target.value)} required type="date" value={occurredOn} />
           {hint("occurredOn")}
@@ -371,7 +371,7 @@ export function ExpenseForm({
         <details className="expense-options" open={optionsOpen ? true : undefined}>
           <summary><Store aria-hidden="true" size={18} />Fornecedor e observação</summary>
           <div className="grid gap-3 pt-2">
-            <div className="grid gap-1">
+            <div className="grid gap-1 min-w-0">
               <FieldLabel htmlFor="counterparty">Fornecedor ou profissional</FieldLabel>
               <Input autoCapitalize="words" id="counterparty" list="counterparty-options" maxLength={150} {...fieldErrorProps(state, "counterparty", "expense-error")} name="counterparty" onChange={(e) => setCounterparty(e.target.value)} value={counterparty} />
               <datalist id="counterparty-options">
@@ -397,7 +397,7 @@ export function ExpenseForm({
               {hint("counterparty")}
             </div>
 
-            <div className="grid gap-1">
+            <div className="grid gap-1 min-w-0">
               <FieldLabel htmlFor="notes">Observação</FieldLabel>
               <textarea autoCapitalize="sentences" className="ui-input" id="notes" maxLength={500} {...fieldErrorProps(state, "notes", "expense-error")} name="notes" onChange={(e) => setNotes(e.target.value)} rows={2} value={notes} />
             </div>

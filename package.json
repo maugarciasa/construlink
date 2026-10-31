@@ -1,6 +1,6 @@
 {
   "name": "construlink",
-  "version": "1.27.8",
+  "version": "1.27.9",
   "private": true,
   "type": "module",
   "engines": {
@@ -61,6 +61,7 @@
     "vitest": "5.0.5"
   },
   "overrides": {
-    "uuid": "11.1.1"
+    "uuid": "11.1.1",
+    "minimatch": "^11.0.3"
   }
 }

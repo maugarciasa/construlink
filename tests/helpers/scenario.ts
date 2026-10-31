@@ -94,6 +94,19 @@ function runSql(statement: string) {
   );
 }
 
+async function retryAuth<T>(fn: () => Promise<T>, attempts = 3, delayMs = 500): Promise<T> {
+  let lastError: unknown;
+  for (let i = 0; i < attempts; i++) {
+    try {
+      return await fn();
+    } catch (err) {
+      lastError = err;
+      if (i < attempts - 1) await new Promise((r) => setTimeout(r, delayMs));
+    }
+  }
+  throw lastError;
+}
+
 async function createAuthenticatedUser(
   admin: SupabaseClient<Database>,
   url: string,
@@ -101,17 +114,23 @@ async function createAuthenticatedUser(
 ): Promise<TestUser> {
   const email = `test-${randomUUID()}@example.test`;
   const password = `${randomBytes(24).toString("base64url")}aA1!`;
-  const created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
-  if (created.error) throw created.error;
+  const created = await retryAuth(async () => {
+    const res = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+    if (res.error) throw res.error;
+    return res;
+  });
 
   const client = createClient<Database>(url, publishableKey, {
     auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
   });
-  const signedIn = await client.auth.signInWithPassword({ email, password });
-  if (signedIn.error) {
+  await retryAuth(async () => {
+    const res = await client.auth.signInWithPassword({ email, password });
+    if (res.error) throw res.error;
+    return res;
+  }).catch(async (err) => {
     await admin.auth.admin.deleteUser(created.data.user.id);
-    throw signedIn.error;
-  }
+    throw err;
+  });
   return { id: created.data.user.id, client };
 }
 
