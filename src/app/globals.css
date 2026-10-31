@@ -2313,3 +2313,41 @@ h3,
   .summary-categories td[data-wide] { font-size: 0.8125rem; }
 }
 
+
+@media (max-width: 63.999rem) {
+  body:has(.expense-page-head) .app-content {
+    padding-top: 0.35rem !important;
+    padding-inline: 0.75rem !important;
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom)) !important;
+  }
+  .expense-form-card {
+    padding: 0.875rem 1rem !important;
+  }
+  .expense-form-card form {
+    gap: 0.75rem !important;
+  }
+  .expense-form-card .field-label {
+    margin-bottom: 0.125rem !important;
+    font-size: 0.8125rem !important;
+  }
+  .expense-form-card .expense-amount > input.ui-input.ui-input {
+    min-height: 2.75rem !important;
+    font-size: 1.25rem !important;
+    padding-left: 2.75rem !important;
+  }
+  .expense-form-card .expense-amount > span {
+    font-size: 1rem !important;
+    left: 0.75rem !important;
+  }
+  .expense-form-card .ui-input {
+    min-height: 2.5rem;
+  }
+  .receipt-quick .ui-button {
+    min-height: 2.35rem !important;
+    font-size: 0.8125rem !important;
+  }
+  .expense-options > summary {
+    min-height: 2.35rem !important;
+    font-size: 0.8125rem !important;
+  }
+}

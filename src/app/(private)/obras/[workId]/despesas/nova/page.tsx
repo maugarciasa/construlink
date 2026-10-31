@@ -18,14 +18,16 @@ export default async function NewExpensePage({ params }: { params: Promise<{ wor
   if (!canLaunchExpense(role) || work.status === "archived") redirect(`/obras/${work.id}/despesas`);
 
   return (
-    <div className="grid max-w-2xl gap-4 max-lg:gap-2">
-      <div className="expense-page-head">
-        <Link className="ui-page-back inline-flex min-h-11 items-center gap-1.5 text-xs font-medium text-[var(--muted)] hover:text-[var(--text)] transition-colors mb-0.5" href={`/obras/${work.id}/despesas`}>
+    <div className="grid max-w-2xl gap-3 max-lg:gap-1.5">
+      <div className="expense-page-head flex flex-col max-lg:flex-row max-lg:items-center max-lg:justify-between max-lg:gap-2">
+        <Link className="ui-page-back inline-flex min-h-11 max-lg:min-h-9 items-center gap-1.5 text-xs font-medium text-[var(--muted)] hover:text-[var(--text)] transition-colors mb-0.5 max-lg:mb-0" href={`/obras/${work.id}/despesas`}>
           <ArrowLeft aria-hidden="true" size={14} />
           <span>Voltar para despesas</span>
         </Link>
-        <p className="ui-page-eyebrow">{work.name}</p>
-        <h1 className="ui-page-title">Nova despesa</h1>
+        <div className="max-lg:text-right">
+          <p className="ui-page-eyebrow max-lg:hidden">{work.name}</p>
+          <h1 className="ui-page-title text-xl sm:text-2xl font-bold tracking-tight text-[var(--text)]">Nova despesa</h1>
+        </div>
       </div>
       {categories.data?.length ? null : (
         <p className="text-sm text-[var(--muted)]" role="note">

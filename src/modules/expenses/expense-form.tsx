@@ -286,29 +286,37 @@ export function ExpenseForm({
           workId={workId}
         />
 
-        <div className="grid gap-1">
-          <FieldLabel htmlFor="amount">Valor (R$)</FieldLabel>
-          <div className="expense-amount">
-            <span aria-hidden="true">R$</span>
-            <Input
-              enterKeyHint="next"
-              id="amount"
-              inputMode="decimal"
-              {...fieldErrorProps(state, "amountCents", "expense-error")} name="amount"
-              onBlur={() => {
-                // "2" -> "2,00"; text the server parser rejects stays as typed so the error still shows.
-                const cents = brlToCents(amount);
-                if (!retrying && Number.isFinite(cents) && cents > 0) setAmount(centsToInput(cents));
-              }}
-              onChange={(e) => setAmount(e.target.value)}
-              placeholder="0,00"
-              readOnly={retrying}
-              ref={amountRef}
-              required
-              value={amount}
-            />
+        <div className="grid grid-cols-1 sm:grid-cols-2 max-lg:grid-cols-[1.25fr_1fr] gap-3 max-lg:gap-2">
+          <div className="grid gap-1 min-w-0">
+            <FieldLabel htmlFor="amount">Valor (R$)</FieldLabel>
+            <div className="expense-amount">
+              <span aria-hidden="true">R$</span>
+              <Input
+                enterKeyHint="next"
+                id="amount"
+                inputMode="decimal"
+                {...fieldErrorProps(state, "amountCents", "expense-error")} name="amount"
+                onBlur={() => {
+                  // "2" -> "2,00"; text the server parser rejects stays as typed so the error still shows.
+                  const cents = brlToCents(amount);
+                  if (!retrying && Number.isFinite(cents) && cents > 0) setAmount(centsToInput(cents));
+                }}
+                onChange={(e) => setAmount(e.target.value)}
+                placeholder="0,00"
+                readOnly={retrying}
+                ref={amountRef}
+                required
+                value={amount}
+              />
+            </div>
+            {hint("amount")}
           </div>
-          {hint("amount")}
+
+          <div className="grid gap-1 min-w-0">
+            <FieldLabel htmlFor="occurredOn">Data</FieldLabel>
+            <Input id="occurredOn" {...fieldErrorProps(state, "occurredOn", "expense-error")} name="occurredOn" onChange={(e) => setOccurredOn(e.target.value)} required type="date" value={occurredOn} />
+            {hint("occurredOn")}
+          </div>
         </div>
 
         <div className="grid gap-1 min-w-0">
@@ -322,12 +330,6 @@ export function ExpenseForm({
           {hint("categoryId")}
         </div>
         {labor ? <LaborCalculator onUse={(value) => { bump("amount"); setAmount(value); }} /> : null}
-
-        <div className="grid gap-1 min-w-0">
-          <FieldLabel htmlFor="occurredOn">Data</FieldLabel>
-          <Input id="occurredOn" {...fieldErrorProps(state, "occurredOn", "expense-error")} name="occurredOn" onChange={(e) => setOccurredOn(e.target.value)} required type="date" value={occurredOn} />
-          {hint("occurredOn")}
-        </div>
 
         {retrying ? (
           <>
