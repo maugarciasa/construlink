@@ -183,7 +183,7 @@ export function LoginForm({ onSwitchToSignUp, next = "/obras" }: { onSwitchToSig
         type="submit"
         variant="primary"
       >
-        {pending ? "Acessando..." : "Entrar com senha"}
+        {pending ? "Acessando..." : "Entrar"}
       </Button>
 
       <div className="relative my-2 text-center text-xs text-[var(--muted-text)] before:absolute before:inset-0 before:top-1/2 before:border-t before:border-[var(--border)]">
@@ -213,7 +213,7 @@ export function LoginForm({ onSwitchToSignUp, next = "/obras" }: { onSwitchToSig
             onClick={handleBiometricLogin}
           >
             <Fingerprint size={16} />
-            <span>{biometricPending ? "Verificando..." : "Entrar com biometria / Passkey"}</span>
+            <span>{biometricPending ? "Verificando..." : "Biometria ou Passkey"}</span>
           </Button>
         ) : null}
 

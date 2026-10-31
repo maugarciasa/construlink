@@ -53,3 +53,32 @@ export function forecastWork(
 ): CategoryForecast[] {
   return inputs.map((i) => forecastCategory(i, ctx)).sort((a, b) => ORDER[a.risk] - ORDER[b.risk] || b.overByCents - a.overByCents);
 }
+
+export function forecastCategoriesFromSummary(
+  categories: Array<{ name: string | null; planned_cents: number | null; spent_cents: number | null }>,
+  months: Array<{ month: string | null; spent_cents: number | null }>,
+  ctx: { today: string; expectedEndOn: string | null },
+): CategoryForecast[] {
+  const totalSpent = categories.reduce((sum, c) => sum + (c.spent_cents ?? 0), 0);
+  const inputs: CategoryForecastInput[] = categories
+    .filter((c): c is typeof c & { name: string } => Boolean(c.name))
+    .map((c) => {
+      const spentCents = c.spent_cents ?? 0;
+      const plannedCents = c.planned_cents ?? 0;
+      const ratio = totalSpent > 0 ? spentCents / totalSpent : 0;
+      const monthlyCents: Record<string, number> = {};
+      for (const m of months) {
+        if (!m.month) continue;
+        const ym = m.month.slice(0, 7);
+        monthlyCents[ym] = Math.round((m.spent_cents ?? 0) * ratio);
+      }
+      return {
+        name: c.name,
+        plannedCents,
+        spentCents,
+        monthlyCents,
+      };
+    });
+
+  return forecastWork(inputs, ctx);
+}

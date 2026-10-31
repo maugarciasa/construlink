@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { forecastCategory, forecastWork } from "@/modules/dashboard/overrun";
+import { forecastCategoriesFromSummary, forecastCategory, forecastWork } from "@/modules/dashboard/overrun";
 
 const ctx = { today: "2026-10-10", expectedEndOn: "2027-03-10" }; // 5 meses à frente
 const monthly = { "2026-07": 10_000, "2026-08": 10_000, "2026-09": 10_000 };
@@ -43,5 +43,27 @@ describe("forecastWork", () => {
       { name: "sem", plannedCents: 0, spentCents: 1, monthlyCents: {} },
     ], ctx);
     expect(list.map((f) => f.name)).toEqual(["grande", "pequeno", "ok", "sem"]);
+  });
+});
+
+describe("forecastCategoriesFromSummary", () => {
+  it("projeta proporcionalmente ao gasto da categoria e histórico de meses", () => {
+    const categories = [
+      { name: "Estrutura", planned_cents: 100_000, spent_cents: 60_000 },
+      { name: "Acabamento", planned_cents: 200_000, spent_cents: 40_000 },
+    ];
+    const months = [
+      { month: "2026-07", spent_cents: 10_000 },
+      { month: "2026-08", spent_cents: 10_000 },
+      { month: "2026-09", spent_cents: 10_000 },
+    ];
+    const res = forecastCategoriesFromSummary(categories, months, ctx);
+    expect(res).toHaveLength(2);
+    // Total 100.000: Estrutura 60%, Acabamento 40%. Ritmo total 10.000/mês.
+    // Estrutura: 6.000/mês * 5 meses = 30.000 + 60.000 = 90.000 (90% de 100.000 -> watch)
+    expect(res[0].name).toBe("Estrutura");
+    expect(res[0].risk).toBe("watch");
+    expect(res[1].name).toBe("Acabamento");
+    expect(res[1].risk).toBe("ok");
   });
 });

@@ -8,7 +8,7 @@ import { LauncherHome } from "@/modules/dashboard/launcher-home";
 import { MonthChart } from "@/modules/dashboard/month-chart";
 import { projectFinalCost } from "@/modules/dashboard/projection";
 import { OverrunCard } from "@/modules/dashboard/overrun-card";
-import { loadCategoryForecasts } from "@/modules/dashboard/service";
+import { forecastCategoriesFromSummary } from "@/modules/dashboard/overrun";
 import { PayablesCard, ProjectionCard, StatCard } from "@/modules/dashboard/summary-cards";
 import { monthSeries } from "@/modules/expenses/totals";
 import { inviteAcceptedNotice } from "@/modules/sharing/invite";
@@ -51,7 +51,9 @@ export default async function WorkSummaryPage({
     expectedEndOn: work.expected_end_on,
   });
 
-  const forecasts = !loadFailed ? await loadCategoryForecasts(db, workId, today, work.expected_end_on) : null;
+  const forecasts = !loadFailed
+    ? forecastCategoriesFromSummary(categories, monthRows, { today, expectedEndOn: work.expected_end_on })
+    : null;
 
   return (
     <div className={styles.summary}>
