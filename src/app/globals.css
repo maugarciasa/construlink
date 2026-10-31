@@ -631,11 +631,11 @@ textarea[aria-invalid="true"],
   overflow: hidden;
   border: 1px solid var(--line);
   border-bottom: 0;
-  border-radius: 1.5rem 1.5rem 0 0;
+  border-radius: 1rem 1rem 0 0;
   background: color-mix(in srgb, var(--surface) 97%, transparent);
   color: var(--text);
   padding: 1rem max(1rem, var(--sar)) calc(1rem + var(--sab)) max(1rem, var(--sal));
-  box-shadow: 0 -12px 48px rgb(0 0 0 / 18%);
+  box-shadow: var(--shadow-drawer);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
   opacity: 0;
@@ -1434,7 +1434,7 @@ textarea[aria-invalid="true"],
     position: absolute;
     inset: 0 30% auto;
     height: 3px;
-    border-radius: 0 0 3px 3px;
+    border-radius: 0 0 4px 4px;
     background: var(--accent);
     opacity: 0;
     transition: opacity 120ms ease;
@@ -1868,7 +1868,11 @@ textarea[aria-invalid="true"],
     scroll-behavior: auto !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+  }
+
+  /* Suprime transform espacial agressivo mantendo transicoes de opacidade/cor para feedback */
+  *:not(.skip-link):not(.mobile-drawer):not(.mobile-bottom-bar) {
+    transform: none !important;
   }
 
   .mobile-drawer,
@@ -2031,8 +2035,8 @@ html:has(dialog[open]) {
   scroll-padding-inline: 0.75rem;
   scrollbar-width: thin;
   /* o mês mais antigo fica cortado na borda: o esmaecimento indica que o gráfico rola (a tabela abaixo traz tudo) */
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 1.5rem);
-  mask-image: linear-gradient(to right, transparent, #000 1.5rem);
+  -webkit-mask-image: linear-gradient(to right, transparent, black 1.5rem);
+  mask-image: linear-gradient(to right, transparent, black 1.5rem);
   border: 1px solid var(--line);
   border-radius: 1rem;
   background: var(--surface);
@@ -2161,7 +2165,7 @@ h3,
 
 /* Cabeçalho da página no celular: o formulário é longo, o título não precisa de tanto espaço. */
 @media (max-width: 63.999rem) {
-  .app-content .expense-page-head h1 { font-size: 1.5rem; }
+  .app-content .expense-page-head h1 { font-size: 1.25rem; }
   .expense-page-head .ui-page-eyebrow { font-size: 0.8125rem; }
 }
 
@@ -2236,7 +2240,7 @@ h3,
     border: 1px solid var(--line);
     border-radius: 1rem;
     padding: 0.625rem;
-    box-shadow: 0 -4px 16px -2px rgb(0 0 0 / 12%);
+    box-shadow: var(--shadow-md);
   }
 
   /* Na tela de nova despesa, a bottom-bar global dá lugar à barra de salvar dedicada */
