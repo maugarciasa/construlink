@@ -2458,8 +2458,11 @@ h3,
   .receipt-quick .quick-pill {
     border-color: color-mix(in srgb, var(--action) 30%, transparent);
     background: color-mix(in srgb, var(--action) 9%, transparent);
-    color: var(--accent);
+    color: var(--text);
     font-weight: 700;
+  }
+  .receipt-quick .quick-pill svg {
+    color: var(--accent);
   }
   .expense-form-card .expense-options {
     border-width: 1px 0 0;
