@@ -21,6 +21,7 @@ describe("receipt thumbnails", () => {
 
   beforeAll(async () => {
     s = await createScenario();
+    // impeccable-disable-next-line design-system-color: fixture de teste para imagem sintetizada
     photo = new Uint8Array(await sharp({ create: { width: 1600, height: 1200, channels: 3, background: "#3060a0" } }).jpeg().toBuffer());
   });
   afterAll(async () => {

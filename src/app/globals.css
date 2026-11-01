@@ -932,7 +932,7 @@ textarea[aria-invalid="true"],
 }
 
 .ui-button-primary {
-  border-color: rgba(0, 0, 0, 0.04);
+  border-color: color-mix(in srgb, var(--brand-navy) 8%, transparent);
   background: var(--action);
   color: #ffffff !important;
   box-shadow: var(--shadow-sm), inset 0 1px 0.5px rgba(255, 255, 255, 0.2);
@@ -940,35 +940,35 @@ textarea[aria-invalid="true"],
 
 @media (hover: hover) and (pointer: fine) {
   .ui-button-primary:hover:not(:disabled) {
-    border-color: rgba(0, 0, 0, 0.08);
+    border-color: color-mix(in srgb, var(--brand-navy) 14%, transparent);
     background: var(--action-hover);
-    box-shadow: 0 2px 6px 0 rgba(0, 0, 0, 0.12), inset 0 1px 0.5px rgba(255, 255, 255, 0.25);
+    box-shadow: 0 2px 6px 0 color-mix(in srgb, var(--brand-navy) 20%, transparent), inset 0 1px 0.5px rgba(255, 255, 255, 0.25);
   }
 }
 
 .ui-button-primary:active:not(:disabled) {
   background: var(--action-active);
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.1), inset 0 1px 1px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 1px 2px 0 color-mix(in srgb, var(--brand-navy) 16%, transparent), inset 0 1px 1px color-mix(in srgb, var(--brand-navy) 16%, transparent);
 }
 
 .ui-button-secondary {
-  border-color: rgba(0, 0, 0, 0.08);
-  background: rgba(0, 0, 0, 0.04);
+  border-color: color-mix(in srgb, var(--text) 12%, transparent);
+  background: color-mix(in srgb, var(--text) 5%, transparent);
   color: var(--text);
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.02);
+  box-shadow: 0 1px 2px 0 color-mix(in srgb, var(--brand-navy) 4%, transparent);
 }
 
 :root[data-theme="dark"] .ui-button-secondary {
   border-color: rgba(255, 255, 255, 0.12);
   background: rgba(255, 255, 255, 0.08);
   color: var(--text);
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.25);
+  box-shadow: var(--shadow-sm);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .ui-button-secondary:hover:not(:disabled) {
-    background: rgba(0, 0, 0, 0.07);
-    border-color: rgba(0, 0, 0, 0.12);
+    background: color-mix(in srgb, var(--text) 9%, transparent);
+    border-color: color-mix(in srgb, var(--text) 16%, transparent);
   }
 }
 
@@ -980,7 +980,7 @@ textarea[aria-invalid="true"],
 }
 
 .ui-button-secondary:active:not(:disabled) {
-  background: rgba(0, 0, 0, 0.11);
+  background: color-mix(in srgb, var(--text) 14%, transparent);
 }
 
 :root[data-theme="dark"] .ui-button-secondary:active:not(:disabled) {
@@ -1028,7 +1028,7 @@ textarea[aria-invalid="true"],
 }
 
 .ui-button-quiet:active:not(:disabled) {
-  background: rgba(0, 0, 0, 0.09);
+  background: color-mix(in srgb, var(--text) 11%, transparent);
 }
 
 :root[data-theme="dark"] .ui-button-quiet:active:not(:disabled) {
@@ -1036,16 +1036,16 @@ textarea[aria-invalid="true"],
 }
 
 .ui-button-danger {
-  border-color: rgba(0, 0, 0, 0.04);
+  border-color: color-mix(in srgb, var(--brand-navy) 8%, transparent);
   background: var(--danger-solid);
   color: #ffffff;
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.08), 0 2px 8px -1px rgba(255, 59, 48, 0.28), inset 0 1px 0.5px rgba(255, 255, 255, 0.25);
+  box-shadow: 0 1px 2px 0 color-mix(in srgb, var(--brand-navy) 14%, transparent), 0 2px 8px -1px color-mix(in srgb, var(--danger) 28%, transparent), inset 0 1px 0.5px rgba(255, 255, 255, 0.25);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .ui-button-danger:hover:not(:disabled) {
     background: var(--danger-solid-hover);
-    box-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.1), 0 4px 14px -2px rgba(255, 59, 48, 0.38);
+    box-shadow: 0 2px 4px 0 color-mix(in srgb, var(--brand-navy) 16%, transparent), 0 4px 14px -2px color-mix(in srgb, var(--danger) 38%, transparent);
   }
 }
 
@@ -1467,7 +1467,7 @@ textarea[aria-invalid="true"],
     padding-bottom: var(--sab);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
-    box-shadow: 0 -2px 10px rgb(0 0 0 / 6%);
+    box-shadow: 0 -2px 10px color-mix(in srgb, var(--brand-navy) 10%, transparent);
   }
 
   .mobile-bottom-item {
@@ -1585,7 +1585,7 @@ textarea[aria-invalid="true"],
     background: var(--action);
     color: #ffffff;
     padding: 0;
-    box-shadow: 0 4px 14px color-mix(in srgb, var(--action) 35%, transparent), 0 1px 3px rgb(0 0 0 / 12%), inset 0 1px 0.5px rgba(255, 255, 255, 0.35);
+    box-shadow: 0 4px 14px color-mix(in srgb, var(--action) 35%, transparent), 0 1px 3px color-mix(in srgb, var(--brand-navy) 18%, transparent), inset 0 1px 0.5px rgba(255, 255, 255, 0.35);
     cursor: pointer;
     transition: transform 120ms ease, box-shadow 120ms ease;
   }

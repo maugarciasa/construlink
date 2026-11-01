@@ -22,6 +22,7 @@ colors:
   accent: "#0066cc"
   focus: "#0071e3"
   danger: "#d62b20"
+  danger-solid: "#d62b20"
   danger-text: "#c7261c"
   success-text: "#166534"
   warning-text: "#8a4b00"
