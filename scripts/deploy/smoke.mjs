@@ -1,10 +1,22 @@
 // Roda dentro do container: `docker exec -i construlink-app node --input-type=module < smoke.mjs`.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+
+async function fetchWithRetry(url, options = {}, retries = 10, delay = 1000) {
+  for (let i = 0; i < retries; i++) {
+    try {
+      return await fetch(url, options);
+    } catch (err) {
+      if (i === retries - 1) throw err;
+      await new Promise((r) => setTimeout(r, delay));
+    }
+  }
+}
+
 const base = 'http://127.0.0.1:3000';
 const statuses = {};
 for (const path of ['/api/health/live', '/api/health/ready', '/api/health/release', '/entrar', '/']) {
-  const response = await fetch(base + path, {redirect: 'manual', signal: AbortSignal.timeout(10000)});
+  const response = await fetchWithRetry(base + path, {redirect: 'manual', signal: AbortSignal.timeout(10000)});
   assert.equal(response.status, 200, path);
   statuses[path] = response.status;
   if (path === '/api/health/release') {
@@ -19,7 +31,7 @@ for (const path of ['/api/health/live', '/api/health/ready', '/api/health/releas
     assert.ok((await response.text()).includes('Entrar'));
   }
 }
-const privatePage = await fetch(base + '/obras', {redirect: 'manual', signal: AbortSignal.timeout(10000)});
+const privatePage = await fetchWithRetry(base + '/obras', {redirect: 'manual', signal: AbortSignal.timeout(10000)});
 assert.ok([303, 307, 308].includes(privatePage.status));
 assert.ok(new URL(privatePage.headers.get('location'), base).pathname === '/entrar');
 statuses.privateRedirect = privatePage.status;

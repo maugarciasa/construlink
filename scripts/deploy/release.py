@@ -35,13 +35,14 @@ try:
     subprocess.run(['docker', 'compose', 'config', '--quiet'], cwd=root, check=True)
     subprocess.run(command, cwd=root, check=True)
     for attempt in range(60):
-        deployed = inspect('construlink-app')
-        if deployed['State'].get('Health', {}).get('Status') == 'healthy':
-            break
         time.sleep(1)
+        deployed = inspect('construlink-app')
+        if deployed['Image'] == image and deployed['State'].get('Health', {}).get('Status') == 'healthy':
+            break
     else:
         raise RuntimeError('Container nao ficou saudavel')
     assert deployed['Image'] == image
+    time.sleep(2)
     with (pathlib.Path(__file__).parent / 'smoke.mjs').open('rb') as smoke:
         subprocess.run(['docker', 'exec', '-i', 'construlink-app', 'node', '--input-type=module'], stdin=smoke, check=True)
     print(json.dumps({'deployed': release, 'image': image, 'rollbackImage': old, 'health': 'healthy'}))
