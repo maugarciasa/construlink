@@ -321,7 +321,7 @@ export function ExpenseForm({
 
         <div className="grid gap-1 min-w-0">
           <FieldLabel htmlFor="description">Descrição</FieldLabel>
-          <Input autoCapitalize="sentences" autoCorrect="on" enterKeyHint="next" id="description" maxLength={200} {...fieldErrorProps(state, "description", "expense-error")} name="description" onChange={(e) => setDescription(e.target.value)} required value={description} />
+          <Input autoCapitalize="sentences" autoCorrect="on" enterKeyHint="next" id="description" maxLength={200} {...fieldErrorProps(state, "description", "expense-error")} name="description" onChange={(e) => setDescription(e.target.value)} placeholder="Ex.: cimento, diária do pedreiro" required value={description} />
           {hint("description")}
         </div>
 

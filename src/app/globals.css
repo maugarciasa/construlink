@@ -2442,9 +2442,13 @@ h3,
   body:has(.expense-actions) .app-footer {
     display: none;
   }
+  /* Atalhos de captura: alvo de toque de 44px, pílula visível de 36px. */
   .receipt-quick .ui-button {
-    min-height: 2.35rem !important;
+    min-height: 2.75rem !important;
     font-size: 0.8125rem !important;
+  }
+  .receipt-quick .quick-pill {
+    height: 2.25rem;
   }
   /* Hierarquia: rótulos recuam, os atalhos de captura ganham a cor de ação e as seções opcionais viram linhas discretas. */
   .expense-form-card .field-label {
@@ -2467,7 +2471,8 @@ h3,
     font-weight: 600;
   }
   .expense-options > summary {
-    min-height: 2.35rem !important;
+    min-height: 2.75rem !important;
+    padding-block: 0.25rem;
     font-size: 0.8125rem !important;
   }
 }
