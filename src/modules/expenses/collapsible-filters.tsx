@@ -4,8 +4,8 @@ import { useState, type ReactNode } from "react";
 import { ChevronDown, SlidersHorizontal } from "lucide-react";
 
 /** No celular os filtros finos ficam recolhidos (os atalhos rápidos já cobrem o comum); a partir de sm aparecem sempre. */
-export function CollapsibleFilters({ active, children }: { active: number; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
+export function CollapsibleFilters({ active, defaultOpen = false, children }: { active: number; defaultOpen?: boolean; children: ReactNode }) {
+  const [open, setOpen] = useState(defaultOpen);
   return (
     <div className="grid gap-2">
       <button

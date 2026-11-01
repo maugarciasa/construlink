@@ -50,7 +50,9 @@ export default async function ExpensesPage({
   const totalLabel = situation === "pagas" ? "Total pago" : situation === "a-pagar" ? "Saldo a pagar" : "Total";
   const newHref = `/obras/${work.id}/despesas/nova`;
   const filtered = Boolean(month || categoryId || situation);
-  const pageCount = Math.max(1, Math.ceil(count / EXPENSE_PAGE_SIZE));
+  // Filtro que um atalho rápido já expressa não precisa abrir o painel; qualquer outro abre, para o "Limpar" aparecer.
+  const chipOnly = !categoryId && ((situation && !month) || (month === currentMonth && !situation));
+  const pageCount =Math.max(1, Math.ceil(count / EXPENSE_PAGE_SIZE));
   const page = loadedExpenses?.page ?? 1;
 
   function pageHref(target: number) {
@@ -124,7 +126,7 @@ export default async function ExpensesPage({
         </Link>
       </div>
 
-      <CollapsibleFilters active={[month, categoryId, situation].filter(Boolean).length}>
+      <CollapsibleFilters active={[month, categoryId, situation].filter(Boolean).length} defaultOpen={filtered && !chipOnly}>
       <Form action={`/obras/${work.id}/despesas`} className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 grid grid-cols-2 gap-2.5 sm:p-0 sm:border-0 sm:bg-transparent sm:flex sm:flex-wrap sm:items-end sm:gap-3" key={`${month}|${categoryId ?? ""}|${situation}`}>
         <label className="grid min-w-0 overflow-hidden gap-1 text-xs font-semibold text-[var(--muted)] sm:text-sm sm:text-[var(--text)] sm:gap-1.5">
           Mês
