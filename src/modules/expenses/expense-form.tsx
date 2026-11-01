@@ -252,8 +252,8 @@ export function ExpenseForm({
   const hint = (field: string) => (aiFilled.includes(field) ? <p className="text-xs text-[var(--muted)]">Preenchido automaticamente. Confira.</p> : null);
 
   return (
-    <Card className="grid gap-3 p-3.5 sm:p-5">
-      <form className="grid gap-3" onSubmit={submit} ref={formRef} onChange={(event) => {
+    <Card className="expense-form-card grid gap-3 p-3.5 sm:p-5">
+      <form className="relative grid gap-3" onSubmit={submit} ref={formRef} onChange={(event) => {
         const target = event.nativeEvent.target;
         if (!(target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement)) return;
         const name = target.name;
@@ -261,7 +261,7 @@ export function ExpenseForm({
       }}>
         <input name="workId" type="hidden" value={workId} />
         {expenseId ? <input name="id" type="hidden" value={expenseId} /> : null}
-        <div aria-hidden="true" className="h-2 w-full pointer-events-none" ref={sentinelRef} />
+        <div aria-hidden="true" className="absolute inset-x-0 top-0 h-2 pointer-events-none" ref={sentinelRef} />
 
         <p className="text-sm font-semibold empty:absolute" role="status">{state.again ? "Despesa salva." : state.queued ? QUEUED_MESSAGE : ""}</p>
 
@@ -321,7 +321,7 @@ export function ExpenseForm({
 
         <div className="grid gap-1 min-w-0">
           <FieldLabel htmlFor="description">Descrição</FieldLabel>
-          <Input autoCapitalize="sentences" autoCorrect="on" enterKeyHint="next" id="description" maxLength={200} {...fieldErrorProps(state, "description", "expense-error")} name="description" onChange={(e) => setDescription(e.target.value)} required value={description} />
+          <Input autoCapitalize="sentences" autoCorrect="on" enterKeyHint="next" id="description" maxLength={200} {...fieldErrorProps(state, "description", "expense-error")} name="description" onChange={(e) => setDescription(e.target.value)} placeholder="Ex.: cimento, diária do pedreiro" required value={description} />
           {hint("description")}
         </div>
 
@@ -436,7 +436,8 @@ export function ExpenseForm({
               Salvar e lançar outra
             </Button>
           ) : null}
-          <Button className="w-full sm:w-auto sm:ml-auto col-span-2 sm:col-span-1" onClick={() => router.push(listHref)} type="button" variant="quiet">
+          {/* No celular o "Voltar para despesas" do cabeçalho já cancela: sem terceira linha de botão. */}
+          <Button className="w-full sm:w-auto sm:ml-auto expense-cancel" onClick={() => router.push(listHref)} type="button" variant="quiet">
             Cancelar
           </Button>
         </div>

@@ -6,7 +6,7 @@ import { FieldLabel, Input } from "@/components/ui";
 import { installmentSummary } from "./form-helpers";
 
 const choice =
-  "flex min-h-11 min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-2 py-1.5 text-center text-xs sm:text-sm font-semibold transition-colors has-checked:border-[var(--action)] has-checked:bg-[var(--surface-soft)] has-checked:text-[var(--accent)]";
+  "flex min-h-11 min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-2 py-1.5 text-center text-xs sm:text-sm font-semibold transition-colors has-checked:border-[var(--action)] has-checked:bg-[var(--surface-soft)] has-checked:text-[var(--accent)] has-focus-visible:outline has-focus-visible:outline-[3px] has-focus-visible:outline-offset-2 has-focus-visible:outline-[var(--focus)]";
 
 /**
  * Já paguei / Vou pagar depois / Vou pagar aos poucos. Envia `paid` ("1", "0" ou "p"), `dueOn`
@@ -55,16 +55,16 @@ export function PaymentFields({
       <div className={canMarkPaid ? "grid grid-cols-1 min-[360px]:grid-cols-3 gap-1.5" : "grid grid-cols-1 min-[360px]:grid-cols-2 gap-1.5"}>
         {canMarkPaid ? (
           <label className={choice}>
-            <input checked={paid && !partial} {...fieldErrorProps(state, "paid", "expense-error")} name="paid" onChange={() => { onPaidChange(true); onPartialChange(false); }} type="radio" value="1" />
+            <input className="max-lg:sr-only" checked={paid && !partial} {...fieldErrorProps(state, "paid", "expense-error")} name="paid" onChange={() => { onPaidChange(true); onPartialChange(false); }} type="radio" value="1" />
             <span>Já paguei</span>
           </label>
         ) : null}
         <label className={choice}>
-          <input checked={later} {...fieldErrorProps(state, "paid", "expense-error")} name="paid" onChange={() => { onPaidChange(false); onPartialChange(false); }} type="radio" value="0" />
+          <input className="max-lg:sr-only" checked={later} {...fieldErrorProps(state, "paid", "expense-error")} name="paid" onChange={() => { onPaidChange(false); onPartialChange(false); }} type="radio" value="0" />
           <span>Vou pagar depois</span>
         </label>
         <label className={choice}>
-          <input checked={partial} {...fieldErrorProps(state, "paid", "expense-error")} name="paid" onChange={() => { onPaidChange(false); onPartialChange(true); }} type="radio" value="p" />
+          <input className="max-lg:sr-only" checked={partial} {...fieldErrorProps(state, "paid", "expense-error")} name="paid" onChange={() => { onPaidChange(false); onPartialChange(true); }} type="radio" value="p" />
           <span>Vou pagar aos poucos</span>
         </label>
       </div>
@@ -82,7 +82,7 @@ export function PaymentFields({
       {/* Na edição o serviço grava due_on = dueOn ?? null: reenviar o vencimento mesmo quando já pago. */}
       {paid && !partial && editing && dueOn ? <input {...fieldErrorProps(state, "dueOn", "expense-error")} name="dueOn" type="hidden" value={dueOn} /> : null}
       {later ? (
-        <div className="grid gap-3 sm:grid-cols-2 pt-1 min-w-0">
+        <div className="grid grid-cols-2 gap-2 sm:gap-3 pt-1 min-w-0">
           <div className="grid gap-1 min-w-0">
             <FieldLabel htmlFor="dueOn">Vencimento</FieldLabel>
             <Input id="dueOn" {...fieldErrorProps(state, "dueOn", "expense-error")} name="dueOn" onChange={(e) => onDueOnChange(e.target.value)} required type="date" value={dueOn} />

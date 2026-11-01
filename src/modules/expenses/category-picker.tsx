@@ -29,7 +29,7 @@ export function CategoryPicker({
     <fieldset className="grid gap-2">
       <legend className="field-label mb-1.5">Categoria</legend>
       {/* The label keeps the 44px touch target; the visible pill is smaller. */}
-      <div className="flex flex-wrap max-lg:flex-nowrap max-lg:overflow-x-auto max-lg:pb-1 max-lg:scrollbar-none gap-x-1.5 gap-y-1">
+      <div className="flex flex-wrap gap-x-1.5 gap-y-0">
         {categories.map((category) => (
           <label className="flex min-h-11 cursor-pointer items-center" key={category.id}>
             <input
