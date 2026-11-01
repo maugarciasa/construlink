@@ -790,7 +790,8 @@ textarea[aria-invalid="true"],
   font-weight: 650;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform var(--duration-instant) var(--ease-out);
+  /* Sem transição de cor nem de fundo: o contraste lido no meio da animação reprovava no axe. */
+  transition: border-color 140ms ease, transform var(--duration-instant) var(--ease-out);
 }
 
 .mobile-drawer-footer-btn:hover {
@@ -802,6 +803,8 @@ textarea[aria-invalid="true"],
 }
 
 .mobile-drawer-footer-btn-danger:hover {
+  /* Fundo da superfície: o texto de perigo no fundo suave do tema escuro ficava no limite do contraste AA. */
+  background: var(--surface);
   color: var(--danger-text);
   border-color: color-mix(in srgb, var(--danger) 40%, var(--line));
 }
@@ -2545,5 +2548,17 @@ h3,
   .budget-table td[data-wide] {
     grid-column: 1;
     grid-row: auto;
+  }
+}
+
+/* Botão marcado como hidden (ex.: Salvar da categoria sem alteração) não pode voltar por causa do display do .ui-button. */
+.ui-button[hidden] {
+  display: none;
+}
+
+/* O botão Filtros só existe no celular; o display do .ui-button vence a utilidade sm:hidden, então a regra mora aqui. */
+@media (min-width: 40rem) {
+  .filters-toggle {
+    display: none;
   }
 }
