@@ -31,7 +31,7 @@ test("mobile: instalação, resumo, menu e despesa sem perder campos opcionais",
       await page.screenshot({ animations: "disabled", path: `.superpowers/design-corrections/summary-mobile-${theme}.png`, caret: "initial", fullPage: true });
     }
     await page.setViewportSize({ width: 1440, height: 1000 });
-    await expect(page.getByRole("navigation", { name: "Navegação da obra" }).getByRole("link")).toHaveCount(14);
+    await expect(page.getByRole("navigation", { name: "Navegação da obra" }).getByRole("link")).toHaveCount(15);
     await page.screenshot({ animations: "disabled", path: ".superpowers/design-corrections/summary-desktop-dark.png", caret: "initial", fullPage: true });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole("button", { name: "Mais seções" }).click();
