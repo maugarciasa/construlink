@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { makeThumbnail, thumbnailPath } from "@/modules/expenses/receipt-thumbnail";
 
 const photo = (width: number, height: number) =>
+  // impeccable-disable-next-line design-system-color: fixture de teste para imagem sintetizada
   sharp({ create: { width, height, channels: 3, background: "#c04020" } }).jpeg().toBuffer();
 
 describe("makeThumbnail", () => {
