@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeft, Bell, BookOpen, Boxes, Calculator, CalendarRange, FileDown, FolderOpen, Images, LayoutDashboard, Receipt, Ruler, Scale, Tags, House, HardHat } from "lucide-react";
+import { ArrowLeft, Bell, BookOpen, Boxes, Calculator, CalendarRange, FileDown, FolderOpen, Images, LayoutDashboard, Receipt, Ruler, Scale, Sparkles, Tags, House, HardHat } from "lucide-react";
 import { linkAllowed } from "./work-links";
 
 export type NavigationWork = { id: string; name: string };
@@ -42,6 +42,7 @@ export function NavigationLinks({
       { href: `${base}/estoque`, label: "Estoque", icon: Boxes, active: pathname.startsWith(`${base}/estoque`) },
       { href: `${base}/notas`, label: "Notas", icon: Images, active: pathname.startsWith(`${base}/notas`) },
       { href: `${base}/relatorios`, label: "Relatórios", icon: FileDown, active: pathname.startsWith(`${base}/relatorios`) },
+      { href: `${base}/assistente`, label: "Assistente", icon: Sparkles, active: pathname.startsWith(`${base}/assistente`) },
       { href: `${base}/categorias`, label: "Categorias", icon: Tags, active: pathname.startsWith(`${base}/categorias`) },
     ].filter((link) => linkAllowed(link.label, launcherWorkIds.includes(activeWorkId) ? "launcher" : readOnlyWorkIds.includes(activeWorkId) ? "viewer" : "owner"));
     return (
@@ -59,7 +60,7 @@ export function NavigationLinks({
           </div>
         </div>
         {[
-          { title: "Finanças", labels: ["Resumo", "Despesas", "Orçamento", "Relatórios", "Categorias"] },
+          { title: "Finanças", labels: ["Resumo", "Despesas", "Orçamento", "Relatórios", "Assistente", "Categorias"] },
           { title: "Acompanhamento", labels: ["Profissionais", "Diário", "Cronograma", "Medição", "Estoque"] },
           { title: "Documentos e compras", labels: ["Documentos", "Cotações", "Notas"] },
         ].map(({ title, labels }) => {

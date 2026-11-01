@@ -9,7 +9,7 @@ import { MAX_RECEIPT_BYTES } from "@/modules/shared/receipt-limits";
 import { readScanConfig } from "./config";
 import { listWorkCategories, quotaError, reserveAiCall } from "./service";
 import { AUDIO_MIME_TYPES, MAX_AUDIO_BYTES, normalizeAudioMimeType, transcribeAudio } from "./audio";
-import { createOpenAiProvider, createOpenRouterProvider } from "./provider";
+import { buildProviders } from "./providers";
 import {
   normalizeScanMimeType,
   SCAN_MIME_TYPES,
@@ -57,13 +57,6 @@ export async function scanReceiptAction(formData: FormData): Promise<ScanReceipt
   }
 }
 
-function buildProviders(config: NonNullable<ReturnType<typeof readScanConfig>>) {
-  const { openai, openrouter, maxOutputTokens } = config;
-  return [
-    ...(openai ? [createOpenAiProvider({ ...openai, maxOutputTokens })] : []),
-    ...(openrouter ? [createOpenRouterProvider({ ...openrouter, maxOutputTokens })] : []),
-  ];
-}
 
 export interface VoiceExpenseData {
   transcript: string;
