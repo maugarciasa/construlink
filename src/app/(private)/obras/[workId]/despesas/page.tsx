@@ -6,6 +6,7 @@ import { Badge, EmptyState, NumericText, Table, TableBody, TableCell, TableHead,
 import { MONTH_PATTERN } from "@/lib/dates";
 import { formatBRL, formatDateBR, todayISO } from "@/lib/format";
 import { paymentBadge } from "@/modules/dashboard/payables";
+import { CollapsibleFilters } from "@/modules/expenses/collapsible-filters";
 import { MarkPaidButton } from "@/modules/expenses/mark-paid-button";
 import { EXPENSE_PAGE_SIZE, listExpensesPage } from "@/modules/expenses/service";
 import { SITUATIONS } from "@/modules/reports/build-report";
@@ -123,6 +124,7 @@ export default async function ExpensesPage({
         </Link>
       </div>
 
+      <CollapsibleFilters active={[month, categoryId, situation].filter(Boolean).length}>
       <Form action={`/obras/${work.id}/despesas`} className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 grid grid-cols-2 gap-2.5 sm:p-0 sm:border-0 sm:bg-transparent sm:flex sm:flex-wrap sm:items-end sm:gap-3" key={`${month}|${categoryId ?? ""}|${situation}`}>
         <label className="grid min-w-0 overflow-hidden gap-1 text-xs font-semibold text-[var(--muted)] sm:text-sm sm:text-[var(--text)] sm:gap-1.5">
           Mês
@@ -148,6 +150,7 @@ export default async function ExpensesPage({
           {filtered ? <Link className="ui-button ui-button-quiet flex-1 sm:flex-none" href={`/obras/${work.id}/despesas`}>Limpar</Link> : null}
         </div>
       </Form>
+      </CollapsibleFilters>
 
       {!loadFailed ? <p className="text-sm text-[var(--muted)]">
         {count} {count === 1 ? "despesa" : "despesas"}{role === "launcher" ? null : <> · {totalLabel}: <strong><NumericText>{formatBRL(total)}</NumericText></strong></>}

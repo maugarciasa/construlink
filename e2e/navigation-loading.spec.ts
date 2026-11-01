@@ -28,7 +28,7 @@ test("navigation gives feedback while the dynamic response is held", async ({ pa
         const loading = page.getByRole("status").filter({ hasText: "Carregando" });
         await expect(loading).toContainText("Carregando");
         await expect(loading.locator(".skeleton").first()).toBeVisible();
-        await expect(page.getByRole("link", { name: "Construlink, início", exact: true }).first()).toBeEnabled();
+        await expect(page.getByRole("link", { name: /^Construlink.*início$/ }).first()).toBeEnabled();
       } finally {
         release();
       }

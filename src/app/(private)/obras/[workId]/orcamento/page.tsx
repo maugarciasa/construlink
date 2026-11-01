@@ -23,7 +23,7 @@ export default async function BudgetPage({ params }: { params: Promise<{ workId:
           {canEdit ? "Informe o valor previsto de cada categoria. Salva ao sair do campo." : "Valor previsto e gasto de cada categoria."}
         </p>
       </div>
-      <Table caption="Orçamento por categoria" className="data-table-stack">
+      <Table caption="Orçamento por categoria" className="data-table-stack budget-table">
         <TableHead>
           <TableRow>
             <TableHeader>Categoria</TableHeader>

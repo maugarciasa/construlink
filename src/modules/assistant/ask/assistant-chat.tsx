@@ -175,15 +175,15 @@ export function AssistantChat({ workId }: { workId: string }) {
             }
           }}
         />
-        <div className="flex items-center justify-between">
-          <span className="text-xs text-[var(--muted-text)]">
-            {question.length}/300 caracteres (Pressione Enter para enviar)
+        <div className="flex items-center justify-between gap-3">
+          <span className="min-w-0 text-xs text-[var(--muted-text)]">
+            {question.length}/300 · Enter envia
           </span>
           <Button
             type="submit"
             variant="primary"
             disabled={isPending || question.trim().length < 3}
-            className="flex items-center gap-1.5"
+            className="flex shrink-0 items-center gap-1.5 whitespace-nowrap"
           >
             <Send size={15} />
             <span>{isPending ? "Perguntando..." : "Perguntar"}</span>

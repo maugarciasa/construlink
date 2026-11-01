@@ -23,7 +23,7 @@ function CategoryRow({ workId, id, name, kind }: { workId: string; id: string; n
   const error = last === "save" ? saveState.error : deleteState.error;
   const deleteFormId = `delete-category-${id}`;
   return (
-    <li className="grid gap-1 !rounded-none !bg-transparent py-3">
+    <li className="grid gap-1 !rounded-none !bg-transparent py-2 sm:py-3">
       {/* Excluir envia o form de exclusão abaixo (atributo form) e fica na mesma linha do Salvar. */}
       <form action={save} className="flex flex-wrap gap-2" onSubmit={(event) => { setLast("save"); keepFieldsOnSubmit(save)(event); }}>
         <input name="workId" type="hidden" value={workId} />

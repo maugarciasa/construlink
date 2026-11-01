@@ -32,12 +32,13 @@ export default async function PrivateLayout({ children }: Readonly<{ children: R
     <div className="app-shell">
       <a className="skip-link" href="#main-content">Ir para conteúdo</a>
       <aside aria-label="Navegação da área pessoal" className="app-sidebar">
-        <Link aria-label="Construlink, início" className="app-brand" href="/obras">
+        <Link className="app-brand" href="/obras">
           <Image alt="" aria-hidden="true" className="app-brand-mark" height={40} loading="eager" src="/icons/logo-96.png" unoptimized width={40} />
           <span>
             <span className="app-brand-name">Construlink</span>
             <span className="app-brand-caption">Acompanhamento pessoal</span>
           </span>
+          <span className="sr-only">, início</span>
         </Link>
         <NavigationLinks launcherWorkIds={launcherWorkIds} readOnlyWorkIds={readOnlyWorkIds} works={works} />
         <div className="app-sidebar-footer">

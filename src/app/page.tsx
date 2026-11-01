@@ -33,7 +33,7 @@ export default function Home() {
       <a className={styles.skipLink} href="#conteudo">Ir para o conteúdo</a>
       <header className={styles.header}>
         <div className={styles.headerInner}>
-          <Link className={styles.brand} href="/" aria-label="Construlink, início">
+          <Link className={styles.brand} href="/">
             <Image
               alt=""
               aria-hidden="true"
@@ -45,6 +45,7 @@ export default function Home() {
               width={32}
             />
             <span>Construlink<small>Controle de gastos da obra</small></span>
+            <span className="sr-only">, início</span>
           </Link>
           {configured && <Link className={styles.quietLink} href="/entrar">Entrar</Link>}
         </div>
