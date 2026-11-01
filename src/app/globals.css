@@ -2446,6 +2446,26 @@ h3,
     min-height: 2.35rem !important;
     font-size: 0.8125rem !important;
   }
+  /* Hierarquia: rótulos recuam, os atalhos de captura ganham a cor de ação e as seções opcionais viram linhas discretas. */
+  .expense-form-card .field-label {
+    color: var(--muted);
+    font-weight: 650;
+  }
+  .receipt-quick .quick-pill {
+    border-color: color-mix(in srgb, var(--action) 30%, transparent);
+    background: color-mix(in srgb, var(--action) 9%, transparent);
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .expense-form-card .expense-options {
+    border-width: 1px 0 0;
+    border-radius: 0;
+    padding: 0;
+  }
+  .expense-form-card .expense-options > summary {
+    color: var(--muted);
+    font-weight: 600;
+  }
   .expense-options > summary {
     min-height: 2.35rem !important;
     font-size: 0.8125rem !important;
