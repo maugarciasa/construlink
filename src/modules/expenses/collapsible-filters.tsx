@@ -11,7 +11,7 @@ export function CollapsibleFilters({ active, defaultOpen = false, children }: { 
       <button
         aria-controls="filtros-despesas"
         aria-expanded={open}
-        className="ui-button ui-button-secondary justify-between sm:hidden"
+        className="ui-button ui-button-secondary filters-toggle justify-between"
         onClick={() => setOpen((value) => !value)}
         type="button"
       >

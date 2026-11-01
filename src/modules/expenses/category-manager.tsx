@@ -22,17 +22,24 @@ function CategoryRow({ workId, id, name, kind }: { workId: string; id: string; n
   const [last, setLast] = useState<"save" | "delete">("save");
   const error = last === "save" ? saveState.error : deleteState.error;
   const deleteFormId = `delete-category-${id}`;
+  // Salvar só aparece depois de uma alteração: em repouso a linha de ações tem só o tipo e o excluir.
+  const [dirty, setDirty] = useState(false);
+  const [handled, setHandled] = useState(saveState);
+  if (handled !== saveState) {
+    setHandled(saveState);
+    if (saveState.success) setDirty(false);
+  }
   return (
     <li className="grid gap-1 !rounded-none !bg-transparent py-2 sm:py-3">
-      {/* Excluir envia o form de exclusão abaixo (atributo form) e fica na mesma linha do Salvar. */}
-      <form action={save} className="flex flex-wrap gap-2" onSubmit={(event) => { setLast("save"); keepFieldsOnSubmit(save)(event); }}>
+      {/* Excluir envia o form de exclusão abaixo (atributo form). O Salvar escondido segue como botão padrão: Enter continua enviando. */}
+      <form action={save} className="flex flex-wrap items-center gap-2" onChange={() => setDirty(true)} onSubmit={(event) => { setLast("save"); keepFieldsOnSubmit(save)(event); }}>
         <input name="workId" type="hidden" value={workId} />
         <input name="id" type="hidden" value={id} />
         <Input enterKeyHint="next" aria-label={`Nome da categoria ${name}`} className="min-w-0 flex-[1_1_100%] sm:flex-[1_1_10rem]" defaultValue={name} maxLength={80} {...fieldErrorProps(saveState, "name", `category-error-${id}`)} name="name" required />
         <select aria-label={`Tipo de ${name}`} className="min-w-0 flex-[1_1_9rem] sm:flex-none" defaultValue={kind} {...fieldErrorProps(saveState, "kind", `category-error-${id}`)} name="kind">
           {kinds.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
         </select>
-        <Button disabled={saving} type="submit" variant="secondary">Salvar</Button>
+        <Button disabled={saving} hidden={!dirty} type="submit" variant="secondary">Salvar</Button>
         <Button aria-label={`Excluir categoria ${name}`} className="ui-button-icon" disabled={deleting} form={deleteFormId} onClick={() => setLast("delete")} type="submit" variant="danger-soft">
           <Trash2 aria-hidden="true" size={16} />
         </Button>
