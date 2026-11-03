@@ -54,8 +54,8 @@ export default function Home() {
       <main id="conteudo" className={styles.main} tabIndex={-1}>
         <section className={styles.hero} aria-labelledby="landing-title">
           <div className={styles.editorial}>
-            <h1 id="landing-title">Saiba quanto sua obra já custou.</h1>
-            <p className={styles.description}>Registre despesas, confira os dados da nota e acompanhe os gastos por categoria.</p>
+            <h1 id="landing-title">Controle os gastos da sua obra direto do canteiro.</h1>
+            <p className={styles.description}>Fotografe as notas fiscais no celular, acompanhe o previsto contra o realizado em tempo real e saiba exatamente quanto resta no orçamento — sem depender de planilhas complexas.</p>
             {configured ? (
               <div className={styles.actions}>
                 <Link className={styles.primaryLink} href="/entrar">Acessar minha obra</Link>
@@ -121,12 +121,13 @@ export default function Home() {
 
         <section id="pilares" className={styles.process} aria-labelledby="process-title">
           <div className={styles.processIntro}>
-            <h2 id="process-title">Um registro que ajuda a enxergar o todo.</h2>
+            <h2 id="process-title">Projetado para a realidade do canteiro de obras.</h2>
+            <p className={styles.processSubtitle}>Sem burocracia de ERP corporativo e sem a fragilidade de uma planilha no celular.</p>
           </div>
           <ol className={styles.steps}>
-            <li><div><h3>Registre a despesa</h3><p>Organize valores, categorias e parcelas. Anexe a foto da nota para manter o comprovante junto ao gasto.</p></div></li>
-            <li><div><h3>Confira antes de salvar</h3><p>A leitura por IA ajuda a preencher os dados da nota. Revise os valores e as informações antes de confirmar.</p></div></li>
-            <li><div><h3>Acompanhe o orçamento</h3><p>Compare o gasto com o planejado por categoria e veja o que já foi pago e o que ainda está pendente.</p></div></li>
+            <li><span className={styles.stepNum} aria-hidden="true">01</span><div><h3>Foto da nota na hora da compra</h3><p>Tire a foto no balcão do depósito. Os dados do recibo são preenchidos na hora e o comprovante original fica anexado à despesa para sempre.</p></div></li>
+            <li><span className={styles.stepNum} aria-hidden="true">02</span><div><h3>Materiais e mão de obra separados sem complicação</h3><p>Organize o que vai para pedreiro, eletricista ou materiais básicos. Cada valor alimenta sua categoria automaticamente sem fórmulas manuais.</p></div></li>
+            <li><span className={styles.stepNum} aria-hidden="true">03</span><div><h3>Visão em tempo real do previsto contra o pago</h3><p>Compare o orçamento planejado com o gasto real em cada fase da obra e veja o que já foi quitado e o que ainda vai vencer.</p></div></li>
           </ol>
         </section>
       </main>

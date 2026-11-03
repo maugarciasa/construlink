@@ -55,6 +55,7 @@
   --shadow-card: 0 2px 8px -2px rgb(40 58 73 / 8%), 0 1px 3px -1px rgb(40 58 73 / 4%);
   --shadow-md: 0 4px 16px -3px rgb(40 58 73 / 10%), 0 2px 6px -2px rgb(40 58 73 / 6%);
   --shadow-drawer: 18px 0 48px rgb(40 58 73 / 22%);
+  --sat: env(safe-area-inset-top, 0px);
   --sab: env(safe-area-inset-bottom, 0px);
   --sal: env(safe-area-inset-left, 0px);
   --sar: env(safe-area-inset-right, 0px);
@@ -169,7 +170,10 @@ button,
 summary,
 [role="button"],
 .app-navigation-link,
-.mobile-bottom-bar a {
+.mobile-bottom-bar a,
+.mobile-bottom-item,
+.mobile-bottom-button,
+.ui-button {
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
@@ -293,7 +297,8 @@ textarea[aria-invalid="true"],
 }
 
 .skip-link:focus {
-  top: 0.75rem;
+  top: max(0.75rem, var(--sat));
+  left: max(0.75rem, var(--sal));
 }
 
 .app-shell {
@@ -1383,6 +1388,7 @@ textarea[aria-invalid="true"],
   .app-header {
     /* sem altura mínima em rem: com texto ampliado a altura vem do conteúdo, não de 4rem escalado */
     min-height: 0;
+    padding-top: max(0.5rem, var(--sat));
     padding-left: max(1rem, var(--sal));
     padding-right: max(1rem, var(--sar));
   }
