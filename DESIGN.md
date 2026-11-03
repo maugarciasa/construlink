@@ -108,6 +108,9 @@ typography:
   micro:
     fontFamily: "Manrope Variable, Manrope, sans-serif"
     fontSize: "12px"
+  sub-micro:
+    fontFamily: "Manrope Variable, Manrope, sans-serif"
+    fontSize: "0.6875rem"
   nano:
     fontFamily: "Manrope Variable, Manrope, sans-serif"
     fontSize: "10px"
