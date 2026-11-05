@@ -1015,6 +1015,7 @@ textarea[aria-invalid="true"],
 /* --action is 2.5:1 on dark surfaces; --accent passes 4.5:1 there. */
 :root[data-theme="dark"] .ui-button-outline {
   color: var(--accent);
+  border-color: var(--accent);
 }
 
 .ui-button-quiet {
@@ -1965,8 +1966,6 @@ textarea[aria-invalid="true"],
   *::before,
   *::after {
     scroll-behavior: auto !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
   }
 
   /* Suprime transform espacial agressivo mantendo transicoes de opacidade/cor para feedback */

@@ -166,11 +166,11 @@ export function LoginForm({ onSwitchToSignUp, next = "/obras" }: { onSwitchToSig
 
       {magicSent ? (
         <div
-          className="p-3 bg-[var(--surface-muted)] border border-[var(--border)] rounded-lg text-sm text-[var(--foreground)]"
+          className="p-3 bg-[var(--surface-soft)] border border-[var(--line)] rounded-lg text-sm text-[var(--text)]"
           role="status"
         >
           <p className="font-semibold">Link enviado por e-mail!</p>
-          <p className="text-xs text-[var(--muted-text)] mt-1">
+          <p className="text-xs text-[var(--muted)] mt-1">
             Verifique sua caixa de entrada para acessar diretamente sem senha.
           </p>
         </div>
@@ -186,7 +186,7 @@ export function LoginForm({ onSwitchToSignUp, next = "/obras" }: { onSwitchToSig
         {pending ? "Acessando..." : "Entrar"}
       </Button>
 
-      <div className="relative my-2 text-center text-xs text-[var(--muted-text)] before:absolute before:inset-0 before:top-1/2 before:border-t before:border-[var(--border)]">
+      <div className="relative my-2 text-center text-xs text-[var(--muted)] before:absolute before:inset-0 before:top-1/2 before:border-t before:border-[var(--line)]">
         <span className="relative bg-[var(--surface)] px-2">ou acesse sem senha</span>
       </div>
 

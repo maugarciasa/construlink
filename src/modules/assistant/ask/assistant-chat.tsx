@@ -78,12 +78,12 @@ export function AssistantChat({ workId }: { workId: string }) {
           {turns.map((turn) => (
             <div key={turn.id} className="ui-card p-4 grid gap-3">
               <div className="flex items-start gap-2">
-                <span className="font-medium text-sm text-[var(--muted-text)]">Pergunta:</span>
+                <span className="font-medium text-sm text-[var(--muted)]">Pergunta:</span>
                 <p className="text-sm font-semibold">{turn.question}</p>
               </div>
 
               {turn.pending && (
-                <div className="flex items-center gap-2 text-sm text-[var(--muted-text)]">
+                <div className="flex items-center gap-2 text-sm text-[var(--muted)]">
                   <Sparkles size={16} className="animate-spin" />
                   <span>Consultando dados e formulando resposta...</span>
                 </div>
@@ -96,12 +96,12 @@ export function AssistantChat({ workId }: { workId: string }) {
               )}
 
               {turn.answer && (
-                <div className="grid gap-2 border-t border-[var(--border)] pt-3">
-                  <p className="text-sm text-[var(--foreground)] leading-relaxed whitespace-pre-wrap">{turn.answer}</p>
+                <div className="grid gap-2 border-t border-[var(--line)] pt-3">
+                  <p className="text-sm text-[var(--text)] leading-relaxed whitespace-pre-wrap">{turn.answer}</p>
 
                   {turn.used && (
                     <details className="mt-2 text-xs">
-                      <summary className="cursor-pointer text-[var(--muted-text)] hover:text-[var(--foreground)] font-medium select-none">
+                      <summary className="cursor-pointer text-[var(--muted)] hover:text-[var(--text)] font-medium select-none">
                         Dados usados ({turn.used.title})
                       </summary>
                       <div className="mt-2 overflow-x-auto">
@@ -124,7 +124,7 @@ export function AssistantChat({ workId }: { workId: string }) {
                           </TableBody>
                         </Table>
                         {turn.used.truncated && (
-                          <p className="mt-1 text-xs text-[var(--muted-text)] italic">
+                          <p className="mt-1 text-xs text-[var(--muted)] italic">
                             Mostrando só as primeiras linhas.
                           </p>
                         )}
@@ -139,13 +139,13 @@ export function AssistantChat({ workId }: { workId: string }) {
       )}
 
       <div className="grid gap-2">
-        <p className="text-xs text-[var(--muted-text)] font-medium">Sugestões de perguntas:</p>
+        <p className="text-xs text-[var(--muted)] font-medium">Sugestões de perguntas:</p>
         <div className="flex flex-wrap gap-2">
           {EXAMPLES.map((ex) => (
             <button
               key={ex}
               type="button"
-              className="text-xs px-2.5 py-1 rounded-full bg-[var(--surface-muted)] text-[var(--muted-text)] hover:text-[var(--foreground)] hover:bg-[var(--surface-raised)] border border-[var(--border)] transition-colors cursor-pointer text-left"
+              className="inline-flex items-center min-h-11 px-3.5 py-2 rounded-full bg-[var(--surface-soft)] text-xs font-medium text-[var(--muted)] hover:text-[var(--text)] hover:border-[var(--action)] border border-[var(--line)] transition-colors cursor-pointer text-left"
               onClick={() => handleExampleClick(ex)}
             >
               {ex}
@@ -166,7 +166,7 @@ export function AssistantChat({ workId }: { workId: string }) {
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
           placeholder="Ex: Quanto gastei com material elétrico até hoje?"
-          className="ui-input p-3 text-sm rounded-lg border border-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--focus-ring)] resize-none"
+          className="ui-input p-3 text-sm rounded-lg border border-[var(--line)] focus:outline-none focus:ring-2 focus:ring-[var(--focus)] resize-none"
           disabled={isPending}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey) {
@@ -176,7 +176,7 @@ export function AssistantChat({ workId }: { workId: string }) {
           }}
         />
         <div className="flex items-center justify-between gap-3">
-          <span className="min-w-0 text-xs text-[var(--muted-text)]">
+          <span className="min-w-0 text-xs text-[var(--muted)]">
             {question.length}/300 · Enter envia
           </span>
           <Button

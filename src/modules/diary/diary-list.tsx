@@ -32,7 +32,7 @@ export function DiaryList({ workId, entries, urls, canDelete }: { workId: string
                   <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
                     {entry.photos.map((photo) => urls[photo.path] ? (
                       <li key={photo.id}>
-                        <a href={urls[photo.path]} rel="noreferrer" target="_blank">
+                        <a aria-label={`Foto do diário de ${short} (abre em nova aba)`} href={urls[photo.path]} rel="noreferrer" target="_blank">
                           {/* URL assinada e de curta duração: next/image não otimiza */}
                           {/* eslint-disable-next-line @next/next/no-img-element -- URL assinada privada e temporária; o otimizador do Next não serve */}
                           <img alt={`Foto do diário de ${short}`} className="aspect-square w-full rounded-lg object-cover" loading="lazy" src={urls[photo.path]} />
