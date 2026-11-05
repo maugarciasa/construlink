@@ -2,8 +2,10 @@ import { notFound } from "next/navigation";
 import { NumericText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
 import { centsToInput, formatBRL } from "@/lib/format";
 import { BudgetAlert } from "@/modules/dashboard/budget-alert";
+import { budgetPercent } from "@/modules/dashboard/budget-alerts";
 import { BudgetRow } from "@/modules/expenses/budget-row";
 import { listCategoryTotals, loadWorkData } from "@/modules/works/queries";
+import styles from "./budget.module.css";
 
 export const metadata = { title: "Orçamento" };
 
@@ -13,16 +15,62 @@ export default async function BudgetPage({ params }: { params: Promise<{ workId:
   if (role === "launcher") notFound();
   const canEdit = role === "owner";
   const rows = data ?? [];
+  const plannedTotal = rows.reduce((acc, row) => acc + (row.planned_cents ?? 0), 0);
+  const spentTotal = rows.reduce((acc, row) => acc + (row.spent_cents ?? 0), 0);
+  const balance = plannedTotal - spentTotal;
+  const over = plannedTotal > 0 && spentTotal > plannedTotal;
+  const usage = plannedTotal > 0 ? budgetPercent(plannedTotal, spentTotal) : 0;
 
   return (
     <div className="grid gap-6">
       <div>
-        <p className="ui-page-eyebrow">{work.name}</p>
         <h1 className="ui-page-title">Orçamento</h1>
         <p className="ui-page-description">
-          {canEdit ? "Informe o valor previsto de cada categoria. Salva ao sair do campo." : "Valor previsto e gasto de cada categoria."}
+          {work.name} · {canEdit ? "Informe o valor previsto de cada categoria. Salva ao sair do campo." : "Valor previsto e gasto de cada categoria."}
         </p>
       </div>
+
+      <section aria-labelledby="budget-overview-title" className={styles.overview}>
+        <div className={styles.head}>
+          <h2 id="budget-overview-title">Visão do orçamento</h2>
+          <p className={styles.status} data-over={over || undefined}>
+            {plannedTotal > 0
+              ? over
+                ? `${formatBRL(spentTotal - plannedTotal)} acima do previsto`
+                : `${formatBRL(balance)} disponível`
+              : "Sem valor previsto definido"}
+          </p>
+        </div>
+        <dl className={styles.stats}>
+          <div>
+            <dt>Previsto</dt>
+            <dd><NumericText>{formatBRL(plannedTotal)}</NumericText></dd>
+          </div>
+          <div>
+            <dt>Gasto</dt>
+            <dd><NumericText>{formatBRL(spentTotal)}</NumericText></dd>
+          </div>
+          <div>
+            <dt>Saldo</dt>
+            <dd data-over={over || undefined}><NumericText>{plannedTotal > 0 ? formatBRL(balance) : "—"}</NumericText></dd>
+          </div>
+        </dl>
+        {plannedTotal > 0 ? (
+          <div className={styles.progressBlock}>
+            <progress
+              aria-label={`${usage}% do orçamento previsto`}
+              className="budget-progress"
+              data-over={over || undefined}
+              max={100}
+              value={Math.max(0, Math.min(100, usage))}
+            />
+            <p className={styles.progressLabel}>{usage}% do previsto já gasto.</p>
+          </div>
+        ) : (
+          <p className={styles.empty}>{canEdit ? "Defina os valores abaixo para acompanhar o saldo da obra." : "O responsável ainda não definiu valores previstos."}</p>
+        )}
+      </section>
+
       <Table caption="Orçamento por categoria" className="data-table-stack budget-table">
         <TableHead>
           <TableRow>

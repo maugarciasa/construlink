@@ -8,12 +8,16 @@ const brlCompact = new Intl.NumberFormat("pt-BR", { style: "currency", currency:
 export const formatBRLCompact = (cents: number) => brlCompact.format(cents / 100);
 
 export function formatDateBR(iso: string) {
+  if (!iso || typeof iso !== "string") return "—";
   const [year, month, day] = iso.split("-");
+  if (!year || !month || !day) return "—";
   return `${day}/${month}/${year}`;
 }
 
 export function formatMonthBR(iso: string) {
+  if (!iso || typeof iso !== "string") return "—";
   const [year, month] = iso.split("-");
+  if (!year || !month) return "—";
   return `${month}/${year}`;
 }
 
@@ -21,8 +25,11 @@ const MONTHS_SHORT = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "s
 
 /** "2026-10-01" -> "out/26". */
 export function formatMonthShortBR(iso: string) {
+  if (!iso || typeof iso !== "string") return "—";
   const [year, month] = iso.split("-");
-  return `${MONTHS_SHORT[Number(month) - 1]}/${year.slice(2)}`;
+  const monthNum = Number(month);
+  if (!year || !month || Number.isNaN(monthNum) || monthNum < 1 || monthNum > 12) return "—";
+  return `${MONTHS_SHORT[monthNum - 1]}/${year.slice(2)}`;
 }
 
 /** Cents as the BRL text the forms accept, e.g. 123456 -> "1234,56". */

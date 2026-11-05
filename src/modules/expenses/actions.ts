@@ -31,7 +31,11 @@ export async function saveExpenseAction(_prev: ActionState, formData: FormData):
   const parsed = expenseInputSchema.safeParse(input);
   // Resubmit of an expense that already exists: errors keep its id so the form stays in edit mode and never creates it again.
   const existingId = z.uuid().safeParse(input.id).data;
-  if (parsed.success && !parsed.data.id && formText(formData, "confirmDuplicate") !== "1") {
+  if (!parsed.success) {
+    const failure = validationFailure(parsed.error);
+    return { error: failure.error, fieldErrors: failure.fieldErrors, id: existingId };
+  }
+  if (!parsed.data.id && formText(formData, "confirmDuplicate") !== "1") {
     const duplicate = await findPossibleDuplicate(s.db, {
       workId: parsed.data.workId,
       amountCents: parsed.data.amountCents,
@@ -42,7 +46,7 @@ export async function saveExpenseAction(_prev: ActionState, formData: FormData):
   }
   const files = formData.getAll("receipt").filter((file): file is File => file instanceof File && file.size > 0);
   if (files.length) {
-    const existing = parsed.success && parsed.data.id && !parsed.data.creationKey ? await countReceipts(s.db, parsed.data.id) : 0;
+    const existing = parsed.data.id && !parsed.data.creationKey ? await countReceipts(s.db, parsed.data.id) : 0;
     const filesError = receiptFilesError(files.map((file) => file.size), existing);
     if (filesError) return { error: filesError, id: existingId };
     if (formText(formData, "confirmDuplicate") !== "1") {
@@ -61,7 +65,7 @@ export async function saveExpenseAction(_prev: ActionState, formData: FormData):
     const batch = await Promise.all(
       files.map(async (file) => ({ bytes: new Uint8Array(await file.arrayBuffer()), mimeType: normalizeScanMimeType(file.name, file.type) })),
     );
-    const attached = await attachReceipts(s.db, access.ownerId, saved.data.id, batch, parsed.success ? parsed.data.creationKey : undefined);
+    const attached = await attachReceipts(s.db, access.ownerId, saved.data.id, batch, parsed.data.creationKey);
     if (!attached.ok) {
       revalidatePath(`/obras/${String(input.workId)}`, "layout");
       const what = files.length > 1 ? "as fotos não subiram" : "a foto não subiu";

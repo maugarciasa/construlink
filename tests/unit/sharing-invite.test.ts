@@ -1,6 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { acceptInviteErrorMessage, formatTimestampBR, inviteAcceptedNotice, invitePath, inviteUrl, memberLabel, READ_ONLY_ERROR, ROLE_LABEL } from "@/modules/sharing/invite";
 import { safeNextPath } from "@/lib/safe-next-path";
+import { acceptInvite } from "@/modules/sharing/service";
+import type { Db } from "@/modules/shared/result";
 
 const TOKEN = "3f1c2b8e-6a4d-4c3b-9e2f-1a2b3c4d5e6f";
 
@@ -51,5 +53,18 @@ describe("safeNextPath", () => {
     for (const value of [null, "", "https://evil.example", "//evil.example", "/\\evil.example", "javascript:alert(1)", "obras"]) {
       expect(safeNextPath(value, origin)).toBe("/obras");
     }
+  });
+});
+
+describe("acceptInvite parsing", () => {
+  it("normaliza token em maiúsculas ou com espaços", async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: "obra-1", error: null });
+    const maybeSingle = vi.fn().mockResolvedValue({ data: null });
+    const select = vi.fn().mockReturnValue({ eq: vi.fn().mockReturnValue({ maybeSingle }) });
+    const from = vi.fn().mockReturnValue({ select });
+    const db = { rpc, from } as unknown as Db;
+    const res = await acceptInvite(db, `  ${TOKEN.toUpperCase()}  `);
+    expect(res).toEqual({ ok: true, data: { workId: "obra-1" } });
+    expect(rpc).toHaveBeenCalledWith("accept_work_invite", { p_token: TOKEN.toLowerCase() });
   });
 });

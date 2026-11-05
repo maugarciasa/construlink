@@ -1,91 +1,181 @@
-/* Route-local Task 2 prototype. No shared token promotion before Gate B. */
+/* Resumo da obra: uma leitura financeira, não uma pilha de cartões. */
 .summary {
-  --summary-surface: #fff;
-  --summary-ink: #292b2e;
-  --summary-muted: #62656a;
-  --summary-line: #d8d9d7;
-  --summary-track: #e3e4e2;
-  /* Existing primitives resolve these only within this route container. */
-  --text: var(--summary-ink);
-  --muted: var(--summary-muted);
-  --surface: var(--summary-surface);
-  --line: var(--summary-line);
   display: grid;
-  gap: 18px;
+  gap: 1rem;
   min-width: 0;
-  color: var(--summary-ink);
+  color: var(--text);
   line-height: 1.55;
   overflow-wrap: anywhere;
 }
-.summary :global(.ui-page-title) { font-weight: 600; letter-spacing: -.04em; line-height: 1.2; }
-.summary :global(.ui-card), .summary :global(.data-table-wrap), .monthly, .settings {
-  min-width: 0;
-  border: 1px solid var(--summary-line);
-  border-radius: 8px;
-  background: var(--summary-surface);
-  box-shadow: none;
+.summary :global(.ui-page-title) {
+  font-weight: 700;
+  letter-spacing: -.04em;
+  line-height: 1.15;
 }
-.summary :global(.ui-card:not(.payables-empty)) { padding: 18px; }
-.summary :where(h2, h3) { font-weight: 600; letter-spacing: -.02em; }
-.summary :global(.stat-value) { font-size: clamp(20px, 3vw, 26px); font-weight: 600; letter-spacing: -.035em; line-height: 1.3; }
+.summary :global(.ui-page-description) { max-width: 42rem; }
+.summary :global(.ui-card), .monthly, .settings, .hero {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: .875rem;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+.summary :global(.ui-card:not(.payables-empty)) { padding: 1.125rem; }
+.summary :where(h2, h3) { font-weight: 700; letter-spacing: -.02em; }
 .summary :global(.tabular-nums), .summary :global(.whitespace-nowrap), .summary :global([data-numeric]) {
   min-width: 0;
-  white-space: normal;
   overflow-wrap: anywhere;
   text-overflow: clip;
 }
-/* o valor do cartão já ajusta o tamanho pela largura: não quebra linha */
-.summary :global(.stat-value .tabular-nums) { white-space: nowrap; }
-/* cabeçalho escondido no celular: a regra acima (.data-table th) quebraria "Previsto" letra a letra */
-.summary :global(.data-table thead th) { white-space: nowrap; overflow-wrap: normal; }
-.summary :global(.stat-sub) { gap: 6px; font-size: 13px; }
-.summary :global(.stat-sub) > span { display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: space-between; }
-.totals { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
-.totals :global(.stat-card:first-child) { padding-block: 20px; }
-.totals :global(.stat-card:first-child .stat-value) { margin-block: 6px 12px; font-size: clamp(28px, 4.5vw, 44px); }
 .summary :global(.ui-card li) { flex-wrap: wrap; }
 .summary :global(.ui-card li .tabular-nums) { flex-shrink: 1; }
 .summary :global(.ui-button), .settings :where(button, select, input:not([type="hidden"])) { min-height: 44px; }
 .summary :where(a, button, input, select, summary, [tabindex]):focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
-.monthly { padding: 18px; }
-.monthly :global(.month-chart) { background: var(--summary-surface); border-color: var(--summary-line); border-radius: 4px; }
-.monthly :global(.month-chart-bar) { background: var(--summary-muted); }
-.monthly :global(.month-chart-track) { background: var(--summary-track); }
-.monthly :global(.month-chart-label) { color: var(--summary-muted); }
+
+/* Hero financeiro: total + divisão pago/a pagar, com mês e orçamento ao lado. */
+.hero { display: grid; overflow: hidden; }
+.heroTotal {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(1.25rem, 3vw, 2rem);
+}
+.heroLabel {
+  margin: 0;
+  color: var(--muted);
+  font-size: .8125rem;
+  font-weight: 650;
+}
+.heroValue {
+  margin: .3rem 0 .95rem;
+  font-size: clamp(1.75rem, 9cqi, 3.5rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -.05em;
+  white-space: nowrap;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.splitBar {
+  display: flex;
+  height: .375rem;
+  margin-bottom: .9rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-soft);
+}
+.splitPaid { background: var(--accent); }
+.splitPending { background: var(--line-strong); }
+.heroBreakdown {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .35rem 1.25rem;
+  margin: 0;
+  padding-top: .85rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: .875rem;
+}
+.heroBreakdown > span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .15rem .5rem;
+}
+.heroBreakdown :global(.tabular-nums) { color: var(--text); font-weight: 700; }
+.heroAside { display: grid; border-top: 1px solid var(--line); }
+.heroMonth, .heroBudget {
+  container-type: inline-size;
+  min-width: 0;
+  padding: 1rem clamp(1.25rem, 3vw, 1.5rem);
+}
+.heroBudget { border-top: 1px solid var(--line); }
+.heroMonthValue, .budgetValue {
+  margin: .2rem 0 0;
+  font-size: clamp(1.375rem, 6cqi, 1.75rem);
+  font-weight: 750;
+  line-height: 1.15;
+  letter-spacing: -.035em;
+  white-space: nowrap;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.heroPeriod {
+  margin: .2rem 0 0;
+  color: var(--muted);
+  font-size: .75rem;
+  font-weight: 650;
+  letter-spacing: .02em;
+}
+.heroBudget :global(.budget-progress) { margin-top: .55rem; }
+.budgetMeta {
+  margin: .45rem 0 0;
+  color: var(--muted);
+  font-size: .8125rem;
+}
+.budgetMeta[data-over] { color: var(--danger-text); font-weight: 650; }
+.budgetEmpty {
+  margin: .25rem 0 .35rem;
+  color: var(--muted);
+  font-size: .875rem;
+}
+.budgetAction {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  color: var(--accent);
+  font-size: .875rem;
+  font-weight: 700;
+  text-underline-offset: .2em;
+}
+
+/* Gráfico: um só contorno, sem cartão dentro de cartão. */
+.monthly { padding: 1.125rem; }
+.monthly :global(.month-chart) {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+}
 /* Keep the shared chart and its month labels; expose its exact existing table instead of compact money labels. */
 .monthly :global(.month-chart-value) { display: none; }
 /* With the value child hidden, the remaining track must own the definite-height first row. */
 .monthly :global(.month-chart-item) { grid-template-rows: 8rem auto; }
-.monthly :global(.sr-only) { position: static; width: auto; height: auto; margin: 0; padding: 0; overflow: visible; clip: auto; clip-path: none; white-space: normal; }
-.monthly table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
-.monthly caption { padding-block: 16px 8px; text-align: left; color: var(--summary-muted); }
-.monthly :where(th, td) { padding: 8px; border-bottom: 1px solid var(--summary-line); text-align: left; overflow-wrap: anywhere; }
-.monthly :where(th, td):last-child { text-align: right; width: 65%; }
+
+/* Tabela de categorias: cartão único, cabeçalho curto e linhas legíveis no celular. */
+.summary :global(.data-table-wrap) { box-shadow: var(--shadow-sm); }
 .summary :global(.data-table) { width: 100%; table-layout: fixed; }
-.summary :global(.data-table-caption) { color: var(--summary-ink); font-weight: 600; letter-spacing: -.02em; }
-.summary :global(.data-table-wrap) { padding: 8px; }
-.summary :global(.data-table th), .summary :global(.data-table td) { white-space: normal; overflow-wrap: anywhere; }
-.summary :global(.budget-progress) { --bar: var(--summary-muted); min-width: 0; border-radius: 2px; background: var(--summary-track); }
-.settings > summary { min-height: 56px; padding: 16px 24px; cursor: pointer; font-size: 16px; font-weight: 600; }
-.settings[open] > summary { border-bottom: 1px solid var(--summary-line); }
-.settings > :global(.ui-card) { border: 0; background: transparent; }
+.summary :global(.data-table-caption) {
+  color: var(--text);
+  font-weight: 700;
+  letter-spacing: -.02em;
+}
+.summary :global(.data-table-wrap) { padding: .5rem; }
+.summary :global(.data-table th), .summary :global(.data-table td) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.summary :global(.data-table td[data-numeric]) { white-space: normal; }
+/* cabeçalho escondido no celular: a regra acima quebraria "Previsto" letra a letra */
+.summary :global(.data-table thead th) { white-space: nowrap; overflow-wrap: normal; }
+.summary :global(.budget-progress) { min-width: 0; }
+
+.settings { overflow: hidden; }
+.settings > summary {
+  min-height: 56px;
+  padding: 1rem 1.5rem;
+  cursor: pointer;
+  font-size: 1rem;
+  font-weight: 700;
+}
+.settings[open] > summary { border-bottom: 1px solid var(--line); }
+.settings > :global(.ui-card) { border: 0; background: transparent; box-shadow: none; }
+
 @media (min-width: 720px) {
-  .totals { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: stretch; }
-}
-:global(html[data-theme="dark"]) .summary {
-  --summary-surface: #202226;
-  --summary-ink: #f0f1f2;
-  --summary-muted: #b5b8bc;
-  --summary-line: #45484d;
-  --summary-track: #383b40;
-}
-@media (prefers-color-scheme: dark) {
-  :global(html:not([data-theme="light"])) .summary {
-    --summary-surface: #202226;
-    --summary-ink: #f0f1f2;
-    --summary-muted: #b5b8bc;
-    --summary-line: #45484d;
-    --summary-track: #383b40;
+  .hero { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+  .heroAside {
+    grid-template-rows: 1fr 1fr;
+    border-top: 0;
+    border-left: 1px solid var(--line);
   }
 }
 @media (prefers-reduced-motion: reduce) {

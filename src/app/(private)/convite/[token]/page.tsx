@@ -9,7 +9,8 @@ export const metadata: Metadata = { title: "Convite", referrer: "no-referrer" };
 
 export default async function InvitePage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
-  const valid = z.uuid().safeParse(token).success;
+  const cleanToken = typeof token === "string" ? token.trim().toLowerCase() : "";
+  const valid = z.uuid().safeParse(cleanToken).success;
 
   return (
     <div className="grid max-w-xl gap-6">
@@ -24,7 +25,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
               Alguém compartilhou uma obra com você. Ao aceitar, você acompanha a obra sem editar ou lança despesas nela, conforme o que o dono escolheu para você.
             </p>
             <p className="text-sm text-[var(--muted)]">O link funciona uma vez e vale 7 dias.</p>
-            <AcceptInviteForm token={token} />
+            <AcceptInviteForm token={cleanToken} />
           </>
         ) : (
           <p className="field-error" role="alert">Link de convite inválido. Confira se copiou o endereço inteiro ou peça um link novo.</p>

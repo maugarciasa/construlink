@@ -16,8 +16,8 @@ export function OverrunCard({ forecasts }: { forecasts: CategoryForecast[] | nul
       </div>
 
       <ul className="grid gap-2">
-        {critical.map((item) => (
-          <li className="flex flex-wrap items-baseline justify-between gap-2 text-sm border-b border-[var(--line)] pb-2 last:border-none last:pb-0" key={item.name}>
+        {critical.map((item, index) => (
+          <li className="flex flex-wrap items-baseline justify-between gap-2 text-sm border-b border-[var(--line)] pb-2 last:border-none last:pb-0" key={`${item.name}-${index}`}>
             <div className="flex items-center gap-2">
               <span className="font-semibold">{item.name}</span>
               <Badge variant={item.risk === "over" ? "danger" : "warning"}>

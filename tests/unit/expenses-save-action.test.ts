@@ -51,6 +51,14 @@ describe("saveExpenseAction no reenvio de uma despesa já salva", () => {
     expect(saveExpense).not.toHaveBeenCalled();
   });
 
+  it("recusa validação básica imediatamente quando o formulário é inválido", async () => {
+    const invalid = { ...resend, amount: "" };
+    const result = await saveExpenseAction({}, form(invalid));
+    expect(result.error).toBeTruthy();
+    expect(result.fieldErrors).toBeDefined();
+    expect(saveExpense).not.toHaveBeenCalled();
+  });
+
   it("lançador salva em nome do dono da obra; acompanhante e quem não vê a obra são recusados", async () => {
     saveExpense.mockResolvedValue({ ok: true, data: { id: ID } });
     try {
