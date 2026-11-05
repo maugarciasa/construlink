@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import type { ChangeEvent, RefObject } from "react";
 import { useStickyOpen } from "@/modules/shared/use-sticky-open";
-import { Camera, Mic, ScanLine, X } from "lucide-react";
+import { Camera, Mic, Paperclip, ScanLine, X } from "lucide-react";
 import { Button, FieldError, FieldLabel } from "@/components/ui";
 import type { VoiceExpenseData } from "@/modules/assistant/actions";
 import { MAX_RECEIPT_FILES } from "@/modules/shared/receipt-limits";
@@ -68,7 +68,10 @@ export function ReceiptQuickActions({
       </div>
       {photos.fileNames.length > 0 ? (
         <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface-soft)] px-3 py-1.5 text-xs">
-          <span className="truncate font-medium text-[var(--text)]">📎 {photoLabel}</span>
+          <span className="inline-flex items-center gap-1.5 truncate font-medium text-[var(--text)]">
+            <Paperclip aria-hidden="true" size={13} className="shrink-0 text-[var(--muted)]" />
+            <span className="truncate">{photoLabel}</span>
+          </span>
           <button
             aria-label="Remover fotos selecionadas"
             className="inline-flex items-center gap-1 font-semibold text-[var(--muted)] hover:text-[var(--danger)] transition-colors p-1 shrink-0"

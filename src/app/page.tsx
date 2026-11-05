@@ -54,7 +54,7 @@ export default function Home() {
       <main id="conteudo" className={styles.main} tabIndex={-1}>
         <section className={styles.hero} aria-labelledby="landing-title">
           <div className={styles.editorial}>
-            <h1 id="landing-title">Controle os gastos da sua obra direto do canteiro.</h1>
+            <h1 id="landing-title">Controle os gastos da sua obra direto do canteiro</h1>
             <p className={styles.description}>Fotografe as notas fiscais no celular, acompanhe o previsto contra o realizado em tempo real e saiba exatamente quanto resta no orçamento — sem depender de planilhas complexas.</p>
             {configured ? (
               <div className={styles.actions}>
@@ -121,8 +121,8 @@ export default function Home() {
 
         <section id="pilares" className={styles.process} aria-labelledby="process-title">
           <div className={styles.processIntro}>
-            <h2 id="process-title">Projetado para a realidade do canteiro de obras.</h2>
-            <p className={styles.processSubtitle}>Sem burocracia de ERP corporativo e sem a fragilidade de uma planilha no celular.</p>
+            <h2 id="process-title">Projetado para a realidade do canteiro de obras</h2>
+            <p className={styles.processSubtitle}>Sem burocracia de ERP corporativo e sem a fragilidade de uma planilha no celular</p>
           </div>
           <ol className={styles.steps}>
             <li><span className={styles.stepNum} aria-hidden="true">01</span><div><h3>Foto da nota na hora da compra</h3><p>Tire a foto no balcão do depósito. Os dados do recibo são preenchidos na hora e o comprovante original fica anexado à despesa para sempre.</p></div></li>
