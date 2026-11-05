@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { Badge, NumericText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
-import { formatBRL, todayISO } from "@/lib/format";
+import { formatBRL, formatDateBR, formatMonthBR, todayISO } from "@/lib/format";
 import { BudgetAlert } from "@/modules/dashboard/budget-alert";
 import { budgetPercent } from "@/modules/dashboard/budget-alerts";
 import { LauncherHome } from "@/modules/dashboard/launcher-home";
@@ -9,7 +9,7 @@ import { MonthChart } from "@/modules/dashboard/month-chart";
 import { projectFinalCost } from "@/modules/dashboard/projection";
 import { OverrunCard } from "@/modules/dashboard/overrun-card";
 import { forecastCategoriesFromSummary } from "@/modules/dashboard/overrun";
-import { PayablesCard, ProjectionCard, StatCard } from "@/modules/dashboard/summary-cards";
+import { PayablesCard, ProjectionCard } from "@/modules/dashboard/summary-cards";
 import { monthSeries } from "@/modules/expenses/totals";
 import { inviteAcceptedNotice } from "@/modules/sharing/invite";
 import { loadWorkSummary } from "@/modules/works/summary";
@@ -44,6 +44,8 @@ export default async function WorkSummaryPage({
   const pending = sum((row) => row.pending_cents);
   const currentMonth = months[months.length - 1].spentCents;
   const budget = categories.reduce((acc, c) => acc + (c.planned_cents ?? 0), 0);
+  const budgetUsage = budget > 0 ? budgetPercent(budget, total) : 0;
+  const overBudget = budget > 0 && total > budget;
   const projection = projectFinalCost({
     spentCents: total,
     months: history.map((m) => ({ month: m.month, spentCents: m.spent_cents })),
@@ -59,8 +61,10 @@ export default async function WorkSummaryPage({
     <div className={styles.summary}>
       <div className="ui-page-header">
         <div>
-          <p className="ui-page-eyebrow">Resumo</p>
           <h1 className="ui-page-title">{work.name}</h1>
+          <p className="ui-page-description">
+            {work.expected_end_on ? <>Previsão de término em <NumericText>{formatDateBR(work.expected_end_on)}</NumericText>.</> : "Gastos, contas a pagar e orçamento desta obra."}
+          </p>
           {isOwner ? null : <p className="mt-2"><Badge variant="info">Compartilhada · somente leitura</Badge></p>}
         </div>
         {isOwner && work.status === "active" ? (
@@ -80,15 +84,52 @@ export default async function WorkSummaryPage({
       {loadFailed ? (
         <p className="field-error" role="alert">Não foi possível carregar os totais da obra. Recarregue a página.</p>
       ) : (
-        <div className={styles.totals}>
-          <StatCard cents={total} label="Gasto total">
-            <p className="stat-sub">
+        <section aria-label="Resumo financeiro" className={styles.hero}>
+          <div className={styles.heroTotal}>
+            <p className={styles.heroLabel}>Gasto total</p>
+            <p className={styles.heroValue}><NumericText>{formatBRL(total)}</NumericText></p>
+            {total > 0 ? (
+              <div aria-hidden="true" className={styles.splitBar}>
+                <span className={styles.splitPaid} style={{ width: `${(paid * 100) / total}%` }} />
+                <span className={styles.splitPending} style={{ width: `${(pending * 100) / total}%` }} />
+              </div>
+            ) : null}
+            <p className={styles.heroBreakdown}>
               <span>Pago <NumericText>{formatBRL(paid)}</NumericText></span>
               <span>A pagar <NumericText>{formatBRL(pending)}</NumericText></span>
             </p>
-          </StatCard>
-          <StatCard cents={currentMonth} label="Gasto neste mês" />
-        </div>
+          </div>
+          <div className={styles.heroAside}>
+            <div className={styles.heroMonth}>
+              <p className={styles.heroLabel}>Gasto neste mês</p>
+              <p className={styles.heroMonthValue}><NumericText>{formatBRL(currentMonth)}</NumericText></p>
+              <p className={styles.heroPeriod}>{formatMonthBR(months[months.length - 1].month)}</p>
+            </div>
+            <div className={styles.heroBudget}>
+              <p className={styles.heroLabel}>Orçamento</p>
+              {budget > 0 ? (
+                <>
+                  <p className={styles.budgetValue}><NumericText>{formatBRL(budget)}</NumericText></p>
+                  <progress
+                    aria-label={`${budgetUsage}% do orçamento previsto`}
+                    className="budget-progress"
+                    data-over={overBudget || undefined}
+                    max={100}
+                    value={Math.max(0, Math.min(100, budgetUsage))}
+                  />
+                  <p className={styles.budgetMeta} data-over={overBudget || undefined}>
+                    {budgetUsage}% usado · {overBudget ? `${formatBRL(total - budget)} acima` : `${formatBRL(budget - total)} disponível`}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className={styles.budgetEmpty}>Nenhum valor previsto ainda.</p>
+                  <Link className={styles.budgetAction} href={`/obras/${work.id}/orcamento`}>Definir orçamento</Link>
+                </>
+              )}
+            </div>
+          </div>
+        </section>
       )}
 
       <PayablesCard payables={payables} workId={work.id} />
@@ -111,7 +152,7 @@ export default async function WorkSummaryPage({
               const planned = category.planned_cents ?? 0;
               const spent = category.spent_cents ?? 0;
               const shown = planned > 0 ? budgetPercent(planned, spent) : 0;
-              const percent = Math.min(100, shown);
+              const percent = Math.max(0, Math.min(100, shown));
               const over = planned > 0 && spent > planned;
               return (
                 <TableRow key={category.category_id}>

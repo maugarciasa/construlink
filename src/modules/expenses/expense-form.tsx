@@ -427,12 +427,12 @@ export function ExpenseForm({
         ) : null}
 
         {/* Direct child of the form so it stays pinned above the bottom bar once the long form scrolls. */}
-        <div className={`expense-actions grid gap-2 sm:flex sm:items-center ${editing ? "" : "grid-cols-2"}`} data-pinned={scrolled ? "" : undefined}>
+        <div className="expense-actions grid gap-2 sm:flex sm:items-center" data-pinned={scrolled ? "" : undefined}>
           <Button className="w-full sm:w-auto" disabled={saving || photos.preparingPhotos} type="submit" variant={paymentIsPrimary ? "secondary" : "primary"}>
             {saving ? "Salvando…" : photos.preparingPhotos ? "Preparando fotos…" : "Salvar despesa"}
           </Button>
           {!editing ? (
-            <Button className="w-full sm:w-auto" disabled={saving || photos.preparingPhotos} name="intent" type="submit" value="another" variant="secondary">
+            <Button className="w-full sm:w-auto expense-save-another" disabled={saving || photos.preparingPhotos} name="intent" type="submit" value="another" variant="secondary">
               Salvar e lançar outra
             </Button>
           ) : null}

@@ -2361,8 +2361,17 @@ h3,
   body:has(.expense-page-head) .expense-page-head .ui-page-eyebrow {
     font-size: 0.75rem !important;
   }
-  /* "Salvar e lançar outra" é mais longo: fatia maior para caber em uma linha. */
-  .expense-actions.grid-cols-2 { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); }
+  /* Ação principal ocupa a linha inteira; a secundária recua para um botão de texto. */
+  .expense-actions .expense-save-another {
+    border-color: transparent;
+    background: transparent;
+    color: var(--muted);
+    box-shadow: none;
+  }
+  .expense-actions .expense-save-another:hover:not(:disabled) {
+    background: var(--surface-soft);
+    color: var(--text);
+  }
   .expense-actions .ui-button {
     padding-inline: 0.5rem;
     font-size: 0.875rem;

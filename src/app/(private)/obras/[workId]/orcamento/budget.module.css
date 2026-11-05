@@ -1,0 +1,67 @@
+.overview {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  padding: clamp(1rem, 2.5vw, 1.5rem);
+  border: 1px solid var(--line);
+  border-radius: .875rem;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .35rem 1rem;
+}
+.head h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 750;
+  letter-spacing: -.02em;
+}
+.status {
+  margin: 0;
+  color: var(--muted);
+  font-size: .875rem;
+}
+.status[data-over] { color: var(--danger-text); font-weight: 650; }
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  border-block: 1px solid var(--line);
+}
+.stats > div {
+  min-width: 0;
+  padding: .75rem 1rem;
+  border-left: 1px solid var(--line);
+}
+.stats > div:first-child { padding-left: 0; border-left: 0; }
+.stats dt {
+  color: var(--muted);
+  font-size: .75rem;
+  font-weight: 650;
+}
+.stats dd {
+  margin: .15rem 0 0;
+  overflow-wrap: anywhere;
+  font-size: clamp(.875rem, 3.3vw, 1.25rem);
+  font-weight: 750;
+  line-height: 1.2;
+  letter-spacing: -.03em;
+}
+.stats dd[data-over] { color: var(--danger-text); }
+.progressBlock { display: grid; gap: .45rem; }
+.progressBlock :global(.budget-progress) { height: .625rem; }
+.progressLabel {
+  margin: 0;
+  color: var(--muted);
+  font-size: .8125rem;
+}
+.empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: .875rem;
+}

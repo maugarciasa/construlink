@@ -15,6 +15,14 @@ describe("format", () => {
     expect(formatMonthShortBR("2026-10-01")).toBe("out/26");
     expect(formatMonthShortBR("2027-01-01")).toBe("jan/27");
   });
+  it("handles malformed dates gracefully", () => {
+    expect(formatDateBR("")).toBe("—");
+    expect(formatDateBR("invalid")).toBe("—");
+    expect(formatMonthBR("")).toBe("—");
+    expect(formatMonthBR("invalid")).toBe("—");
+    expect(formatMonthShortBR("")).toBe("—");
+    expect(formatMonthShortBR("2026-99")).toBe("—");
+  });
   it("round-trips cents through the form input text", () => {
     for (const cents of [1, 99, 100, 123456, 100_000_000_000]) {
       expect(Number(parseBRL(centsToInput(cents)))).toBe(cents);

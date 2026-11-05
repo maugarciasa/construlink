@@ -3,7 +3,7 @@ import { fail, GENERIC_ERROR, type Db, type ServiceResult } from "@/modules/shar
 import { acceptInviteErrorMessage, type InviteRole, invitePath, READ_ONLY_ERROR } from "./invite";
 
 const workIdSchema = z.uuid();
-const tokenSchema = z.uuid();
+const tokenSchema = z.string().trim().toLowerCase().pipe(z.uuid());
 const memberSchema = z.object({ workId: z.uuid(), userId: z.uuid() });
 const roleSchema = z.enum(["viewer", "launcher"]);
 const inviteeEmailSchema = z.string().trim().toLowerCase().max(254, "E-mail longo demais.").email("Informe um e-mail válido.");
