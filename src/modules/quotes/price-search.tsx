@@ -15,10 +15,10 @@ export function PriceSearch({ records }: { records: PriceRecord[] }) {
     <Card>
       <CardHeader>
         <div className="flex items-center gap-2">
-          <Search size={16} className="text-[var(--muted-text)]" />
+          <Search size={16} className="text-[var(--muted)]" />
           <h2 className="ui-card-title text-base">Pesquisar histórico de insumos</h2>
         </div>
-        <p className="text-xs text-[var(--muted-text)]">
+        <p className="text-xs text-[var(--muted)]">
           Consulte preços pagos e cotações anteriores desta obra para planejar novas compras.
         </p>
       </CardHeader>
@@ -33,10 +33,10 @@ export function PriceSearch({ records }: { records: PriceRecord[] }) {
 
         {trimmed.length >= 2 && summary ? (
           summary.matchCount === 0 ? (
-            <p className="text-xs text-[var(--muted-text)]">Nenhum registro anterior encontrado para &quot;{trimmed}&quot;.</p>
+            <p className="text-xs text-[var(--muted)]">Nenhum registro anterior encontrado para &quot;{trimmed}&quot;.</p>
           ) : (
             <div className="grid gap-2">
-              <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--muted-text)] bg-[var(--surface-muted)] p-2.5 rounded-lg border border-[var(--border)]">
+              <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--muted)] bg-[var(--surface-soft)] p-2.5 rounded-lg border border-[var(--line)]">
                 {summary.lastPaid ? (
                   <span>Último pago: <strong>{formatBRL(summary.lastPaid.amountCents)}</strong> ({summary.lastPaid.counterparty})</span>
                 ) : null}

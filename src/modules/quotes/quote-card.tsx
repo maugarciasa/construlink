@@ -46,8 +46,8 @@ export function QuoteCard({
         </div>
 
         {priceSummary && priceSummary.matchCount > 0 ? (
-          <div className="mt-2 text-xs text-[var(--muted-text)] bg-[var(--surface-muted)] p-2 rounded-md flex flex-wrap gap-x-3 gap-y-1 items-center border border-[var(--border)]">
-            <span className="font-medium text-[var(--foreground)]">Histórico do insumo:</span>
+          <div className="mt-2 text-xs text-[var(--muted)] bg-[var(--surface-soft)] p-2 rounded-md flex flex-wrap gap-x-3 gap-y-1 items-center border border-[var(--line)]">
+            <span className="font-medium text-[var(--text)]">Histórico do insumo:</span>
             {priceSummary.lastPaid ? (
               <span>
                 Último pago: <strong>{formatBRL(priceSummary.lastPaid.amountCents)}</strong> ({priceSummary.lastPaid.counterparty})
@@ -102,7 +102,7 @@ export function QuoteCard({
                             "Mesmo valor"
                           )}
                           {comparison ? (
-                            <span className="text-xs text-[var(--muted-text)]">{comparison.label}</span>
+                            <span className="text-xs text-[var(--muted)]">{comparison.label}</span>
                           ) : null}
                         </div>
                       </TableCell>

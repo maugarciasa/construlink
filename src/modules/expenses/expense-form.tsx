@@ -380,7 +380,7 @@ export function ExpenseForm({
                 {counterparties.map((name) => <option key={name} value={name} />)}
               </datalist>
               {counterparties.length > 0 ? (
-                <div className="flex flex-wrap gap-1 pt-0.5" aria-label="Sugestões de fornecedores recentes">
+                <div className="flex flex-wrap gap-1.5 pt-1" aria-label="Sugestões de fornecedores recentes">
                   {counterparties.slice(0, 5).map((name) => (
                     <button
                       key={name}
@@ -389,7 +389,7 @@ export function ExpenseForm({
                         bump("counterparty");
                         setCounterparty(name);
                       }}
-                      className="rounded-full border border-[var(--line)] bg-[var(--surface-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--muted)] hover:border-[var(--action)] hover:text-[var(--text)] transition-colors"
+                      className="inline-flex items-center min-h-11 px-3 py-1.5 rounded-full border border-[var(--line)] bg-[var(--surface-soft)] text-xs font-medium text-[var(--muted)] hover:border-[var(--action)] hover:text-[var(--text)] transition-colors"
                     >
                       {name}
                     </button>

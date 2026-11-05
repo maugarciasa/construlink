@@ -36,6 +36,9 @@ typography:
   hero-display:
     fontFamily: "Manrope Variable, Manrope, sans-serif"
     fontSize: "46px"
+  hero-fluid-max:
+    fontFamily: "Manrope Variable, Manrope, sans-serif"
+    fontSize: "3.5rem"
   stat-display:
     fontFamily: "Manrope Variable, Manrope, sans-serif"
     fontSize: "44px"
@@ -60,6 +63,9 @@ typography:
   title-fluid-min:
     fontFamily: "Manrope Variable, Manrope, sans-serif"
     fontSize: "1.5rem"
+  heading-fluid-min:
+    fontFamily: "Manrope Variable, Manrope, sans-serif"
+    fontSize: "1.375rem"
   heading-md:
     fontFamily: "Manrope Variable, Manrope, sans-serif"
     fontSize: "20px"

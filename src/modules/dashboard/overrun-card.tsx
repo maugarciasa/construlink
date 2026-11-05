@@ -11,7 +11,7 @@ export function OverrunCard({ forecasts }: { forecasts: CategoryForecast[] | nul
   return (
     <Card aria-labelledby="overrun-title" className="grid gap-3" role="region">
       <div className="flex items-center gap-2">
-        <TrendingUp aria-hidden="true" className="text-[var(--primary)]" size={18} />
+        <TrendingUp aria-hidden="true" className="text-[var(--accent)]" size={18} />
         <h2 className="text-base font-bold" id="overrun-title">Previsão de orçamento</h2>
       </div>
 
@@ -25,7 +25,7 @@ export function OverrunCard({ forecasts }: { forecasts: CategoryForecast[] | nul
               </Badge>
             </div>
             <span className="text-[var(--muted)]">
-              Projeção <NumericText className="font-medium text-[var(--foreground)]">{formatBRL(item.projectedCents)}</NumericText>
+              Projeção <NumericText className="font-medium text-[var(--text)]">{formatBRL(item.projectedCents)}</NumericText>
               {item.overByCents > 0 ? (
                 <> · <span className="alert-text-danger font-semibold"><NumericText>{formatBRL(item.overByCents)}</NumericText> acima</span></>
               ) : null}
