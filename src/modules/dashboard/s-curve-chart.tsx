@@ -11,7 +11,8 @@ export function SCurveChart({
   summary: SCurveSummary;
   workId?: string;
 }) {
-  const chartId = useId();
+  const rawId = useId();
+  const chartId = rawId.replace(/:/g, "");
   const { points, maxCents, status, variancePercent, hasBudget, hasExpectedEnd } = summary;
 
   // Dimensões do SVG
@@ -56,6 +57,10 @@ export function SCurveChart({
     ? `${realPathD} L ${pastPoints[pastPoints.length - 1].x.toFixed(1)},${groundY.toFixed(1)} L ${pastPoints[0].x.toFixed(1)},${groundY.toFixed(1)} Z`
     : "";
 
+  // Lógica anti-colisão de rótulos no eixo X para obras longas
+  const skipStep = count > 16 ? 3 : count > 8 ? 2 : 1;
+  const currentIdx = points.findIndex((pt) => pt.isCurrent);
+
   return (
     <div className="grid min-w-0 gap-3">
       {/* Cabeçalho de Status e Legenda */}
@@ -64,14 +69,14 @@ export function SCurveChart({
           <div className="flex items-center gap-1.5 text-xs text-[var(--muted)]">
             <span
               aria-hidden="true"
-              className="inline-block h-0.5 w-4 rounded-full border-b border-dashed border-[var(--line-strong)]"
+              className="inline-block h-0.5 w-4 rounded-full border-b border-dashed border-[var(--muted)]"
             />
             <span>Previsto acumulado</span>
           </div>
           <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--text)]">
             <span
               aria-hidden="true"
-              className="inline-block h-1 w-4 rounded-full bg-[var(--action)]"
+              className="inline-block h-1 w-4 rounded-full bg-[var(--accent)]"
             />
             <span>Real acumulado</span>
           </div>
@@ -95,7 +100,7 @@ export function SCurveChart({
           ) : (
             workId ? (
               <Link
-                className="text-xs font-semibold text-[var(--action)] hover:underline"
+                className="inline-flex min-h-11 items-center text-xs font-semibold text-[var(--accent)] hover:underline"
                 href={`/obras/${workId}/orcamento`}
               >
                 Definir orçamento da obra →
@@ -107,10 +112,10 @@ export function SCurveChart({
         </div>
       </div>
 
-      {/* Container SVG Responsivo com foco acessível */}
+      {/* Container SVG Responsivo com foco acessível (sem borda dupla, contorno gerenciado pelo card pai) */}
       <div
         aria-label={summary.summaryText}
-        className="w-full overflow-hidden rounded-lg border border-[var(--line)] bg-[var(--surface)] p-2 focus-visible:outline-2 focus-visible:outline-[var(--focus)]"
+        className="w-full overflow-hidden p-1 focus-visible:outline-2 focus-visible:outline-[var(--focus)]"
         role="img"
         tabIndex={0}
       >
@@ -121,9 +126,9 @@ export function SCurveChart({
           viewBox={`0 0 ${width} ${height}`}
         >
           <defs>
-            <linearGradient id={`${chartId}-real-gradient`} x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0%" stopColor="var(--action)" stopOpacity="0.18" />
-              <stop offset="100%" stopColor="var(--action)" stopOpacity="0.01" />
+            <linearGradient id={`${chartId}-real-gradient`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.18" />
+              <stop offset="100%" stopColor="var(--accent)" stopOpacity="0.01" />
             </linearGradient>
           </defs>
 
@@ -162,12 +167,12 @@ export function SCurveChart({
             <path d={realAreaD} fill={`url(#${chartId}-real-gradient)`} />
           ) : null}
 
-          {/* Curva Planejada (Previsto Acumulado - Linha tracejada suave) */}
+          {/* Curva Planejada (Previsto Acumulado - Linha tracejada suave em var(--muted) com alto contraste) */}
           {hasBudget && plannedPathD ? (
             <path
               d={plannedPathD}
               fill="none"
-              stroke="var(--line-strong)"
+              stroke="var(--muted)"
               strokeDasharray="5 4"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -175,12 +180,12 @@ export function SCurveChart({
             />
           ) : null}
 
-          {/* Curva Real (Gasto Acumulado - Linha sólida em var(--action)) */}
+          {/* Curva Real (Gasto Acumulado - Linha sólida em var(--accent) com contraste AA em ambos os temas) */}
           {realPathD ? (
             <path
               d={realPathD}
               fill="none"
-              stroke="var(--action)"
+              stroke="var(--accent)"
               strokeLinecap="round"
               strokeLinejoin="round"
               strokeWidth="3"
@@ -200,7 +205,7 @@ export function SCurveChart({
                     <circle
                       cx={pt.x}
                       cy={pt.y}
-                      fill="var(--action)"
+                      fill="var(--accent)"
                       opacity="0.25"
                       r="9"
                     />
@@ -209,7 +214,7 @@ export function SCurveChart({
                       cy={pt.y}
                       fill="var(--surface)"
                       r="5.5"
-                      stroke="var(--action)"
+                      stroke="var(--accent)"
                       strokeWidth="2.5"
                     />
                   </>
@@ -219,7 +224,7 @@ export function SCurveChart({
                     cy={pt.y}
                     fill="var(--surface)"
                     r="3.5"
-                    stroke="var(--action)"
+                    stroke="var(--accent)"
                     strokeWidth="1.75"
                   />
                 )}
@@ -227,11 +232,10 @@ export function SCurveChart({
             );
           })}
 
-          {/* Eixo X: Rótulos dos Meses */}
+          {/* Eixo X: Rótulos dos Meses com proteção anti-colisão */}
           {points.map((p, i) => {
-            // Mostrar todos se houver poucos, ou intercalar se houver muitos
-            const skipStep = count > 10 ? 2 : 1;
-            const shouldShowLabel = i % skipStep === 0 || p.isCurrent || i === count - 1;
+            const isAdjacentToCurrent = currentIdx !== -1 && Math.abs(i - currentIdx) === 1;
+            const shouldShowLabel = p.isCurrent || i === 0 || i === count - 1 || (i % skipStep === 0 && !isAdjacentToCurrent);
             if (!shouldShowLabel) return null;
 
             const x = getX(i);
@@ -240,7 +244,7 @@ export function SCurveChart({
               <text
                 key={`label-${p.month}`}
                 className="tabular-nums"
-                fill={p.isCurrent ? "var(--action)" : "var(--muted)"}
+                fill={p.isCurrent ? "var(--accent)" : "var(--muted)"}
                 fontSize={p.isCurrent ? "11.5" : "11"}
                 fontWeight={p.isCurrent ? "700" : "500"}
                 textAnchor="middle"
