@@ -18,7 +18,6 @@ describe("buildSCurveData", () => {
     expect(data.currentActualCents).toBe(0);
     expect(data.currentPlannedCents).toBe(0);
     expect(data.points.length).toBeGreaterThanOrEqual(2);
-    // Current month is marked
     const currentPoint = data.points.find((p) => p.isCurrent);
     expect(currentPoint).toBeDefined();
     expect(currentPoint?.actualCents).toBe(0);
@@ -43,34 +42,27 @@ describe("buildSCurveData", () => {
 
     expect(data.hasBudget).toBe(true);
     expect(data.hasExpectedEnd).toBe(true);
-    // Real cumulative total up to Nov 2026: 10k + 20k + 30k + 15k = 75k
     expect(data.currentActualCents).toBe(75_000_00);
 
-    // Timeline: 2026-08 (start) to 2027-02 (end) -> 7 months
     expect(data.points.length).toBe(7);
     expect(data.points[0].month).toBe("2026-08-01");
     expect(data.points[data.points.length - 1].month).toBe("2027-02-01");
 
-    // Planned cumulative curve should be non-decreasing and reach total budget at end
     for (let i = 1; i < data.points.length; i++) {
       expect(data.points[i].plannedCents).toBeGreaterThanOrEqual(data.points[i - 1].plannedCents);
     }
     expect(data.points[data.points.length - 1].plannedCents).toBe(budgetCents);
 
-    // Future months (after 2026-11) have actualCents as null
     const futurePoint = data.points.find((p) => p.month === "2026-12-01");
     expect(futurePoint?.actualCents).toBeNull();
     expect(futurePoint?.isPast).toBe(false);
 
-    // Current and past months have numeric actualCents
     const pastPoint = data.points.find((p) => p.month === "2026-10-01");
     expect(pastPoint?.actualCents).toBe(60_000_00);
     expect(pastPoint?.isPast).toBe(true);
   });
 
   it("identifies 'behind' when actual spending exceeds planned curve by >5%", () => {
-    // Project started in Oct, planned budget 100k, ending Dec (3 months)
-    // Month 1 planned is ~15-20%, but actual spent was 50k
     const history = [
       { month: "2026-10-01", spent_cents: 50_000_00 },
       { month: "2026-11-01", spent_cents: 30_000_00 },
@@ -88,8 +80,6 @@ describe("buildSCurveData", () => {
   });
 
   it("identifies 'ahead' when actual spending is under planned curve by >5%", () => {
-    // Project started in Aug, expected end in Dec (5 months), budget 200k
-    // In Nov, actual spent is only 10k
     const history = [
       { month: "2026-08-01", spent_cents: 2_000_00 },
       { month: "2026-09-01", spent_cents: 3_000_00 },
@@ -108,8 +98,27 @@ describe("buildSCurveData", () => {
     expect(data.variancePercent).toBeLessThan(-5);
   });
 
+  it("identifies 'on_track' when actual spending is within ±5% of planned curve", () => {
+    // 2-month project (2026-10 to 2026-11)
+    // Month 1 (10/26): t = 1/2 = 0.5 -> planned is 50% = 50,000
+    // Month 2 (11/26): t = 2/2 = 1.0 -> planned is 100% = 100,000
+    // Actual spent in month 1: 50,000; month 2: 51,000 -> total 101,000 (+1% difference)
+    const history = [
+      { month: "2026-10-01", spent_cents: 50_000_00 },
+      { month: "2026-11-01", spent_cents: 51_000_00 },
+    ];
+    const data = buildSCurveData({
+      history,
+      budgetCents: 100_000_00,
+      expectedEndOn: "2026-11-30",
+      today: "2026-11-05",
+    });
+
+    expect(data.status).toBe("on_track");
+    expect(Math.abs(data.variancePercent)).toBeLessThanOrEqual(5);
+  });
+
   it("handles overrun project past expected end date", () => {
-    // Project was planned to end in Oct 2026, but today is Nov 2026
     const history = [
       { month: "2026-09-01", spent_cents: 40_000_00 },
       { month: "2026-10-01", spent_cents: 40_000_00 },
@@ -122,13 +131,79 @@ describe("buildSCurveData", () => {
       today: "2026-11-05",
     });
 
-    // Timeline should include current month even though expectedEndOn has passed
     expect(data.points.some((p) => p.month === "2026-11-01")).toBe(true);
-    // At and after Oct 2026, planned cumulative is capped at 100% of budget
     const novPoint = data.points.find((p) => p.month === "2026-11-01");
     expect(novPoint?.plannedCents).toBe(80_000_00);
     expect(novPoint?.actualCents).toBe(110_000_00);
     expect(data.status).toBe("behind");
+  });
+
+  it("handles project with budget but no expectedEndOn", () => {
+    const history = [
+      { month: "2026-10-01", spent_cents: 20_000_00 },
+      { month: "2026-11-01", spent_cents: 10_000_00 },
+    ];
+    const data = buildSCurveData({
+      history,
+      budgetCents: 100_000_00,
+      expectedEndOn: null,
+      today: "2026-11-05",
+    });
+
+    expect(data.hasBudget).toBe(true);
+    expect(data.hasExpectedEnd).toBe(false);
+    expect(data.points.length).toBeGreaterThanOrEqual(6);
+    expect(data.currentActualCents).toBe(30_000_00);
+  });
+
+  it("handles history with gaps maintaining cumulative plateau", () => {
+    // Expense in Aug and Oct, Sept had 0 expenses
+    const history = [
+      { month: "2026-08-01", spent_cents: 20_000_00 },
+      { month: "2026-10-01", spent_cents: 30_000_00 },
+    ];
+    const data = buildSCurveData({
+      history,
+      budgetCents: 100_000_00,
+      expectedEndOn: "2026-12-31",
+      today: "2026-11-05",
+    });
+
+    const augPoint = data.points.find((p) => p.month === "2026-08-01");
+    const sepPoint = data.points.find((p) => p.month === "2026-09-01");
+    const octPoint = data.points.find((p) => p.month === "2026-10-01");
+
+    expect(augPoint?.actualCents).toBe(20_000_00);
+    expect(sepPoint?.actualCents).toBe(20_000_00); // flat plateau
+    expect(octPoint?.actualCents).toBe(50_000_00);
+  });
+
+  it("aggregates multiple history entries for the same month", () => {
+    const history = [
+      { month: "2026-11-01", spent_cents: 10_000_00 },
+      { month: "2026-11-01", spent_cents: 15_000_00 },
+    ];
+    const data = buildSCurveData({
+      history,
+      budgetCents: 100_000_00,
+      expectedEndOn: "2026-12-31",
+      today: "2026-11-05",
+    });
+
+    expect(data.currentActualCents).toBe(25_000_00);
+  });
+
+  it("defensively clamps negative budget to 0", () => {
+    const data = buildSCurveData({
+      history: [],
+      budgetCents: -50_000,
+      expectedEndOn: null,
+      today,
+    });
+
+    expect(data.totalBudgetCents).toBe(0);
+    expect(data.hasBudget).toBe(false);
+    expect(data.status).toBe("no_budget");
   });
 
   it("generates screen-reader accessible summary text", () => {

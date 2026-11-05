@@ -44,7 +44,8 @@ export function buildSCurveData(input: {
   expectedEndOn: string | null;
   today: string;
 }): SCurveSummary {
-  const { history, budgetCents, expectedEndOn, today } = input;
+  const { history, expectedEndOn, today } = input;
+  const budgetCents = Math.max(0, input.budgetCents);
   const currentMonth = today.slice(0, 7) + "-01";
   const currentIdx = monthIndex(currentMonth);
 

@@ -26,9 +26,19 @@ export function WorkChartsTabs({
   const scurvePanelId = `${baseId}-panel-scurve`;
 
   const handleKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
+    let nextTab: ChartTab | null = null;
     if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+      nextTab = activeTab === "monthly" ? "scurve" : "monthly";
+    } else if (e.key === "Home") {
+      nextTab = "monthly";
+    } else if (e.key === "End") {
+      nextTab = "scurve";
+    }
+    if (nextTab !== null) {
       e.preventDefault();
-      setActiveTab((prev) => (prev === "monthly" ? "scurve" : "monthly"));
+      setActiveTab(nextTab);
+      const targetId = nextTab === "monthly" ? monthlyTabId : scurveTabId;
+      document.getElementById(targetId)?.focus();
     }
   };
 
