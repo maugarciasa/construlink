@@ -5,7 +5,8 @@ import { formatBRL, formatDateBR, formatMonthBR, todayISO } from "@/lib/format";
 import { BudgetAlert } from "@/modules/dashboard/budget-alert";
 import { budgetPercent } from "@/modules/dashboard/budget-alerts";
 import { LauncherHome } from "@/modules/dashboard/launcher-home";
-import { MonthChart } from "@/modules/dashboard/month-chart";
+import { WorkChartsTabs } from "@/modules/dashboard/work-charts";
+import { buildSCurveData } from "@/modules/dashboard/s-curve";
 import { projectFinalCost } from "@/modules/dashboard/projection";
 import { OverrunCard } from "@/modules/dashboard/overrun-card";
 import { forecastCategoriesFromSummary } from "@/modules/dashboard/overrun";
@@ -55,6 +56,8 @@ export default async function WorkSummaryPage({
 
   const forecasts = !loadFailed
     ? forecastCategoriesFromSummary(categories, monthRows, { today, expectedEndOn: work.expected_end_on })
+    : null;
+  const scurveData = !loadFailed ? buildSCurveData({ history, budgetCents: budget, expectedEndOn: work.expected_end_on, today })
     : null;
 
   return (
@@ -134,7 +137,7 @@ export default async function WorkSummaryPage({
 
       <PayablesCard payables={payables} workId={work.id} />
 
-      {!loadFailed ? <div className={styles.monthly}><MonthChart months={months} /></div> : null}
+      {!loadFailed && scurveData ? <div className={styles.monthly}><WorkChartsTabs months={months} scurveData={scurveData} workId={work.id} /></div> : null}
 
       {loadFailed ? null : (
         <>
