@@ -13,12 +13,12 @@ function chartSummary(months: Month[]) {
 }
 
 /** Barras em CSS puro, mais recente à direita; a tabela escondida dá o detalhe aos leitores de tela. */
-export function MonthChart({ months }: { months: Month[] }) {
+export function MonthChart({ months, hideTitle }: { months: Month[]; hideTitle?: boolean }) {
   const titleId = useId();
   const max = Math.max(1, ...months.map((m) => m.spentCents));
   return (
-    <section aria-labelledby={titleId} className="grid min-w-0 gap-3">
-      <h2 className="text-base font-bold" id={titleId}>Gasto por mês</h2>
+    <section aria-label={hideTitle ? "Gasto por mês" : undefined} aria-labelledby={hideTitle ? undefined : titleId} className="grid min-w-0 gap-3">
+      {hideTitle ? null : <h2 className="text-base font-bold" id={titleId}>Gasto por mês</h2>}
       {/* row-reverse with newest first: the scroll starts at the right edge, on the current month */}
       <div aria-label={chartSummary(months)} className="month-chart" role="img" tabIndex={0}>
         {[...months].reverse().map((m, i) => (
