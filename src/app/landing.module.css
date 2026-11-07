@@ -46,7 +46,9 @@
 .primaryLink, .secondaryLink { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; padding: 10px 16px; border-radius: 12px; font-size: 14px; font-weight: 600; line-height: 1.5; transition: transform 80ms ease-out, background-color 140ms ease, border-color 140ms ease; }
 .landing .primaryLink { background: var(--action); color: #fff; }
 .secondaryLink { color: var(--landing-ink); border: 1px solid var(--landing-line); }
-.howLink { display: inline-flex; align-items: center; gap: 16px; min-height: 44px; margin-top: 12px; color: var(--landing-muted); font-size: 14px; }
+.howLink { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 12px; color: var(--landing-muted); font-size: 14px; }
+.howArrow { transition: transform 120ms ease; }
+@media (hover: hover) and (pointer: fine) { .howLink:hover .howArrow { transform: translateY(2px); } }
 .notice { margin-top: 20px; padding: 16px; background: var(--landing-surface); border: 1px solid var(--landing-line); border-radius: 16px; }
 .notice h2 { font-size: 16px; line-height: 1.5; }
 .notice p { margin-top: 8px; color: var(--landing-muted); font-size: 14px; }
@@ -89,7 +91,7 @@
 .processSubtitle { margin-top: 10px; max-width: 44ch; color: var(--landing-muted); font-size: 15px; line-height: 1.55; }
 .steps { list-style: none; padding: 0; display: grid; gap: 16px; }
 .steps li { display: flex; align-items: flex-start; gap: 16px; padding: 20px; background: var(--landing-surface); border: 1px solid var(--landing-line); border-radius: 16px; box-shadow: 0 2px 8px -2px rgb(27 38 49 / 4%); }
-.stepNum { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 8px; background: color-mix(in srgb, var(--landing-bar) 12%, transparent); color: var(--landing-bar); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.stepNum { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 10px; background: color-mix(in srgb, var(--landing-bar) 12%, transparent); color: var(--landing-bar); }
 
 
 

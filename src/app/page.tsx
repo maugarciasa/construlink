@@ -4,6 +4,7 @@ import Link from "next/link";
 import { formatBRL } from "@/lib/format";
 import styles from "./landing.module.css";
 import { VERSAO } from "@/lib/versao";
+import { ArrowDown, ReceiptText, Scale, TrendingUp } from "lucide-react";
 
 // Display-only examples, never persisted or used in financial domain calculations.
 const categories = [
@@ -67,7 +68,7 @@ export default function Home() {
                 <p>O acesso à sua obra ainda não está disponível. Configure as variáveis públicas do Supabase para habilitar a autenticação.</p>
               </div>
             )}
-            <a className={styles.howLink} href="#pilares">Ver como funciona <span aria-hidden="true">↓</span></a>
+            <a className={styles.howLink} href="#pilares">Ver como funciona <ArrowDown aria-hidden="true" size={14} className={styles.howArrow} /></a>
           </div>
 
           <figure className={styles.preview} aria-labelledby="example-caption">
@@ -125,9 +126,33 @@ export default function Home() {
             <p className={styles.processSubtitle}>Sem burocracia de ERP corporativo e sem a fragilidade de uma planilha no celular</p>
           </div>
           <ol className={styles.steps}>
-            <li><span className={styles.stepNum} aria-hidden="true">01</span><div><h3>Foto da nota na hora da compra</h3><p>Tire a foto no balcão do depósito. Os dados do recibo são preenchidos na hora e o comprovante original fica anexado à despesa para sempre.</p></div></li>
-            <li><span className={styles.stepNum} aria-hidden="true">02</span><div><h3>Materiais e mão de obra separados sem complicação</h3><p>Organize o que vai para pedreiro, eletricista ou materiais básicos. Cada valor alimenta sua categoria automaticamente sem fórmulas manuais.</p></div></li>
-            <li><span className={styles.stepNum} aria-hidden="true">03</span><div><h3>Visão em tempo real do previsto contra o pago</h3><p>Compare o orçamento planejado com o gasto real em cada fase da obra e veja o que já foi quitado e o que ainda vai vencer.</p></div></li>
+            <li>
+              <span className={styles.stepNum} aria-hidden="true">
+                <ReceiptText size={18} />
+              </span>
+              <div>
+                <h3>Foto da nota na hora da compra</h3>
+                <p>Tire a foto no balcão do depósito. Os dados do recibo são preenchidos na hora e o comprovante original fica anexado à despesa para sempre.</p>
+              </div>
+            </li>
+            <li>
+              <span className={styles.stepNum} aria-hidden="true">
+                <Scale size={18} />
+              </span>
+              <div>
+                <h3>Materiais e mão de obra separados sem complicação</h3>
+                <p>Organize o que vai para pedreiro, eletricista ou materiais básicos. Cada valor alimenta sua categoria automaticamente sem fórmulas manuais.</p>
+              </div>
+            </li>
+            <li>
+              <span className={styles.stepNum} aria-hidden="true">
+                <TrendingUp size={18} />
+              </span>
+              <div>
+                <h3>Visão em tempo real do previsto contra o pago</h3>
+                <p>Compare o orçamento planejado com o gasto real em cada fase da obra e veja o que já foi quitado e o que ainda vai vencer.</p>
+              </div>
+            </li>
           </ol>
         </section>
       </main>

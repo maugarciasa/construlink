@@ -106,6 +106,27 @@
 
 * {
   box-sizing: border-box;
+  scrollbar-color: var(--line) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: var(--line);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: var(--line-strong);
 }
 
 html {
@@ -131,6 +152,11 @@ body {
 
 ::selection {
   background: var(--accent-soft);
+  color: var(--text);
+}
+
+:root[data-theme="dark"] ::selection {
+  background: color-mix(in srgb, var(--accent) 25%, transparent);
   color: var(--text);
 }
 
@@ -160,6 +186,12 @@ input,
 select,
 textarea {
   font: inherit;
+}
+
+input,
+select,
+textarea {
+  caret-color: var(--action);
 }
 
 button {
@@ -606,7 +638,7 @@ textarea[aria-invalid="true"],
 }
 
 .app-content li {
-  border-radius: 0.875rem;
+  border-radius: 1rem;
   background: var(--surface);
 }
 
@@ -1098,7 +1130,7 @@ textarea[aria-invalid="true"],
   display: grid;
   gap: 1rem;
   border: 1px solid var(--line);
-  border-radius: 0.875rem;
+  border-radius: 1rem;
   background: var(--surface);
   padding: clamp(1rem, 2vw, 1.35rem);
   box-shadow: var(--shadow-card);
@@ -1113,8 +1145,8 @@ textarea[aria-invalid="true"],
 .ui-card-title {
   margin: 0;
   font-size: 1.0625rem;
-  font-weight: 750;
-  letter-spacing: -0.025em;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   color: var(--text);
 }
 
@@ -1287,7 +1319,7 @@ textarea[aria-invalid="true"],
   justify-items: start;
   gap: 0.75rem;
   border: 1px dashed var(--line);
-  border-radius: 0.875rem;
+  border-radius: 1rem;
   background: color-mix(in srgb, var(--surface) 70%, var(--canvas));
   padding: clamp(1.25rem, 3vw, 2rem);
 }
@@ -1295,8 +1327,8 @@ textarea[aria-invalid="true"],
 .empty-state-title {
   margin: 0;
   font-size: 1.125rem;
-  font-weight: 700;
-  letter-spacing: -0.025em;
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 
 .empty-state-description {
@@ -1318,7 +1350,7 @@ textarea[aria-invalid="true"],
   width: 100%;
   overflow-x: auto;
   border: 1px solid var(--line);
-  border-radius: 0.875rem;
+  border-radius: 1rem;
   background: var(--surface);
 }
 
@@ -1717,7 +1749,7 @@ textarea[aria-invalid="true"],
 
   .data-table tr {
     border: 1px solid var(--line);
-    border-radius: 0.875rem;
+    border-radius: 1rem;
     background: var(--surface);
     padding: 0.875rem 1rem;
     box-shadow: var(--shadow-sm);
