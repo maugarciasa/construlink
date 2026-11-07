@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { CheckCircle2, Download, Smartphone } from "lucide-react";
+import { CheckCircle2, Download, MoreVertical, Smartphone, SquareArrowUp } from "lucide-react";
 import { Card } from "@/components/ui";
 
 interface InstallPromptEvent extends Event {
@@ -103,7 +103,7 @@ export function InstallGuideCard() {
           <ol className="grid gap-1.5 list-decimal pl-4 text-[var(--muted)]">
             <li>Abra este site no <strong>Safari</strong>.</li>
             <li>
-              Toque no botão de <strong>Compartilhar</strong> (ícone do quadrado com a seta para cima <span aria-hidden="true">⎋</span> na barra inferior).
+              Toque no botão de <strong>Compartilhar</strong> (ícone do quadrado com a seta para cima <SquareArrowUp aria-hidden="true" size={14} className="inline-block align-text-bottom mx-1 text-[var(--action)]" /> na barra inferior).
             </li>
             <li>Role a lista para baixo e toque em <strong>Adicionar à Tela de Início</strong>.</li>
             <li>Confirme no canto superior direito tocando em <strong>Adicionar</strong>.</li>
@@ -113,7 +113,7 @@ export function InstallGuideCard() {
         <div className="grid gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface-soft)] p-3 text-xs text-[var(--text)]">
           <p className="font-semibold text-sm text-[var(--text)]">Como instalar no Android / Navegador:</p>
           <ol className="grid gap-1.5 list-decimal pl-4 text-[var(--muted)]">
-            <li>Abra o menu de três pontos (<strong>⋮</strong>) no canto superior do navegador Chrome.</li>
+            <li>Abra o menu de opções (<MoreVertical aria-hidden="true" size={14} className="inline-block align-text-bottom mx-0.5 text-[var(--muted)]" />) no canto superior do navegador Chrome.</li>
             <li>Selecione <strong>Instalar aplicativo</strong> ou <strong>Adicionar à tela inicial</strong>.</li>
             <li>Confirme a instalação quando solicitado.</li>
           </ol>

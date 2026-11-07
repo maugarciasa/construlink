@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Sparkles } from "lucide-react";
+import { Sparkles, SquareArrowUp } from "lucide-react";
 import { triggerHaptic } from "@/lib/haptics";
 import { VERSAO } from "@/lib/versao";
 import "./runtime.css";
@@ -285,7 +285,7 @@ export function PwaRuntime() {
         <div className="pwa-notice-content">
           <p className="pwa-notice-title">Instale o Construlink no seu iPhone</p>
           <p className="pwa-notice-sub">
-            Toque em <strong>Compartilhar</strong> (ícone <span aria-hidden="true">⎋</span> na barra inferior do Safari) e selecione <strong>Adicionar à Tela de Início</strong>.
+            Toque em <strong>Compartilhar</strong> (ícone <SquareArrowUp aria-hidden="true" size={14} className="inline-block align-text-bottom mx-0.5 text-[var(--action)]" /> na barra inferior do Safari) e selecione <strong>Adicionar à Tela de Início</strong>.
           </p>
         </div>
         <div className="pwa-install-actions">
