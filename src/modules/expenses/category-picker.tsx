@@ -41,7 +41,7 @@ export function CategoryPicker({
               type="radio"
               value={category.id}
             />
-            <span className="rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 text-sm font-semibold whitespace-nowrap peer-checked:border-[var(--action)] peer-checked:bg-[var(--action)] peer-checked:text-white peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--focus)]">
+            <span className="rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 text-sm font-semibold max-w-full break-words text-left sm:whitespace-nowrap peer-checked:border-[var(--action)] peer-checked:bg-[var(--action)] peer-checked:text-white peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--focus)]">
               {category.name}
             </span>
           </label>

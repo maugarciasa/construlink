@@ -82,7 +82,7 @@ export function PaymentFields({
       {/* Na edição o serviço grava due_on = dueOn ?? null: reenviar o vencimento mesmo quando já pago. */}
       {paid && !partial && editing && dueOn ? <input {...fieldErrorProps(state, "dueOn", "expense-error")} name="dueOn" type="hidden" value={dueOn} /> : null}
       {later ? (
-        <div className="grid grid-cols-2 gap-2 sm:gap-3 pt-1 min-w-0">
+        <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2 sm:gap-3 pt-1 min-w-0">
           <div className="grid gap-1 min-w-0">
             <FieldLabel htmlFor="dueOn">Vencimento</FieldLabel>
             <Input id="dueOn" {...fieldErrorProps(state, "dueOn", "expense-error")} name="dueOn" onChange={(e) => onDueOnChange(e.target.value)} required type="date" value={dueOn} />

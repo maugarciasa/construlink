@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useRef, useState, useTransition, type FormEvent } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState, useTransition, type ChangeEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Sparkles, Store } from "lucide-react";
 import { Button, Card, FieldError, FieldLabel, Input } from "@/components/ui";
@@ -24,6 +24,18 @@ import { offlineMessageOrThrow, QUEUED_MESSAGE } from "./offline-draft";
 import { PaymentFields } from "./payment-fields";
 import { ReceiptOptions, ReceiptQuickActions } from "./receipt-options";
 import { photosError, useReceiptPhotos } from "./use-receipt-photos";
+
+const FIELD_INPUT_SELECTOR: Record<string, string> = {
+  amountCents: '[name="amount"]',
+  occurredOn: '[name="occurredOn"]',
+  description: '[name="description"]',
+  categoryId: '[name="categoryId"]',
+  paid: '[name="paid"]',
+  dueOn: '[name="dueOn"]:not([type="hidden"])',
+  installments: '[name="installments"]',
+  counterparty: '[name="counterparty"]',
+  notes: '[name="notes"]',
+};
 
 export interface ExpenseFormValues {
   id?: string;
@@ -96,6 +108,10 @@ export function ExpenseForm({
   // readReceipt is a function declaration below (hoisted); the hook always calls its latest version.
   const photos = useReceiptPhotos(readReceipt);
   const [reviewed, setReviewed] = useState<ActionState | null>(null);
+  const latestValuesRef = useRef({ amount, occurredOn, description, counterparty, dueOn });
+  useEffect(() => {
+    latestValuesRef.current = { amount, occurredOn, description, counterparty, dueOn };
+  });
 
   // After "saved but photo failed" the expense exists: resubmitting must edit it, not duplicate it,
   // even after a later error. After "Salvar e lançar outra" the next submit is a new expense.
@@ -111,19 +127,6 @@ export function ExpenseForm({
   useEffect(() => {
     if (!editing && window.matchMedia("(pointer: fine)").matches) amountRef.current?.focus();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on mount
-  }, []);
-
-  // The save bar follows the screen only after the first scroll, so at the top it never covers a field.
-  const [scrolled, setScrolled] = useState(false);
-  const sentinelRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const sentinel = sentinelRef.current;
-    if (!sentinel) return;
-    const observer = new IntersectionObserver(([entry]) => {
-      setScrolled(!entry.isIntersecting);
-    }, { threshold: 0 });
-    observer.observe(sentinel);
-    return () => observer.disconnect();
   }, []);
 
   useEffect(() => {
@@ -162,7 +165,22 @@ export function ExpenseForm({
     scanRequest.current += 1;
     voiceGeneration.current += 1;
     if (fileRef.current) fileRef.current.value = "";
-    amountRef.current?.focus();
+    if (state.again || window.matchMedia("(pointer: fine)").matches) amountRef.current?.focus();
+  }, [state]);
+
+  useEffect(() => {
+    if (!state.error || state.duplicate) return;
+    const form = formRef.current;
+    for (const field of Object.keys(state.fieldErrors ?? {})) {
+      const selector = FIELD_INPUT_SELECTOR[field];
+      const target = selector ? form?.querySelector<HTMLElement>(selector) : null;
+      if (target && !target.matches('[type="hidden"]')) {
+        target.focus();
+        target.scrollIntoView({ block: "center" });
+        return;
+      }
+    }
+    document.getElementById("expense-error")?.scrollIntoView({ block: "center" });
   }, [state]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -172,7 +190,11 @@ export function ExpenseForm({
 
   // `confirmDuplicate` = "Salvar mesmo assim": não é botão submit, então o Enter nunca o aciona.
   function send(form: HTMLFormElement, submitter: HTMLElement | null, confirmDuplicate: boolean) {
-    if (photos.photoError || photos.preparingPhotos) return;
+    if (photos.preparingPhotos) return;
+    if (photos.photoError) {
+      document.getElementById("photo-error")?.scrollIntoView({ block: "center" });
+      return;
+    }
     // FormData built here (not via `action`) so React does not reset the form: the photos survive an error.
     const body = new FormData(form, submitter);
     if (!expenseId || creationKeyRef.current) body.set("creationKey", creationKeyRef.current ??= crypto.randomUUID());
@@ -188,6 +210,20 @@ export function ExpenseForm({
   // Every programmatic write bumps the fields it touches, so a pending voice or receipt result skips them.
   function bump(...fields: string[]) {
     for (const field of fields) fieldRevisions.current[field] = (fieldRevisions.current[field] ?? 0) + 1;
+  }
+
+  function applyOccurredOn(nextDate: string) {
+    const { occurredOn: prevOccurred, dueOn: prevDue } = latestValuesRef.current;
+    setOccurredOn(nextDate);
+    if (!canMarkPaid && !editing && (!prevDue || prevDue === prevOccurred)) {
+      setDueOn(nextDate);
+    }
+  }
+
+  function handlePick(event: ChangeEvent<HTMLInputElement>) {
+    scanRequest.current += 1;
+    setScanError("");
+    void photos.onPick(event);
   }
 
   function readReceipt() {
@@ -208,11 +244,12 @@ export function ExpenseForm({
         return;
       }
       const filled: string[] = [];
+      const current = latestValuesRef.current;
       const { totalCents, issueDate, description: summary, counterpartyName } = result.data;
-      if (unchanged("amount") && !amount.trim()) { setAmount(centsToInput(totalCents)); filled.push("amount"); }
-      if (unchanged("occurredOn") && issueDate && occurredOn === values.occurredOn) { setOccurredOn(issueDate); filled.push("occurredOn"); }
-      if (unchanged("description") && summary && !description.trim()) { setDescription(summary); filled.push("description"); }
-      if (unchanged("counterparty") && counterpartyName && !counterparty.trim()) { setCounterparty(counterpartyName); filled.push("counterparty"); }
+      if (unchanged("amount") && !current.amount.trim()) { setAmount(centsToInput(totalCents)); filled.push("amount"); }
+      if (unchanged("occurredOn") && issueDate && current.occurredOn === values.occurredOn) { applyOccurredOn(issueDate); filled.push("occurredOn"); }
+      if (unchanged("description") && summary && !current.description.trim()) { setDescription(summary); filled.push("description"); }
+      if (unchanged("counterparty") && counterpartyName && !current.counterparty.trim()) { setCounterparty(counterpartyName); filled.push("counterparty"); }
       bump(...filled);
       if (filled.length) triggerHaptic("light");
       setAiFilled(filled);
@@ -226,11 +263,12 @@ export function ExpenseForm({
     return (data: VoiceExpenseData) => {
       if (request !== voiceGeneration.current) return;
       const filled: string[] = [];
+      const current = latestValuesRef.current;
       setTranscript(data.transcript);
-      if (unchanged("amount") && data.amountCents && !amount.trim()) { setAmount(centsToInput(data.amountCents)); filled.push("amount"); }
-      if (unchanged("occurredOn") && data.occurredOn && occurredOn === values.occurredOn) { setOccurredOn(data.occurredOn); filled.push("occurredOn"); }
-      if (unchanged("description") && data.description && !description.trim()) { setDescription(data.description); filled.push("description"); }
-      if (unchanged("counterparty") && data.counterparty && !counterparty.trim()) { setCounterparty(data.counterparty); filled.push("counterparty"); }
+      if (unchanged("amount") && data.amountCents && !current.amount.trim()) { setAmount(centsToInput(data.amountCents)); filled.push("amount"); }
+      if (unchanged("occurredOn") && data.occurredOn && current.occurredOn === values.occurredOn) { applyOccurredOn(data.occurredOn); filled.push("occurredOn"); }
+      if (unchanged("description") && data.description && !current.description.trim()) { setDescription(data.description); filled.push("description"); }
+      if (unchanged("counterparty") && data.counterparty && !current.counterparty.trim()) { setCounterparty(data.counterparty); filled.push("counterparty"); }
       if (unchanged("categoryId") && data.categoryId) { setCategoryId(data.categoryId); filled.push("categoryId"); }
       bump(...filled);
       if (filled.length) triggerHaptic("light");
@@ -242,9 +280,11 @@ export function ExpenseForm({
     setNfeText(nfe.key);
     bump("notes");
     setNotes((current) => notesWithNfeKey(current, nfe.key));
-    if (!values.id && occurredOn === values.occurredOn) {
+    const currentOccurredOn = latestValuesRef.current.occurredOn;
+    if (!values.id && currentOccurredOn === values.occurredOn) {
+      const nextDate = dateForNfeMonth(currentOccurredOn, nfe.issueMonth);
       bump("occurredOn");
-      setOccurredOn((current) => dateForNfeMonth(current, nfe.issueMonth));
+      applyOccurredOn(nextDate);
     }
     setNfeNotice(NFE_VALUE_NOTICE);
   }
@@ -261,7 +301,6 @@ export function ExpenseForm({
       }}>
         <input name="workId" type="hidden" value={workId} />
         {expenseId ? <input name="id" type="hidden" value={expenseId} /> : null}
-        <div aria-hidden="true" className="absolute inset-x-0 top-0 h-2 pointer-events-none" ref={sentinelRef} />
 
         <p className="text-sm font-semibold empty:absolute" role="status">{state.again ? "Despesa salva." : state.queued ? QUEUED_MESSAGE : ""}</p>
 
@@ -274,19 +313,16 @@ export function ExpenseForm({
 
         <ReceiptQuickActions
           fileRef={fileRef}
-          onPick={(event) => {
-            scanRequest.current += 1;
-            setScanError("");
-            void photos.onPick(event);
-          }}
+          onPick={handlePick}
           photos={photos}
           prepareVoiceResult={prepareVoiceResult}
+          scanError={scanError}
           scanning={scanning}
           transcript={transcript}
           workId={workId}
         />
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 max-lg:grid-cols-[1fr_1.15fr] gap-3 max-lg:gap-2">
+        <div className="grid grid-cols-1 min-[360px]:grid-cols-[1fr_1.15fr] lg:grid-cols-2 gap-3 max-lg:gap-2">
           <div className="grid gap-1 min-w-0">
             <FieldLabel htmlFor="amount">Valor (R$)</FieldLabel>
             <div className="expense-amount">
@@ -314,7 +350,7 @@ export function ExpenseForm({
 
           <div className="grid gap-1 min-w-0">
             <FieldLabel htmlFor="occurredOn">Data</FieldLabel>
-            <Input id="occurredOn" {...fieldErrorProps(state, "occurredOn", "expense-error")} name="occurredOn" onChange={(e) => setOccurredOn(e.target.value)} required type="date" value={occurredOn} />
+            <Input id="occurredOn" {...fieldErrorProps(state, "occurredOn", "expense-error")} name="occurredOn" onChange={(e) => applyOccurredOn(e.target.value)} required type="date" value={occurredOn} />
             {hint("occurredOn")}
           </div>
         </div>
@@ -359,13 +395,12 @@ export function ExpenseForm({
         <ReceiptOptions
           canDelete={canDelete}
           fileRef={fileRef}
-          onPick={photos.onPick}
+          onPick={handlePick}
           nfe={{ text: nfeText, notice: nfeNotice, onKey: fillFromNfeKey, onChange: (value) => { setNfeText(value); setNfeNotice(""); } }}
           onRead={readReceipt}
           open={receipts.length > 0 || Boolean(photos.photoError || scanError)}
           photos={photos}
           receipts={receipts}
-          scanError={scanError}
           scanning={scanning}
           workId={workId}
         />
@@ -389,7 +424,7 @@ export function ExpenseForm({
                         bump("counterparty");
                         setCounterparty(name);
                       }}
-                      className="inline-flex items-center min-h-11 px-3 py-1.5 rounded-full border border-[var(--line)] bg-[var(--surface-soft)] text-xs font-medium text-[var(--muted)] hover:border-[var(--action)] hover:text-[var(--text)] transition-colors"
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center px-3 py-1.5 rounded-full border border-[var(--line)] bg-[var(--surface-soft)] text-xs font-medium text-[var(--muted)] hover:border-[var(--action)] hover:text-[var(--text)] transition-colors"
                     >
                       {name}
                     </button>
@@ -410,6 +445,7 @@ export function ExpenseForm({
         {duplicate ? (
           <DuplicateNotice
             description={duplicate.description}
+            message={state.error}
             onConfirm={() => {
               if (formRef.current) send(formRef.current, null, true);
             }}
@@ -426,8 +462,8 @@ export function ExpenseForm({
           </>
         ) : null}
 
-        {/* Direct child of the form so it stays pinned above the bottom bar once the long form scrolls. */}
-        <div className="expense-actions grid gap-2 sm:flex sm:items-center" data-pinned={scrolled ? "" : undefined}>
+        {/* Direct child of the form so it stays at the bottom without covering fields on scroll. */}
+        <div className={`expense-actions grid gap-2 ${editing ? "" : "min-[360px]:grid-cols-[1.15fr_1fr]"} sm:flex sm:items-center`}>
           <Button className="w-full sm:w-auto" disabled={saving || photos.preparingPhotos} type="submit" variant={paymentIsPrimary ? "secondary" : "primary"}>
             {saving ? "Salvando…" : photos.preparingPhotos ? "Preparando fotos…" : "Salvar despesa"}
           </Button>

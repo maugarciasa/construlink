@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import type { ChangeEvent, RefObject } from "react";
 import { useStickyOpen } from "@/modules/shared/use-sticky-open";
 import { Camera, Mic, Paperclip, ScanLine, X } from "lucide-react";
-import { Button, FieldError, FieldLabel } from "@/components/ui";
+import { Button, FieldError } from "@/components/ui";
 import type { VoiceExpenseData } from "@/modules/assistant/actions";
 import { MAX_RECEIPT_FILES } from "@/modules/shared/receipt-limits";
 import type { NfeKey } from "./nfe-key";
@@ -17,7 +17,7 @@ const VoiceRecorder = dynamic(() => import("./voice-recorder").then((m) => m.Voi
     <div aria-hidden="true" className="ui-button ui-button-secondary pointer-events-none w-full min-w-0">
       <span className="quick-pill">
         <Mic aria-hidden="true" size={16} />
-        <span className="min-w-0 truncate max-[22rem]:sr-only">Gravar áudio</span>
+        <span className="min-w-0 truncate">Gravar áudio</span>
       </span>
     </div>
   ),
@@ -30,7 +30,7 @@ const NfeKeyField = dynamic(() => import("./nfe-key-field").then((m) => m.NfeKey
 
 /** Atalhos de um toque no topo do formulário: foto e voz preenchem os campos de forma ágil no mobile. */
 export function ReceiptQuickActions({
-  workId, transcript, prepareVoiceResult, photos, fileRef, scanning, onPick,
+  workId, transcript, prepareVoiceResult, photos, fileRef, scanning, scanError, onPick,
 }: {
   workId: string;
   transcript: string;
@@ -38,6 +38,7 @@ export function ReceiptQuickActions({
   photos: ReturnType<typeof useReceiptPhotos>;
   fileRef: RefObject<HTMLInputElement | null>;
   scanning: boolean;
+  scanError?: string;
   onPick: (event: ChangeEvent<HTMLInputElement>) => void;
 }) {
   const { fileNames } = photos;
@@ -48,24 +49,33 @@ export function ReceiptQuickActions({
         {/* plain <input>: .ui-input's width:100% beats sr-only and pushed the page sideways at 375px */}
         <input
           accept="image/jpeg,image/png,image/webp,application/pdf"
-          className="peer sr-only"
+          aria-label="Foto da nota (opcional)"
+          className="sr-only"
           id="receipt"
           multiple
           name="receipt"
           onChange={onPick}
           ref={fileRef}
+          tabIndex={-1}
           type="file"
         />
-        <label className="ui-button ui-button-secondary w-full min-w-0 cursor-pointer peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--focus)]" htmlFor="receipt">
+        <button
+          className="ui-button ui-button-secondary w-full min-w-0"
+          onClick={() => fileRef.current?.click()}
+          type="button"
+        >
           <span className="quick-pill">
             <Camera aria-hidden="true" size={16} />
-            {/* The input's accessible name stays "Foto da nota"; the reading/file-name state is visual only. */}
+            {/* The button's accessible name stays "Foto da nota"; the reading/file-name state is visual only. */}
             <span className="sr-only">Foto da nota</span>
-            <span aria-hidden="true" className="min-w-0 truncate max-[22rem]:sr-only">{scanning ? "Lendo a nota…" : photoLabel || "Foto da nota"}</span>
+            <span aria-hidden="true" className="min-w-0 truncate">{scanning ? "Lendo a nota…" : photoLabel || "Foto da nota"}</span>
           </span>
-        </label>
+        </button>
         <VoiceRecorder prepareResult={prepareVoiceResult} workId={workId} />
       </div>
+      <span className="sr-only" role="status">{scanning ? "Lendo a nota…" : ""}</span>
+      {photos.photoError ? <FieldError id="photo-error">{photos.photoError}</FieldError> : null}
+      {scanError ? <FieldError id="scan-error">{scanError}</FieldError> : null}
       {photos.fileNames.length > 0 ? (
         <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface-soft)] px-3 py-1.5 text-xs">
           <span className="inline-flex items-center gap-1.5 truncate font-medium text-[var(--text)]">
@@ -74,7 +84,7 @@ export function ReceiptQuickActions({
           </span>
           <button
             aria-label="Remover fotos selecionadas"
-            className="inline-flex items-center gap-1 font-semibold text-[var(--muted)] hover:text-[var(--danger)] transition-colors p-1 shrink-0"
+            className="inline-flex items-center gap-1 font-semibold text-[var(--muted)] hover:text-[var(--danger-text)] transition-colors p-1 shrink-0"
             onClick={() => {
               photos.clear();
               if (fileRef.current) fileRef.current.value = "";
@@ -93,7 +103,7 @@ export function ReceiptQuickActions({
 
 /** Bloco "Foto, voz ou chave da nota" do formulário de despesa; o estado fica no formulário. */
 export function ReceiptOptions({
-  open, workId, receipts, canDelete, nfe, photos, scanError, scanning, onRead, fileRef, onPick,
+  open, workId, receipts, canDelete, nfe, photos, scanning, onRead, fileRef, onPick,
 }: {
   open: boolean;
   workId: string;
@@ -101,7 +111,6 @@ export function ReceiptOptions({
   canDelete: boolean;
   nfe: { text: string; notice: string; onKey: (key: NfeKey) => void; onChange: (value: string) => void };
   photos: ReturnType<typeof useReceiptPhotos>;
-  scanError: string;
   scanning: boolean;
   onRead: () => void;
   fileRef?: RefObject<HTMLInputElement | null>;
@@ -110,9 +119,14 @@ export function ReceiptOptions({
   const opened = useStickyOpen(open);
 
   function handleCameraCapture(event: ChangeEvent<HTMLInputElement>) {
-    if (fileRef?.current && event.target.files?.length && onPick) {
+    const captured = Array.from(event.target.files ?? []);
+    event.currentTarget.value = "";
+    if (fileRef?.current && captured.length && onPick) {
       const transfer = new DataTransfer();
-      for (const file of Array.from(event.target.files)) transfer.items.add(file);
+      if (!photos.photoError) {
+        for (const existing of Array.from(fileRef.current.files ?? [])) transfer.items.add(existing);
+      }
+      for (const file of captured) transfer.items.add(file);
       fileRef.current.files = transfer.files;
       onPick({ currentTarget: fileRef.current, target: fileRef.current } as ChangeEvent<HTMLInputElement>);
     }
@@ -125,7 +139,7 @@ export function ReceiptOptions({
         <NfeKeyField notice={nfe.notice} onKey={nfe.onKey} onValueChange={nfe.onChange} value={nfe.text} />
 
         <div className="grid gap-1.5">
-          <FieldLabel htmlFor="receipt">Foto da nota (opcional)</FieldLabel>
+          <p className="field-label mb-0">Foto da nota (opcional)</p>
           <p className="text-xs text-[var(--muted)]">Até {MAX_RECEIPT_FILES} fotos. A leitura da primeira começa assim que ela é escolhida.</p>
           <div className="flex flex-wrap items-center gap-2">
             {fileRef && onPick ? (
@@ -139,12 +153,21 @@ export function ReceiptOptions({
                   type="file"
                 />
                 <label
-                  className="ui-button ui-button-secondary cursor-pointer inline-flex items-center gap-1.5 text-xs sm:text-sm"
+                  className="ui-button ui-button-secondary cursor-pointer inline-flex items-center gap-1.5 text-xs sm:text-sm peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--focus)]"
                   htmlFor="receipt-camera"
                 >
                   <Camera aria-hidden="true" size={16} />
                   <span>Tirar foto na obra</span>
                 </label>
+                <Button
+                  className="text-xs sm:text-sm"
+                  onClick={() => fileRef.current?.click()}
+                  type="button"
+                  variant="secondary"
+                >
+                  <Paperclip aria-hidden="true" size={16} />
+                  <span>Escolher arquivo ou PDF</span>
+                </Button>
               </>
             ) : null}
             {photos.fileNames.length ? (
@@ -154,8 +177,6 @@ export function ReceiptOptions({
               </Button>
             ) : null}
           </div>
-          {photos.photoError ? <FieldError id="photo-error">{photos.photoError}</FieldError> : null}
-          {scanError ? <FieldError id="scan-error">{scanError}</FieldError> : null}
           <ReceiptList canRemove={canDelete} receipts={receipts} workId={workId} />
         </div>
       </div>

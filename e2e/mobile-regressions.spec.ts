@@ -160,6 +160,14 @@ test.describe("regressões mobile", () => {
       try {
         await signIn(page, owner.email, owner.password);
         const workId = await createWork(page, `Texto ${scale} ${Date.now()}`);
+        await page.goto(`/obras/${workId}/despesas/nova`);
+        await waitForPrivateHydration(page);
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.evaluate((size) => { document.documentElement.style.fontSize = size; }, scale);
+        const novaOverflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        expect(novaOverflow).toBeLessThanOrEqual(0);
+        await page.evaluate(() => { document.documentElement.style.fontSize = ""; });
+
         await page.goto(`/obras/${workId}`);
         await waitForPrivateHydration(page);
         await page.setViewportSize({ width: 390, height: 844 });
@@ -234,6 +242,7 @@ test.describe("regressões mobile", () => {
       await signIn(page, owner.email, owner.password);
       const workId = await createWork(page, `Pagamento CTA ${Date.now()}`);
       await page.goto(`/obras/${workId}/despesas/nova`);
+      await waitForPrivateHydration(page);
       await page.getByLabel("Valor (R$)").fill("1.000,00");
       await page.getByLabel("Descrição", { exact: true }).fill("Parcial CTA");
       await page.getByText("Vou pagar aos poucos", { exact: true }).click();
@@ -263,5 +272,56 @@ test.describe("regressões mobile", () => {
     await expect(email).toHaveAttribute("aria-describedby", /login-error/);
     await expect(email).toBeFocused();
     await expect(email).toHaveAttribute("enterkeyhint", "next");
+  });
+
+  test("nova despesa mobile: erro de foto visível no topo, câmera preserva fotos, erro foca campo e offline não abre teclado", async ({ page, context }, info) => {
+    test.skip(!info.project.name.startsWith("mobile"), "comportamento específico de toque no celular");
+    const owner = await createLocalE2EUser();
+    try {
+      await signIn(page, owner.email, owner.password);
+      const workId = await createWork(page, `Nova despesa mobile ${Date.now()}`);
+      await page.goto(`/obras/${workId}/despesas/nova`);
+      await waitForPrivateHydration(page);
+
+      // 6 fotos selecionadas pelo atalho do topo exibem #photo-error imediatamente sem precisar expandir opções.
+      const pdf = { name: "nota.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4") };
+      await page.locator("#receipt").setInputFiles(Array.from({ length: 6 }, (_, i) => ({ ...pdf, name: `nota-${i}.pdf` })));
+      await expect(page.locator("#photo-error")).toContainText("no máximo 5 fotos");
+      await page.getByLabel("Valor (R$)").fill("50,00");
+      await page.getByLabel("Descrição", { exact: true }).fill("Teste foto");
+      await page.getByRole("button", { name: "Salvar despesa" }).tap();
+      await expect(page.locator("#photo-error")).toBeInViewport();
+
+      // Seleção válida limpa o erro e câmera acrescenta em vez de apagar a foto já escolhida.
+      const png = { name: "galeria.png", mimeType: "image/png", buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]) };
+      await page.locator("#receipt").setInputFiles([png]);
+      await expect(page.locator("#photo-error")).toHaveCount(0);
+      await page.locator("#receipt-camera").setInputFiles([{ ...png, name: "obra.png" }]);
+      await expect(page.getByText("2 fotos: galeria.png, obra.png")).toBeVisible();
+
+      // Remover e fotografar o mesmo arquivo novamente dispara onChange normalmente.
+      await page.getByRole("button", { name: "Remover fotos selecionadas" }).tap();
+      await expect(page.getByText("2 fotos:")).toHaveCount(0);
+      await page.locator("#receipt-camera").setInputFiles([{ ...png, name: "obra.png" }]);
+      await expect(page.getByText("obra.png").first()).toBeVisible();
+      await page.getByRole("button", { name: "Remover fotos selecionadas" }).tap();
+
+      // Erro de validação do servidor foca o campo inválido.
+      await page.getByLabel("Valor (R$)").fill("0,00");
+      await page.getByRole("button", { name: "Salvar despesa" }).tap();
+      await expect(page.locator("#expense-error")).toContainText("maior que zero");
+      await expect(page.getByLabel("Valor (R$)")).toBeFocused();
+
+      // Enfileirar offline no celular não foca Valor (evita abrir o teclado por cima do aviso).
+      await page.getByLabel("Valor (R$)").fill("42,00");
+      await context.setOffline(true);
+      await page.getByRole("button", { name: "Salvar despesa" }).tap();
+      await expect(page.getByText("Sem sinal. Despesa guardada neste aparelho")).toBeVisible();
+      await expect(page.getByLabel("Valor (R$)")).not.toBeFocused();
+      await context.setOffline(false);
+      await expect(page.getByText("Enviadas.", { exact: true })).toBeVisible();
+    } finally {
+      await owner.dispose();
+    }
   });
 });
