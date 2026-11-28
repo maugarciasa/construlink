@@ -1407,7 +1407,7 @@ textarea[aria-invalid="true"],
 @media (max-width: 47.999rem) {
   /* Campo focado com o teclado aberto não fica atrás do cabeçalho fixo nem da barra inferior. */
   html {
-    scroll-padding-block: 5rem calc(5rem + var(--sab));
+    scroll-padding-block: 5rem calc(7rem + var(--sab));
   }
 
   .app-sidebar {
@@ -2353,27 +2353,14 @@ h3,
   font-variant-numeric: lining-nums tabular-nums;
 }
 
-/* No celular o formulário é longo: depois de rolar, as ações de salvar acompanham a tela acima da barra inferior.
-   No topo ficam no fluxo normal para não cobrir campos (alvos de toque sobrepostos). */
+/* No celular as ações ficam no fluxo normal do formulário para nunca cobrir campos ou chips (alvos sobrepostos). */
 @media (max-width: 63.999rem) {
   .expense-actions {
-    margin-inline: -0.25rem;
-    padding: 0.5rem 0.25rem;
-    border-radius: 0.75rem;
+    padding-top: 0.25rem;
     align-items: stretch;
   }
-  .expense-actions[data-pinned] {
-    position: sticky;
-    bottom: calc(var(--sab) + 0.5rem);
-    z-index: 20;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 1rem;
-    padding: 0.625rem;
-    box-shadow: var(--shadow-md);
-  }
 
-  /* Na tela de nova ou edição de despesa, a bottom-bar global dá lugar à barra de salvar dedicada */
+  /* Na tela de nova ou edição de despesa, a bottom-bar global dá lugar às ações no fim do formulário */
   body:has(.expense-page-head) .mobile-bottom-bar,
   body:has(.expense-actions) .mobile-bottom-bar {
     display: none !important;
@@ -2392,14 +2379,16 @@ h3,
   body:has(.expense-page-head) .expense-page-head .ui-page-eyebrow {
     font-size: 0.75rem !important;
   }
-  /* Ação principal ocupa a linha inteira; a secundária recua para um botão de texto. */
-  .expense-actions .expense-save-another {
+  /* Ação principal ocupa a linha; a secundária recua para um botão discreto também no tema escuro. */
+  .expense-actions .ui-button.expense-save-another,
+  :root[data-theme="dark"] .expense-actions .ui-button.expense-save-another {
     border-color: transparent;
     background: transparent;
     color: var(--muted);
     box-shadow: none;
   }
-  .expense-actions .expense-save-another:hover:not(:disabled) {
+  .expense-actions .ui-button.expense-save-another:hover:not(:disabled),
+  :root[data-theme="dark"] .expense-actions .ui-button.expense-save-another:hover:not(:disabled) {
     background: var(--surface-soft);
     color: var(--text);
   }
@@ -2459,7 +2448,6 @@ h3,
   body:has(.expense-page-head) .app-content {
     padding-top: 0.35rem !important;
     padding-inline: 0.75rem !important;
-    padding-bottom: max(0.75rem, env(safe-area-inset-bottom)) !important;
   }
   .expense-form-card {
     padding: 0.875rem 1rem !important;

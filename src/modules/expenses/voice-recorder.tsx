@@ -75,8 +75,13 @@ export function VoiceRecorder({ workId, prepareResult }: { workId: string; prepa
       if (timerRef.current) clearTimeout(timerRef.current);
       setRecording(false);
       const type = recorder.mimeType || mimeType || "audio/webm";
+      const audio = new Blob(chunks, { type });
+      if (audio.size < 1) {
+        setError("Áudio muito curto. Fale antes de parar.");
+        return;
+      }
       const body = new FormData();
-      body.set("file", new Blob(chunks, { type }), "voz");
+      body.set("file", audio, "voz");
       body.set("workId", workId);
       startProcessing(async () => {
         const result = await transcribeExpenseAction(body).catch((error: unknown) => ({ ok: false as const, error: offlineMessageOrThrow(error) }));
@@ -106,7 +111,7 @@ export function VoiceRecorder({ workId, prepareResult }: { workId: string; prepa
         <Button className="w-full min-w-0" disabled={processing} onClick={start} type="button" variant="secondary">
           <span className="quick-pill">
             <Mic aria-hidden="true" size={16} />
-            <span className="min-w-0 truncate max-[22rem]:sr-only">{processing ? "Entendendo…" : "Gravar áudio"}</span>
+            <span className="min-w-0 truncate">{processing ? "Entendendo…" : "Gravar áudio"}</span>
           </span>
         </Button>
       )}
