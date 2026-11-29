@@ -109,8 +109,8 @@ export default async function EditExpensePage({
           <ArrowLeft aria-hidden="true" size={14} />
           <span>Voltar para despesas</span>
         </Link>
-        <div className="max-lg:text-right">
-          <p className="ui-page-eyebrow max-lg:hidden">{work.name}</p>
+        <div className="min-w-0 max-lg:text-right">
+          <p className="ui-page-eyebrow truncate max-lg:max-w-[11rem] max-lg:ml-auto">{work.name}</p>
           <h1 className="ui-page-title text-xl sm:text-2xl font-bold tracking-tight text-[var(--text)] break-words">{e.partial ? e.description : "Editar despesa"}</h1>
         </div>
       </div>

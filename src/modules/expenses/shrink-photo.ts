@@ -3,6 +3,8 @@ const MAX_SIDE = 2048;
 const JPEG_QUALITY = 0.85;
 /** Smaller files go as they are: shrinking them gains little and costs sharpness. */
 const SHRINK_FROM_BYTES = 1024 * 1024;
+/** Formats accepted directly by upload/scan routes without browser conversion. */
+const ACCEPTED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 export function fitWithin(width: number, height: number, max = MAX_SIDE) {
   const scale = Math.min(1, max / Math.max(width, height));
@@ -10,11 +12,13 @@ export function fitWithin(width: number, height: number, max = MAX_SIDE) {
 }
 
 /**
- * Re-encodes a big photo as JPEG with at most MAX_SIDE px on the long side, so a phone on the job site
- * uploads ~0.5 MB instead of 5-15 MB. PDFs, small files and any browser failure keep the original.
+ * Re-encodes big photos (or mobile formats like HEIC/HEIF outside the server allowlist) as JPEG with at most
+ * MAX_SIDE px on the long side. PDFs, small accepted images and any browser decode failure keep the original.
  */
 export async function shrinkPhoto(file: File): Promise<File> {
-  if (!file.type.startsWith("image/") || file.size < SHRINK_FROM_BYTES) return file;
+  if (!file.type.startsWith("image/")) return file;
+  const mustConvert = !ACCEPTED_IMAGE_TYPES.has(file.type);
+  if (!mustConvert && file.size < SHRINK_FROM_BYTES) return file;
   try {
     const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
     let canvas: HTMLCanvasElement;
@@ -33,7 +37,7 @@ export async function shrinkPhoto(file: File): Promise<File> {
       bitmap.close();
     }
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", JPEG_QUALITY));
-    if (!blob || blob.size >= file.size) return file;
+    if (!blob || (!mustConvert && blob.size >= file.size)) return file;
     return new File([blob], `${file.name.replace(/\.[^.]+$/, "")}.jpg`, { type: "image/jpeg", lastModified: file.lastModified });
   } catch {
     return file;

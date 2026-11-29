@@ -169,11 +169,13 @@ export function NfeKeyField({
           {scanning ? <X aria-hidden="true" size={18} /> : <QrCode aria-hidden="true" size={18} />}
           <span>{scanning ? "Fechar câmera" : "Ler QR"}</span>
         </Button>
-      ) : null}
+      ) : (
+        <p className="text-xs text-[var(--muted)]">Leitor de QR indisponível neste navegador; cole o link da nota ou digite os 44 números.</p>
+      )}
       {scanning ? <video aria-label="Câmera para ler o QR da nota" className="aspect-square w-full rounded-lg bg-black object-cover" muted playsInline ref={videoRef} /> : null}
       {error ? <FieldError id="nfe-key-error">{error}</FieldError> : null}
-      {/* Always mounted (absolute while empty, so no grid gap) so the notice is announced. */}
-      <p className="text-sm text-[var(--muted)] empty:absolute" role="status">{notice}</p>
+      {/* Sempre montado (sr-only quando vazio) para anunciar atualizações da chave sem sair do fluxo. */}
+      <p className="text-sm text-[var(--muted)] empty:sr-only" role="status">{notice}</p>
     </div>
   );
 }

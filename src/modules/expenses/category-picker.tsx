@@ -26,27 +26,31 @@ export function CategoryPicker({
   onChange: (id: string) => void;
 }) {
   return (
-    <fieldset className="grid gap-2">
+    <fieldset aria-invalid={Boolean(state.error && state.fieldErrors?.categoryId) || undefined} className="grid gap-2">
       <legend className="field-label mb-1.5">Categoria</legend>
       {/* The label keeps the 44px touch target; the visible pill is smaller. */}
-      <div className="flex flex-wrap gap-x-1.5 gap-y-0">
-        {categories.map((category) => (
-          <label className="flex min-h-11 cursor-pointer items-center" key={category.id}>
-            <input
-              checked={value === category.id}
-              className="peer sr-only"
-              {...fieldErrorProps(state, "categoryId", "expense-error")} name="categoryId"
-              onChange={() => onChange(category.id)}
-              required
-              type="radio"
-              value={category.id}
-            />
-            <span className="rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 text-sm font-semibold max-w-full break-words text-left sm:whitespace-nowrap peer-checked:border-[var(--action)] peer-checked:bg-[var(--action)] peer-checked:text-white peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--focus)]">
-              {category.name}
-            </span>
-          </label>
-        ))}
-      </div>
+      {categories.length ? (
+        <div className="flex flex-wrap gap-x-1.5 gap-y-0">
+          {categories.map((category) => (
+            <label className="flex min-h-11 cursor-pointer items-center" key={category.id}>
+              <input
+                checked={value === category.id}
+                className="peer sr-only"
+                {...fieldErrorProps(state, "categoryId", "expense-error")} name="categoryId"
+                onChange={() => onChange(category.id)}
+                required
+                type="radio"
+                value={category.id}
+              />
+              <span className="rounded-full border border-[var(--input-border)] bg-[var(--surface)] px-3 py-1.5 text-sm font-semibold max-w-full break-words text-left sm:whitespace-nowrap peer-checked:border-[var(--action)] peer-checked:bg-[var(--action)] peer-checked:text-white peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--focus)]">
+                {category.name}
+              </span>
+            </label>
+          ))}
+        </div>
+      ) : (
+        <p className="text-sm text-[var(--muted)]">Nenhuma categoria disponível.</p>
+      )}
     </fieldset>
   );
 }
@@ -60,7 +64,7 @@ export function LaborCalculator({ onUse }: { onUse: (amount: string) => void }) 
   return (
     <div className="grid gap-3 rounded-xl border border-[var(--line)] p-3">
       <p className="text-sm font-semibold">Calcular diárias</p>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-3">
         <div className="grid gap-1.5">
           <FieldLabel htmlFor="labor-days">Dias</FieldLabel>
           <Input id="labor-days" inputMode="numeric" min={1} onChange={(e) => setDays(e.target.value)} type="number" value={days} />

@@ -111,4 +111,18 @@ describe("receipt selection lifecycle", () => {
     expect(first).not.toHaveBeenCalled();
     expect(latest).toHaveBeenCalledTimes(1);
   });
+
+  it("appends camera files to existing input and removes individual files cleanly", async () => {
+    const ready = vi.fn();
+    const hook = renderHarness(ready);
+    const input = { files: [file(10)] } as unknown as HTMLInputElement;
+    await hook.appendFiles([new File([new Uint8Array(12)], "obra.jpg", { type: "image/jpeg" })], input);
+    expect(Array.from(input.files!)).toHaveLength(2);
+    expect(renderHarness(ready).fileNames).toEqual(["nota.pdf", "obra.jpg"]);
+    expect(ready).toHaveBeenCalledTimes(1);
+
+    hook.removeAt(0, input);
+    expect(renderHarness(ready).fileNames).toEqual(["obra.jpg"]);
+    expect(Array.from(input.files!)).toHaveLength(1);
+  });
 });
