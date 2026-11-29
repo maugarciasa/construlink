@@ -97,7 +97,8 @@ export async function saveExpense(db: Db, ownerId: string, input: unknown): Prom
           ...(i === 0 && hasItems ? { items: dbItems } : {}),
         })),
       });
-      return res.error || !res.data ? fail(GENERIC_ERROR) : { ok: true, data: { id: res.data } };
+      if (res.error) return expenseWriteError(res.error);
+      return !res.data ? fail(GENERIC_ERROR) : { ok: true, data: { id: res.data } };
     }
     const group = crypto.randomUUID();
     // one INSERT statement: Postgres applies all rows or none
@@ -129,7 +130,8 @@ export async function saveExpense(db: Db, ownerId: string, input: unknown): Prom
     if (creationKey) {
       const payload = hasItems ? { ...created, items: dbItems } : created;
       const res = await db.rpc("create_expense_once", { p_creation_key: creationKey, p_rows: [payload] });
-      return res.error || !res.data ? fail(GENERIC_ERROR) : { ok: true, data: { id: res.data } };
+      if (res.error) return expenseWriteError(res.error);
+      return !res.data ? fail(GENERIC_ERROR) : { ok: true, data: { id: res.data } };
     }
     const res = await db.from("expenses").insert({ ...created, owner_id: ownerId }).select("id").single();
     if (res.error) return dbError(res.error, EXPENSE_ERRORS);

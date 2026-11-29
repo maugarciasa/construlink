@@ -1837,7 +1837,8 @@ textarea[aria-invalid="true"],
   }
 
   .data-table-stack td[data-actions]::before,
-  .data-table-stack td[data-actions]:not(:has(button)) {
+  .data-table-stack td[data-actions]:not(:has(button)),
+  .data-table-stack td.product-actions-cell::before {
     display: none;
   }
 

@@ -32,25 +32,61 @@ test.describe("produtos estruturados e consolidação em despesas", () => {
       await page.getByRole("button", { name: "Salvar despesa", exact: true }).click();
       await expect(page).toHaveURL(`/obras/${workId}/despesas`);
 
-      // 2. Segunda compra reaproveitando o produto padronizado (com variação de caixa/espaço)
+      // 2. Segunda compra reaproveitando o produto padronizado via teclado + cálculo automático
       await page.goto(`/obras/${workId}/despesas/nova`);
-      await page.getByLabel("Produto ou material").first().fill("  cimento cp ii 50kg ");
+      const prodInput = page.getByLabel("Produto ou material").first();
+      await prodInput.fill("cimento");
+      await prodInput.press("ArrowDown");
+      await prodInput.press("Enter");
       await expect(page.getByText("Padronizado: Cimento CP-II 50kg")).toBeVisible();
+      await expect(page.getByLabel("Unidade").first()).toHaveValue("sc");
       await page.getByLabel("Qtd").first().fill("5");
-      await page.getByLabel("Unidade").first().selectOption("sc");
       await page.getByLabel("Valor unit. (R$)").first().fill("40,00");
+      await expect(page.getByLabel("Valor (R$)")).toHaveValue("200,00");
+
+      // Valor manual maior (ex.: frete) não deve ser sobrescrito ao editar item; botão "Usar soma" fica disponível
+      await page.getByLabel("Valor (R$)").fill("220,00");
+      await page.getByLabel("Qtd").first().fill("6");
+      await expect(page.getByLabel("Total item (R$)")).toHaveValue("240,00");
+      await expect(page.getByLabel("Valor (R$)")).toHaveValue("220,00");
+      await expect(page.getByText(/Soma dos produtos:.*240,00/)).toBeVisible();
+      await page.getByRole("button", { name: "Usar soma" }).click();
+      await expect(page.getByLabel("Valor (R$)")).toHaveValue("240,00");
+
+      await page.getByLabel("Qtd").first().fill("5");
       await expect(page.getByLabel("Valor (R$)")).toHaveValue("200,00");
 
       await page.getByRole("button", { name: "Salvar despesa", exact: true }).click();
       await expect(page).toHaveURL(`/obras/${workId}/despesas`);
 
-      // 3. Visão consolidada "Por produto"
+      // 3. Visão consolidada "Por produto" + busca com subtotal + layout mobile sem colisão
       await page.getByRole("link", { name: "Por produto" }).click();
       await expect(page).toHaveURL(new RegExp(`/obras/${workId}/despesas\\?.*visao=produtos`));
       await expect(page.getByRole("link", { name: "Cimento CP-II 50kg" })).toBeVisible();
       await expect(page.getByText("15 sc")).toBeVisible();
       await expect(page.getByText("580,00")).toBeVisible();
       await expect(page.getByText("860,00")).toBeVisible();
+
+      await page.getByLabel("Buscar produto").fill("cimento");
+      await expect(page.getByText(/1 produto encontrado · Subtotal:.*580,00/)).toBeVisible();
+      await page.getByLabel("Buscar produto").fill("");
+
+      await page.setViewportSize({ width: 390, height: 844 });
+      const titleBox = await page.getByRole("link", { name: "Cimento CP-II 50kg" }).boundingBox();
+      const actionBox = await page.getByRole("button", { name: "Padronizar Cimento CP-II 50kg" }).boundingBox();
+      expect(titleBox).not.toBeNull();
+      expect(actionBox).not.toBeNull();
+      if (titleBox && actionBox) {
+        const overlaps =
+          titleBox.x < actionBox.x + actionBox.width &&
+          titleBox.x + titleBox.width > actionBox.x &&
+          titleBox.y < actionBox.y + actionBox.height &&
+          titleBox.y + titleBox.height > actionBox.y;
+        expect(overlaps).toBe(false);
+      }
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+      expect(overflow).toBe(false);
+      await page.setViewportSize({ width: 1280, height: 800 });
 
       // 4. Padronizar/renomear produto
       await page.getByRole("button", { name: "Padronizar Cimento CP-II 50kg" }).click();

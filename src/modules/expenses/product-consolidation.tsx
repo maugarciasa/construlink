@@ -21,7 +21,14 @@ import {
 import { formatBRL, formatDateBR } from "@/lib/format";
 import type { ActionState } from "@/modules/shared/result";
 import { deleteWorkProductAction, mergeWorkProductsAction, renameWorkProductAction } from "./actions";
-import { COMMON_PRODUCT_UNITS, formatQuantityBR, type ProductSummaryRow, type WorkProductSummary } from "./products";
+import {
+  COMMON_PRODUCT_UNITS,
+  findMatchingProducts,
+  formatQuantityBR,
+  type ProductCatalogEntry,
+  type ProductSummaryRow,
+  type WorkProductSummary,
+} from "./products";
 
 type SortMode = "total" | "name" | "purchases";
 
@@ -49,6 +56,27 @@ function unitPriceDisplay(row: ProductSummaryRow): { primary: string; range?: st
   return { primary: "—" };
 }
 
+function sortMergeCandidates(product: ProductSummaryRow, allProducts: readonly ProductSummaryRow[]): ProductSummaryRow[] {
+  const candidates = allProducts.filter((p) => p.productId !== product.productId);
+  if (candidates.length <= 1) return candidates;
+  const catalogEntries: ProductCatalogEntry[] = candidates.map((p) => ({
+    id: p.productId,
+    name: p.name,
+    defaultUnit: p.defaultUnit,
+    defaultCategoryId: p.defaultCategoryId,
+  }));
+  const { suggestions } = findMatchingProducts(product.name, catalogEntries, candidates.length);
+  const rank = new Map(suggestions.map((s, idx) => [s.id, idx]));
+  return [...candidates].sort((a, b) => {
+    const ra = rank.get(a.productId);
+    const rb = rank.get(b.productId);
+    if (ra !== undefined && rb !== undefined) return ra - rb;
+    if (ra !== undefined) return -1;
+    if (rb !== undefined) return 1;
+    return a.name.localeCompare(b.name, "pt-BR");
+  });
+}
+
 function StandardizeProductDialog({
   workId,
   product,
@@ -64,10 +92,11 @@ function StandardizeProductDialog({
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  const sortedCandidates = useMemo(() => sortMergeCandidates(product, allProducts), [allProducts, product]);
   const [name, setName] = useState(product.name);
   const [defaultUnit, setDefaultUnit] = useState(product.defaultUnit);
   const [defaultCategoryId, setDefaultCategoryId] = useState(product.defaultCategoryId ?? "");
-  const [targetId, setTargetId] = useState(() => allProducts.find((p) => p.productId !== product.productId)?.productId ?? "");
+  const [targetId, setTargetId] = useState(() => sortedCandidates[0]?.productId ?? "");
 
   const [renameState, renameAction, renaming] = useActionState<ActionState, FormData>(renameWorkProductAction, {});
   const [mergeState, mergeAction, merging] = useActionState<ActionState, FormData>(mergeWorkProductsAction, {});
@@ -84,7 +113,7 @@ function StandardizeProductDialog({
     }
   }, [renameState.success, mergeState.success, deleteState.success]);
 
-  const otherProducts = allProducts.filter((p) => p.productId !== product.productId);
+  const otherProducts = sortedCandidates;
   const busy = renaming || merging || deleting;
   const unitInCommon = (COMMON_PRODUCT_UNITS as readonly string[]).includes(defaultUnit);
 
@@ -201,15 +230,17 @@ function StandardizeProductDialog({
         ) : null}
 
         {product.purchaseCount === 0 ? (
-          <form action={deleteAction} className="flex items-center justify-between gap-2 border-t border-[var(--line)] pt-4">
+          <form action={deleteAction} className="grid gap-2 border-t border-[var(--line)] pt-4">
             <input name="workId" type="hidden" value={workId} />
             <input name="productId" type="hidden" value={product.productId} />
-            <span className="text-xs text-[var(--muted)]">Sem compras vinculadas.</span>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs text-[var(--muted)]">Sem compras vinculadas.</span>
+              <Button disabled={busy} type="submit" variant="danger-soft">
+                <Trash2 aria-hidden="true" size={15} />
+                <span>{deleting ? "Excluindo…" : "Excluir produto"}</span>
+              </Button>
+            </div>
             {deleteState.error ? <FieldError id="std-delete-error">{deleteState.error}</FieldError> : null}
-            <Button disabled={busy} type="submit" variant="danger-soft">
-              <Trash2 aria-hidden="true" size={15} />
-              <span>{deleting ? "Excluindo…" : "Excluir produto"}</span>
-            </Button>
           </form>
         ) : null}
       </div>
@@ -248,6 +279,11 @@ export function ProductConsolidation({
     });
     return list;
   }, [query, sort, summary.products]);
+
+  const filteredTotalCents = useMemo(
+    () => filtered.reduce((acc, item) => acc + item.totalCents, 0),
+    [filtered],
+  );
 
   function productExpensesHref(productId: string) {
     const params = new URLSearchParams();
@@ -308,6 +344,14 @@ export function ProductConsolidation({
           </select>
         </div>
       </div>
+
+      {query.trim() && filtered.length > 0 ? (
+        <p className="text-xs sm:text-sm text-[var(--muted)] tabular-nums">
+          <strong className="text-[var(--text)]">{filtered.length}</strong>{" "}
+          {filtered.length === 1 ? "produto encontrado" : "produtos encontrados"} · Subtotal:{" "}
+          <strong className="text-[var(--text)]"><NumericText>{formatBRL(filteredTotalCents)}</NumericText></strong>
+        </p>
+      ) : null}
 
       {filtered.length === 0 ? (
         <EmptyState
@@ -383,9 +427,10 @@ export function ProductConsolidation({
                     </div>
                   </TableCell>
                   {canManage ? (
-                    <TableCell data-actions="" label="Ações">
+                    <TableCell className="product-actions-cell max-lg:border-t max-lg:border-[var(--line)] max-lg:pt-2" label="Ações" wide>
                       <Button
                         aria-label={`Padronizar ${p.name}`}
+                        className="max-lg:w-full"
                         onClick={() => setEditingProduct(p)}
                         type="button"
                         variant="secondary"
@@ -419,6 +464,7 @@ export function ProductConsolidation({
         <StandardizeProductDialog
           allProducts={summary.products}
           categories={categories}
+          key={editingProduct.productId}
           onClose={() => setEditingProduct(null)}
           product={editingProduct}
           workId={workId}

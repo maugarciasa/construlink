@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { Check, Package, Plus, Trash2 } from "lucide-react";
-import { FieldLabel, Input, NumericText } from "@/components/ui";
+import { FieldError, FieldLabel, Input, NumericText } from "@/components/ui";
 import { centsToInput, formatBRL } from "@/lib/format";
 import { brlToCents } from "@/lib/form";
 import {
@@ -81,6 +81,7 @@ export function ExpenseItemsEditor({
   mode,
   onModeChange,
   editing,
+  itemsError,
   readonly = false,
 }: {
   products: readonly ProductCatalogEntry[];
@@ -90,10 +91,13 @@ export function ExpenseItemsEditor({
   mode: "products" | "simple";
   onModeChange: (nextMode: "products" | "simple") => void;
   editing: boolean;
+  itemsError?: string;
   readonly?: boolean;
 }) {
   const [openKey, setOpenKey] = useState<string | null>(null);
+  const [activeOptionIndex, setActiveOptionIndex] = useState(-1);
   const [customUnitKeys, setCustomUnitKeys] = useState<Record<string, boolean>>({});
+  const [manualUnitKeys, setManualUnitKeys] = useState<Record<string, boolean>>({});
   const productInputsRef = useRef<Record<string, HTMLInputElement | null>>({});
   const nextRowSeqRef = useRef(0);
 
@@ -112,27 +116,34 @@ export function ExpenseItemsEditor({
     onChange(rows.map((r) => (r.localKey === localKey ? updater(r) : r)));
   }
 
+  function applyExactCatalogDefaults(
+    row: ExpenseItemDraftRow,
+    entry: ProductCatalogEntry,
+    options: { replaceName: boolean; fillLastPrice: boolean },
+  ): ExpenseItemDraftRow {
+    const useDefaultUnit = !row.unit.trim() || !manualUnitKeys[row.localKey];
+    let nextRow: ExpenseItemDraftRow = {
+      ...row,
+      productId: entry.id,
+      ...(options.replaceName ? { productName: entry.name } : {}),
+      ...(useDefaultUnit && entry.defaultUnit ? { unit: entry.defaultUnit } : {}),
+    };
+    if (options.fillLastPrice && !row.unitPrice.trim() && !row.total.trim() && entry.lastUnitPriceCents && entry.lastUnitPriceCents > 0) {
+      nextRow = resolveRowMath(
+        { ...nextRow, unitPrice: centsToInput(entry.lastUnitPriceCents), lastEdited: "unitPrice" },
+        "unitPrice",
+      );
+    }
+    return nextRow;
+  }
+
   function selectCatalogProduct(localKey: string, entry: ProductCatalogEntry) {
-    updateRow(localKey, (row) => {
-      const nextUnit = entry.defaultUnit || row.unit || "un";
-      let nextRow: ExpenseItemDraftRow = {
-        ...row,
-        productId: entry.id,
-        productName: entry.name,
-        unit: nextUnit,
-      };
-      if (!row.unitPrice.trim() && !row.total.trim() && entry.lastUnitPriceCents && entry.lastUnitPriceCents > 0) {
-        nextRow = resolveRowMath(
-          { ...nextRow, unitPrice: centsToInput(entry.lastUnitPriceCents), lastEdited: "unitPrice" },
-          "unitPrice",
-        );
-      }
-      return nextRow;
-    });
+    updateRow(localKey, (row) => applyExactCatalogDefaults(row, entry, { replaceName: true, fillLastPrice: true }));
     if (entry.defaultCategoryId && onSuggestCategory) {
       onSuggestCategory(entry.defaultCategoryId);
     }
     setOpenKey(null);
+    setActiveOptionIndex(-1);
   }
 
   function addRow() {
@@ -145,6 +156,18 @@ export function ExpenseItemsEditor({
   }
 
   function removeRow(localKey: string) {
+    setCustomUnitKeys((prev) => {
+      if (!prev[localKey]) return prev;
+      const next = { ...prev };
+      delete next[localKey];
+      return next;
+    });
+    setManualUnitKeys((prev) => {
+      if (!prev[localKey]) return prev;
+      const next = { ...prev };
+      delete next[localKey];
+      return next;
+    });
     if (rows.length <= 1) {
       onChange([createEmptyItemRow()]);
       return;
@@ -153,7 +176,7 @@ export function ExpenseItemsEditor({
   }
 
   return (
-    <div className="grid gap-1.5">
+    <div className="grid gap-1.5" data-expense-items-editor="">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="field-label mb-0 inline-flex items-center gap-1.5">
           <Package aria-hidden="true" className="text-[var(--muted)]" size={15} />
@@ -197,6 +220,16 @@ export function ExpenseItemsEditor({
               const normalizedTyped = normalizeProductName(row.productName);
               const isNewProduct = Boolean(normalizedTyped && !exact);
               const similarHint = !exact && normalizedTyped ? suggestions[0] : undefined;
+              const highlightedIndex = showDropdown ? Math.min(activeOptionIndex, suggestions.length - 1) : -1;
+
+              const rowHasContent = Boolean(row.productName.trim() || row.unitPrice.trim() || row.total.trim());
+              const qtyNum = parseQuantityInput(row.quantity);
+              const rowTotalCents = brlToCents(row.total);
+              const hasItemError = Boolean(itemsError && rowHasContent);
+              const productNameInvalid = hasItemError && !row.productName.trim();
+              const qtyInvalid = hasItemError && (!Number.isFinite(qtyNum) || qtyNum <= 0);
+              const unitInvalid = hasItemError && !row.unit.trim();
+              const totalInvalid = hasItemError && (!Number.isSafeInteger(rowTotalCents) || rowTotalCents <= 0);
 
               return (
                 <div
@@ -220,34 +253,78 @@ export function ExpenseItemsEditor({
                     </div>
                   ) : null}
 
-                  <div className="relative grid gap-1 min-w-0">
+                  <div
+                    className="relative grid gap-1 min-w-0"
+                    onBlurCapture={(e) => {
+                      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                        setOpenKey((curr) => (curr === row.localKey ? null : curr));
+                        setActiveOptionIndex(-1);
+                        if (exact && !readonly) {
+                          updateRow(row.localKey, (curr) =>
+                            applyExactCatalogDefaults(curr, exact, { replaceName: false, fillLastPrice: true }),
+                          );
+                        }
+                      }
+                    }}
+                  >
                     <FieldLabel htmlFor={`item-name-${row.localKey}`}>Produto ou material</FieldLabel>
                     <Input
+                      aria-activedescendant={
+                        showDropdown && highlightedIndex >= 0 ? `item-option-${row.localKey}-${highlightedIndex}` : undefined
+                      }
+                      aria-autocomplete="list"
+                      aria-controls={showDropdown ? `item-listbox-${row.localKey}` : undefined}
+                      aria-describedby={productNameInvalid ? "expense-error-items" : undefined}
+                      aria-expanded={showDropdown}
+                      aria-invalid={productNameInvalid || undefined}
                       autoCapitalize="sentences"
                       autoComplete="off"
                       enterKeyHint="next"
                       id={`item-name-${row.localKey}`}
                       maxLength={120}
-                      onBlur={() => {
-                        window.setTimeout(() => setOpenKey((curr) => (curr === row.localKey ? null : curr)), 160);
-                      }}
                       onChange={(e) => {
                         const value = e.target.value;
                         const match = products.find((p) => normalizeProductName(p.name) === normalizeProductName(value));
-                        updateRow(row.localKey, (curr) => ({
-                          ...curr,
-                          productName: value,
-                          productId: match?.id,
-                          ...(match && !curr.unit.trim() ? { unit: match.defaultUnit } : {}),
-                        }));
+                        updateRow(row.localKey, (curr) => {
+                          const next = { ...curr, productName: value, productId: match?.id };
+                          return match
+                            ? applyExactCatalogDefaults(next, match, { replaceName: false, fillLastPrice: false })
+                            : next;
+                        });
+                        if (match?.defaultCategoryId && onSuggestCategory) {
+                          onSuggestCategory(match.defaultCategoryId);
+                        }
+                        setActiveOptionIndex(-1);
                         setOpenKey(row.localKey);
                       }}
-                      onFocus={() => setOpenKey(row.localKey)}
+                      onFocus={() => {
+                        setActiveOptionIndex(-1);
+                        setOpenKey(row.localKey);
+                      }}
+                      onKeyDown={(e) => {
+                        if (readonly) return;
+                        if (e.key === "ArrowDown" && suggestions.length > 0) {
+                          e.preventDefault();
+                          setOpenKey(row.localKey);
+                          setActiveOptionIndex((prev) => (prev + 1) % suggestions.length);
+                        } else if (e.key === "ArrowUp" && showDropdown && suggestions.length > 0) {
+                          e.preventDefault();
+                          setActiveOptionIndex((prev) => (prev <= 0 ? suggestions.length - 1 : prev - 1));
+                        } else if (e.key === "Enter" && showDropdown && highlightedIndex >= 0) {
+                          e.preventDefault();
+                          selectCatalogProduct(row.localKey, suggestions[highlightedIndex]);
+                        } else if (e.key === "Escape" && showDropdown) {
+                          e.preventDefault();
+                          setOpenKey(null);
+                          setActiveOptionIndex(-1);
+                        }
+                      }}
                       placeholder="Ex.: Cimento CP-II 50kg, Areia média, Cabo 2,5mm"
                       readOnly={readonly}
                       ref={(el) => {
                         productInputsRef.current[row.localKey] = el;
                       }}
+                      role="combobox"
                       value={row.productName}
                     />
 
@@ -255,27 +332,35 @@ export function ExpenseItemsEditor({
                       <div
                         aria-label="Produtos cadastrados"
                         className="absolute top-full left-0 right-0 z-20 mt-1 max-h-60 overflow-y-auto rounded-xl border border-[var(--line)] bg-[var(--surface)] p-1 shadow-[var(--shadow-md)]"
+                        id={`item-listbox-${row.localKey}`}
                         role="listbox"
                       >
-                        {suggestions.map((entry) => (
-                          <button
-                            className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-sm hover:bg-[var(--surface-soft)] transition-colors"
-                            key={entry.id}
-                            onMouseDown={(event) => {
-                              event.preventDefault();
-                              selectCatalogProduct(row.localKey, entry);
-                            }}
-                            role="option"
-                            aria-selected={row.productId === entry.id}
-                            type="button"
-                          >
-                            <span className="min-w-0 truncate font-semibold text-[var(--text)]">{entry.name}</span>
-                            <span className="shrink-0 text-xs text-[var(--muted)] tabular-nums">
-                              {entry.defaultUnit}
-                              {entry.lastUnitPriceCents ? ` · ${formatBRL(entry.lastUnitPriceCents)}` : ""}
-                            </span>
-                          </button>
-                        ))}
+                        {suggestions.map((entry, idx) => {
+                          const isHighlighted = idx === highlightedIndex;
+                          return (
+                            <button
+                              aria-selected={row.productId === entry.id || isHighlighted}
+                              className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-sm transition-colors hover:bg-[var(--surface-soft)] ${
+                                isHighlighted ? "bg-[var(--surface-soft)] ring-1 ring-[var(--action)]" : ""
+                              }`}
+                              id={`item-option-${row.localKey}-${idx}`}
+                              key={entry.id}
+                              onClick={() => selectCatalogProduct(row.localKey, entry)}
+                              onMouseDown={(event) => {
+                                event.preventDefault();
+                              }}
+                              role="option"
+                              tabIndex={-1}
+                              type="button"
+                            >
+                              <span className="min-w-0 truncate font-semibold text-[var(--text)]">{entry.name}</span>
+                              <span className="shrink-0 text-xs text-[var(--muted)] tabular-nums">
+                                {entry.defaultUnit}
+                                {entry.lastUnitPriceCents ? ` · ${formatBRL(entry.lastUnitPriceCents)}` : ""}
+                              </span>
+                            </button>
+                          );
+                        })}
                       </div>
                     ) : null}
 
@@ -304,6 +389,8 @@ export function ExpenseItemsEditor({
                     <div className="grid gap-1 min-w-0">
                       <FieldLabel htmlFor={`item-qty-${row.localKey}`}>Qtd</FieldLabel>
                       <Input
+                        aria-describedby={qtyInvalid ? "expense-error-items" : undefined}
+                        aria-invalid={qtyInvalid || undefined}
                         className="tabular-nums"
                         enterKeyHint="next"
                         id={`item-qty-${row.localKey}`}
@@ -323,9 +410,14 @@ export function ExpenseItemsEditor({
                       {isCustomUnit ? (
                         <div className="flex gap-1 min-w-0">
                           <Input
+                            aria-describedby={unitInvalid ? "expense-error-items" : undefined}
+                            aria-invalid={unitInvalid || undefined}
                             id={`item-unit-${row.localKey}`}
                             maxLength={20}
-                            onChange={(e) => updateRow(row.localKey, (curr) => ({ ...curr, unit: e.target.value }))}
+                            onChange={(e) => {
+                              setManualUnitKeys((prev) => ({ ...prev, [row.localKey]: true }));
+                              updateRow(row.localKey, (curr) => ({ ...curr, unit: e.target.value }));
+                            }}
                             placeholder="un"
                             readOnly={readonly}
                             value={row.unit}
@@ -336,6 +428,7 @@ export function ExpenseItemsEditor({
                               className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-[var(--input-border)] px-1.5 text-xs font-semibold text-[var(--muted)] hover:text-[var(--text)]"
                               onClick={() => {
                                 setCustomUnitKeys((prev) => ({ ...prev, [row.localKey]: false }));
+                                setManualUnitKeys((prev) => ({ ...prev, [row.localKey]: true }));
                                 updateRow(row.localKey, (curr) => ({
                                   ...curr,
                                   unit: COMMON_UNIT_SET.has(curr.unit) ? curr.unit : "un",
@@ -349,10 +442,13 @@ export function ExpenseItemsEditor({
                         </div>
                       ) : (
                         <select
+                          aria-describedby={unitInvalid ? "expense-error-items" : undefined}
+                          aria-invalid={unitInvalid || undefined}
                           className="ui-input"
                           disabled={readonly}
                           id={`item-unit-${row.localKey}`}
                           onChange={(e) => {
+                            setManualUnitKeys((prev) => ({ ...prev, [row.localKey]: true }));
                             if (e.target.value === "__custom__") {
                               setCustomUnitKeys((prev) => ({ ...prev, [row.localKey]: true }));
                               updateRow(row.localKey, (curr) => ({ ...curr, unit: "" }));
@@ -396,6 +492,8 @@ export function ExpenseItemsEditor({
                     <div className="grid gap-1 min-w-0">
                       <FieldLabel htmlFor={`item-total-${row.localKey}`}>Total item (R$)</FieldLabel>
                       <Input
+                        aria-describedby={totalInvalid ? "expense-error-items" : undefined}
+                        aria-invalid={totalInvalid || undefined}
                         className="tabular-nums font-semibold"
                         enterKeyHint="next"
                         id={`item-total-${row.localKey}`}
@@ -420,6 +518,8 @@ export function ExpenseItemsEditor({
               );
             })}
           </div>
+
+          {itemsError ? <FieldError id="expense-error-items">{itemsError}</FieldError> : null}
 
           {itemsTotalCents > 0 ? (
             <p className="text-right text-xs sm:text-sm font-semibold text-[var(--text)]">
