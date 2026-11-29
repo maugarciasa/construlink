@@ -2,13 +2,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { z } from "zod";
+import { NumericText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
 import { centsToInput, formatBRL, formatDateBR, todayISO } from "@/lib/format";
 import { ExpenseForm } from "@/modules/expenses/expense-form";
 import { PaymentForm } from "@/modules/expenses/payment-form";
 import { PaymentPanel } from "@/modules/expenses/payment-panel";
 import { paymentSituation, SITUATION_LABEL } from "@/modules/expenses/payment-status";
+import { formatQuantityBR } from "@/modules/expenses/products";
 import { listReceipts } from "@/modules/expenses/receipts";
-import { getExpense, listCounterparties } from "@/modules/expenses/service";
+import { getExpense, listCounterparties, listExpenseItems, listWorkProducts } from "@/modules/expenses/service";
 import { listPayments } from "@/modules/expenses/payments";
 import { canLaunchExpense, canSeeMoney } from "@/modules/sharing/access";
 import { listCategories, loadWorkData } from "@/modules/works/queries";
@@ -26,12 +28,14 @@ export default async function EditExpensePage({
   const { corrigir } = await searchParams;
   const correctingParsed = z.uuid().safeParse(corrigir);
   const correctingId = correctingParsed.success ? correctingParsed.data : undefined;
-  const { work, role, data: [expense, categories, counterparties, receipts, payments] } = await loadWorkData(workId, (db) => Promise.all([
+  const { work, role, data: [expense, categories, counterparties, receipts, payments, items = [], products = []] } = await loadWorkData(workId, (db) => Promise.all([
     getExpense(db, workId, expenseId),
     listCategories(db, workId),
     listCounterparties(db, workId),
     listReceipts(db, expenseId),
     listPayments(db, expenseId),
+    listExpenseItems(db, workId, expenseId),
+    listWorkProducts(db, workId, true),
   ]));
   if (!expense.data) notFound();
   const e = expense.data;
@@ -84,6 +88,45 @@ export default async function EditExpensePage({
             </div>
           ))}
         </dl>
+        {items.length > 0 ? (
+          <div className="grid gap-2">
+            <h2 className="text-base font-bold text-[var(--text)]">Produtos detalhados</h2>
+            <Table caption="Produtos da despesa" className="data-table-stack">
+              <TableHead>
+                <TableRow>
+                  <TableHeader>Produto</TableHeader>
+                  <TableHeader numeric>Qtd</TableHeader>
+                  <TableHeader numeric>Unitário</TableHeader>
+                  <TableHeader numeric>Total</TableHeader>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {items.map((item, idx) => (
+                  <TableRow key={`${item.productId}-${idx}`}>
+                    <TableCell label="Produto" wide>
+                      {canSeeMoney(role) ? (
+                        <Link className="font-semibold text-[var(--accent)] hover:underline" href={`/obras/${work.id}/despesas?produto=${item.productId}`}>
+                          {item.productName}
+                        </Link>
+                      ) : (
+                        <span className="font-semibold">{item.productName}</span>
+                      )}
+                    </TableCell>
+                    <TableCell label="Qtd" numeric>
+                      <NumericText>{formatQuantityBR(item.quantity)} {item.unit}</NumericText>
+                    </TableCell>
+                    <TableCell label="Unitário" numeric>
+                      <NumericText>{formatBRL(item.unitPriceCents)}</NumericText>
+                    </TableCell>
+                    <TableCell label="Total" numeric>
+                      <NumericText className="font-bold">{formatBRL(item.totalCents)}</NumericText>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        ) : null}
         {e.partial ? <PaymentPanel canManage={false} expense={paymentSummary} payments={history} workId={work.id} /> : null}
         {receipts.items.length ? (
           <ul className="grid gap-2 text-base">
@@ -101,6 +144,9 @@ export default async function EditExpensePage({
   const canManage = role === "owner" && work.status === "active";
   const remaining = e.amount_cents - e.paid_cents;
   const correcting = history?.find((p) => p.id === correctingId && p.reversed_at === null);
+  const safeProducts = canSeeMoney(role)
+    ? products
+    : products.map((p) => ({ id: p.id, name: p.name, defaultUnit: p.defaultUnit, defaultCategoryId: p.defaultCategoryId }));
 
   return (
     <div className="grid max-w-2xl gap-6">
@@ -140,7 +186,9 @@ export default async function EditExpensePage({
       <ExpenseForm
         canDelete={role === "owner" && !(payments?.length) && !historyFailed}
         canMarkPaid={role === "owner"}
+        initialItems={items}
         paymentIsPrimary={e.partial && canManage && (remaining > 0 || Boolean(correcting))}
+        products={safeProducts}
         categories={categories.data ?? []}
         counterparties={counterparties}
         values={{

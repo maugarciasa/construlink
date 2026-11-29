@@ -16,12 +16,22 @@ import { CategoryPicker, LaborCalculator, type CategoryOption } from "./category
 import { DeleteExpenseForm } from "./delete-expense-form";
 import { useDraftUser } from "./draft-user";
 import { DuplicateNotice } from "./duplicate-notice";
+import { createEmptyItemRow, ExpenseItemsEditor } from "./expense-items-editor";
 import { saveOrQueue } from "./expense-save";
 import { retryExpenseId } from "./form-helpers";
 import { dateForNfeMonth, notesWithNfeKey, type NfeKey } from "./nfe-key";
 import { NFE_VALUE_NOTICE } from "./nfe-key-field";
 import { offlineMessageOrThrow, PHOTOS_OFFLINE_MESSAGE, QUEUED_MESSAGE } from "./offline-draft";
 import { PaymentFields } from "./payment-fields";
+import {
+  normalizeProductName,
+  parseQuantityInput,
+  quantityToInput,
+  summarizeItemsDescription,
+  type ExpenseItemDraftRow,
+  type ExpenseItemSummary,
+  type ProductCatalogEntry,
+} from "./products";
 import { ReceiptOptions, ReceiptQuickActions } from "./receipt-options";
 import { photosError, useReceiptPhotos } from "./use-receipt-photos";
 
@@ -66,10 +76,48 @@ interface ExpenseFieldsState {
   installments: string;
 }
 
+function initialDraftRows(initialItems: readonly ExpenseItemSummary[]): ExpenseItemDraftRow[] {
+  if (!initialItems.length) return [createEmptyItemRow("item-0")];
+  return initialItems.map((item, index) => ({
+    localKey: `item-${index}-${item.productId}`,
+    productId: item.productId,
+    productName: item.productName,
+    quantity: quantityToInput(item.quantity),
+    unit: item.unit,
+    unitPrice: centsToInput(item.unitPriceCents),
+    total: centsToInput(item.totalCents),
+    lastEdited: "total",
+  }));
+}
+
+function summarizeDraftRows(rows: readonly ExpenseItemDraftRow[]): string {
+  return summarizeItemsDescription(
+    rows.map((r) => {
+      const qty = parseQuantityInput(r.quantity);
+      return {
+        productName: r.productName,
+        quantity: Number.isFinite(qty) && qty > 0 ? qty : 0,
+        unit: r.unit,
+      };
+    }),
+  );
+}
+
+function sumDraftRowsCents(rows: readonly ExpenseItemDraftRow[]): number {
+  let sum = 0;
+  for (const r of rows) {
+    const cents = brlToCents(r.total);
+    if (Number.isSafeInteger(cents) && cents > 0) sum += cents;
+  }
+  return sum;
+}
+
 export function ExpenseForm({
   workId,
   categories,
   counterparties,
+  products = [],
+  initialItems = [],
   values,
   receipts = [],
   canDelete = true,
@@ -79,6 +127,8 @@ export function ExpenseForm({
   workId: string;
   categories: CategoryOption[];
   counterparties: string[];
+  products?: ProductCatalogEntry[];
+  initialItems?: ExpenseItemSummary[];
   values: ExpenseFormValues;
   receipts?: { id: string; url: string; mimeType: string }[];
   /** Excluir despesa e remover nota: só o dono (o lançador só cria e edita). */
@@ -98,19 +148,37 @@ export function ExpenseForm({
   const fileRef = useRef<HTMLInputElement>(null);
   const duplicateRef = useRef<HTMLDivElement>(null);
 
+  const initialCategoryId = values.categoryId ?? categories[0]?.id ?? "";
+  const initialCategoryKind = categories.find((c) => c.id === initialCategoryId)?.kind;
+  const isChildInstallment = Boolean(values.installmentNumber && values.installmentNumber > 1);
+
   const [fields, setFields] = useState<ExpenseFieldsState>(() => ({
     amount: values.amount,
     occurredOn: values.occurredOn,
     description: values.description,
     counterparty: values.counterparty,
     notes: values.notes,
-    categoryId: values.categoryId ?? categories[0]?.id ?? "",
+    categoryId: initialCategoryId,
     paid: values.paid ?? canMarkPaid,
     partial: values.partial ?? false,
     dueOn: values.dueOn ?? (canMarkPaid ? "" : values.occurredOn),
     installments: "1",
   }));
   const fieldsRef = useRef(fields);
+
+  const [itemRows, setItemRows] = useState<ExpenseItemDraftRow[]>(() => initialDraftRows(initialItems));
+  const itemRowsRef = useRef(itemRows);
+  const [itemsMode, setItemsMode] = useState<"products" | "simple">(() => {
+    if (isChildInstallment) return "simple";
+    if (values.id) return initialItems.length > 0 ? "products" : "simple";
+    return initialCategoryKind === "labor" ? "simple" : "products";
+  });
+  const [modeLocked, setModeLocked] = useState(() => Boolean(values.id));
+  const [customDescription, setCustomDescription] = useState(() => {
+    if (!values.id || initialItems.length === 0) return false;
+    const auto = summarizeItemsDescription(initialItems);
+    return Boolean(values.description && auto && values.description !== auto);
+  });
 
   const [transcript, setTranscript] = useState("");
   const [aiFilled, setAiFilled] = useState<string[]>([]);
@@ -165,6 +233,7 @@ export function ExpenseForm({
   const labor = categories.find((category) => category.id === fields.categoryId)?.kind === "labor";
   const duplicate = state.duplicate && reviewed !== state ? state.duplicate : undefined;
   const hasCategories = categories.length > 0;
+  const itemsSumCents = itemsMode === "products" ? sumDraftRowsCents(itemRows) : 0;
 
   // Focus Valor on open only with a mouse: on a phone the keyboard would cover the photo and voice shortcuts.
   useEffect(() => {
@@ -193,6 +262,8 @@ export function ExpenseForm({
       setSaveStatus(state.again ? "Despesa salva." : QUEUED_MESSAGE);
       const nextOccurredOn = fieldsRef.current.occurredOn;
       baseOccurredOnRef.current = nextOccurredOn;
+      const keepCat = fieldsRef.current.categoryId;
+      const keepKind = categories.find((c) => c.id === keepCat)?.kind;
       patchFields((prev) => ({
         amount: "",
         occurredOn: prev.occurredOn,
@@ -205,6 +276,12 @@ export function ExpenseForm({
         dueOn: canMarkPaid ? "" : prev.occurredOn,
         installments: "1",
       }));
+      const blankRows = [createEmptyItemRow()];
+      itemRowsRef.current = blankRows;
+      setItemRows(blankRows);
+      setItemsMode(keepKind === "labor" ? "simple" : "products");
+      setModeLocked(false);
+      setCustomDescription(false);
       setTranscript("");
       setAiFilled([]);
       setAiNotice("");
@@ -244,6 +321,69 @@ export function ExpenseForm({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- photos.clear is stable in behavior; only react to action state transitions
   }, [state, canMarkPaid, listHref, router]);
+
+  function handleItemsChange(nextRows: ExpenseItemDraftRow[]) {
+    itemRowsRef.current = nextRows;
+    setItemRows(nextRows);
+    const nextSumCents = sumDraftRowsCents(nextRows);
+    const nextSummary = summarizeDraftRows(nextRows);
+    const patch: Partial<ExpenseFieldsState> = {};
+    if (!retrying && nextSumCents > 0) {
+      patch.amount = centsToInput(nextSumCents);
+    }
+    if (!customDescription && nextSummary) {
+      patch.description = nextSummary;
+    }
+    if (Object.keys(patch).length) patchFields(patch);
+  }
+
+  function handleModeChange(nextMode: "products" | "simple") {
+    setModeLocked(true);
+    setItemsMode(nextMode);
+    if (nextMode === "products") {
+      const sum = sumDraftRowsCents(itemRowsRef.current);
+      const summary = summarizeDraftRows(itemRowsRef.current);
+      const patch: Partial<ExpenseFieldsState> = {};
+      if (!retrying && sum > 0) patch.amount = centsToInput(sum);
+      if (!customDescription && summary) patch.description = summary;
+      if (Object.keys(patch).length) patchFields(patch);
+    }
+  }
+
+  function handleCategoryChange(nextCategoryId: string) {
+    patchFields({ categoryId: nextCategoryId }, "categoryId");
+    if (!modeLocked && !isChildInstallment) {
+      const hasTypedItem = itemRowsRef.current.some((r) => r.productName.trim() || r.total.trim());
+      if (!hasTypedItem) {
+        const nextKind = categories.find((c) => c.id === nextCategoryId)?.kind;
+        setItemsMode(nextKind === "labor" ? "simple" : "products");
+      }
+    }
+  }
+
+  function prefillItemFromAi(summary: string | null, totalCents: number | null) {
+    if (itemsMode !== "products" || isChildInstallment) return;
+    const rows = itemRowsRef.current;
+    if (rows.length !== 1) return;
+    const first = rows[0];
+    if (first.productName.trim() || first.unitPrice.trim() || first.total.trim()) return;
+    const productName = summary?.trim() ?? "";
+    const total = totalCents && totalCents > 0 ? centsToInput(totalCents) : "";
+    if (!productName && !total) return;
+    const match = productName ? products.find((p) => normalizeProductName(p.name) === normalizeProductName(productName)) : undefined;
+    const updated: ExpenseItemDraftRow = {
+      ...first,
+      productId: match?.id,
+      productName: match?.name ?? productName.slice(0, 120),
+      unit: match?.defaultUnit ?? first.unit,
+      quantity: "1",
+      unitPrice: total,
+      total,
+      lastEdited: "total",
+    };
+    itemRowsRef.current = [updated];
+    setItemRows([updated]);
+  }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -375,6 +515,10 @@ export function ExpenseForm({
           filled.push("counterparty");
         }
         if (Object.keys(patch).length) patchFields(patch);
+        prefillItemFromAi(
+          unchanged("description") ? summary : null,
+          unchanged("amount") ? totalCents : null,
+        );
         bump(...filled);
         if (filled.length) {
           triggerHaptic("light");
@@ -420,6 +564,10 @@ export function ExpenseForm({
         filled.push("categoryId");
       }
       if (Object.keys(patch).length) patchFields(patch);
+      prefillItemFromAi(
+        unchanged("description") ? data.description : null,
+        unchanged("amount") ? data.amountCents : null,
+      );
       bump(...filled);
       if (filled.length) {
         triggerHaptic("light");
@@ -447,6 +595,9 @@ export function ExpenseForm({
       <FieldError id={`expense-error-${field}`}>{state.fieldErrors[field]}</FieldError>
     ) : null;
   const errorCoveredInline = Boolean(state.error && Object.values(state.fieldErrors ?? {}).includes(state.error));
+
+  const showDescriptionInput = true;
+  void showDescriptionInput;
 
   return (
     <Card className="expense-form-card grid gap-3">
@@ -547,6 +698,9 @@ export function ExpenseForm({
                 value={fields.amount}
               />
             </div>
+            {itemsSumCents > 0 ? (
+              <p className="text-xs text-[var(--muted)] tabular-nums">Atualizado pela soma dos produtos.</p>
+            ) : null}
             {inlineError("amountCents")}
             {hint("amount")}
           </div>
@@ -568,7 +722,22 @@ export function ExpenseForm({
         </div>
 
         <div className="grid gap-1 min-w-0">
-          <FieldLabel htmlFor="description">Descrição</FieldLabel>
+          <div className="flex items-center justify-between gap-2">
+            <FieldLabel htmlFor="description">Descrição</FieldLabel>
+            {itemsMode === "products" && customDescription && itemRows.some((r) => r.productName.trim()) ? (
+              <button
+                className="inline-flex min-h-11 items-center text-xs font-semibold text-[var(--accent)] hover:underline"
+                onClick={() => {
+                  setCustomDescription(false);
+                  const auto = summarizeDraftRows(itemRows);
+                  if (auto) patchFields({ description: auto });
+                }}
+                type="button"
+              >
+                Usar resumo dos produtos
+              </button>
+            ) : null}
+          </div>
           <Input
             autoCapitalize="sentences"
             autoCorrect="on"
@@ -577,14 +746,17 @@ export function ExpenseForm({
             maxLength={200}
             {...fieldErrorProps(state, "description", "expense-error")}
             name="description"
-            onChange={(e) => patchFields({ description: e.target.value }, "description")}
+            onChange={(e) => {
+              setCustomDescription(Boolean(e.target.value.trim()));
+              patchFields({ description: e.target.value }, "description");
+            }}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) {
                 e.preventDefault();
                 formRef.current?.querySelector<HTMLElement>('[name="categoryId"]:checked, [name="categoryId"]')?.focus();
               }
             }}
-            placeholder="Ex.: cimento, diária do pedreiro"
+            placeholder="Ex.: cimento, diária do pedreiro (preenchida ao detalhar produtos)"
             required
             value={fields.description}
           />
@@ -595,7 +767,7 @@ export function ExpenseForm({
         <div className="grid gap-1 min-w-0">
           <CategoryPicker
             categories={categories}
-            onChange={(nextCategoryId) => patchFields({ categoryId: nextCategoryId }, "categoryId")}
+            onChange={handleCategoryChange}
             state={state}
             value={fields.categoryId}
           />
@@ -611,6 +783,28 @@ export function ExpenseForm({
             }}
           />
         ) : null}
+
+        {isChildInstallment ? (
+          <p className="rounded-xl border border-[var(--line)] bg-[var(--surface-soft)] px-3 py-2 text-xs text-[var(--muted)]">
+            Os produtos desta compra ficam vinculados à parcela 1.
+          </p>
+        ) : (
+          <ExpenseItemsEditor
+            editing={editing}
+            mode={itemsMode}
+            onChange={handleItemsChange}
+            onModeChange={handleModeChange}
+            onSuggestCategory={(suggestedCategoryId) => {
+              if (!fieldRevisions.current.categoryId) {
+                patchFields({ categoryId: suggestedCategoryId });
+              }
+            }}
+            products={products}
+            readonly={retrying}
+            rows={itemRows}
+          />
+        )}
+        {inlineError("items")}
 
         {retrying ? (
           <>
