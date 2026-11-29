@@ -9,6 +9,7 @@ export type Database = {
                   Row: {
                     "category_id": string,"created_at": string,"id": string,"owner_id": string,"planned_cents": number,"updated_at": string,"work_id": string
                   }
+                  ComputedFields: never
                   Insert: {
                     "category_id": string,"created_at"?: string,"id"?: string,"owner_id": string,"planned_cents": number,"updated_at"?: string,"work_id": string
                   }
@@ -40,6 +41,7 @@ isOneToOne: false
                   Row: {
                     "created_at": string,"id": string,"kind": string,"name": string,"owner_id": string,"position": number,"updated_at": string,"work_id": string
                   }
+                  ComputedFields: never
                   Insert: {
                     "created_at"?: string,"id"?: string,"kind": string,"name": string,"owner_id": string,"position"?: number,"updated_at"?: string,"work_id": string
                   }
@@ -59,6 +61,7 @@ isOneToOne: false
                   Row: {
                     "created_at": string,"creation_key": string,"expense_id": string | null,"owner_id": string,"payload": NonNullable<Json>,"work_id": string
                   }
+                  ComputedFields: never
                   Insert: {
                     "created_at"?: string,"creation_key": string,"expense_id"?: string | null,"owner_id": string,"payload": NonNullable<Json>,"work_id": string
                   }
@@ -80,10 +83,43 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"expense_items": {
+                  Row: {
+                    "created_at": string,"expense_id": string,"id": string,"owner_id": string,"position": number,"product_id": string,"quantity": number,"total_cents": number,"unit": string,"unit_price_cents": number,"work_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"expense_id": string,"id"?: string,"owner_id": string,"position"?: number,"product_id": string,"quantity": number,"total_cents": number,"unit": string,"unit_price_cents": number,"work_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"expense_id"?: string,"id"?: string,"owner_id"?: string,"position"?: number,"product_id"?: string,"quantity"?: number,"total_cents"?: number,"unit"?: string,"unit_price_cents"?: number,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "expense_items_expense_id_work_id_fkey"
+      columns: ["expense_id","work_id"]
+isOneToOne: false
+      referencedRelation: "expenses"
+      referencedColumns: ["id","work_id"]
+    },{
+      foreignKeyName: "expense_items_product_id_work_id_fkey"
+      columns: ["product_id","work_id"]
+isOneToOne: false
+      referencedRelation: "work_products"
+      referencedColumns: ["id","work_id"]
+    },{
+      foreignKeyName: "expense_items_work_id_owner_id_fkey"
+      columns: ["work_id","owner_id"]
+isOneToOne: false
+      referencedRelation: "works"
+      referencedColumns: ["id","owner_id"]
+    }
+                  ]
                 },"expense_payments": {
                   Row: {
                     "amount_cents": number,"corrects_id": string | null,"created_at": string,"created_by": string | null,"description": string | null,"expense_id": string,"id": string,"method": string | null,"notes": string | null,"owner_id": string,"paid_on": string,"request_key": string,"reversal_reason": string | null,"reversed_at": string | null,"reversed_by": string | null,"work_id": string
                   }
+                  ComputedFields: never
                   Insert: {
                     "amount_cents": number,"corrects_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"expense_id": string,"id"?: string,"method"?: string | null,"notes"?: string | null,"owner_id": string,"paid_on": string,"request_key": string,"reversal_reason"?: string | null,"reversed_at"?: string | null,"reversed_by"?: string | null,"work_id": string
                   }
@@ -115,6 +151,7 @@ isOneToOne: false
                   Row: {
                     "amount_cents": number,"category_id": string,"counterparty": string | null,"created_at": string,"created_by": string | null,"description": string,"due_on": string | null,"id": string,"installment_count": number | null,"installment_group": string | null,"installment_number": number | null,"notes": string | null,"occurred_on": string,"owner_id": string,"paid": boolean,"paid_cents": number,"partial": boolean,"updated_at": string,"work_id": string
                   }
+                  ComputedFields: never
                   Insert: {
                     "amount_cents": number,"category_id": string,"counterparty"?: string | null,"created_at"?: string,"created_by"?: string | null,"description": string,"due_on"?: string | null,"id"?: string,"installment_count"?: number | null,"installment_group"?: string | null,"installment_number"?: number | null,"notes"?: string | null,"occurred_on"?: string,"owner_id": string,"paid"?: boolean,"paid_cents"?: number,"partial"?: boolean,"updated_at"?: string,"work_id": string
                   }
@@ -146,6 +183,7 @@ isOneToOne: false
                   Row: {
                     "days_before": number,"enabled": boolean,"updated_at": string,"user_id": string
                   }
+                  ComputedFields: never
                   Insert: {
                     "days_before"?: number,"enabled"?: boolean,"updated_at"?: string,"user_id"?: string
                   }
@@ -159,6 +197,7 @@ isOneToOne: false
                   Row: {
                     "agreed_cents": number,"created_at": string,"id": string,"kind": string,"name": string,"owner_id": string,"updated_at": string,"work_id": string
                   }
+                  ComputedFields: never
                   Insert: {
                     "agreed_cents": number,"created_at"?: string,"id"?: string,"kind": string,"name": string,"owner_id"?: string,"updated_at"?: string,"work_id": string
                   }
@@ -178,6 +217,7 @@ isOneToOne: false
                   Row: {
                     "auth": string,"created_at": string,"endpoint": string,"id": string,"p256dh": string,"user_id": string
                   }
+                  ComputedFields: never
                   Insert: {
                     "auth": string,"created_at"?: string,"endpoint": string,"id"?: string,"p256dh": string,"user_id"?: string
                   }
@@ -191,6 +231,7 @@ isOneToOne: false
                   Row: {
                     "content_sha256": string | null,"created_at": string,"expense_id": string,"id": string,"mime_type": string,"owner_id": string,"size_bytes": number,"storage_path": string
                   }
+                  ComputedFields: never
                   Insert: {
                     "content_sha256"?: string | null,"created_at"?: string,"expense_id": string,"id"?: string,"mime_type": string,"owner_id": string,"size_bytes": number,"storage_path": string
                   }
@@ -210,6 +251,7 @@ isOneToOne: false
                   Row: {
                     "created_at": string,"created_by": string | null,"entry_on": string,"id": string,"note": string,"owner_id": string,"progress_pct": number | null,"updated_at": string,"weather": string | null,"work_id": string,"workers": number | null
                   }
+                  ComputedFields: never
                   Insert: {
                     "created_at"?: string,"created_by"?: string | null,"entry_on"?: string,"id"?: string,"note": string,"owner_id": string,"progress_pct"?: number | null,"updated_at"?: string,"weather"?: string | null,"work_id": string,"workers"?: number | null
                   }
@@ -229,6 +271,7 @@ isOneToOne: false
                   Row: {
                     "created_at": string,"created_by": string | null,"doc_type": string | null,"expires_on": string | null,"id": string,"kind": string,"mime_type": string,"owner_id": string,"ref_id": string | null,"size_bytes": number,"storage_path": string,"title": string,"work_id": string
                   }
+                  ComputedFields: never
                   Insert: {
                     "created_at"?: string,"created_by"?: string | null,"doc_type"?: string | null,"expires_on"?: string | null,"id"?: string,"kind": string,"mime_type": string,"owner_id": string,"ref_id"?: string | null,"size_bytes": number,"storage_path": string,"title": string,"work_id": string
                   }
@@ -254,6 +297,7 @@ isOneToOne: false
                   Row: {
                     "accepted_at": string | null,"accepted_by": string | null,"created_at": string,"expires_at": string,"invitee_email": string | null,"owner_id": string,"role": string,"token": string,"work_id": string
                   }
+                  ComputedFields: never
                   Insert: {
                     "accepted_at"?: string | null,"accepted_by"?: string | null,"created_at"?: string,"expires_at"?: string,"invitee_email"?: string | null,"owner_id"?: string,"role"?: string,"token"?: string,"work_id": string
                   }
@@ -273,6 +317,7 @@ isOneToOne: false
                   Row: {
                     "agreement_id": string,"amount_cents": number,"created_at": string,"expense_id": string | null,"id": string,"measured_on": string,"note": string | null,"owner_id": string,"percent_cumulative": number,"released_at": string | null,"work_id": string
                   }
+                  ComputedFields: never
                   Insert: {
                     "agreement_id": string,"amount_cents": number,"created_at"?: string,"expense_id"?: string | null,"id"?: string,"measured_on"?: string,"note"?: string | null,"owner_id": string,"percent_cumulative": number,"released_at"?: string | null,"work_id": string
                   }
@@ -304,6 +349,7 @@ isOneToOne: false
                   Row: {
                     "created_at": string,"role": string,"user_id": string,"work_id": string
                   }
+                  ComputedFields: never
                   Insert: {
                     "created_at"?: string,"role"?: string,"user_id": string,"work_id": string
                   }
@@ -323,6 +369,7 @@ isOneToOne: false
                   Row: {
                     "created_at": string,"id": string,"name": string,"owner_id": string,"percent_done": number,"planned_end": string,"planned_start": string,"position": number,"updated_at": string,"work_id": string
                   }
+                  ComputedFields: never
                   Insert: {
                     "created_at"?: string,"id"?: string,"name": string,"owner_id": string,"percent_done"?: number,"planned_end": string,"planned_start": string,"position"?: number,"updated_at"?: string,"work_id": string
                   }
@@ -338,10 +385,43 @@ isOneToOne: false
       referencedColumns: ["id","owner_id"]
     }
                   ]
+                },"work_products": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"default_category_id": string | null,"default_unit": string,"id": string,"name": string,"normalized_name": string,"owner_id": string,"updated_at": string,"work_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"default_category_id"?: string | null,"default_unit"?: string,"id"?: string,"name": string,"normalized_name": string,"owner_id": string,"updated_at"?: string,"work_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"default_category_id"?: string | null,"default_unit"?: string,"id"?: string,"name"?: string,"normalized_name"?: string,"owner_id"?: string,"updated_at"?: string,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "work_products_default_category_id_work_id_fkey"
+      columns: ["default_category_id","work_id"]
+isOneToOne: false
+      referencedRelation: "categories"
+      referencedColumns: ["id","work_id"]
+    },{
+      foreignKeyName: "work_products_default_category_id_work_id_fkey"
+      columns: ["default_category_id","work_id"]
+isOneToOne: false
+      referencedRelation: "work_category_totals"
+      referencedColumns: ["category_id","work_id"]
+    },{
+      foreignKeyName: "work_products_work_id_owner_id_fkey"
+      columns: ["work_id","owner_id"]
+isOneToOne: false
+      referencedRelation: "works"
+      referencedColumns: ["id","owner_id"]
+    }
+                  ]
                 },"work_public_links": {
                   Row: {
                     "created_at": string,"expires_at": string | null,"owner_id": string,"show_budget": boolean,"show_categories": boolean,"show_progress": boolean,"show_totals": boolean,"title": string | null,"token": string,"work_id": string
                   }
+                  ComputedFields: never
                   Insert: {
                     "created_at"?: string,"expires_at"?: string | null,"owner_id"?: string,"show_budget"?: boolean,"show_categories"?: boolean,"show_progress"?: boolean,"show_totals"?: boolean,"title"?: string | null,"token"?: string,"work_id": string
                   }
@@ -361,6 +441,7 @@ isOneToOne: false
                   Row: {
                     "chosen": boolean,"created_at": string,"delivery_days": number | null,"id": string,"note": string | null,"owner_id": string,"quote_id": string,"supplier": string,"total_cents": number,"work_id": string
                   }
+                  ComputedFields: never
                   Insert: {
                     "chosen"?: boolean,"created_at"?: string,"delivery_days"?: number | null,"id"?: string,"note"?: string | null,"owner_id": string,"quote_id": string,"supplier": string,"total_cents": number,"work_id": string
                   }
@@ -386,6 +467,7 @@ isOneToOne: false
                   Row: {
                     "created_at": string,"expense_id": string | null,"id": string,"item": string,"launched_at": string | null,"owner_id": string,"quantity": number,"status": string,"unit": string,"updated_at": string,"work_id": string
                   }
+                  ComputedFields: never
                   Insert: {
                     "created_at"?: string,"expense_id"?: string | null,"id"?: string,"item": string,"launched_at"?: string | null,"owner_id": string,"quantity"?: number,"status"?: string,"unit"?: string,"updated_at"?: string,"work_id": string
                   }
@@ -411,6 +493,7 @@ isOneToOne: false
                   Row: {
                     "created_at": string,"id": string,"min_qty": number,"name": string,"owner_id": string,"unit": string,"work_id": string
                   }
+                  ComputedFields: never
                   Insert: {
                     "created_at"?: string,"id"?: string,"min_qty"?: number,"name": string,"owner_id": string,"unit"?: string,"work_id": string
                   }
@@ -430,6 +513,7 @@ isOneToOne: false
                   Row: {
                     "created_at": string,"expense_id": string | null,"id": string,"item_id": string,"kind": string,"moved_on": string,"note": string | null,"owner_id": string,"qty": number,"work_id": string
                   }
+                  ComputedFields: never
                   Insert: {
                     "created_at"?: string,"expense_id"?: string | null,"id"?: string,"item_id": string,"kind": string,"moved_on"?: string,"note"?: string | null,"owner_id": string,"qty": number,"work_id": string
                   }
@@ -467,6 +551,7 @@ isOneToOne: false
                   Row: {
                     "created_at": string,"expected_end_on": string | null,"id": string,"name": string,"owner_id": string,"status": string,"updated_at": string
                   }
+                  ComputedFields: never
                   Insert: {
                     "created_at"?: string,"expected_end_on"?: string | null,"id"?: string,"name": string,"owner_id"?: string,"status"?: string,"updated_at"?: string
                   }
@@ -481,35 +566,33 @@ isOneToOne: false
           Views: {
             "work_category_totals": {
                   Row: {
-                    "category_id": string | null,"kind": string | null,"name": string | null,"paid_cents": number | null,"pending_cents": number | null,"planned_cents": number | null,"position": number | null,"spent_cents": number | null,"work_id": string | null
+                    "category_id": string,"kind": string,"name": string,"paid_cents": number | null,"pending_cents": number | null,"planned_cents": number | null,"position": number,"spent_cents": number | null,"work_id": string
                   }
-                  Insert: {
-                           "category_id"?: string | null,"kind"?: string | null,"name"?: string | null,"paid_cents"?: never,"pending_cents"?: never,"planned_cents"?: never,"position"?: number | null,"spent_cents"?: never,"work_id"?: string | null
-                         }
-                        Update: {
-                           "category_id"?: string | null,"kind"?: string | null,"name"?: string | null,"paid_cents"?: never,"pending_cents"?: never,"planned_cents"?: never,"position"?: number | null,"spent_cents"?: never,"work_id"?: string | null
-                         }
-                        Relationships: [
+                  ComputedFields: never
+                  Relationships: [
 
                   ]
                 },"work_counterparties": {
                   Row: {
-                    "counterparty": string | null,"work_id": string | null
+                    "counterparty": string | null,"work_id": string
                   }
+                  ComputedFields: never
                   Relationships: [
 
                   ]
                 },"work_month_totals": {
                   Row: {
-                    "expense_count": number | null,"month": string | null,"paid_cents": number | null,"pending_cents": number | null,"spent_cents": number | null,"work_id": string | null
+                    "expense_count": number | null,"month": string | null,"paid_cents": number | null,"pending_cents": number | null,"spent_cents": number | null,"work_id": string
                   }
+                  ComputedFields: never
                   Relationships: [
 
                   ]
                 },"work_stock_balance": {
                   Row: {
-                    "balance": number | null,"item_id": string | null,"min_qty": number | null,"name": string | null,"unit": string | null,"work_id": string | null
+                    "balance": number | null,"item_id": string,"min_qty": number,"name": string,"unit": string,"work_id": string
                   }
+                  ComputedFields: never
                   Insert: {
                            "balance"?: never,"item_id"?: string | null,"min_qty"?: number | null,"name"?: string | null,"unit"?: string | null,"work_id"?: string | null
                          }
@@ -560,11 +643,20 @@ isOneToOne: false
 "launch_quote_offer":
 { Args: { "p_category_id": string,"p_due_on": string,"p_occurred_on": string,"p_quote_id": string,"p_work_id": string }; Returns: string
                            },
+"list_expenses_filtered":
+{ Args: { "p_category_id"?: string,"p_month"?: string,"p_page"?: number,"p_product_id"?: string,"p_situation"?: string,"p_work_id": string }; Returns: Json
+                           },
 "list_expenses_page":
 { Args: { "p_category_id"?: string,"p_month"?: string,"p_page"?: number,"p_situation"?: string,"p_work_id": string }; Returns: Json
                            },
+"list_work_product_summary":
+{ Args: { "p_category_id"?: string,"p_month"?: string,"p_situation"?: string,"p_work_id": string }; Returns: Json
+                           },
 "mark_due_alerts_sent":
 { Args: { "p_expense_ids": (string)[],"p_kind": string,"p_secret": string }; Returns: number
+                           },
+"merge_work_products":
+{ Args: { "p_source_id": string,"p_target_id": string,"p_work_id": string }; Returns: undefined
                            },
 "register_expense_payment":
 { Args: { "p_amount_cents": number,"p_corrects_id"?: string,"p_description"?: string,"p_expense_id": string,"p_method"?: string,"p_notes"?: string,"p_paid_on": string,"p_request_key": string }; Returns: string
@@ -572,8 +664,14 @@ isOneToOne: false
 "release_due_alerts":
 { Args: { "p_expense_ids": (string)[],"p_kind": string,"p_secret": string }; Returns: number
                            },
+"rename_work_product":
+{ Args: { "p_default_category_id"?: string,"p_default_unit": string,"p_name": string,"p_product_id": string,"p_work_id": string }; Returns: undefined
+                           },
 "reverse_expense_payment":
 { Args: { "p_payment_id": string,"p_reason"?: string }; Returns: string
+                           },
+"save_expense_items":
+{ Args: { "p_expense_id": string,"p_items": Json,"p_work_id": string }; Returns: undefined
                            },
 "save_professional_agreement":
 { Args: { "p_agreed_cents": number,"p_kind": string,"p_name": string,"p_owner_id": string,"p_work_id": string }; Returns: string

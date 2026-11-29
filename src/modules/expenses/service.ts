@@ -5,7 +5,15 @@ import { DUPLICATE_WINDOW_DAYS, isPossibleDuplicate } from "./duplicates";
 import { splitInstallments } from "@/lib/money";
 import { readAllPages } from "@/modules/shared/pagination";
 import { dbError, fail, GENERIC_ERROR, type Db, type ServiceResult } from "@/modules/shared/result";
-import { budgetItemInputSchema, categoryInputSchema, expenseInputSchema } from "./schema";
+import type { ExpenseItemSummary, ProductCatalogEntry, WorkProductSummary } from "./products";
+import {
+  budgetItemInputSchema,
+  categoryInputSchema,
+  deleteWorkProductSchema,
+  expenseInputSchema,
+  mergeWorkProductsSchema,
+  renameWorkProductSchema,
+} from "./schema";
 
 // 23503 on expenses: the category or the work was deleted in another tab.
 const EXPENSE_ERRORS = { "23503": "A categoria ou a obra não existe mais. Recarregue a página." };
@@ -19,6 +27,10 @@ const EXPENSE_HINT_ERRORS: Record<string, string> = {
 const expenseWriteError = (error: { code?: string; hint?: string | null; message: string }) =>
   (error.hint && EXPENSE_HINT_ERRORS[error.hint]) ? fail(EXPENSE_HINT_ERRORS[error.hint]) : dbError(error, EXPENSE_ERRORS);
 const CATEGORY_ERRORS = { "23505": "Categoria já existe", "23503": "Categoria tem despesas" };
+const PRODUCT_ERRORS = {
+  "23505": "Já existe outro produto com esse nome. Use Unificar para juntar os dois.",
+  "23503": "Este produto tem compras registradas. Unifique-o com outro produto em vez de excluir.",
+};
 export const MAX_CATEGORIES_PER_WORK = 200;
 
 /** Corta por code point: cortar no meio de um emoji deixa surrogate solto e o Postgres recusa a linha. */
@@ -35,7 +47,16 @@ function installmentDescription(description: string, number: number, count: numb
 export async function saveExpense(db: Db, ownerId: string, input: unknown): Promise<ServiceResult<{ id: string }>> {
   const parsed = expenseInputSchema.safeParse(input);
   if (!parsed.success) return validationFailure(parsed.error);
-  const { id, creationKey, workId, categoryId, occurredOn, amountCents, description, counterparty, notes, paid, partial, dueOn, installments } = parsed.data;
+  const { id, creationKey, workId, categoryId, occurredOn, amountCents, description, counterparty, notes, paid, partial, dueOn, installments, items } = parsed.data;
+  const dbItems = items?.map((item) => ({
+    ...(item.productId ? { product_id: item.productId } : {}),
+    product_name: item.productName,
+    quantity: item.quantity,
+    unit: item.unit,
+    unit_price_cents: item.unitPriceCents,
+    total_cents: item.totalCents,
+  }));
+  const hasItems = Boolean(dbItems && dbItems.length > 0);
   const row = {
     work_id: workId,
     category_id: categoryId,
@@ -73,6 +94,7 @@ export async function saveExpense(db: Db, ownerId: string, input: unknown): Prom
           amount_cents: Number(amount),
           description: installmentDescription(description, i + 1, installments),
           due_on: dues[i],
+          ...(i === 0 && hasItems ? { items: dbItems } : {}),
         })),
       });
       return res.error || !res.data ? fail(GENERIC_ERROR) : { ok: true, data: { id: res.data } };
@@ -96,19 +118,34 @@ export async function saveExpense(db: Db, ownerId: string, input: unknown): Prom
       .select("id, installment_number");
     if (res.error) return dbError(res.error, EXPENSE_ERRORS);
     const first = res.data.find((r) => r.installment_number === 1) ?? res.data[0];
-    return first ? { ok: true, data: { id: first.id } } : fail(GENERIC_ERROR);
+    if (!first) return fail(GENERIC_ERROR);
+    if (hasItems && dbItems) {
+      const itemsRes = await db.rpc("save_expense_items", { p_work_id: workId, p_expense_id: first.id, p_items: dbItems });
+      if (itemsRes.error) return expenseWriteError(itemsRes.error);
+    }
+    return { ok: true, data: { id: first.id } };
   }
   if (!id) {
     if (creationKey) {
-      const res = await db.rpc("create_expense_once", { p_creation_key: creationKey, p_rows: [created] });
+      const payload = hasItems ? { ...created, items: dbItems } : created;
+      const res = await db.rpc("create_expense_once", { p_creation_key: creationKey, p_rows: [payload] });
       return res.error || !res.data ? fail(GENERIC_ERROR) : { ok: true, data: { id: res.data } };
     }
     const res = await db.from("expenses").insert({ ...created, owner_id: ownerId }).select("id").single();
-    return res.error ? dbError(res.error, EXPENSE_ERRORS) : { ok: true, data: { id: res.data.id } };
+    if (res.error) return dbError(res.error, EXPENSE_ERRORS);
+    if (hasItems && dbItems) {
+      const itemsRes = await db.rpc("save_expense_items", { p_work_id: workId, p_expense_id: res.data.id, p_items: dbItems });
+      if (itemsRes.error) return expenseWriteError(itemsRes.error);
+    }
+    return { ok: true, data: { id: res.data.id } };
   }
   const res = await db.from("expenses").update({ ...row, partial }).eq("id", id).select("id");
   if (res.error) return expenseWriteError(res.error);
   if (res.data.length === 0) return fail(GENERIC_ERROR);
+  if (dbItems !== undefined) {
+    const itemsRes = await db.rpc("save_expense_items", { p_work_id: workId, p_expense_id: id, p_items: dbItems });
+    if (itemsRes.error) return expenseWriteError(itemsRes.error);
+  }
   return { ok: true, data: { id } };
 }
 
@@ -215,6 +252,55 @@ const EXPENSE_COLUMNS = "id, category_id, amount_cents, counterparty, descriptio
 export const getExpense = (db: Db, workId: string, expenseId: string) =>
   db.from("expenses").select(EXPENSE_COLUMNS).eq("id", expenseId).eq("work_id", workId).maybeSingle();
 
+export async function listExpenseItems(db: Db, workId: string, expenseId: string): Promise<ExpenseItemSummary[]> {
+  const res = await db
+    .from("expense_items")
+    .select("product_id, quantity, unit, unit_price_cents, total_cents, work_products(name)")
+    .eq("work_id", workId)
+    .eq("expense_id", expenseId)
+    .order("position");
+  if (res.error || !res.data) return [];
+  return res.data.map((row) => {
+    const prod = Array.isArray(row.work_products) ? row.work_products[0] : row.work_products;
+    return {
+      productId: row.product_id,
+      productName: prod?.name ?? "",
+      quantity: Number(row.quantity),
+      unit: row.unit,
+      unitPriceCents: Number(row.unit_price_cents),
+      totalCents: Number(row.total_cents),
+    };
+  });
+}
+
+export async function listWorkProducts(db: Db, workId: string, includeLastPrice = false): Promise<ProductCatalogEntry[]> {
+  const rows = await readAllPages((from, to) =>
+    db
+      .from("work_products")
+      .select("id, name, default_unit, default_category_id")
+      .eq("work_id", workId)
+      .order("name")
+      .range(from, to),
+  );
+  if (!rows) return [];
+  let lastPriceById = new Map<string, number | null>();
+  if (includeLastPrice && rows.length > 0) {
+    const summary = await getWorkProductSummary(db, workId, {});
+    if (summary) {
+      lastPriceById = new Map(summary.products.map((p) => [p.productId, p.lastUnitPriceCents]));
+    }
+  }
+  return rows
+    .map((r) => ({
+      id: r.id,
+      name: r.name,
+      defaultUnit: r.default_unit,
+      defaultCategoryId: r.default_category_id,
+      ...(includeLastPrice ? { lastUnitPriceCents: lastPriceById.get(r.id) ?? null } : {}),
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+}
+
 export async function listCounterparties(db: Db, workId: string): Promise<string[]> {
   const rows = await readAllPages((from, to) =>
     db.from("work_counterparties").select("counterparty").eq("work_id", workId).order("counterparty").range(from, to),
@@ -228,6 +314,7 @@ export interface ExpenseListFilters {
   month?: string;
   categoryId?: string;
   situation?: "pagas" | "a-pagar";
+  productId?: string;
 }
 
 export const EXPENSE_PAGE_SIZE = 50;
@@ -242,8 +329,61 @@ const expensePageSchema = z.object({
   page: z.number().int().positive(),
 });
 
+const expenseItemSummarySchema = z.object({
+  productId: z.uuid(),
+  productName: z.string(),
+  quantity: z.number().positive(),
+  unit: z.string(),
+  unitPriceCents: z.number().int().nonnegative(),
+  totalCents: z.number().int().positive(),
+});
+
+const filteredExpensePageSchema = z.object({
+  expenses: z.array(z.object({
+    id: z.uuid(),
+    category_id: z.uuid(),
+    occurred_on: z.iso.date(),
+    amount_cents: z.number().int().nonnegative(),
+    description: z.string(),
+    counterparty: z.string().nullable(),
+    paid: z.boolean(),
+    due_on: z.iso.date().nullable(),
+    partial: z.boolean(),
+    paid_cents: z.number().int().nonnegative(),
+    product_total_cents: z.number().int().nonnegative().nullable().optional(),
+    items: z.array(expenseItemSummarySchema).default([]),
+  })).max(EXPENSE_PAGE_SIZE),
+  count: z.number().int().nonnegative(),
+  totalCents: z.number().int().nonnegative(),
+  page: z.number().int().positive(),
+});
+
+const productSummarySchema = z.object({
+  products: z.array(z.object({
+    productId: z.uuid(),
+    name: z.string(),
+    defaultUnit: z.string(),
+    defaultCategoryId: z.uuid().nullable(),
+    purchaseCount: z.number().int().nonnegative(),
+    totalCents: z.number().int().nonnegative(),
+    minUnitPriceCents: z.number().int().nonnegative().nullable(),
+    maxUnitPriceCents: z.number().int().nonnegative().nullable(),
+    lastUnitPriceCents: z.number().int().nonnegative().nullable(),
+    lastPurchasedOn: z.iso.date().nullable(),
+    categoryIds: z.array(z.uuid()).default([]),
+    units: z.array(z.object({
+      unit: z.string(),
+      qty: z.number().nonnegative(),
+      totalCents: z.number().int().nonnegative(),
+    })).default([]),
+  })),
+  totalProductsCents: z.number().int().nonnegative(),
+  unitemizedCount: z.number().int().nonnegative(),
+  unitemizedCents: z.number().int().nonnegative(),
+});
+
 /** A página e seus agregados são calculados na mesma sessão/snapshot/RLS. Null é falha, não lista vazia. */
-export async function listExpensesPage(db: Db, workId: string, filters: ExpenseListFilters, requestedPage = 1) {
+export async function listExpensesPage(db: Db, workId: string, filters: Omit<ExpenseListFilters, "productId">, requestedPage = 1) {
   const page = Number.isFinite(requestedPage) ? Math.min(2147483647, Math.max(1, Math.trunc(requestedPage))) : 1;
   const res = await db.rpc("list_expenses_page", {
     p_work_id: workId, p_month: filters.month || undefined, p_category_id: filters.categoryId,
@@ -254,8 +394,78 @@ export async function listExpensesPage(db: Db, workId: string, filters: ExpenseL
   return parsed.success ? parsed.data : null;
 }
 
+/** Versão com filtro por produto e itens estruturados de cada despesa na página. */
+export async function listExpensesFilteredPage(db: Db, workId: string, filters: ExpenseListFilters, requestedPage = 1) {
+  const page = Number.isFinite(requestedPage) ? Math.min(2147483647, Math.max(1, Math.trunc(requestedPage))) : 1;
+  const res = await db.rpc("list_expenses_filtered", {
+    p_work_id: workId,
+    p_month: filters.month || undefined,
+    p_category_id: filters.categoryId,
+    p_situation: filters.situation,
+    p_product_id: filters.productId,
+    p_page: page,
+  });
+  if (res.error) return null;
+  const parsed = filteredExpensePageSchema.safeParse(res.data);
+  return parsed.success ? parsed.data : null;
+}
+
+export async function getWorkProductSummary(
+  db: Db,
+  workId: string,
+  filters: Omit<ExpenseListFilters, "productId">,
+): Promise<WorkProductSummary | null> {
+  const res = await db.rpc("list_work_product_summary", {
+    p_work_id: workId,
+    p_month: filters.month || undefined,
+    p_category_id: filters.categoryId,
+    p_situation: filters.situation,
+  });
+  if (res.error) return null;
+  const parsed = productSummarySchema.safeParse(res.data);
+  return parsed.success ? parsed.data : null;
+}
+
+export async function renameWorkProduct(db: Db, input: unknown): Promise<ServiceResult> {
+  const parsed = renameWorkProductSchema.safeParse(input);
+  if (!parsed.success) return validationFailure(parsed.error);
+  const { workId, productId, name, defaultUnit, defaultCategoryId } = parsed.data;
+  const res = await db.rpc("rename_work_product", {
+    p_work_id: workId,
+    p_product_id: productId,
+    p_name: name,
+    p_default_unit: defaultUnit,
+    p_default_category_id: defaultCategoryId ?? undefined,
+  });
+  if (res.error) return dbError(res.error, PRODUCT_ERRORS);
+  return { ok: true, data: undefined };
+}
+
+export async function mergeWorkProducts(db: Db, input: unknown): Promise<ServiceResult> {
+  const parsed = mergeWorkProductsSchema.safeParse(input);
+  if (!parsed.success) return validationFailure(parsed.error);
+  const { workId, sourceId, targetId } = parsed.data;
+  const res = await db.rpc("merge_work_products", {
+    p_work_id: workId,
+    p_source_id: sourceId,
+    p_target_id: targetId,
+  });
+  if (res.error) return dbError(res.error, PRODUCT_ERRORS);
+  return { ok: true, data: undefined };
+}
+
+export async function deleteWorkProduct(db: Db, input: unknown): Promise<ServiceResult> {
+  const parsed = deleteWorkProductSchema.safeParse(input);
+  if (!parsed.success) return validationFailure(parsed.error);
+  const { workId, productId } = parsed.data;
+  const res = await db.from("work_products").delete().eq("id", productId).eq("work_id", workId).select("id");
+  if (res.error) return dbError(res.error, PRODUCT_ERRORS);
+  if (res.data.length === 0) return fail(GENERIC_ERROR);
+  return { ok: true, data: undefined };
+}
+
 /** Todas as despesas da obra que batem com os filtros, sem o corte de 1000 linhas. Null se a leitura falhar. */
-export async function listExpenses(db: Db, workId: string, filters: ExpenseListFilters) {
+export async function listExpenses(db: Db, workId: string, filters: Omit<ExpenseListFilters, "productId">) {
   return readAllPages((from, to) => {
     let query = db
       .from("expenses")

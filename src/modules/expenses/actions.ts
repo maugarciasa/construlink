@@ -11,7 +11,7 @@ import { attachReceipts, countReceipts, deleteExpenseWithReceipts, receiptFilesE
 import { normalizeScanMimeType } from "@/modules/assistant/receipt-workflow";
 import { ARCHIVED_WORK_ERROR, isArchivedWork } from "@/modules/works/archived";
 import { expenseInputSchema, paymentInputSchema, reversePaymentSchema } from "./schema";
-import { deleteCategory, findDuplicateReceipt, findPossibleDuplicate, markExpensePaid, saveBudgetItem, saveCategory, saveExpense } from "./service";
+import { deleteCategory, deleteWorkProduct, findDuplicateReceipt, findPossibleDuplicate, markExpensePaid, mergeWorkProducts, renameWorkProduct, saveBudgetItem, saveCategory, saveExpense } from "./service";
 import { registerPayment, reversePayment } from "./payments";
 import { validationFailure } from "@/modules/shared/field-errors";
 
@@ -173,4 +173,50 @@ export async function saveBudgetItemAction(_prev: ActionState, formData: FormDat
   const s = await requireWorkRole(input.workId, "owner");
   if (!("db" in s)) return s;
   return done(await saveBudgetItem(s.db, s.userId, input), input.workId, "Orçamento salvo");
+}
+
+export async function renameWorkProductAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const workId = formText(formData, "workId");
+  const s = await requireWorkRole(workId, "owner");
+  if (!("db" in s)) return s;
+  return done(
+    await renameWorkProduct(s.db, {
+      workId,
+      productId: formText(formData, "productId"),
+      name: formText(formData, "name"),
+      defaultUnit: formText(formData, "defaultUnit"),
+      defaultCategoryId: formText(formData, "defaultCategoryId") || null,
+    }),
+    workId,
+    "Produto atualizado",
+  );
+}
+
+export async function mergeWorkProductsAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const workId = formText(formData, "workId");
+  const s = await requireWorkRole(workId, "owner");
+  if (!("db" in s)) return s;
+  return done(
+    await mergeWorkProducts(s.db, {
+      workId,
+      sourceId: formText(formData, "sourceId"),
+      targetId: formText(formData, "targetId"),
+    }),
+    workId,
+    "Produtos unificados",
+  );
+}
+
+export async function deleteWorkProductAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const workId = formText(formData, "workId");
+  const s = await requireWorkRole(workId, "owner");
+  if (!("db" in s)) return s;
+  return done(
+    await deleteWorkProduct(s.db, {
+      workId,
+      productId: formText(formData, "productId"),
+    }),
+    workId,
+    "Produto excluído",
+  );
 }

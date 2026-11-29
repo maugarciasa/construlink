@@ -30,6 +30,9 @@ vi.mock("@/modules/works/queries", () => ({
 vi.mock("@/modules/expenses/service", () => ({
   EXPENSE_PAGE_SIZE: 50,
   listExpensesPage: vi.fn(async () => ({ expenses: [], count: 0, totalCents: 0, page: 1 })),
+  listExpensesFilteredPage: vi.fn(async () => ({ expenses: [], count: 0, totalCents: 0, page: 1 })),
+  getWorkProductSummary: vi.fn(async () => ({ products: [], totalProductsCents: 0, unitemizedCount: 0, unitemizedCents: 0 })),
+  listWorkProducts: vi.fn(async () => []),
 }));
 
 import RootLayout, { THEME_INIT_SCRIPT } from "@/app/layout";
