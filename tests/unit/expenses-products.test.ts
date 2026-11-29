@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   session: vi.fn(),
   access: vi.fn(),
+  archived: false,
   services: {
     saveExpense: vi.fn(),
     findPossibleDuplicate: vi.fn(),
@@ -35,7 +36,7 @@ vi.mock("@/modules/sharing/access", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   getWorkAccess: mocks.access,
 }));
-vi.mock("@/modules/works/archived", () => ({ ARCHIVED_WORK_ERROR: "arquivada", isArchivedWork: async () => false }));
+vi.mock("@/modules/works/archived", () => ({ ARCHIVED_WORK_ERROR: "arquivada", isArchivedWork: async () => mocks.archived }));
 vi.mock("@/modules/expenses/service", () => mocks.services);
 vi.mock("@/modules/expenses/receipts", () => mocks.services);
 vi.mock("@/modules/expenses/payments", () => mocks.services);
@@ -175,6 +176,7 @@ describe("form-input, schema e rascunho offline com itens", () => {
 describe("actions de padronização de produtos (somente dono)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.archived = false;
     mocks.session.mockResolvedValue({ db: {}, userId: "user" });
     mocks.access.mockResolvedValue({ role: "owner", ownerId: "user" });
   });
@@ -205,10 +207,22 @@ describe("actions de padronização de produtos (somente dono)", () => {
     expect(mocks.services.mergeWorkProducts).not.toHaveBeenCalled();
     expect(mocks.services.deleteWorkProduct).not.toHaveBeenCalled();
   });
+
+  it("bloqueia padronização e exclusão em obra arquivada", async () => {
+    mocks.archived = true;
+    expect(await renameWorkProductAction({}, makeForm({ productId: PROD_1, name: "Cimento", defaultUnit: "sc" }))).toEqual({
+      error: "arquivada",
+    });
+    expect(await mergeWorkProductsAction({}, makeForm({ sourceId: PROD_1, targetId: PROD_2 }))).toEqual({ error: "arquivada" });
+    expect(await deleteWorkProductAction({}, makeForm({ productId: PROD_1 }))).toEqual({ error: "arquivada" });
+    expect(mocks.services.renameWorkProduct).not.toHaveBeenCalled();
+    expect(mocks.services.mergeWorkProducts).not.toHaveBeenCalled();
+    expect(mocks.services.deleteWorkProduct).not.toHaveBeenCalled();
+  });
 });
 
 describe("renderização SSR de ExpenseForm e ProductConsolidation", () => {
-  it("renderiza editor estruturado de produtos no formulário de despesa", () => {
+  it("renderiza editor estruturado de produtos no formulário de despesa com combobox acessível", () => {
     const html = renderToStaticMarkup(
       React.createElement(ExpenseForm, {
         workId: WORK,
@@ -222,9 +236,11 @@ describe("renderização SSR de ExpenseForm e ProductConsolidation", () => {
     expect(html).toContain("Adicionar produto");
     expect(html).toContain("Valor unit. (R$)");
     expect(html).toContain("Total item (R$)");
+    expect(html).toContain('role="combobox"');
+    expect(html).toContain("data-expense-items-editor");
   });
 
-  it("renderiza tabela consolidada e aviso de lançamentos sem detalhamento", () => {
+  it("renderiza tabela consolidada sem data-actions sobreposto e com aviso de não detalhados", () => {
     const html = renderToStaticMarkup(
       React.createElement(ProductConsolidation, {
         workId: WORK,
@@ -258,6 +274,8 @@ describe("renderização SSR de ExpenseForm e ProductConsolidation", () => {
     expect(html).toContain("30 sc");
     expect(html).toContain("1.140,00");
     expect(html).toContain("Padronizar");
+    expect(html).toContain("product-actions-cell");
+    expect(html).not.toContain('data-actions=""');
     expect(html).toContain("1 lançamento sem produtos detalhados");
   });
 });

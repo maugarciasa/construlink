@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Sparkles, Store } from "lucide-react";
 import { Button, Card, FieldError, FieldLabel, Input } from "@/components/ui";
-import { centsToInput } from "@/lib/format";
+import { centsToInput, formatBRL } from "@/lib/format";
 import { triggerHaptic } from "@/lib/haptics";
 import { brlToCents } from "@/lib/form";
 import { scanReceiptAction, type VoiceExpenseData } from "@/modules/assistant/actions";
@@ -45,6 +45,7 @@ const FIELD_INPUT_SELECTOR: Record<string, string> = {
   installments: '[name="installments"]',
   counterparty: '[name="counterparty"]',
   notes: '[name="notes"]',
+  items: '[data-expense-items-editor] [aria-invalid="true"], [data-expense-items-editor] input',
 };
 
 export interface ExpenseFormValues {
@@ -323,13 +324,19 @@ export function ExpenseForm({
   }, [state, canMarkPaid, listHref, router]);
 
   function handleItemsChange(nextRows: ExpenseItemDraftRow[]) {
+    const prevSumCents = sumDraftRowsCents(itemRowsRef.current);
     itemRowsRef.current = nextRows;
     setItemRows(nextRows);
     const nextSumCents = sumDraftRowsCents(nextRows);
     const nextSummary = summarizeDraftRows(nextRows);
+    const currentAmountText = fieldsRef.current.amount.trim();
+    const currentAmountCents = brlToCents(fieldsRef.current.amount);
+    const canSyncAmount = !retrying && (!currentAmountText || currentAmountCents === prevSumCents);
     const patch: Partial<ExpenseFieldsState> = {};
-    if (!retrying && nextSumCents > 0) {
+    if (canSyncAmount && nextSumCents > 0) {
       patch.amount = centsToInput(nextSumCents);
+    } else if (canSyncAmount && prevSumCents > 0 && nextSumCents === 0) {
+      patch.amount = "";
     }
     if (!customDescription && nextSummary) {
       patch.description = nextSummary;
@@ -344,8 +351,8 @@ export function ExpenseForm({
       const sum = sumDraftRowsCents(itemRowsRef.current);
       const summary = summarizeDraftRows(itemRowsRef.current);
       const patch: Partial<ExpenseFieldsState> = {};
-      if (!retrying && sum > 0) patch.amount = centsToInput(sum);
-      if (!customDescription && summary) patch.description = summary;
+      if (!retrying && sum > 0 && !fieldsRef.current.amount.trim()) patch.amount = centsToInput(sum);
+      if (!customDescription && summary && !fieldsRef.current.description.trim()) patch.description = summary;
       if (Object.keys(patch).length) patchFields(patch);
     }
   }
@@ -564,10 +571,17 @@ export function ExpenseForm({
         filled.push("categoryId");
       }
       if (Object.keys(patch).length) patchFields(patch);
-      prefillItemFromAi(
-        unchanged("description") ? data.description : null,
-        unchanged("amount") ? data.amountCents : null,
-      );
+      const voiceCategoryId = patch.categoryId ?? current.categoryId;
+      const voiceCategoryKind = categories.find((c) => c.id === voiceCategoryId)?.kind;
+      const hasTypedItem = itemRowsRef.current.some((r) => r.productName.trim() || r.total.trim());
+      if (voiceCategoryKind === "labor" && !modeLocked && !isChildInstallment && !hasTypedItem) {
+        setItemsMode("simple");
+      } else {
+        prefillItemFromAi(
+          unchanged("description") ? data.description : null,
+          unchanged("amount") ? data.amountCents : null,
+        );
+      }
       bump(...filled);
       if (filled.length) {
         triggerHaptic("light");
@@ -699,7 +713,25 @@ export function ExpenseForm({
               />
             </div>
             {itemsSumCents > 0 ? (
-              <p className="text-xs text-[var(--muted)] tabular-nums">Atualizado pela soma dos produtos.</p>
+              brlToCents(fields.amount) === itemsSumCents ? (
+                <p className="text-xs text-[var(--muted)] tabular-nums">Atualizado pela soma dos produtos.</p>
+              ) : (
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--muted)] tabular-nums">
+                  <span>Soma dos produtos: {formatBRL(itemsSumCents)}</span>
+                  {!retrying ? (
+                    <button
+                      className="inline-flex min-h-11 items-center font-semibold text-[var(--accent)] hover:underline"
+                      onClick={() => {
+                        bump("amount");
+                        patchFields({ amount: centsToInput(itemsSumCents) }, "amount");
+                      }}
+                      type="button"
+                    >
+                      Usar soma
+                    </button>
+                  ) : null}
+                </div>
+              )
             ) : null}
             {inlineError("amountCents")}
             {hint("amount")}
@@ -791,6 +823,7 @@ export function ExpenseForm({
         ) : (
           <ExpenseItemsEditor
             editing={editing}
+            itemsError={state.error && !duplicate ? state.fieldErrors?.items : undefined}
             mode={itemsMode}
             onChange={handleItemsChange}
             onModeChange={handleModeChange}
@@ -804,7 +837,6 @@ export function ExpenseForm({
             rows={itemRows}
           />
         )}
-        {inlineError("items")}
 
         {retrying ? (
           <>

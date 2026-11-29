@@ -179,6 +179,7 @@ export async function renameWorkProductAction(_prev: ActionState, formData: Form
   const workId = formText(formData, "workId");
   const s = await requireWorkRole(workId, "owner");
   if (!("db" in s)) return s;
+  if (await isArchivedWork(s.db, workId)) return { error: ARCHIVED_WORK_ERROR };
   return done(
     await renameWorkProduct(s.db, {
       workId,
@@ -196,6 +197,7 @@ export async function mergeWorkProductsAction(_prev: ActionState, formData: Form
   const workId = formText(formData, "workId");
   const s = await requireWorkRole(workId, "owner");
   if (!("db" in s)) return s;
+  if (await isArchivedWork(s.db, workId)) return { error: ARCHIVED_WORK_ERROR };
   return done(
     await mergeWorkProducts(s.db, {
       workId,
@@ -211,6 +213,7 @@ export async function deleteWorkProductAction(_prev: ActionState, formData: Form
   const workId = formText(formData, "workId");
   const s = await requireWorkRole(workId, "owner");
   if (!("db" in s)) return s;
+  if (await isArchivedWork(s.db, workId)) return { error: ARCHIVED_WORK_ERROR };
   return done(
     await deleteWorkProduct(s.db, {
       workId,
