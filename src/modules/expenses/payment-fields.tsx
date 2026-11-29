@@ -6,7 +6,7 @@ import { FieldLabel, Input } from "@/components/ui";
 import { installmentSummary } from "./form-helpers";
 
 const choice =
-  "flex min-h-11 min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-2 py-1.5 text-center text-xs sm:text-sm font-semibold transition-colors has-checked:border-[var(--action)] has-checked:bg-[var(--surface-soft)] has-checked:text-[var(--accent)] has-focus-visible:outline has-focus-visible:outline-[3px] has-focus-visible:outline-offset-2 has-focus-visible:outline-[var(--focus)]";
+  "flex min-h-11 min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[var(--input-border)] bg-[var(--surface)] px-2 py-1.5 text-center text-xs sm:text-sm font-semibold transition-colors has-checked:border-[var(--action)] has-checked:bg-[var(--surface-soft)] has-checked:text-[var(--accent)] has-focus-visible:outline has-focus-visible:outline-[3px] has-focus-visible:outline-offset-2 has-focus-visible:outline-[var(--focus)]";
 
 /**
  * Já paguei / Vou pagar depois / Vou pagar aos poucos. Envia `paid` ("1", "0" ou "p"), `dueOn`
@@ -50,7 +50,7 @@ export function PaymentFields({
   const later = !paid && !partial;
 
   return (
-    <fieldset className="grid gap-2">
+    <fieldset aria-invalid={Boolean(state.error && state.fieldErrors?.paid) || undefined} className="grid gap-2">
       <legend className="field-label mb-1">Pagamento</legend>
       <div className={canMarkPaid ? "grid grid-cols-1 min-[360px]:grid-cols-3 gap-1.5" : "grid grid-cols-1 min-[360px]:grid-cols-2 gap-1.5"}>
         {canMarkPaid ? (
@@ -80,7 +80,7 @@ export function PaymentFields({
       </div>
       {installmentLabel ? <p className="text-xs text-[var(--muted)]">{installmentLabel}</p> : null}
       {/* Na edição o serviço grava due_on = dueOn ?? null: reenviar o vencimento mesmo quando já pago. */}
-      {paid && !partial && editing && dueOn ? <input {...fieldErrorProps(state, "dueOn", "expense-error")} name="dueOn" type="hidden" value={dueOn} /> : null}
+      {paid && !partial && editing && dueOn ? <input name="dueOn" type="hidden" value={dueOn} /> : null}
       {later ? (
         <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2 sm:gap-3 pt-1 min-w-0">
           <div className="grid gap-1 min-w-0">

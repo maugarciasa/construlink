@@ -30,19 +30,41 @@ const NfeKeyField = dynamic(() => import("./nfe-key-field").then((m) => m.NfeKey
 
 /** Atalhos de um toque no topo do formulário: foto e voz preenchem os campos de forma ágil no mobile. */
 export function ReceiptQuickActions({
-  workId, transcript, prepareVoiceResult, photos, fileRef, scanning, scanError, onPick,
+  workId,
+  transcript,
+  resetKey = 0,
+  prepareVoiceResult,
+  photos,
+  fileRef,
+  scanning,
+  scanError,
+  onPick,
+  onRemoveAll,
+  onRemoveAt,
 }: {
   workId: string;
   transcript: string;
+  resetKey?: number;
   prepareVoiceResult: () => (data: VoiceExpenseData) => void;
   photos: ReturnType<typeof useReceiptPhotos>;
   fileRef: RefObject<HTMLInputElement | null>;
   scanning: boolean;
   scanError?: string;
   onPick: (event: ChangeEvent<HTMLInputElement>) => void;
+  onRemoveAll: () => void;
+  onRemoveAt: (index: number) => void;
 }) {
-  const { fileNames } = photos;
+  const { fileNames, preparingPhotos } = photos;
   const photoLabel = fileNames.length > 1 ? `${fileNames.length} fotos: ${fileNames.join(", ")}` : fileNames[0];
+  const busy = preparingPhotos || scanning;
+  const statusText = preparingPhotos
+    ? "Preparando fotos…"
+    : scanning
+      ? "Lendo a nota…"
+      : fileNames.length
+        ? `${fileNames.length} ${fileNames.length === 1 ? "arquivo selecionado" : "arquivos selecionados"}.`
+        : "";
+
   return (
     <div className="grid gap-2">
       <div className="receipt-quick grid grid-cols-2 gap-2">
@@ -60,7 +82,9 @@ export function ReceiptQuickActions({
           type="file"
         />
         <button
+          aria-busy={busy || undefined}
           className="ui-button ui-button-secondary w-full min-w-0"
+          disabled={busy}
           onClick={() => fileRef.current?.click()}
           type="button"
         >
@@ -68,32 +92,49 @@ export function ReceiptQuickActions({
             <Camera aria-hidden="true" size={16} />
             {/* The button's accessible name stays "Foto da nota"; the reading/file-name state is visual only. */}
             <span className="sr-only">Foto da nota</span>
-            <span aria-hidden="true" className="min-w-0 truncate">{scanning ? "Lendo a nota…" : photoLabel || "Foto da nota"}</span>
+            <span aria-hidden="true" className="min-w-0 truncate">
+              {preparingPhotos ? "Preparando foto…" : scanning ? "Lendo a nota…" : photoLabel || "Foto da nota"}
+            </span>
           </span>
         </button>
-        <VoiceRecorder prepareResult={prepareVoiceResult} workId={workId} />
+        <VoiceRecorder key={resetKey} prepareResult={prepareVoiceResult} workId={workId} />
       </div>
-      <span className="sr-only" role="status">{scanning ? "Lendo a nota…" : ""}</span>
+      <span className="sr-only" role="status">{statusText}</span>
       {photos.photoError ? <FieldError id="photo-error">{photos.photoError}</FieldError> : null}
       {scanError ? <FieldError id="scan-error">{scanError}</FieldError> : null}
-      {photos.fileNames.length > 0 ? (
-        <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface-soft)] px-3 py-1.5 text-xs">
-          <span className="inline-flex items-center gap-1.5 truncate font-medium text-[var(--text)]">
-            <Paperclip aria-hidden="true" size={13} className="shrink-0 text-[var(--muted)]" />
-            <span className="truncate">{photoLabel}</span>
-          </span>
-          <button
-            aria-label="Remover fotos selecionadas"
-            className="inline-flex items-center gap-1 font-semibold text-[var(--muted)] hover:text-[var(--danger-text)] transition-colors p-1 shrink-0"
-            onClick={() => {
-              photos.clear();
-              if (fileRef.current) fileRef.current.value = "";
-            }}
-            type="button"
-          >
-            <X aria-hidden="true" size={14} />
-            <span>Remover</span>
-          </button>
+      {fileNames.length > 0 ? (
+        <div className="grid gap-1.5 rounded-xl border border-[var(--input-border)] bg-[var(--surface-soft)] px-3 py-1.5 text-xs">
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 truncate font-medium text-[var(--text)]">
+              <Paperclip aria-hidden="true" size={13} className="shrink-0 text-[var(--muted)]" />
+              <span className="truncate">{photoLabel}</span>
+            </span>
+            <button
+              aria-label="Remover fotos selecionadas"
+              className="inline-flex items-center gap-1 font-semibold text-[var(--muted)] hover:text-[var(--danger-text)] transition-colors px-2 py-1 shrink-0"
+              onClick={onRemoveAll}
+              type="button"
+            >
+              <X aria-hidden="true" size={14} />
+              <span>{fileNames.length > 1 ? "Remover todas" : "Remover"}</span>
+            </button>
+          </div>
+          {fileNames.length > 1 ? (
+            <div className="flex flex-wrap gap-1.5">
+              {fileNames.map((name, index) => (
+                <button
+                  aria-label={`Remover ${name}`}
+                  className="inline-flex min-h-11 items-center gap-1 rounded-full border border-[var(--input-border)] bg-[var(--surface)] px-2.5 py-1 text-xs font-medium text-[var(--text)] hover:border-[var(--danger)] hover:text-[var(--danger-text)] transition-colors"
+                  key={`${name}-${index}`}
+                  onClick={() => onRemoveAt(index)}
+                  type="button"
+                >
+                  <span className="max-w-[10rem] truncate">{name}</span>
+                  <X aria-hidden="true" size={12} />
+                </button>
+              ))}
+            </div>
+          ) : null}
         </div>
       ) : null}
       {transcript ? <p className="text-xs text-[var(--muted)]">Entendi: “{transcript}”. Confira os campos antes de salvar.</p> : null}
@@ -101,11 +142,22 @@ export function ReceiptQuickActions({
   );
 }
 
-/** Bloco "Foto, voz ou chave da nota" do formulário de despesa; o estado fica no formulário. */
+/** Bloco "Chave e fotos da nota" do formulário de despesa; o estado fica no formulário. */
 export function ReceiptOptions({
-  open, workId, receipts, canDelete, nfe, photos, scanning, onRead, fileRef, onPick,
+  open,
+  resetKey = 0,
+  workId,
+  receipts,
+  canDelete,
+  nfe,
+  photos,
+  scanning,
+  onRead,
+  fileRef,
+  onCameraCapture,
 }: {
   open: boolean;
+  resetKey?: number;
   workId: string;
   receipts: { id: string; url: string; mimeType: string }[];
   canDelete: boolean;
@@ -113,28 +165,20 @@ export function ReceiptOptions({
   photos: ReturnType<typeof useReceiptPhotos>;
   scanning: boolean;
   onRead: () => void;
-  fileRef?: RefObject<HTMLInputElement | null>;
-  onPick?: (event: ChangeEvent<HTMLInputElement>) => void;
+  fileRef: RefObject<HTMLInputElement | null>;
+  onCameraCapture: (files: File[]) => void;
 }) {
-  const opened = useStickyOpen(open);
+  const details = useStickyOpen(open, resetKey);
 
   function handleCameraCapture(event: ChangeEvent<HTMLInputElement>) {
     const captured = Array.from(event.target.files ?? []);
     event.currentTarget.value = "";
-    if (fileRef?.current && captured.length && onPick) {
-      const transfer = new DataTransfer();
-      if (!photos.photoError) {
-        for (const existing of Array.from(fileRef.current.files ?? [])) transfer.items.add(existing);
-      }
-      for (const file of captured) transfer.items.add(file);
-      fileRef.current.files = transfer.files;
-      onPick({ currentTarget: fileRef.current, target: fileRef.current } as ChangeEvent<HTMLInputElement>);
-    }
+    if (captured.length) onCameraCapture(captured);
   }
 
   return (
-    <details className="expense-options" open={opened ? true : undefined}>
-      <summary><Camera aria-hidden="true" size={18} />Foto, voz ou chave da nota</summary>
+    <details className="expense-options" onToggle={details.onToggle} open={details.open}>
+      <summary><Camera aria-hidden="true" size={18} />Chave e fotos da nota</summary>
       <div className="grid gap-2.5 pt-2">
         <NfeKeyField notice={nfe.notice} onKey={nfe.onKey} onValueChange={nfe.onChange} value={nfe.text} />
 
@@ -142,34 +186,31 @@ export function ReceiptOptions({
           <p className="field-label mb-0">Foto da nota (opcional)</p>
           <p className="text-xs text-[var(--muted)]">Até {MAX_RECEIPT_FILES} fotos. A leitura da primeira começa assim que ela é escolhida.</p>
           <div className="flex flex-wrap items-center gap-2">
-            {fileRef && onPick ? (
-              <>
-                <input
-                  accept="image/*"
-                  capture="environment"
-                  className="peer sr-only"
-                  id="receipt-camera"
-                  onChange={handleCameraCapture}
-                  type="file"
-                />
-                <label
-                  className="ui-button ui-button-secondary cursor-pointer inline-flex items-center gap-1.5 text-xs sm:text-sm peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--focus)]"
-                  htmlFor="receipt-camera"
-                >
-                  <Camera aria-hidden="true" size={16} />
-                  <span>Tirar foto na obra</span>
-                </label>
-                <Button
-                  className="text-xs sm:text-sm"
-                  onClick={() => fileRef.current?.click()}
-                  type="button"
-                  variant="secondary"
-                >
-                  <Paperclip aria-hidden="true" size={16} />
-                  <span>Escolher arquivo ou PDF</span>
-                </Button>
-              </>
-            ) : null}
+            <input
+              accept="image/jpeg,image/png,image/webp"
+              capture="environment"
+              className="peer sr-only"
+              id="receipt-camera"
+              onChange={handleCameraCapture}
+              type="file"
+            />
+            <label
+              className="ui-button ui-button-secondary cursor-pointer inline-flex items-center gap-1.5 text-xs sm:text-sm peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--focus)]"
+              htmlFor="receipt-camera"
+            >
+              <Camera aria-hidden="true" size={16} />
+              <span>Tirar foto na obra</span>
+            </label>
+            <Button
+              className="text-xs sm:text-sm"
+              disabled={scanning || photos.preparingPhotos}
+              onClick={() => fileRef.current?.click()}
+              type="button"
+              variant="secondary"
+            >
+              <Paperclip aria-hidden="true" size={16} />
+              <span>Escolher arquivo ou PDF</span>
+            </Button>
             {photos.fileNames.length ? (
               <Button disabled={scanning || photos.preparingPhotos || Boolean(photos.photoError)} onClick={onRead} type="button" variant="quiet">
                 <ScanLine aria-hidden="true" size={16} />

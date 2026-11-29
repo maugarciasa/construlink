@@ -7,6 +7,8 @@
   --landing-line: #dbe1e6;
   --landing-track: #e9eef2;
   --landing-bar: var(--action, #0071e3);
+  --landing-badge-bg: color-mix(in srgb, #0066cc 10%, var(--landing-surface));
+  --landing-badge-fg: color-mix(in srgb, #0066cc 82%, var(--landing-ink));
   min-height: 100dvh;
   background: var(--landing-canvas);
   color: var(--landing-ink);
@@ -54,7 +56,7 @@
 .notice p { margin-top: 8px; color: var(--landing-muted); font-size: 14px; }
 .preview { min-width: 0; padding: 20px; background: var(--landing-surface); border: 1px solid var(--landing-line); border-radius: 16px; box-shadow: 0 4px 20px -2px rgb(27 38 49 / 6%), 0 1px 4px -1px rgb(27 38 49 / 4%); }
 .caption { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 16px; padding-bottom: 16px; border-bottom: 1px solid var(--landing-line); font-size: 13px; line-height: 1.5; color: var(--landing-muted); }
-.caption span:first-child { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 6px; background: color-mix(in srgb, var(--landing-bar) 12%, transparent); color: var(--landing-bar); font-weight: 600; font-size: 12px; }
+.caption span:first-child { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 6px; background: var(--landing-badge-bg); color: var(--landing-badge-fg); font-weight: 600; font-size: 12px; }
 .workHeading { padding-top: 16px; }
 .workHeading p { color: var(--landing-muted); font-size: 13px; }
 .workHeading h2 { margin-top: 4px; font-size: 20px; line-height: 1.3; letter-spacing: -.03em; }
@@ -145,6 +147,8 @@
   --landing-line: #334454;
   --landing-track: #2a3b4a;
   --landing-bar: #3894f7;
+  --landing-badge-bg: color-mix(in srgb, var(--landing-bar) 18%, var(--landing-surface));
+  --landing-badge-fg: color-mix(in srgb, var(--landing-bar) 35%, var(--landing-ink));
   color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
@@ -156,6 +160,8 @@
     --landing-line: #334454;
     --landing-track: #2a3b4a;
     --landing-bar: #3894f7;
+    --landing-badge-bg: color-mix(in srgb, var(--landing-bar) 18%, var(--landing-surface));
+    --landing-badge-fg: color-mix(in srgb, var(--landing-bar) 35%, var(--landing-ink));
     color-scheme: dark;
   }
 }

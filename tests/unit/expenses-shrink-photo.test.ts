@@ -32,6 +32,23 @@ describe("receipt photo shrinking", () => {
     expect(await shrinkPhoto(small)).toBe(small);
   });
 
+  it("converts unsupported image MIME types (like small HEIC) to JPEG", async () => {
+    const close = vi.fn();
+    vi.stubGlobal("createImageBitmap", async () => ({ width: 800, height: 600, close }));
+    const context = { fillStyle: "", fillRect: vi.fn(), drawImage: vi.fn() };
+    vi.stubGlobal("document", {
+      createElement: () => ({
+        getContext: () => context,
+        toBlob: (done: (blob: Blob) => void) => done(new Blob([new Uint8Array(500)], { type: "image/jpeg" })),
+      }),
+    });
+    const heic = new File([new Uint8Array(100)], "nota.heic", { type: "image/heic" });
+    const converted = await shrinkPhoto(heic);
+    expect(converted.type).toBe("image/jpeg");
+    expect(converted.name).toBe("nota.jpg");
+    expect(close).toHaveBeenCalledTimes(1);
+  });
+
   it("falls back to the original when the browser cannot decode it", async () => {
     // Node has no createImageBitmap: the failure path must return the file, never throw.
     const big = new File([new Uint8Array(2 * 1024 * 1024)], "nota.jpg", { type: "image/jpeg" });

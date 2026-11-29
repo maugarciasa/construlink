@@ -1,6 +1,7 @@
 "use client";
 
 import { startTransition, useActionState, useEffect, useRef, useState, useTransition, type ChangeEvent, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Sparkles, Store } from "lucide-react";
 import { Button, Card, FieldError, FieldLabel, Input } from "@/components/ui";
@@ -8,18 +9,17 @@ import { centsToInput } from "@/lib/format";
 import { triggerHaptic } from "@/lib/haptics";
 import { brlToCents } from "@/lib/form";
 import { scanReceiptAction, type VoiceExpenseData } from "@/modules/assistant/actions";
-import { FieldMessages } from "@/modules/shared/field-messages";
 import { fieldErrorProps } from "@/modules/shared/field-errors";
-import { useStickyOpen } from "@/modules/shared/use-sticky-open";
 import type { ActionState } from "@/modules/shared/result";
+import { useStickyOpen } from "@/modules/shared/use-sticky-open";
 import { CategoryPicker, LaborCalculator, type CategoryOption } from "./category-picker";
 import { DeleteExpenseForm } from "./delete-expense-form";
+import { useDraftUser } from "./draft-user";
 import { DuplicateNotice } from "./duplicate-notice";
 import { saveOrQueue } from "./expense-save";
 import { retryExpenseId } from "./form-helpers";
 import { dateForNfeMonth, notesWithNfeKey, type NfeKey } from "./nfe-key";
 import { NFE_VALUE_NOTICE } from "./nfe-key-field";
-import { useDraftUser } from "./draft-user";
 import { offlineMessageOrThrow, QUEUED_MESSAGE } from "./offline-draft";
 import { PaymentFields } from "./payment-fields";
 import { ReceiptOptions, ReceiptQuickActions } from "./receipt-options";
@@ -53,6 +53,19 @@ export interface ExpenseFormValues {
   installmentCount?: number;
 }
 
+interface ExpenseFieldsState {
+  amount: string;
+  occurredOn: string;
+  description: string;
+  counterparty: string;
+  notes: string;
+  categoryId: string;
+  paid: boolean;
+  partial: boolean;
+  dueOn: string;
+  installments: string;
+}
+
 export function ExpenseForm({
   workId,
   categories,
@@ -79,49 +92,77 @@ export function ExpenseForm({
   const userId = useDraftUser();
   const listHref = `/obras/${workId}/despesas`;
   const [state, save, saving] = useActionState<ActionState, FormData>((prev, body) => saveOrQueue(userId, prev, body), {});
+
   const amountRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const duplicateRef = useRef<HTMLDivElement>(null);
 
-  const [amount, setAmount] = useState(values.amount);
-  const [occurredOn, setOccurredOn] = useState(values.occurredOn);
-  const [description, setDescription] = useState(values.description);
-  const [counterparty, setCounterparty] = useState(values.counterparty);
-  const [notes, setNotes] = useState(values.notes);
-  const [categoryId, setCategoryId] = useState(values.categoryId ?? categories[0]?.id ?? "");
-  const [paid, setPaid] = useState(values.paid ?? canMarkPaid);
-  const [partial, setPartial] = useState(values.partial ?? false);
-  const [dueOn, setDueOn] = useState(values.dueOn ?? (canMarkPaid ? "" : values.occurredOn));
-  const [installments, setInstallments] = useState("1");
+  const [fields, setFields] = useState<ExpenseFieldsState>(() => ({
+    amount: values.amount,
+    occurredOn: values.occurredOn,
+    description: values.description,
+    counterparty: values.counterparty,
+    notes: values.notes,
+    categoryId: values.categoryId ?? categories[0]?.id ?? "",
+    paid: values.paid ?? canMarkPaid,
+    partial: values.partial ?? false,
+    dueOn: values.dueOn ?? (canMarkPaid ? "" : values.occurredOn),
+    installments: "1",
+  }));
+  const fieldsRef = useRef(fields);
+
   const [transcript, setTranscript] = useState("");
   const [aiFilled, setAiFilled] = useState<string[]>([]);
+  const [aiNotice, setAiNotice] = useState("");
   const [scanError, setScanError] = useState("");
   const [nfeText, setNfeText] = useState("");
   const [nfeNotice, setNfeNotice] = useState("");
-  const optionsOpen = useStickyOpen(Boolean(counterparty || notes));
+  const [saveStatus, setSaveStatus] = useState("");
+  const [intent, setIntent] = useState("save");
+  const [reviewed, setReviewed] = useState<ActionState | null>(null);
+  const [retryId, setRetryId] = useState<string | undefined>(undefined);
+  const [resetKey, setResetKey] = useState(0);
   const [scanning, startScan] = useTransition();
-  const fileRef = useRef<HTMLInputElement>(null);
+
   const creationKeyRef = useRef<string | undefined>(undefined);
   const fieldRevisions = useRef<Record<string, number>>({});
   const scanRequest = useRef(0);
   const voiceGeneration = useRef(0);
-  const [intent, setIntent] = useState("save");
-  // readReceipt is a function declaration below (hoisted); the hook always calls its latest version.
-  const photos = useReceiptPhotos(readReceipt);
-  const [reviewed, setReviewed] = useState<ActionState | null>(null);
-  const latestValuesRef = useRef({ amount, occurredOn, description, counterparty, dueOn });
-  useEffect(() => {
-    latestValuesRef.current = { amount, occurredOn, description, counterparty, dueOn };
-  });
+  const lastScannedFileRef = useRef<File | null>(null);
+  const baseOccurredOnRef = useRef(values.occurredOn);
+  const retryIdRef = useRef<string | undefined>(undefined);
+  const lastStateRef = useRef<ActionState>(state);
 
-  // After "saved but photo failed" the expense exists: resubmitting must edit it, not duplicate it,
-  // even after a later error. After "Salvar e lançar outra" the next submit is a new expense.
-  const [retryId, setRetryId] = useState<string | undefined>(undefined);
+  // readReceipt is hoisted below; the hook always invokes its latest callback after shrinking photos.
+  const photos = useReceiptPhotos(() => readReceipt(false));
+
+  function patchFields(patch: Partial<ExpenseFieldsState> | ((prev: ExpenseFieldsState) => ExpenseFieldsState), clearHintFor?: string) {
+    const next = typeof patch === "function" ? patch(fieldsRef.current) : { ...fieldsRef.current, ...patch };
+    fieldsRef.current = next;
+    setFields(next);
+    if (clearHintFor) {
+      setAiFilled((prev) => (prev.includes(clearHintFor) ? prev.filter((item) => item !== clearHintFor) : prev));
+    }
+  }
+
+  function clearFeedbackForNextEdit() {
+    if (saveStatus) setSaveStatus("");
+    if (aiNotice) setAiNotice("");
+  }
+
+  const optionsDetails = useStickyOpen(
+    Boolean(fields.counterparty || fields.notes || state.fieldErrors?.counterparty || state.fieldErrors?.notes),
+    resetKey,
+  );
+
   const expenseId = values.id ?? retryId;
   const editing = Boolean(expenseId);
   // Retry of a saved purchase: amount and payment stay as saved (installments go along so the server refuses to rewrite installment 1).
   const retrying = editing && !values.id;
-  const labor = categories.find((category) => category.id === categoryId)?.kind === "labor";
+  const labor = categories.find((category) => category.id === fields.categoryId)?.kind === "labor";
   const duplicate = state.duplicate && reviewed !== state ? state.duplicate : undefined;
+  const hasCategories = categories.length > 0;
 
   // Focus Valor on open only with a mouse: on a phone the keyboard would cover the photo and voice shortcuts.
   useEffect(() => {
@@ -129,59 +170,77 @@ export function ExpenseForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on mount
   }, []);
 
+  // Consolidated post-submit handling: navigation, next-expense reset, duplicate scroll and error focus.
   useEffect(() => {
+    if (lastStateRef.current === state) return;
+    lastStateRef.current = state;
+
+    const nextRetryId = retryExpenseId(retryIdRef.current, state);
+    retryIdRef.current = nextRetryId;
+    setRetryId(nextRetryId);
+
     if (state.success) {
       triggerHaptic("success");
-      if (!state.again) router.push(listHref);
+      if (!state.again) {
+        router.push(listHref);
+        return;
+      }
     }
-  }, [state, router, listHref]);
 
-  // "Salvar e lançar outra": clear the fields during render (keeps category and date)...
-  const [handled, setHandled] = useState(state);
-  if (handled !== state) {
-    setHandled(state);
-    setRetryId(retryExpenseId(retryId, state));
     if (state.again || state.queued) {
-      setAmount("");
-      setDescription("");
-      setCounterparty("");
-      setNotes("");
-      setPaid(canMarkPaid);
-      setPartial(false);
-      setDueOn(canMarkPaid ? "" : occurredOn);
-      setInstallments("1");
+      setSaveStatus(state.again ? "Despesa salva." : QUEUED_MESSAGE);
+      const nextOccurredOn = fieldsRef.current.occurredOn;
+      baseOccurredOnRef.current = nextOccurredOn;
+      patchFields((prev) => ({
+        amount: "",
+        occurredOn: prev.occurredOn,
+        description: "",
+        counterparty: "",
+        notes: "",
+        categoryId: prev.categoryId,
+        paid: canMarkPaid,
+        partial: false,
+        dueOn: canMarkPaid ? "" : prev.occurredOn,
+        installments: "1",
+      }));
       setTranscript("");
       setAiFilled([]);
+      setAiNotice("");
       setScanError("");
       setNfeText("");
       setNfeNotice("");
       photos.clear();
+      creationKeyRef.current = undefined;
+      fieldRevisions.current = {};
+      lastScannedFileRef.current = null;
+      scanRequest.current += 1;
+      voiceGeneration.current += 1;
+      setResetKey((key) => key + 1);
+      if (fileRef.current) fileRef.current.value = "";
+      if (state.again || window.matchMedia("(pointer: fine)").matches) amountRef.current?.focus();
+      return;
     }
-  }
-  // ...and the DOM-only parts afterwards.
-  useEffect(() => {
-    if (!state.again && !state.queued) return;
-    creationKeyRef.current = undefined;
-    scanRequest.current += 1;
-    voiceGeneration.current += 1;
-    if (fileRef.current) fileRef.current.value = "";
-    if (state.again || window.matchMedia("(pointer: fine)").matches) amountRef.current?.focus();
-  }, [state]);
 
-  useEffect(() => {
-    if (!state.error || state.duplicate) return;
-    const form = formRef.current;
-    for (const field of Object.keys(state.fieldErrors ?? {})) {
-      const selector = FIELD_INPUT_SELECTOR[field];
-      const target = selector ? form?.querySelector<HTMLElement>(selector) : null;
-      if (target && !target.matches('[type="hidden"]')) {
-        target.focus();
-        target.scrollIntoView({ block: "center" });
-        return;
-      }
+    if (state.duplicate && reviewed !== state) {
+      duplicateRef.current?.scrollIntoView({ block: "center" });
+      return;
     }
-    document.getElementById("expense-error")?.scrollIntoView({ block: "center" });
-  }, [state]);
+
+    if (state.error && !state.duplicate) {
+      const form = formRef.current;
+      for (const field of Object.keys(state.fieldErrors ?? {})) {
+        const selector = FIELD_INPUT_SELECTOR[field];
+        const target = selector ? form?.querySelector<HTMLElement>(selector) : null;
+        if (target && !target.matches('[type="hidden"]')) {
+          target.focus();
+          target.scrollIntoView({ block: "center" });
+          return;
+        }
+      }
+      document.getElementById("expense-error")?.scrollIntoView({ block: "center" });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- photos.clear is stable in behavior; only react to action state transitions
+  }, [state, canMarkPaid, listHref, router]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -190,7 +249,12 @@ export function ExpenseForm({
 
   // `confirmDuplicate` = "Salvar mesmo assim": não é botão submit, então o Enter nunca o aciona.
   function send(form: HTMLFormElement, submitter: HTMLElement | null, confirmDuplicate: boolean) {
-    if (photos.preparingPhotos) return;
+    if (!hasCategories) return;
+    if (photos.preparingPhotos) {
+      setScanError("Aguarde a preparação das fotos antes de salvar.");
+      document.getElementById("scan-error")?.scrollIntoView({ block: "center" });
+      return;
+    }
     if (photos.photoError) {
       document.getElementById("photo-error")?.scrollIntoView({ block: "center" });
       return;
@@ -208,32 +272,63 @@ export function ExpenseForm({
   }
 
   // Every programmatic write bumps the fields it touches, so a pending voice or receipt result skips them.
-  function bump(...fields: string[]) {
-    for (const field of fields) fieldRevisions.current[field] = (fieldRevisions.current[field] ?? 0) + 1;
+  function bump(...fieldNames: string[]) {
+    for (const field of fieldNames) fieldRevisions.current[field] = (fieldRevisions.current[field] ?? 0) + 1;
   }
 
-  function applyOccurredOn(nextDate: string) {
-    const { occurredOn: prevOccurred, dueOn: prevDue } = latestValuesRef.current;
-    setOccurredOn(nextDate);
-    if (!canMarkPaid && !editing && (!prevDue || prevDue === prevOccurred)) {
-      setDueOn(nextDate);
-    }
+  function applyOccurredOn(nextDate: string, fromUser = true) {
+    const prev = fieldsRef.current;
+    const syncDueOn = !canMarkPaid && !editing && (!prev.dueOn || prev.dueOn === prev.occurredOn);
+    if (syncDueOn) bump("dueOn");
+    patchFields(
+      { occurredOn: nextDate, ...(syncDueOn ? { dueOn: nextDate } : {}) },
+      fromUser ? "occurredOn" : undefined,
+    );
   }
 
   function handlePick(event: ChangeEvent<HTMLInputElement>) {
     scanRequest.current += 1;
+    lastScannedFileRef.current = null;
     setScanError("");
+    setAiNotice("");
     void photos.onPick(event);
   }
 
-  function readReceipt() {
+  function handleCameraCapture(captured: File[]) {
+    scanRequest.current += 1;
+    setScanError("");
+    setAiNotice("");
+    void photos.appendFiles(captured, fileRef.current);
+  }
+
+  function removeAllPhotos() {
+    scanRequest.current += 1;
+    lastScannedFileRef.current = null;
+    setScanError("");
+    setAiNotice("");
+    photos.clear();
+    if (fileRef.current) fileRef.current.value = "";
+  }
+
+  function removePhotoAt(index: number) {
+    scanRequest.current += 1;
+    if (index === 0) lastScannedFileRef.current = null;
+    setScanError("");
+    photos.removeAt(index, fileRef.current);
+  }
+
+  function readReceipt(force = false) {
     const selected = Array.from(fileRef.current?.files ?? []);
     if (!selected.length || photosError(selected)) return;
     const file = selected[0];
+    if (!force && lastScannedFileRef.current === file) return;
+    lastScannedFileRef.current = file;
+
     const request = ++scanRequest.current;
     const revisions = { ...fieldRevisions.current };
     const unchanged = (field: string) => revisions[field] === fieldRevisions.current[field];
     setScanError("");
+    setAiNotice("");
     const body = new FormData();
     body.set("file", file);
     startScan(async () => {
@@ -244,15 +339,33 @@ export function ExpenseForm({
         return;
       }
       const filled: string[] = [];
-      const current = latestValuesRef.current;
+      const current = fieldsRef.current;
       const { totalCents, issueDate, description: summary, counterpartyName } = result.data;
-      if (unchanged("amount") && !current.amount.trim()) { setAmount(centsToInput(totalCents)); filled.push("amount"); }
-      if (unchanged("occurredOn") && issueDate && current.occurredOn === values.occurredOn) { applyOccurredOn(issueDate); filled.push("occurredOn"); }
-      if (unchanged("description") && summary && !current.description.trim()) { setDescription(summary); filled.push("description"); }
-      if (unchanged("counterparty") && counterpartyName && !current.counterparty.trim()) { setCounterparty(counterpartyName); filled.push("counterparty"); }
+      const patch: Partial<ExpenseFieldsState> = {};
+      if (unchanged("amount") && totalCents > 0 && !current.amount.trim()) {
+        patch.amount = centsToInput(totalCents);
+        filled.push("amount");
+      }
+      if (unchanged("occurredOn") && issueDate && current.occurredOn === baseOccurredOnRef.current) {
+        applyOccurredOn(issueDate, false);
+        filled.push("occurredOn");
+      }
+      if (unchanged("description") && summary && !current.description.trim()) {
+        patch.description = summary;
+        filled.push("description");
+      }
+      if (unchanged("counterparty") && counterpartyName && !current.counterparty.trim()) {
+        patch.counterparty = counterpartyName;
+        filled.push("counterparty");
+      }
+      if (Object.keys(patch).length) patchFields(patch);
       bump(...filled);
-      if (filled.length) triggerHaptic("light");
-      setAiFilled(filled);
+      if (filled.length) {
+        triggerHaptic("light");
+        setAiFilled((prev) => Array.from(new Set([...prev, ...filled])));
+      } else {
+        setAiNotice("A leitura terminou sem campos novos para preencher. Confira ou preencha à mão.");
+      }
     });
   }
 
@@ -263,64 +376,127 @@ export function ExpenseForm({
     return (data: VoiceExpenseData) => {
       if (request !== voiceGeneration.current) return;
       const filled: string[] = [];
-      const current = latestValuesRef.current;
+      const current = fieldsRef.current;
+      const patch: Partial<ExpenseFieldsState> = {};
       setTranscript(data.transcript);
-      if (unchanged("amount") && data.amountCents && !current.amount.trim()) { setAmount(centsToInput(data.amountCents)); filled.push("amount"); }
-      if (unchanged("occurredOn") && data.occurredOn && current.occurredOn === values.occurredOn) { applyOccurredOn(data.occurredOn); filled.push("occurredOn"); }
-      if (unchanged("description") && data.description && !current.description.trim()) { setDescription(data.description); filled.push("description"); }
-      if (unchanged("counterparty") && data.counterparty && !current.counterparty.trim()) { setCounterparty(data.counterparty); filled.push("counterparty"); }
-      if (unchanged("categoryId") && data.categoryId) { setCategoryId(data.categoryId); filled.push("categoryId"); }
+      setAiNotice("");
+      if (unchanged("amount") && data.amountCents && !current.amount.trim()) {
+        patch.amount = centsToInput(data.amountCents);
+        filled.push("amount");
+      }
+      if (unchanged("occurredOn") && data.occurredOn && current.occurredOn === baseOccurredOnRef.current) {
+        applyOccurredOn(data.occurredOn, false);
+        filled.push("occurredOn");
+      }
+      if (unchanged("description") && data.description && !current.description.trim()) {
+        patch.description = data.description;
+        filled.push("description");
+      }
+      if (unchanged("counterparty") && data.counterparty && !current.counterparty.trim()) {
+        patch.counterparty = data.counterparty;
+        filled.push("counterparty");
+      }
+      if (unchanged("categoryId") && data.categoryId) {
+        patch.categoryId = data.categoryId;
+        filled.push("categoryId");
+      }
+      if (Object.keys(patch).length) patchFields(patch);
       bump(...filled);
-      if (filled.length) triggerHaptic("light");
-      setAiFilled(filled);
+      if (filled.length) {
+        triggerHaptic("light");
+        setAiFilled((prev) => Array.from(new Set([...prev, ...filled])));
+      }
     };
   }
 
   function fillFromNfeKey(nfe: NfeKey) {
     setNfeText(nfe.key);
     bump("notes");
-    setNotes((current) => notesWithNfeKey(current, nfe.key));
-    const currentOccurredOn = latestValuesRef.current.occurredOn;
-    if (!values.id && currentOccurredOn === values.occurredOn) {
+    patchFields((prev) => ({ ...prev, notes: notesWithNfeKey(prev.notes, nfe.key) }));
+    const currentOccurredOn = fieldsRef.current.occurredOn;
+    if (!values.id && currentOccurredOn === baseOccurredOnRef.current) {
       const nextDate = dateForNfeMonth(currentOccurredOn, nfe.issueMonth);
       bump("occurredOn");
-      applyOccurredOn(nextDate);
+      applyOccurredOn(nextDate, false);
     }
     setNfeNotice(NFE_VALUE_NOTICE);
   }
 
   const hint = (field: string) => (aiFilled.includes(field) ? <p className="text-xs text-[var(--muted)]">Preenchido automaticamente. Confira.</p> : null);
+  const inlineError = (field: string) =>
+    state.error && !duplicate && state.fieldErrors?.[field] ? (
+      <FieldError id={`expense-error-${field}`}>{state.fieldErrors[field]}</FieldError>
+    ) : null;
+  const errorCoveredInline = Boolean(state.error && Object.values(state.fieldErrors ?? {}).includes(state.error));
 
   return (
     <Card className="expense-form-card grid gap-3 p-3.5 sm:p-5">
-      <form className="relative grid gap-3" onSubmit={submit} ref={formRef} onChange={(event) => {
-        const target = event.nativeEvent.target;
-        if (!(target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement)) return;
-        const name = target.name;
-        fieldRevisions.current[name] = (fieldRevisions.current[name] ?? 0) + 1;
-      }}>
+      <form
+        className="relative grid gap-3"
+        onChange={(event) => {
+          const target = event.nativeEvent.target;
+          if (!(target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement)) return;
+          if (!target.name) return;
+          clearFeedbackForNextEdit();
+          fieldRevisions.current[target.name] = (fieldRevisions.current[target.name] ?? 0) + 1;
+        }}
+        onSubmit={submit}
+        ref={formRef}
+      >
         <input name="workId" type="hidden" value={workId} />
         {expenseId ? <input name="id" type="hidden" value={expenseId} /> : null}
 
-        <p className="text-sm font-semibold empty:absolute" role="status">{state.again ? "Despesa salva." : state.queued ? QUEUED_MESSAGE : ""}</p>
+        <p
+          className="rounded-xl border border-[var(--line)] bg-[var(--surface-soft)] px-3 py-2 text-sm font-semibold text-[var(--text)] empty:sr-only"
+          role="status"
+        >
+          {saveStatus}
+        </p>
 
-        {aiFilled.length > 0 ? (
-          <div className="flex items-center gap-1.5 rounded-xl border border-[var(--action)] bg-[var(--surface-soft)] px-2.5 py-1.5 text-xs font-semibold text-[var(--accent)]" role="status">
-            <Sparkles aria-hidden="true" size={14} />
-            <span>{aiFilled.length} {aiFilled.length === 1 ? "campo preenchido" : "campos preenchidos"} pela nota ou áudio. Confira antes de salvar.</span>
-          </div>
-        ) : null}
+        <div
+          className={
+            aiFilled.length > 0 || aiNotice
+              ? "flex items-center gap-1.5 rounded-xl border border-[var(--action)] bg-[var(--surface-soft)] px-2.5 py-1.5 text-xs font-semibold text-[var(--accent)]"
+              : "sr-only"
+          }
+          role="status"
+        >
+          {aiFilled.length > 0 ? (
+            <>
+              <Sparkles aria-hidden="true" className="shrink-0" size={14} />
+              <span>{aiFilled.length} {aiFilled.length === 1 ? "campo preenchido" : "campos preenchidos"} pela nota ou áudio. Confira antes de salvar.</span>
+            </>
+          ) : aiNotice ? (
+            <span>{aiNotice}</span>
+          ) : null}
+        </div>
 
         <ReceiptQuickActions
           fileRef={fileRef}
           onPick={handlePick}
+          onRemoveAll={removeAllPhotos}
+          onRemoveAt={removePhotoAt}
           photos={photos}
           prepareVoiceResult={prepareVoiceResult}
+          resetKey={resetKey}
           scanError={scanError}
           scanning={scanning}
           transcript={transcript}
           workId={workId}
         />
+
+        {retrying ? (
+          <div className="grid gap-1.5 rounded-xl border border-[var(--input-border)] bg-[var(--surface-soft)] px-3 py-2 text-xs text-[var(--text)]" role="note">
+            <p className="font-semibold">
+              Esta despesa já foi salva. Valor e pagamento ficam bloqueados enquanto você reenvia a foto ou ajusta outros campos.
+            </p>
+            {Number(fields.installments) > 1 ? (
+              <Link className="font-semibold text-[var(--accent)] underline justify-self-start" href={`/obras/${workId}/despesas/${expenseId}`}>
+                Abrir parcela 1 para anexar a foto
+              </Link>
+            ) : null}
+          </div>
+        ) : null}
 
         <div className="grid grid-cols-1 min-[360px]:grid-cols-[1fr_1.15fr] lg:grid-cols-2 gap-3 max-lg:gap-2">
           <div className="grid gap-1 min-w-0">
@@ -331,148 +507,234 @@ export function ExpenseForm({
                 enterKeyHint="next"
                 id="amount"
                 inputMode="decimal"
-                {...fieldErrorProps(state, "amountCents", "expense-error")} name="amount"
+                {...fieldErrorProps(state, "amountCents", "expense-error")}
+                name="amount"
                 onBlur={() => {
                   // "2" -> "2,00"; text the server parser rejects stays as typed so the error still shows.
-                  const cents = brlToCents(amount);
-                  if (!retrying && Number.isFinite(cents) && cents > 0) setAmount(centsToInput(cents));
+                  const cents = brlToCents(fields.amount);
+                  if (!retrying && Number.isFinite(cents) && cents > 0) patchFields({ amount: centsToInput(cents) });
                 }}
-                onChange={(e) => setAmount(e.target.value)}
+                onChange={(e) => patchFields({ amount: e.target.value }, "amount")}
                 placeholder="0,00"
                 readOnly={retrying}
                 ref={amountRef}
                 required
-                value={amount}
+                value={fields.amount}
               />
             </div>
+            {inlineError("amountCents")}
             {hint("amount")}
           </div>
 
           <div className="grid gap-1 min-w-0">
             <FieldLabel htmlFor="occurredOn">Data</FieldLabel>
-            <Input id="occurredOn" {...fieldErrorProps(state, "occurredOn", "expense-error")} name="occurredOn" onChange={(e) => applyOccurredOn(e.target.value)} required type="date" value={occurredOn} />
+            <Input
+              id="occurredOn"
+              {...fieldErrorProps(state, "occurredOn", "expense-error")}
+              name="occurredOn"
+              onChange={(e) => applyOccurredOn(e.target.value)}
+              required
+              type="date"
+              value={fields.occurredOn}
+            />
+            {inlineError("occurredOn")}
             {hint("occurredOn")}
           </div>
         </div>
 
         <div className="grid gap-1 min-w-0">
           <FieldLabel htmlFor="description">Descrição</FieldLabel>
-          <Input autoCapitalize="sentences" autoCorrect="on" enterKeyHint="next" id="description" maxLength={200} {...fieldErrorProps(state, "description", "expense-error")} name="description" onChange={(e) => setDescription(e.target.value)} placeholder="Ex.: cimento, diária do pedreiro" required value={description} />
+          <Input
+            autoCapitalize="sentences"
+            autoCorrect="on"
+            enterKeyHint="next"
+            id="description"
+            maxLength={200}
+            {...fieldErrorProps(state, "description", "expense-error")}
+            name="description"
+            onChange={(e) => patchFields({ description: e.target.value }, "description")}
+            placeholder="Ex.: cimento, diária do pedreiro"
+            required
+            value={fields.description}
+          />
+          {inlineError("description")}
           {hint("description")}
         </div>
 
         <div className="grid gap-1 min-w-0">
-          <CategoryPicker state={state} categories={categories} onChange={setCategoryId} value={categoryId} />
+          <CategoryPicker
+            categories={categories}
+            onChange={(nextCategoryId) => patchFields({ categoryId: nextCategoryId }, "categoryId")}
+            state={state}
+            value={fields.categoryId}
+          />
+          {inlineError("categoryId")}
           {hint("categoryId")}
         </div>
-        {labor ? <LaborCalculator onUse={(value) => { bump("amount"); setAmount(value); }} /> : null}
+        {labor ? (
+          <LaborCalculator
+            key={resetKey}
+            onUse={(value) => {
+              bump("amount");
+              patchFields({ amount: value }, "amount");
+            }}
+          />
+        ) : null}
 
         {retrying ? (
           <>
-            <input name="paid" type="hidden" value={partial ? "p" : paid ? "1" : "0"} />
-            {!paid || partial ? <input name="dueOn" type="hidden" value={dueOn} /> : null}
-            {!paid && Number(installments) > 1 ? <input name="installments" type="hidden" value={installments} /> : null}
+            <input name="paid" type="hidden" value={fields.partial ? "p" : fields.paid ? "1" : "0"} />
+            {!fields.paid || fields.partial ? <input name="dueOn" type="hidden" value={fields.dueOn} /> : null}
+            {!fields.paid && Number(fields.installments) > 1 ? <input name="installments" type="hidden" value={fields.installments} /> : null}
           </>
         ) : (
-          <PaymentFields
-            state={state}
-            amount={amount}
-            dueOn={dueOn}
-            editing={editing}
-            installmentLabel={values.installmentNumber && values.installmentCount ? `Parcela ${values.installmentNumber} de ${values.installmentCount}.` : undefined}
-            installments={installments}
-            onDueOnChange={setDueOn}
-            onInstallmentsChange={setInstallments}
-            onPaidChange={setPaid}
-            onPartialChange={setPartial}
-            paid={paid}
-            partial={partial}
-            wasPaid={editing && (values.paid ?? false) && !(values.partial ?? false)}
-            canMarkPaid={canMarkPaid}
-          />
+          <>
+            <PaymentFields
+              amount={fields.amount}
+              canMarkPaid={canMarkPaid}
+              dueOn={fields.dueOn}
+              editing={editing}
+              installmentLabel={values.installmentNumber && values.installmentCount ? `Parcela ${values.installmentNumber} de ${values.installmentCount}.` : undefined}
+              installments={fields.installments}
+              onDueOnChange={(dueOn) => patchFields({ dueOn })}
+              onInstallmentsChange={(installments) => patchFields({ installments })}
+              onPaidChange={(paid) => patchFields({ paid })}
+              onPartialChange={(partial) => patchFields({ partial })}
+              paid={fields.paid}
+              partial={fields.partial}
+              state={state}
+              wasPaid={editing && (values.paid ?? false) && !(values.partial ?? false)}
+            />
+            {inlineError("paid")}
+            {inlineError("dueOn")}
+            {inlineError("installments")}
+          </>
         )}
 
         <ReceiptOptions
           canDelete={canDelete}
           fileRef={fileRef}
-          onPick={handlePick}
-          nfe={{ text: nfeText, notice: nfeNotice, onKey: fillFromNfeKey, onChange: (value) => { setNfeText(value); setNfeNotice(""); } }}
-          onRead={readReceipt}
-          open={receipts.length > 0 || Boolean(photos.photoError || scanError)}
+          nfe={{
+            text: nfeText,
+            notice: nfeNotice,
+            onKey: fillFromNfeKey,
+            onChange: (value) => {
+              setNfeText(value);
+              setNfeNotice("");
+            },
+          }}
+          onCameraCapture={handleCameraCapture}
+          onRead={() => readReceipt(true)}
+          open={receipts.length > 0 || Boolean(photos.photoError || scanError || retryId)}
           photos={photos}
           receipts={receipts}
+          resetKey={resetKey}
           scanning={scanning}
           workId={workId}
         />
 
-        <details className="expense-options" open={optionsOpen ? true : undefined}>
+        <details className="expense-options" onToggle={optionsDetails.onToggle} open={optionsDetails.open}>
           <summary><Store aria-hidden="true" size={18} />Fornecedor e observação</summary>
           <div className="grid gap-3 pt-2">
             <div className="grid gap-1 min-w-0">
               <FieldLabel htmlFor="counterparty">Fornecedor ou profissional</FieldLabel>
-              <Input autoCapitalize="words" id="counterparty" list="counterparty-options" maxLength={150} {...fieldErrorProps(state, "counterparty", "expense-error")} name="counterparty" onChange={(e) => setCounterparty(e.target.value)} value={counterparty} />
+              <Input
+                autoCapitalize="words"
+                id="counterparty"
+                list="counterparty-options"
+                maxLength={150}
+                {...fieldErrorProps(state, "counterparty", "expense-error")}
+                name="counterparty"
+                onChange={(e) => patchFields({ counterparty: e.target.value }, "counterparty")}
+                value={fields.counterparty}
+              />
               <datalist id="counterparty-options">
                 {counterparties.map((name) => <option key={name} value={name} />)}
               </datalist>
               {counterparties.length > 0 ? (
-                <div className="flex flex-wrap gap-1.5 pt-1" aria-label="Sugestões de fornecedores recentes">
+                <div aria-label="Sugestões de fornecedores recentes" className="flex flex-wrap gap-1.5 pt-1">
                   {counterparties.slice(0, 5).map((name) => (
                     <button
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center px-3 py-1.5 rounded-full border border-[var(--input-border)] bg-[var(--surface-soft)] text-xs font-medium text-[var(--text)] hover:border-[var(--action)] transition-colors"
                       key={name}
-                      type="button"
                       onClick={() => {
                         bump("counterparty");
-                        setCounterparty(name);
+                        patchFields({ counterparty: name }, "counterparty");
                       }}
-                      className="inline-flex min-h-11 min-w-11 items-center justify-center px-3 py-1.5 rounded-full border border-[var(--line)] bg-[var(--surface-soft)] text-xs font-medium text-[var(--muted)] hover:border-[var(--action)] hover:text-[var(--text)] transition-colors"
+                      type="button"
                     >
                       {name}
                     </button>
                   ))}
                 </div>
               ) : null}
+              {inlineError("counterparty")}
               {hint("counterparty")}
             </div>
 
             <div className="grid gap-1 min-w-0">
               <FieldLabel htmlFor="notes">Observação</FieldLabel>
-              <textarea autoCapitalize="sentences" className="ui-input" id="notes" maxLength={500} {...fieldErrorProps(state, "notes", "expense-error")} name="notes" onChange={(e) => setNotes(e.target.value)} rows={2} value={notes} />
+              <textarea
+                autoCapitalize="sentences"
+                className="ui-input"
+                id="notes"
+                maxLength={500}
+                {...fieldErrorProps(state, "notes", "expense-error")}
+                name="notes"
+                onChange={(e) => patchFields({ notes: e.target.value })}
+                rows={2}
+                value={fields.notes}
+              />
+              {inlineError("notes")}
             </div>
-
           </div>
         </details>
 
         {duplicate ? (
-          <DuplicateNotice
-            description={duplicate.description}
-            message={state.error}
-            onConfirm={() => {
-              if (formRef.current) send(formRef.current, null, true);
-            }}
-            onReview={() => {
-              setReviewed(state);
-              amountRef.current?.focus();
-            }}
-            saving={saving}
-          />
+          <div ref={duplicateRef}>
+            <DuplicateNotice
+              description={duplicate.description}
+              message={state.error}
+              onConfirm={() => {
+                if (formRef.current) send(formRef.current, null, true);
+              }}
+              onReview={() => {
+                setReviewed(state);
+                amountRef.current?.focus();
+              }}
+              saving={saving}
+            />
+          </div>
         ) : state.error ? (
-          <>
-            <FieldMessages state={state} id="expense-error" />
+          errorCoveredInline ? (
+            <p className="sr-only" id="expense-error">{state.error}</p>
+          ) : (
             <FieldError id="expense-error">{state.error}</FieldError>
-          </>
+          )
         ) : null}
 
         {/* Direct child of the form so it stays at the bottom without covering fields on scroll. */}
-        <div className={`expense-actions grid gap-2 ${editing ? "" : "min-[360px]:grid-cols-[1.15fr_1fr]"} sm:flex sm:items-center`}>
-          <Button className="w-full sm:w-auto" disabled={saving || photos.preparingPhotos} type="submit" variant={paymentIsPrimary ? "secondary" : "primary"}>
+        <div className={`expense-actions grid gap-2 ${editing ? "" : "min-[420px]:grid-cols-[1.15fr_1fr]"} sm:flex sm:items-center`}>
+          <Button
+            className="w-full sm:w-auto"
+            disabled={saving || photos.preparingPhotos || !hasCategories}
+            type="submit"
+            variant={paymentIsPrimary || duplicate ? "secondary" : "primary"}
+          >
             {saving ? "Salvando…" : photos.preparingPhotos ? "Preparando fotos…" : "Salvar despesa"}
           </Button>
           {!editing ? (
-            <Button className="w-full sm:w-auto expense-save-another" disabled={saving || photos.preparingPhotos} name="intent" type="submit" value="another" variant="secondary">
+            <Button
+              className="w-full sm:w-auto expense-save-another"
+              disabled={saving || photos.preparingPhotos || !hasCategories}
+              name="intent"
+              type="submit"
+              value="another"
+              variant="secondary"
+            >
               Salvar e lançar outra
             </Button>
           ) : null}
-          {/* No celular o "Voltar para despesas" do cabeçalho já cancela: sem terceira linha de botão. */}
           <Button className="w-full sm:w-auto sm:ml-auto expense-cancel" onClick={() => router.push(listHref)} type="button" variant="quiet">
             Cancelar
           </Button>

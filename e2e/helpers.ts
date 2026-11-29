@@ -60,7 +60,7 @@ export async function createWork(page: Page, name: string) {
 
 /** Opens the optional tools explicitly, as a user would before supplying extra data. */
 export async function expandExpenseOptions(page: Page) {
-  for (const label of ["Foto, voz ou chave da nota", "Fornecedor e observação"]) {
+  for (const label of ["Chave e fotos da nota", "Fornecedor e observação"]) {
     const summary = page.locator("summary", { hasText: label });
     await expect(summary).toBeVisible();
     if (await summary.locator("..").getAttribute("open") === null) {

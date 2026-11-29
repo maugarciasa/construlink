@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { todayISO } from "@/lib/format";
+import { CategoryEmptyState } from "@/modules/expenses/category-empty-state";
 import { ExpenseForm } from "@/modules/expenses/expense-form";
 import { listCounterparties } from "@/modules/expenses/service";
 import { canLaunchExpense } from "@/modules/sharing/access";
@@ -16,6 +17,7 @@ export default async function NewExpensePage({ params }: { params: Promise<{ wor
     listCounterparties(db, workId),
   ]));
   if (!canLaunchExpense(role) || work.status === "archived") redirect(`/obras/${work.id}/despesas`);
+  const hasCategories = Boolean(categories.data?.length);
 
   return (
     <div className="grid max-w-2xl gap-3 max-lg:gap-1.5">
@@ -24,28 +26,22 @@ export default async function NewExpensePage({ params }: { params: Promise<{ wor
           <ArrowLeft aria-hidden="true" size={14} />
           <span>Voltar para despesas</span>
         </Link>
-        <div className="max-lg:text-right">
-          <p className="ui-page-eyebrow max-lg:hidden">{work.name}</p>
+        <div className="min-w-0 max-lg:text-right">
+          <p className="ui-page-eyebrow truncate max-lg:max-w-[11rem] max-lg:ml-auto">{work.name}</p>
           <h1 className="ui-page-title text-xl sm:text-2xl font-bold tracking-tight text-[var(--text)]">Nova despesa</h1>
         </div>
       </div>
-      {categories.data?.length ? null : (
-        <p className="text-sm text-[var(--muted)]" role="note">
-          {categories.error ? "Não foi possível carregar as categorias. Recarregue a página." : role === "owner" ? (
-            <>
-              Esta obra ainda não tem categorias. Crie uma em{" "}
-              <Link className="underline" href={`/obras/${work.id}/categorias`}>Categorias</Link>.
-            </>
-          ) : "Esta obra ainda não tem categorias. Peça ao dono da obra para criar uma."}
-        </p>
+      {hasCategories ? (
+        <ExpenseForm
+          categories={categories.data ?? []}
+          counterparties={counterparties}
+          values={{ amount: "", counterparty: "", description: "", notes: "", occurredOn: todayISO() }}
+          canMarkPaid={role === "owner"}
+          workId={work.id}
+        />
+      ) : (
+        <CategoryEmptyState hasError={Boolean(categories.error)} isOwner={role === "owner"} workId={work.id} />
       )}
-      <ExpenseForm
-        categories={categories.data ?? []}
-        counterparties={counterparties}
-        values={{ amount: "", counterparty: "", description: "", notes: "", occurredOn: todayISO() }}
-        canMarkPaid={role === "owner"}
-        workId={work.id}
-      />
     </div>
   );
 }

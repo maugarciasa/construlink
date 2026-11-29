@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
-import { MAX_REQUEST_PHOTO_BYTES } from "@/modules/shared/receipt-limits";
-import { MAX_RECEIPT_FILES } from "@/modules/shared/receipt-limits";
+import { MAX_RECEIPT_FILES, MAX_REQUEST_PHOTO_BYTES } from "@/modules/shared/receipt-limits";
 import { shrinkPhoto } from "./shrink-photo";
 
 export function photosError(files: File[]) {
@@ -9,7 +8,13 @@ export function photosError(files: File[]) {
   return "";
 }
 
-/** Photo picker: names for the label, the count/size error and the shrinking in between. */
+function assignInputFiles(input: HTMLInputElement, files: File[]) {
+  const transfer = new DataTransfer();
+  for (const file of files) transfer.items.add(file);
+  input.files = transfer.files;
+}
+
+/** Photo picker: names for the label, the count/size error, individual removal, and the shrinking in between. */
 export function useReceiptPhotos(onReady: () => void) {
   const [fileNames, setFileNames] = useState<string[]>([]);
   const [photoError, setPhotoError] = useState("");
@@ -21,12 +26,11 @@ export function useReceiptPhotos(onReady: () => void) {
     ready.current = onReady;
   });
 
-  async function onPick(event: ChangeEvent<HTMLInputElement>) {
-    const input = event.currentTarget;
-    const picked = Array.from(input.files ?? []);
+  async function processFiles(picked: File[], input: HTMLInputElement | null, replaceInput = false) {
     const current = ++pick.current;
     setFileNames(picked.map((file) => file.name));
     setPhotoError("");
+    if (input && replaceInput) assignInputFiles(input, picked);
     if (picked.length > MAX_RECEIPT_FILES) {
       setPreparingPhotos(false);
       setPhotoError(photosError(picked));
@@ -40,15 +44,35 @@ export function useReceiptPhotos(onReady: () => void) {
     // Shrink once here: the reading and the save both send what the input holds.
     const photos = await Promise.all(picked.map(shrinkPhoto));
     if (current !== pick.current) return;
-    if (photos.some((photo, index) => photo !== picked[index])) {
-      const transfer = new DataTransfer();
-      for (const photo of photos) transfer.items.add(photo);
-      input.files = transfer.files;
+    if (input && photos.some((photo, index) => photo !== picked[index])) {
+      assignInputFiles(input, photos);
     }
+    setFileNames(photos.map((file) => file.name));
     setPreparingPhotos(false);
     const error = photosError(photos);
     setPhotoError(error);
     if (!error && photos.length) ready.current();
+  }
+
+  function onPick(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    return processFiles(Array.from(input.files ?? []), input);
+  }
+
+  function appendFiles(captured: File[], input: HTMLInputElement | null) {
+    if (!input || !captured.length) return;
+    const base = photoError ? [] : Array.from(input.files ?? []);
+    return processFiles([...base, ...captured], input, true);
+  }
+
+  function removeAt(index: number, input: HTMLInputElement | null) {
+    if (!input) return;
+    const next = Array.from(input.files ?? []).filter((_, i) => i !== index);
+    assignInputFiles(input, next);
+    pick.current += 1;
+    setPreparingPhotos(false);
+    setFileNames(next.map((file) => file.name));
+    setPhotoError(photosError(next));
   }
 
   function clear() {
@@ -58,5 +82,5 @@ export function useReceiptPhotos(onReady: () => void) {
     setPhotoError("");
   }
 
-  return { fileNames, photoError, preparingPhotos, onPick, clear };
+  return { fileNames, photoError, preparingPhotos, onPick, appendFiles, removeAt, clear };
 }

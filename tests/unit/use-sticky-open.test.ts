@@ -1,27 +1,40 @@
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { SyntheticEvent } from "react";
 
-const h = vi.hoisted(() => ({ value: false, set: vi.fn() }));
-vi.mock("react", () => ({ useState: () => [h.value, h.set] }));
+const h = vi.hoisted(() => ({ state: { open: false, prevTrigger: false, resetKey: 0 }, set: vi.fn() }));
+vi.mock("react", () => ({
+  useState: (initial: unknown) => {
+    if (h.state === undefined) h.state = initial as typeof h.state;
+    return [h.state, h.set];
+  },
+}));
 
 import { useStickyOpen } from "@/modules/shared/use-sticky-open";
 
-beforeEach(() => {
-  h.value = false;
-  h.set.mockReset();
-});
+describe("useStickyOpen", () => {
+  beforeEach(() => {
+    h.state = { open: false, prevTrigger: false, resetKey: 0 };
+    h.set.mockReset();
+  });
 
-it("fecha → abre quando a condição vira verdadeira", () => {
-  expect(useStickyOpen(true)).toBe(true);
-  expect(h.set).toHaveBeenCalledWith(true);
-});
+  it("abre automaticamente quando o gatilho sobe de falso para verdadeiro", () => {
+    useStickyOpen(true, 0);
+    expect(h.set).toHaveBeenCalledWith({ open: true, prevTrigger: true, resetKey: 0 });
+  });
 
-it("não abre sem condição", () => {
-  expect(useStickyOpen(false)).toBe(false);
-  expect(h.set).not.toHaveBeenCalled();
-});
+  it("permite fechar manualmente via onToggle mesmo com gatilho ativo", () => {
+    h.state = { open: true, prevTrigger: true, resetKey: 0 };
+    const details = useStickyOpen(true, 0);
+    expect(details.open).toBe(true);
+    expect(h.set).not.toHaveBeenCalled();
 
-it("continua aberto quando a condição volta a falso (o bug)", () => {
-  h.value = true;
-  expect(useStickyOpen(false)).toBe(true);
-  expect(h.set).not.toHaveBeenCalled();
+    details.onToggle({ currentTarget: { open: false } } as unknown as SyntheticEvent<HTMLDetailsElement>);
+    expect(h.set).toHaveBeenCalledWith(expect.any(Function));
+  });
+
+  it("reinicia ao mudar o resetKey para um novo lançamento", () => {
+    h.state = { open: true, prevTrigger: true, resetKey: 0 };
+    useStickyOpen(false, 1);
+    expect(h.set).toHaveBeenCalledWith({ open: false, prevTrigger: false, resetKey: 1 });
+  });
 });
