@@ -15,7 +15,10 @@ vi.mock("react", () => ({
   },
   useEffect(effect: () => void) { effect(); },
 }));
-vi.mock("@/modules/expenses/shrink-photo", () => ({ shrinkPhoto: harness.shrink }));
+vi.mock("@/modules/expenses/shrink-photo", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/expenses/shrink-photo")>()),
+  shrinkPhoto: harness.shrink,
+}));
 import { useReceiptPhotos } from "@/modules/expenses/use-receipt-photos";
 
 const file = (bytes = 10) => new File([new Uint8Array(bytes)], "nota.pdf", { type: "application/pdf" });
@@ -112,17 +115,31 @@ describe("receipt selection lifecycle", () => {
     expect(latest).toHaveBeenCalledTimes(1);
   });
 
-  it("appends camera files to existing input and removes individual files cleanly", async () => {
+  it("appends camera files to existing input without re-shrinking prior files and removes individually", async () => {
     const ready = vi.fn();
     const hook = renderHarness(ready);
-    const input = { files: [file(10)] } as unknown as HTMLInputElement;
-    await hook.appendFiles([new File([new Uint8Array(12)], "obra.jpg", { type: "image/jpeg" })], input);
+    const first = file(10);
+    const input = { files: [first] } as unknown as HTMLInputElement;
+    const second = new File([new Uint8Array(12)], "obra.jpg", { type: "image/jpeg" });
+    await hook.appendFiles([second], input);
     expect(Array.from(input.files!)).toHaveLength(2);
+    expect(Array.from(input.files!)[0]).toBe(first);
+    expect(harness.shrink).toHaveBeenCalledTimes(1);
+    expect(harness.shrink).toHaveBeenCalledWith(second, 0, [second]);
     expect(renderHarness(ready).fileNames).toEqual(["nota.pdf", "obra.jpg"]);
     expect(ready).toHaveBeenCalledTimes(1);
 
     hook.removeAt(0, input);
     expect(renderHarness(ready).fileNames).toEqual(["obra.jpg"]);
     expect(Array.from(input.files!)).toHaveLength(1);
+  });
+
+  it("blocks undecodable unsupported image MIME types before submit", async () => {
+    const ready = vi.fn();
+    const hook = renderHarness(ready);
+    const heic = new File([new Uint8Array(100)], "nota.heic", { type: "image/heic" });
+    await hook.onPick(event([heic]));
+    expect(ready).not.toHaveBeenCalled();
+    expect(renderHarness(ready).photoError).toMatch(/não suportado/i);
   });
 });

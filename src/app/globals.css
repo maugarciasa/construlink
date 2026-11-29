@@ -81,7 +81,7 @@
   --line: #3c5264;
   --line-strong: #4f6a80;
   --input-border: #8197a8;
-  --accent: #78bbff;
+  --accent: #8ec8ff;
   --action: #0071e3;
   --action-hover: #006bd6;
   --action-active: #0062c4;
@@ -305,10 +305,12 @@ textarea[aria-invalid="true"],
   border-color: var(--danger);
 }
 
-.border,
-.border-b,
-.border-t {
-  border-color: var(--line);
+@layer base {
+  .border,
+  .border-b,
+  .border-t {
+    border-color: var(--line);
+  }
 }
 
 .tabular-nums {
@@ -947,7 +949,7 @@ textarea[aria-invalid="true"],
 }
 
 .ui-button:focus-visible {
-  outline: 2px solid var(--focus);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -1406,7 +1408,7 @@ textarea[aria-invalid="true"],
   }
 }
 
-@media (max-width: 47.999rem) {
+@media (max-width: 47.999rem), (max-width: 63.999rem) and (max-height: 480px) and (orientation: landscape) {
   /* Campo focado com o teclado aberto não fica atrás do cabeçalho fixo nem da barra inferior. */
   html {
     scroll-padding-block: 5rem calc(7rem + var(--sab));
@@ -2023,6 +2025,7 @@ textarea[aria-invalid="true"],
 }
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .app-header,
   .mobile-drawer,
   .mobile-bottom-bar {
     background: var(--surface);
@@ -2343,7 +2346,7 @@ h3,
 /* Iguala a especificidade do input:not([type=…]) genérico (0,3,1); vence por vir depois e define porte heroico. */
 .expense-amount > input.ui-input.ui-input {
   padding-left: 3.125rem;
-  font-size: 1.625rem !important;
+  font-size: 1.625rem;
   font-weight: 800;
   letter-spacing: -0.03em;
   min-height: 3.5rem;
@@ -2353,6 +2356,9 @@ h3,
   background: var(--surface);
   font-variant-numeric: lining-nums tabular-nums;
 }
+.expense-primary-row #occurredOn.ui-input {
+  min-height: 3.5rem;
+}
 
 .expense-options[open] { padding-bottom: 0.75rem; }
 .expense-options > summary:focus-visible {
@@ -2361,8 +2367,23 @@ h3,
   border-radius: 0.25rem;
 }
 
-/* Mobile (< 48rem): sem bottom-bar sobreposta e sem "Cancelar" extra (Voltar fica no cabeçalho). */
-@media (max-width: 47.999rem) {
+.expense-form-card {
+  padding: 0.875rem 1rem;
+}
+@media (min-width: 40rem) {
+  .expense-form-card {
+    padding: 1.25rem;
+  }
+}
+.expense-form-card > form {
+  gap: 0.75rem;
+}
+
+/* Mobile (< 48rem) e paisagem curta (<= 480px de altura): header estático, sem bottom-bar sobreposta e sem "Cancelar" extra. */
+@media (max-width: 47.999rem), (max-width: 63.999rem) and (max-height: 480px) and (orientation: landscape) {
+  body:has(.expense-page-head) .app-header {
+    position: static;
+  }
   body:has(.expense-page-head) .mobile-bottom-bar,
   body:has(.expense-actions) .mobile-bottom-bar {
     display: none !important;
@@ -2376,54 +2397,51 @@ h3,
 @media (max-width: 63.999rem) {
   body:has(.expense-page-head) .app-content,
   body:has(.expense-actions) .app-content {
-    padding-top: 0.35rem !important;
-    padding-inline: 0.75rem !important;
-    padding-bottom: calc(var(--sab) + 4.5rem) !important;
+    padding-top: 0.35rem;
+    padding-inline: 0.75rem;
+    padding-bottom: calc(var(--sab) + 1rem);
   }
   body:has(.expense-page-head) .expense-page-head {
     margin-bottom: 0.125rem;
   }
   body:has(.expense-page-head) .expense-page-head h1 {
-    font-size: 1.25rem !important;
+    font-size: 1.25rem;
     line-height: 1.2;
   }
   body:has(.expense-page-head) .expense-page-head .ui-page-eyebrow {
-    font-size: 0.75rem !important;
-  }
-  .expense-form-card {
-    padding: 0.875rem 1rem !important;
-  }
-  .expense-form-card form {
-    gap: 0.75rem !important;
+    font-size: 0.75rem;
   }
   .expense-form-card .field-label {
-    margin-bottom: 0.125rem !important;
-    font-size: 0.8125rem !important;
+    margin-bottom: 0.125rem;
+    font-size: 0.8125rem;
     color: var(--text);
     font-weight: 650;
   }
   .expense-form-card .ui-input {
     min-height: 2.75rem;
-    padding-inline: 0.625rem !important;
+    padding-inline: 0.625rem;
   }
   .expense-form-card .expense-amount > input.ui-input.ui-input {
-    min-height: 3rem !important;
-    font-size: 1.375rem !important;
-    padding-left: 2.85rem !important;
+    min-height: 3rem;
+    font-size: 1.375rem;
+    padding-left: 2.85rem;
+  }
+  .expense-form-card .expense-primary-row #occurredOn.ui-input {
+    min-height: 3rem;
   }
   .expense-form-card .expense-amount > span {
-    font-size: 1rem !important;
-    left: 0.75rem !important;
+    font-size: 1rem;
+    left: 0.75rem;
   }
   body:has(.expense-actions) .app-footer {
     display: none;
   }
   .receipt-quick .ui-button {
-    min-height: 2.75rem !important;
-    font-size: 0.8125rem !important;
+    min-height: 2.75rem;
+    font-size: 0.8125rem;
   }
   .receipt-quick .quick-pill {
-    border-color: color-mix(in srgb, var(--action) 42%, transparent);
+    border-color: var(--action);
     background: color-mix(in srgb, var(--action) 12%, transparent);
     color: var(--text);
     font-weight: 700;
@@ -2437,9 +2455,9 @@ h3,
     padding: 0;
   }
   .expense-form-card .expense-options > summary {
-    min-height: 2.75rem !important;
+    min-height: 2.75rem;
     padding-block: 0.25rem;
-    font-size: 0.8125rem !important;
+    font-size: 0.8125rem;
     color: var(--text);
     font-weight: 600;
   }
@@ -2458,6 +2476,11 @@ h3,
     background: var(--surface);
     color: var(--text);
   }
+}
+/* Aplicada depois da variação compacta mobile para garantir borda de erro vermelha no campo Hero Valor. */
+.expense-form-card .expense-amount > input.ui-input.ui-input[aria-invalid="true"],
+.expense-form-card .expense-amount > input.ui-input.ui-input[aria-invalid="true"]:focus {
+  border-color: var(--danger);
 }
 .app-nav-group-title {
   padding: 0.5rem 0.875rem 0.25rem;

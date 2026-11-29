@@ -59,24 +59,37 @@ export function CategoryPicker({
 export function LaborCalculator({ onUse }: { onUse: (amount: string) => void }) {
   const [days, setDays] = useState("");
   const [daily, setDaily] = useState("");
+  const [applied, setApplied] = useState(0);
   const total = laborTotalCents(days, daily);
 
   return (
-    <div className="grid gap-3 rounded-xl border border-[var(--line)] p-3">
+    <div className="grid gap-3 rounded-xl border border-[var(--input-border)] p-3">
       <p className="text-sm font-semibold">Calcular diárias</p>
       <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-3">
         <div className="grid gap-1.5">
           <FieldLabel htmlFor="labor-days">Dias</FieldLabel>
-          <Input id="labor-days" inputMode="numeric" min={1} onChange={(e) => setDays(e.target.value)} type="number" value={days} />
+          <Input id="labor-days" inputMode="numeric" min={1} onChange={(e) => { setApplied(0); setDays(e.target.value); }} type="number" value={days} />
         </div>
         <div className="grid gap-1.5">
           <FieldLabel htmlFor="labor-daily">Diária (R$)</FieldLabel>
-          <Input id="labor-daily" inputMode="decimal" onChange={(e) => setDaily(e.target.value)} placeholder="0,00" value={daily} />
+          <Input id="labor-daily" inputMode="decimal" onChange={(e) => { setApplied(0); setDaily(e.target.value); }} placeholder="0,00" value={daily} />
         </div>
       </div>
       <div className="grid gap-2 sm:flex sm:items-center sm:justify-between">
-        <p className="text-sm text-[var(--muted)]" aria-live="polite">{total ? `Total: ${formatBRL(total)}` : "Informe dias e diária."}</p>
-        <Button className="w-full sm:w-auto" disabled={!total} onClick={() => total && onUse(centsToInput(total))} type="button" variant="secondary">
+        <p className="text-sm text-[var(--muted)] tabular-nums" aria-live="polite">
+          {applied ? `Valor preenchido com ${formatBRL(applied)}.` : total ? `Total: ${formatBRL(total)}` : "Informe dias e diária."}
+        </p>
+        <Button
+          className="w-full sm:w-auto"
+          disabled={!total}
+          onClick={() => {
+            if (!total) return;
+            setApplied(total);
+            onUse(centsToInput(total));
+          }}
+          type="button"
+          variant="secondary"
+        >
           Usar total
         </Button>
       </div>

@@ -20,7 +20,7 @@ import { saveOrQueue } from "./expense-save";
 import { retryExpenseId } from "./form-helpers";
 import { dateForNfeMonth, notesWithNfeKey, type NfeKey } from "./nfe-key";
 import { NFE_VALUE_NOTICE } from "./nfe-key-field";
-import { offlineMessageOrThrow, QUEUED_MESSAGE } from "./offline-draft";
+import { offlineMessageOrThrow, PHOTOS_OFFLINE_MESSAGE, QUEUED_MESSAGE } from "./offline-draft";
 import { PaymentFields } from "./payment-fields";
 import { ReceiptOptions, ReceiptQuickActions } from "./receipt-options";
 import { photosError, useReceiptPhotos } from "./use-receipt-photos";
@@ -129,7 +129,8 @@ export function ExpenseForm({
   const fieldRevisions = useRef<Record<string, number>>({});
   const scanRequest = useRef(0);
   const voiceGeneration = useRef(0);
-  const lastScannedFileRef = useRef<File | null>(null);
+  const completedScanFileRef = useRef<File | null>(null);
+  const inFlightScanFileRef = useRef<File | null>(null);
   const baseOccurredOnRef = useRef(values.occurredOn);
   const retryIdRef = useRef<string | undefined>(undefined);
   const lastStateRef = useRef<ActionState>(state);
@@ -137,18 +138,19 @@ export function ExpenseForm({
   // readReceipt is hoisted below; the hook always invokes its latest callback after shrinking photos.
   const photos = useReceiptPhotos(() => readReceipt(false));
 
+  function clearFeedbackForNextEdit() {
+    if (saveStatus) setSaveStatus("");
+    if (aiNotice) setAiNotice("");
+  }
+
   function patchFields(patch: Partial<ExpenseFieldsState> | ((prev: ExpenseFieldsState) => ExpenseFieldsState), clearHintFor?: string) {
+    clearFeedbackForNextEdit();
     const next = typeof patch === "function" ? patch(fieldsRef.current) : { ...fieldsRef.current, ...patch };
     fieldsRef.current = next;
     setFields(next);
     if (clearHintFor) {
       setAiFilled((prev) => (prev.includes(clearHintFor) ? prev.filter((item) => item !== clearHintFor) : prev));
     }
-  }
-
-  function clearFeedbackForNextEdit() {
-    if (saveStatus) setSaveStatus("");
-    if (aiNotice) setAiNotice("");
   }
 
   const optionsDetails = useStickyOpen(
@@ -212,7 +214,8 @@ export function ExpenseForm({
       photos.clear();
       creationKeyRef.current = undefined;
       fieldRevisions.current = {};
-      lastScannedFileRef.current = null;
+      completedScanFileRef.current = null;
+      inFlightScanFileRef.current = null;
       scanRequest.current += 1;
       voiceGeneration.current += 1;
       setResetKey((key) => key + 1);
@@ -248,25 +251,27 @@ export function ExpenseForm({
   }
 
   // `confirmDuplicate` = "Salvar mesmo assim": não é botão submit, então o Enter nunca o aciona.
-  function send(form: HTMLFormElement, submitter: HTMLElement | null, confirmDuplicate: boolean) {
+  function send(form: HTMLFormElement, submitter: HTMLElement | null, confirmDuplicate: boolean, dropPhotos = false) {
     if (!hasCategories) return;
-    if (photos.preparingPhotos) {
+    if (!dropPhotos && photos.preparingPhotos) {
       setScanError("Aguarde a preparação das fotos antes de salvar.");
       document.getElementById("scan-error")?.scrollIntoView({ block: "center" });
       return;
     }
-    if (photos.photoError) {
+    if (!dropPhotos && photos.photoError) {
       document.getElementById("photo-error")?.scrollIntoView({ block: "center" });
+      form.querySelector<HTMLElement>('[aria-label="Remover fotos selecionadas"]')?.focus();
       return;
     }
     // FormData built here (not via `action`) so React does not reset the form: the photos survive an error.
     const body = new FormData(form, submitter);
+    if (dropPhotos) body.delete("receipt");
     if (!expenseId || creationKeyRef.current) body.set("creationKey", creationKeyRef.current ??= crypto.randomUUID());
     // Safari < 16.4 / Chrome < 112 ignore the submitter argument.
     if (submitter instanceof HTMLButtonElement && submitter.name) body.set(submitter.name, submitter.value);
     if (confirmDuplicate) body.set("confirmDuplicate", "1");
-    // "Salvar mesmo assim" repeats the intent of the submit that hit the duplicate warning.
-    if (body.get("confirmDuplicate") === "1") body.set("intent", intent);
+    // "Salvar mesmo assim" ou "Guardar sem foto agora" preservam o intent do envio anterior ("save" ou "another").
+    if (body.get("confirmDuplicate") === "1" || dropPhotos) body.set("intent", intent);
     else setIntent(body.get("intent") === "another" ? "another" : "save");
     startTransition(() => save(body));
   }
@@ -288,31 +293,36 @@ export function ExpenseForm({
 
   function handlePick(event: ChangeEvent<HTMLInputElement>) {
     scanRequest.current += 1;
-    lastScannedFileRef.current = null;
+    completedScanFileRef.current = null;
+    inFlightScanFileRef.current = null;
     setScanError("");
-    setAiNotice("");
+    clearFeedbackForNextEdit();
     void photos.onPick(event);
   }
 
   function handleCameraCapture(captured: File[]) {
-    scanRequest.current += 1;
+    // Appending a 2nd camera photo keeps any in-flight scan of photo 1 alive in slow 3G.
     setScanError("");
-    setAiNotice("");
+    clearFeedbackForNextEdit();
     void photos.appendFiles(captured, fileRef.current);
   }
 
   function removeAllPhotos() {
     scanRequest.current += 1;
-    lastScannedFileRef.current = null;
+    completedScanFileRef.current = null;
+    inFlightScanFileRef.current = null;
     setScanError("");
-    setAiNotice("");
+    clearFeedbackForNextEdit();
     photos.clear();
     if (fileRef.current) fileRef.current.value = "";
   }
 
   function removePhotoAt(index: number) {
-    scanRequest.current += 1;
-    if (index === 0) lastScannedFileRef.current = null;
+    if (index === 0) {
+      scanRequest.current += 1;
+      completedScanFileRef.current = null;
+      inFlightScanFileRef.current = null;
+    }
     setScanError("");
     photos.removeAt(index, fileRef.current);
   }
@@ -321,8 +331,12 @@ export function ExpenseForm({
     const selected = Array.from(fileRef.current?.files ?? []);
     if (!selected.length || photosError(selected)) return;
     const file = selected[0];
-    if (!force && lastScannedFileRef.current === file) return;
-    lastScannedFileRef.current = file;
+    if (!force && (completedScanFileRef.current === file || inFlightScanFileRef.current === file)) return;
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setScanError("Sem sinal para ler a nota agora. Preencha os campos à mão ou remova a foto para guardar sem sinal.");
+      return;
+    }
+    inFlightScanFileRef.current = file;
 
     const request = ++scanRequest.current;
     const revisions = { ...fieldRevisions.current };
@@ -332,39 +346,44 @@ export function ExpenseForm({
     const body = new FormData();
     body.set("file", file);
     startScan(async () => {
-      const result = await scanReceiptAction(body).catch((error: unknown) => ({ ok: false as const, error: offlineMessageOrThrow(error) }));
-      if (request !== scanRequest.current) return;
-      if (!result.ok) {
-        setScanError(result.error);
-        return;
-      }
-      const filled: string[] = [];
-      const current = fieldsRef.current;
-      const { totalCents, issueDate, description: summary, counterpartyName } = result.data;
-      const patch: Partial<ExpenseFieldsState> = {};
-      if (unchanged("amount") && totalCents > 0 && !current.amount.trim()) {
-        patch.amount = centsToInput(totalCents);
-        filled.push("amount");
-      }
-      if (unchanged("occurredOn") && issueDate && current.occurredOn === baseOccurredOnRef.current) {
-        applyOccurredOn(issueDate, false);
-        filled.push("occurredOn");
-      }
-      if (unchanged("description") && summary && !current.description.trim()) {
-        patch.description = summary;
-        filled.push("description");
-      }
-      if (unchanged("counterparty") && counterpartyName && !current.counterparty.trim()) {
-        patch.counterparty = counterpartyName;
-        filled.push("counterparty");
-      }
-      if (Object.keys(patch).length) patchFields(patch);
-      bump(...filled);
-      if (filled.length) {
-        triggerHaptic("light");
-        setAiFilled((prev) => Array.from(new Set([...prev, ...filled])));
-      } else {
-        setAiNotice("A leitura terminou sem campos novos para preencher. Confira ou preencha à mão.");
+      try {
+        const result = await scanReceiptAction(body).catch((error: unknown) => ({ ok: false as const, error: offlineMessageOrThrow(error) }));
+        if (request !== scanRequest.current) return;
+        if (!result.ok) {
+          setScanError(result.error);
+          return;
+        }
+        completedScanFileRef.current = file;
+        const filled: string[] = [];
+        const current = fieldsRef.current;
+        const { totalCents, issueDate, description: summary, counterpartyName } = result.data;
+        const patch: Partial<ExpenseFieldsState> = {};
+        if (unchanged("amount") && totalCents > 0 && !current.amount.trim()) {
+          patch.amount = centsToInput(totalCents);
+          filled.push("amount");
+        }
+        if (unchanged("occurredOn") && issueDate && current.occurredOn === baseOccurredOnRef.current) {
+          applyOccurredOn(issueDate, false);
+          filled.push("occurredOn");
+        }
+        if (unchanged("description") && summary && !current.description.trim()) {
+          patch.description = summary;
+          filled.push("description");
+        }
+        if (unchanged("counterparty") && counterpartyName && !current.counterparty.trim()) {
+          patch.counterparty = counterpartyName;
+          filled.push("counterparty");
+        }
+        if (Object.keys(patch).length) patchFields(patch);
+        bump(...filled);
+        if (filled.length) {
+          triggerHaptic("light");
+          setAiFilled((prev) => Array.from(new Set([...prev, ...filled])));
+        } else {
+          setAiNotice("A leitura terminou sem campos novos para preencher. Confira ou preencha à mão.");
+        }
+      } finally {
+        if (inFlightScanFileRef.current === file) inFlightScanFileRef.current = null;
       }
     });
   }
@@ -430,9 +449,9 @@ export function ExpenseForm({
   const errorCoveredInline = Boolean(state.error && Object.values(state.fieldErrors ?? {}).includes(state.error));
 
   return (
-    <Card className="expense-form-card grid gap-3 p-3.5 sm:p-5">
+    <Card className="expense-form-card grid gap-3">
       <form
-        className="relative grid gap-3"
+        className="relative grid"
         onChange={(event) => {
           const target = event.nativeEvent.target;
           if (!(target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement)) return;
@@ -491,14 +510,14 @@ export function ExpenseForm({
               Esta despesa já foi salva. Valor e pagamento ficam bloqueados enquanto você reenvia a foto ou ajusta outros campos.
             </p>
             {Number(fields.installments) > 1 ? (
-              <Link className="font-semibold text-[var(--accent)] underline justify-self-start" href={`/obras/${workId}/despesas/${expenseId}`}>
+              <Link className="inline-flex min-h-11 items-center font-semibold text-[var(--accent)] underline justify-self-start" href={`/obras/${workId}/despesas/${expenseId}`}>
                 Abrir parcela 1 para anexar a foto
               </Link>
             ) : null}
           </div>
         ) : null}
 
-        <div className="grid grid-cols-1 min-[360px]:grid-cols-[1fr_1.15fr] lg:grid-cols-2 gap-3 max-lg:gap-2">
+        <div className="expense-primary-row grid grid-cols-1 min-[360px]:grid-cols-[1fr_1.15fr] lg:grid-cols-2 gap-3 max-lg:gap-2">
           <div className="grid gap-1 min-w-0">
             <FieldLabel htmlFor="amount">Valor (R$)</FieldLabel>
             <div className="expense-amount">
@@ -515,6 +534,12 @@ export function ExpenseForm({
                   if (!retrying && Number.isFinite(cents) && cents > 0) patchFields({ amount: centsToInput(cents) });
                 }}
                 onChange={(e) => patchFields({ amount: e.target.value }, "amount")}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !retrying && !fields.description.trim()) {
+                    e.preventDefault();
+                    document.getElementById("description")?.focus();
+                  }
+                }}
                 placeholder="0,00"
                 readOnly={retrying}
                 ref={amountRef}
@@ -553,6 +578,12 @@ export function ExpenseForm({
             {...fieldErrorProps(state, "description", "expense-error")}
             name="description"
             onChange={(e) => patchFields({ description: e.target.value }, "description")}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                formRef.current?.querySelector<HTMLElement>('[name="categoryId"]:checked, [name="categoryId"]')?.focus();
+              }
+            }}
             placeholder="Ex.: cimento, diária do pedreiro"
             required
             value={fields.description}
@@ -594,6 +625,7 @@ export function ExpenseForm({
               canMarkPaid={canMarkPaid}
               dueOn={fields.dueOn}
               editing={editing}
+              hideErrors={Boolean(duplicate)}
               installmentLabel={values.installmentNumber && values.installmentCount ? `Parcela ${values.installmentNumber} de ${values.installmentCount}.` : undefined}
               installments={fields.installments}
               onDueOnChange={(dueOn) => patchFields({ dueOn })}
@@ -605,9 +637,6 @@ export function ExpenseForm({
               state={state}
               wasPaid={editing && (values.paid ?? false) && !(values.partial ?? false)}
             />
-            {inlineError("paid")}
-            {inlineError("dueOn")}
-            {inlineError("installments")}
           </>
         )}
 
@@ -706,39 +735,58 @@ export function ExpenseForm({
             />
           </div>
         ) : state.error ? (
-          errorCoveredInline ? (
-            <p className="sr-only" id="expense-error">{state.error}</p>
-          ) : (
-            <FieldError id="expense-error">{state.error}</FieldError>
-          )
+          <div className="grid gap-2">
+            {errorCoveredInline ? (
+              <p className="sr-only" id="expense-error">{state.error}</p>
+            ) : (
+              <FieldError id="expense-error">{state.error}</FieldError>
+            )}
+            {state.error === PHOTOS_OFFLINE_MESSAGE && !editing && photos.fileNames.length > 0 ? (
+              <Button
+                className="w-full sm:w-auto justify-self-start"
+                disabled={saving}
+                onClick={() => {
+                  const form = formRef.current;
+                  removeAllPhotos();
+                  if (form) send(form, null, false, true);
+                }}
+                type="button"
+                variant="secondary"
+              >
+                Guardar sem foto agora
+              </Button>
+            ) : null}
+          </div>
         ) : null}
 
         {/* Direct child of the form so it stays at the bottom without covering fields on scroll. */}
-        <div className={`expense-actions grid gap-2 ${editing ? "" : "min-[420px]:grid-cols-[1.15fr_1fr]"} sm:flex sm:items-center`}>
-          <Button
-            className="w-full sm:w-auto"
-            disabled={saving || photos.preparingPhotos || !hasCategories}
-            type="submit"
-            variant={paymentIsPrimary || duplicate ? "secondary" : "primary"}
-          >
-            {saving ? "Salvando…" : photos.preparingPhotos ? "Preparando fotos…" : "Salvar despesa"}
-          </Button>
-          {!editing ? (
+        {duplicate ? null : (
+          <div className={`expense-actions grid gap-2 ${editing ? "" : "min-[420px]:grid-cols-[1.15fr_1fr]"} sm:flex sm:items-center`}>
             <Button
-              className="w-full sm:w-auto expense-save-another"
+              className="w-full sm:w-auto"
               disabled={saving || photos.preparingPhotos || !hasCategories}
-              name="intent"
               type="submit"
-              value="another"
-              variant="secondary"
+              variant={paymentIsPrimary ? "secondary" : "primary"}
             >
-              Salvar e lançar outra
+              {saving ? "Salvando…" : photos.preparingPhotos ? "Preparando fotos…" : "Salvar despesa"}
             </Button>
-          ) : null}
-          <Button className="w-full sm:w-auto sm:ml-auto expense-cancel" onClick={() => router.push(listHref)} type="button" variant="quiet">
-            Cancelar
-          </Button>
-        </div>
+            {!editing ? (
+              <Button
+                className="w-full sm:w-auto expense-save-another"
+                disabled={saving || photos.preparingPhotos || !hasCategories}
+                name="intent"
+                type="submit"
+                value="another"
+                variant="secondary"
+              >
+                Salvar e lançar outra
+              </Button>
+            ) : null}
+            <Button className="w-full sm:w-auto sm:ml-auto expense-cancel" onClick={() => router.push(listHref)} type="button" variant="quiet">
+              Cancelar
+            </Button>
+          </div>
+        )}
       </form>
 
       {values.id && canDelete ? <DeleteExpenseForm expenseId={values.id} workId={workId} /> : null}

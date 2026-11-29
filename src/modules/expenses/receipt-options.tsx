@@ -54,7 +54,7 @@ export function ReceiptQuickActions({
   onRemoveAll: () => void;
   onRemoveAt: (index: number) => void;
 }) {
-  const { fileNames, preparingPhotos } = photos;
+  const { fileNames, previews, preparingPhotos } = photos;
   const photoLabel = fileNames.length > 1 ? `${fileNames.length} fotos: ${fileNames.join(", ")}` : fileNames[0];
   const busy = preparingPhotos || scanning;
   const statusText = preparingPhotos
@@ -62,7 +62,7 @@ export function ReceiptQuickActions({
     : scanning
       ? "Lendo a nota…"
       : fileNames.length
-        ? `${fileNames.length} ${fileNames.length === 1 ? "arquivo selecionado" : "arquivos selecionados"}.`
+        ? `${fileNames.length} de ${MAX_RECEIPT_FILES} ${fileNames.length === 1 ? "arquivo selecionado" : "arquivos selecionados"}.`
         : "";
 
   return (
@@ -103,15 +103,16 @@ export function ReceiptQuickActions({
       {photos.photoError ? <FieldError id="photo-error">{photos.photoError}</FieldError> : null}
       {scanError ? <FieldError id="scan-error">{scanError}</FieldError> : null}
       {fileNames.length > 0 ? (
-        <div className="grid gap-1.5 rounded-xl border border-[var(--input-border)] bg-[var(--surface-soft)] px-3 py-1.5 text-xs">
+        <div className="grid gap-2 rounded-xl border border-[var(--input-border)] bg-[var(--surface-soft)] px-3 py-2 text-xs">
           <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 truncate font-medium text-[var(--text)]">
+            <span className="inline-flex items-center gap-1.5 min-w-0 font-medium text-[var(--text)]">
               <Paperclip aria-hidden="true" size={13} className="shrink-0 text-[var(--muted)]" />
               <span className="truncate">{photoLabel}</span>
+              <span className="shrink-0 text-[var(--muted)]">({fileNames.length}/{MAX_RECEIPT_FILES})</span>
             </span>
             <button
               aria-label="Remover fotos selecionadas"
-              className="inline-flex items-center gap-1 font-semibold text-[var(--muted)] hover:text-[var(--danger-text)] transition-colors px-2 py-1 shrink-0"
+              className="inline-flex min-h-11 items-center gap-1 font-semibold text-[var(--muted)] hover:text-[var(--danger-text)] transition-colors px-2 py-1 shrink-0"
               onClick={onRemoveAll}
               type="button"
             >
@@ -119,22 +120,36 @@ export function ReceiptQuickActions({
               <span>{fileNames.length > 1 ? "Remover todas" : "Remover"}</span>
             </button>
           </div>
-          {fileNames.length > 1 ? (
-            <div className="flex flex-wrap gap-1.5">
-              {fileNames.map((name, index) => (
-                <button
-                  aria-label={`Remover ${name}`}
-                  className="inline-flex min-h-11 items-center gap-1 rounded-full border border-[var(--input-border)] bg-[var(--surface)] px-2.5 py-1 text-xs font-medium text-[var(--text)] hover:border-[var(--danger)] hover:text-[var(--danger-text)] transition-colors"
-                  key={`${name}-${index}`}
-                  onClick={() => onRemoveAt(index)}
-                  type="button"
-                >
-                  <span className="max-w-[10rem] truncate">{name}</span>
-                  <X aria-hidden="true" size={12} />
-                </button>
-              ))}
-            </div>
-          ) : null}
+          <div className="flex flex-wrap gap-2">
+            {fileNames.map((name, index) => (
+              <div
+                className="flex items-center gap-2 rounded-lg border border-[var(--input-border)] bg-[var(--surface)] pl-1.5 pr-1 py-1"
+                key={`${name}-${index}`}
+              >
+                {previews[index] ? (
+                  <>
+                    {/* eslint-disable-next-line @next/next/no-img-element -- Pré-visualização local temporária (blob: URL) antes do upload */}
+                    <img alt={name} className="h-9 w-9 shrink-0 rounded-md object-cover border border-[var(--line)]" src={previews[index]} />
+                  </>
+                ) : (
+                  <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[var(--surface-soft)] text-[var(--muted)]">
+                    <Paperclip aria-hidden="true" size={14} />
+                  </span>
+                )}
+                <span className="max-w-[7.5rem] truncate text-xs font-medium text-[var(--text)]">{name}</span>
+                {fileNames.length > 1 ? (
+                  <button
+                    aria-label={`Remover ${name}`}
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-[var(--muted)] hover:text-[var(--danger-text)] transition-colors"
+                    onClick={() => onRemoveAt(index)}
+                    type="button"
+                  >
+                    <X aria-hidden="true" size={14} />
+                  </button>
+                ) : null}
+              </div>
+            ))}
+          </div>
         </div>
       ) : null}
       {transcript ? <p className="text-xs text-[var(--muted)]">Entendi: “{transcript}”. Confira os campos antes de salvar.</p> : null}
@@ -176,30 +191,33 @@ export function ReceiptOptions({
     if (captured.length) onCameraCapture(captured);
   }
 
+  const busy = photos.preparingPhotos || scanning;
+
   return (
     <details className="expense-options" onToggle={details.onToggle} open={details.open}>
       <summary><Camera aria-hidden="true" size={18} />Chave e fotos da nota</summary>
       <div className="grid gap-2.5 pt-2">
-        <NfeKeyField notice={nfe.notice} onKey={nfe.onKey} onValueChange={nfe.onChange} value={nfe.text} />
+        <NfeKeyField key={resetKey} notice={nfe.notice} onKey={nfe.onKey} onValueChange={nfe.onChange} value={nfe.text} />
 
         <div className="grid gap-1.5">
-          <p className="field-label mb-0">Foto da nota (opcional)</p>
-          <p className="text-xs text-[var(--muted)]">Até {MAX_RECEIPT_FILES} fotos. A leitura da primeira começa assim que ela é escolhida.</p>
+          <p className="field-label mb-0">Fotos da nota (opcional)</p>
+          <p className="text-xs text-[var(--muted)]">Até {MAX_RECEIPT_FILES} fotos. Use a câmera para acrescentar outra página ou selecione da galeria.</p>
           <div className="flex flex-wrap items-center gap-2">
             <input
               accept="image/jpeg,image/png,image/webp"
               capture="environment"
               className="peer sr-only"
+              disabled={busy}
               id="receipt-camera"
               onChange={handleCameraCapture}
               type="file"
             />
             <label
-              className="ui-button ui-button-secondary cursor-pointer inline-flex items-center gap-1.5 text-xs sm:text-sm peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--focus)]"
+              className={`ui-button ui-button-secondary inline-flex items-center gap-1.5 text-xs sm:text-sm peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--focus)] ${busy ? "pointer-events-none opacity-50" : "cursor-pointer"}`}
               htmlFor="receipt-camera"
             >
               <Camera aria-hidden="true" size={16} />
-              <span>Tirar foto na obra</span>
+              <span>Adicionar foto na obra</span>
             </label>
             <Button
               className="text-xs sm:text-sm"
