@@ -4,7 +4,7 @@ const JPEG_QUALITY = 0.85;
 /** Smaller files go as they are: shrinking them gains little and costs sharpness. */
 const SHRINK_FROM_BYTES = 1024 * 1024;
 /** Formats accepted directly by upload/scan routes without browser conversion. */
-const ACCEPTED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+export const ACCEPTED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 export function fitWithin(width: number, height: number, max = MAX_SIDE) {
   const scale = Math.min(1, max / Math.max(width, height));

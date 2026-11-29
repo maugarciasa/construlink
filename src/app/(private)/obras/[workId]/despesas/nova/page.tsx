@@ -27,7 +27,7 @@ export default async function NewExpensePage({ params }: { params: Promise<{ wor
           <span>Voltar para despesas</span>
         </Link>
         <div className="min-w-0 max-lg:text-right">
-          <p className="ui-page-eyebrow truncate max-lg:max-w-[11rem] max-lg:ml-auto">{work.name}</p>
+          <p className="ui-page-eyebrow truncate max-lg:max-w-[min(52vw,20rem)] max-lg:ml-auto">{work.name}</p>
           <h1 className="ui-page-title text-xl sm:text-2xl font-bold tracking-tight text-[var(--text)]">Nova despesa</h1>
         </div>
       </div>

@@ -138,7 +138,14 @@ test.describe("auditoria mobile completa", () => {
         for (const [index, route] of routes.entries()) await audit(page, route, findings, `module-${index}`);
         await page.goto(`/obras/${workId}/despesas/nova`);
         await expandExpenseOptions(page);
-        findings.push({ route: "despesa/opções-abertas", viewport: `${viewport.width}x${viewport.height}`, theme: "dark", issues: await inspect(page) });
+        for (const theme of ["light", "dark"]) {
+          await page.evaluate((value) => { globalThis.document.documentElement.dataset.theme = value; }, theme);
+          findings.push({ route: "despesa/opções-abertas", viewport: `${viewport.width}x${viewport.height}`, theme, issues: await inspect(page) });
+          const size = page.viewportSize()!;
+          if (size.width === 390 || size.width === 844) {
+            await page.screenshot({ path: `${artifactRoot}/expense-options-${size.width}-${theme}.png`, fullPage: true, animations: "disabled", caret: "initial" });
+          }
+        }
         await page.goto(`/obras/${workId}/estoque`);
         await page.locator("summary", { hasText: "Editar Areia" }).click();
         // a barra fixa inferior cobre o fim do formulário até a pessoa rolar; mede com o campo à vista
