@@ -7,7 +7,7 @@
 **Architecture:** Abordagem modular em 3 frentes independentes e incrementais:
 1. **Frontend & PWA:** Definição de regras de cache HTTP em `next.config.ts` para assets públicos, inclusão do logo principal na casca PWA (`public/sw.js` com limpeza atômica v4) e migração de `@fontsource-variable/manrope` para `next/font/google` com injeção automática de preloads no `<head>` e propriedades de ajuste de fallback métrico (eliminação de FOIT/CLS).
 2. **Banco de Dados (PostgreSQL):** Migration SQL substituindo 3 subqueries correlacionadas na view `work_category_totals` por agregação única agrupada (`LEFT JOIN` com `GROUP BY`), reduzindo de $N \times 3$ varreduras para 1 única varredura agregada.
-3. **Infraestrutura (VPS nexus):** Procedimento e script de verificação para habilitação de compressão Brotli (`br`) no proxy reverso que atende `https://construlink.nallon.com.br`.
+3. **Infraestrutura (VPS <host-de-producao>):** Procedimento e script de verificação para habilitação de compressão Brotli (`br`) no proxy reverso que atende `https://construlink.nallon.com.br`.
 
 **Tech Stack:** Next.js 16.4.3 (App Router com Turbopack), React 19.3.1, Tailwind CSS 4.3.3, TypeScript 5.9.3, Supabase Postgres 17, Service Worker (PWA), Vitest 5.0.5, Playwright 1.64.1.
 
@@ -396,7 +396,7 @@ git commit -m "perf: otimizar view work_category_totals com agregacao agrupada"
 
 ## Frente 3 — Infraestrutura & Servidor VPS
 
-### Task 5: Roteiro e Script de Verificação de Brotli no Proxy Reverso da VPS `nexus`
+### Task 5: Roteiro e Script de Verificação de Brotli no Proxy Reverso da VPS `<host-de-producao>`
 
 **Files:**
 - Create: `scripts/check-brotli.mjs`
@@ -404,7 +404,7 @@ git commit -m "perf: otimizar view work_category_totals com agregacao agrupada"
 
 **Interfaces:**
 - Consumes: Resposta HTTP com cabeçalho `Accept-Encoding: br`.
-- Produces: Diagnóstico automatizado e runbook documentado para ativação na VPS `nexus`.
+- Produces: Diagnóstico automatizado e runbook documentado para ativação na VPS `<host-de-producao>`.
 
 - [ ] **Step 1: Criar script automatizado de verificação `scripts/check-brotli.mjs`**
 
@@ -443,7 +443,7 @@ req.on("error", (err) => {
 
 Criar arquivo detalhando os passos de configuração no proxy reverso da VPS (exemplo Nginx ou Caddy):
 ```markdown
-# Habilitação de Compressão Brotli na VPS nexus
+# Habilitação de Compressão Brotli na VPS <host-de-producao>
 
 Para reduzir em 15% a 25% o tráfego de scripts e estilos transferidos em produção.
 

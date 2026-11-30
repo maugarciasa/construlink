@@ -43,7 +43,7 @@ Quem aplica: o dono ou o agente, que tem autorização permanente desde 2026-10-
 3. `supabase migration list --linked`. As versões da coluna Remote devem ser um prefixo das da coluna Local. Se o remoto listar versões que não estão no repositório (anteriores à baseline da 1.0.0), pare e investigue; não use `--include-all` às cegas.
 4. `supabase db push --linked --dry-run` deve mostrar só as migrations novas.
 5. `supabase db push --linked`. Nunca com `--include-seed`: o seed cria um usuário com senha conhecida.
-6. Gere a imagem do commit da `main` localmente, envie com `docker save | ssh nexus docker load` e suba com `docker compose up -d` em `/opt/construlink` (container `construlink-app`), definindo `APP_RELEASE_SHA`. Mantenha a imagem anterior com tag própria para o rollback.
+6. Gere a imagem do commit da `main` localmente, envie com `docker save | ssh <host-de-producao> docker load` e suba com `docker compose up -d` em `/opt/construlink` (container `construlink-app`), definindo `APP_RELEASE_SHA`. Mantenha a imagem anterior com tag própria para o rollback.
 7. Rode `node scripts/verify-release.mjs https://construlink.nallon.com.br <SHA>` e acrescente a linha do deploy em [environment-record.md](environment-record.md).
 
 **Compatibilidade para rollback.** A migration roda antes da imagem e o rollback troca só a imagem, então toda migration precisa funcionar com a imagem anterior (expand/contract): primeiro só acrescente (coluna nula ou com default, tabela, função, índice), depois da imagem nova estável remova o que ficou sem uso em outra migration. Não renomeie nem apague coluna, tabela ou função que a imagem anterior ainda lê. Se a migration quebrar mesmo assim, o caminho de volta do banco é a restauração do dump do passo 1 ([backup.md](backup.md)); não existe migration de reversão. A migration `20261031190000_foto_repetida.sql` adiciona a coluna `content_sha256` e o índice parcial `receipts_sha_idx` em `receipts` (sem reescrita de dados); fotos antigas permanecem com hash nulo e não entram na detecção de foto repetida.
@@ -112,7 +112,7 @@ No Supabase remoto (Dashboard -> Authentication), configure obrigatoriamente:
 - Os três endpoints usam `Cache-Control: no-store` e não retornam URLs, chaves ou detalhes internos.
 - **Sonda nativa no container**: o `Dockerfile` e o `compose.yaml` executam `fetch('http://127.0.0.1:3000/api/health/live')` com `--interval=30s --timeout=5s --start-period=20s --retries=3`. É liveness de propósito: com readiness, uma queda do Supabase virava um loop de reinícios do app.
 
-A produção roda na VPS `nexus` por `docker compose` em `/opt/construlink`; o host deve executar a imagem aprovada, fornecer as duas variáveis públicas no build e runtime, configurar `APP_RELEASE_SHA` no runtime e usar `/api/health/live` como healthcheck (o `/ready` serve para conferir a release). Use HTTPS no proxy, mantenha segredos fora da imagem e mantenha a rede do banco privada. Não aplique migrations na inicialização do container.
+A produção roda na VPS de produção (`<host-de-producao>`) por `docker compose` em `/opt/construlink`; o host deve executar a imagem aprovada, fornecer as duas variáveis públicas no build e runtime, configurar `APP_RELEASE_SHA` no runtime e usar `/api/health/live` como healthcheck (o `/ready` serve para conferir a release). Use HTTPS no proxy, mantenha segredos fora da imagem e mantenha a rede do banco privada. Não aplique migrations na inicialização do container.
 
 ## Monitoramento
 

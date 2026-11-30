@@ -1,4 +1,4 @@
-# Habilitação de Compressão Brotli na VPS nexus
+# Habilitação de Compressão Brotli na VPS <host-de-producao>
 
 Para reduzir em 15% a 25% o tráfego de scripts e estilos transferidos em produção.
 

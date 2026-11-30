@@ -735,4 +735,4 @@ CONSTRULINK_E2E_CONFIG=valid npm run test:e2e
 - [ ] **Step 3:** revisão final da branch inteira, com um revisor novo, contra este plano e o Review Focus.
 - [ ] **Step 4:** push, PR e `bash scripts/merge-sem-actions.sh <pr> --banco-conferido`.
 - [ ] **Step 5 (dono):** aplicar as migrations `20261009000000` e `20261009010000` em produção, na ordem de `deploy.md`: backup, `migration list`, `db push --dry-run`, `db push`.
-- [ ] **Step 6:** deploy na `nexus` pelo roteiro `release-<sha>-deploy.py`, `verify-release.mjs`, tag `deploy-AAAA-MM-DD` e uma linha em `environment-record.md` (PR de docs com merge pelo gate).
+- [ ] **Step 6:** deploy na `<host-de-producao>` pelo roteiro `release-<sha>-deploy.py`, `verify-release.mjs`, tag `deploy-AAAA-MM-DD` e uma linha em `environment-record.md` (PR de docs com merge pelo gate).
