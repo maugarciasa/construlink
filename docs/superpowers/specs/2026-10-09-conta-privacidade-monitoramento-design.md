@@ -10,7 +10,7 @@ Data: 2026-10-09. Origem: itens 2 e 4 da lista de melhorias essenciais (os demai
 ## Decisões do dono
 
 - Monitoramento: log JSON no Docker mais monitor de uptime externo (UptimeRobot ou similar) cadastrado pelo dono. Sem Sentry.
-- Contato da política: `mauriliogarciasa@gmail.com`, sem nome.
+- Contato da política: `<e-mail-de-contato>`, sem nome.
 - Exportação: um arquivo JSON, sem fotos.
 - Exclusão: exige a senha atual.
 - Termos de uso: fora do escopo.
@@ -41,7 +41,7 @@ Página pública e estática `src/app/privacidade/page.tsx`, em texto simples, c
 - Cookies: só os de sessão do login. Sem analytics, sem anúncios.
 - Retenção: enquanto a conta existir. Excluir a conta apaga tudo na hora; cópias de backup somem na rotação seguinte.
 - Direitos (LGPD): exportar os dados e excluir a conta em "Minha conta"; demais pedidos por e-mail.
-- Contato: `mauriliogarciasa@gmail.com`.
+- Contato: `<e-mail-de-contato>`.
 
 Links para `/privacidade`: rodapé da landing (substitui o texto "Privacidade preservada · Dados protegidos sob RLS"), formulário de cadastro e página `/conta`.
 

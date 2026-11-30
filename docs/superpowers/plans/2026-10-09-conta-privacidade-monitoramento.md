@@ -16,7 +16,7 @@
 - Função `SECURITY DEFINER` com `set search_path = ''`; `execute` revogado de `public` e `anon`, concedido a `authenticated`.
 - Sem chave `service_role` no app.
 - Log de erro nunca registra query string, headers, cookies ou corpo.
-- Contato da política: `mauriliogarciasa@gmail.com`, sem nome.
+- Contato da política: `<e-mail-de-contato>`, sem nome.
 - Exportação: um JSON, sem fotos, sem a coluna `token` de `work_invites`.
 - Exclusão exige a senha atual; limite de 5 tentativas a cada 15 minutos por usuário; senha de 1 a 72 caracteres.
 - Fotos saem do Storage antes da RPC de exclusão.
@@ -901,7 +901,7 @@ test("política de privacidade é pública e linkada da landing e do cadastro", 
   await page.getByRole("link", { name: "Política de privacidade" }).click();
   await expect(page).toHaveURL(/\/privacidade$/);
   await expect(page.getByRole("heading", { level: 1, name: "Política de privacidade" })).toBeVisible();
-  await expect(page.getByText("mauriliogarciasa@gmail.com")).toBeVisible();
+  await expect(page.getByText("<e-mail-de-contato>")).toBeVisible();
 
   await page.goto("/cadastrar");
   await expect(page.getByRole("link", { name: "política de privacidade" })).toHaveAttribute("href", "/privacidade");
@@ -923,7 +923,7 @@ import { ArrowLeft } from "lucide-react";
 
 export const metadata = { title: "Política de privacidade" };
 
-const CONTACT = "mauriliogarciasa@gmail.com";
+const CONTACT = "<e-mail-de-contato>";
 
 export default function PrivacyPage() {
   return (

@@ -8,7 +8,7 @@
 
 **Tech Stack:** Next.js 16.3.6, React 19.3.0, TypeScript 5.9.3, Docker, Supabase CLI 2.118.0, Vitest 5.0.2, Playwright 1.63.0.
 
-**Spec:** [auditoria-construlink-2026-09-30.md](file:///C:/Users/Mau/.gemini/antigravity/brain/1d8fddd0-e20c-4f3c-ba4a-fbb7837c7c01/auditoria-construlink-2026-09-30.md) e [docs/validation/backlog.md](file:///c:/dev/Construlink/docs/validation/backlog.md).
+**Spec:** auditoria-construlink-2026-09-30.md (fora do repositório) e docs/validation/backlog.md (fora do repositório).
 
 ## Global Constraints
 
