@@ -125,4 +125,44 @@ describe("ask assistant tools", () => {
       rows: [[0, 0, 0, 0]],
     });
   });
+
+  it("counts partial payments via paid_cents in spend_total", async () => {
+    const work = await s.userA.client
+      .from("works")
+      .insert({ owner_id: s.userA.id, name: "Obra Parcial Ask" })
+      .select("id")
+      .single();
+    if (work.error) throw work.error;
+    const cat = await s.userA.client
+      .from("categories")
+      .insert({ owner_id: s.userA.id, work_id: work.data.id, name: "Estrutura", kind: "material", position: 1 })
+      .select("id")
+      .single();
+    if (cat.error) throw cat.error;
+
+    const saved = await saveExpense(s.userA.client, s.userA.id, {
+      workId: work.data.id,
+      categoryId: cat.data.id,
+      amountCents: 10000,
+      occurredOn: "2026-10-09",
+      description: "Concreto parcelado",
+      paid: false,
+      dueOn: "2026-10-30",
+      partial: true,
+    });
+    if (!saved.ok) throw new Error(saved.error);
+
+    const reg = await s.userA.client.rpc("register_expense_payment", {
+      p_expense_id: saved.data.id,
+      p_request_key: crypto.randomUUID(),
+      p_amount_cents: 4000,
+      p_paid_on: "2026-10-09",
+    });
+    if (reg.error) throw reg.error;
+
+    const total = await runTool(s.userA.client, work.data.id, call("spend_total"), "2026-10-10");
+    expect(total).toMatchObject({
+      rows: [[100, 40, 60, 1]],
+    });
+  });
 });

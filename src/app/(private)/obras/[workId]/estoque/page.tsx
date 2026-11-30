@@ -17,7 +17,7 @@ export default async function StockPage({ params }: { params: Promise<{ workId: 
   const { work, role, data: [result, moves, expenses] } = await loadWorkData(workId, (db) =>
     Promise.all([listStock(db, workId), listMoves(db, workId), recentExpenseOptions(db, workId)]));
   if (role === "launcher") notFound();
-  const canEdit = role === "owner";
+  const canEdit = role === "owner" && work.status === "active";
   const items = result.ok ? result.data : [];
   const toBuy = shoppingList(items);
   const listText = toBuy.map((i) => `${i.name} — ${quantityText(i.toBuy)} ${i.unit}`).join("\n");

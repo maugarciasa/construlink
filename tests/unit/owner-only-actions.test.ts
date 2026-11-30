@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
+  archived: false,
   session: vi.fn(),
   access: vi.fn(),
   services: {
@@ -15,7 +16,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ getSession: mocks.session }));
 vi.mock("@/modules/sharing/access", () => ({ getWorkAccess: mocks.access }));
-vi.mock("@/modules/works/archived", () => ({ ARCHIVED_WORK_ERROR: "arquivada", isArchivedWork: async () => false }));
+vi.mock("@/modules/works/archived", () => ({ ARCHIVED_WORK_ERROR: "arquivada", isArchivedWork: async () => mocks.archived }));
 vi.mock("@/modules/stock/service", () => mocks.services);
 vi.mock("@/modules/quotes/service", () => mocks.services);
 vi.mock("@/modules/measurements/service", () => mocks.services);
@@ -55,6 +56,7 @@ const ownerOnly: [string, Action][] = [
 describe("owner-only actions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.archived = false;
     mocks.session.mockResolvedValue({ db: {}, userId: "user" });
     mocks.access.mockResolvedValue({ role: "viewer" });
   });
@@ -90,6 +92,41 @@ describe("owner-only actions", () => {
     data.set("minQty", "");
     expect(await stock.createItemAction({}, data)).toEqual({ success: "Item criado", id: "item-1" });
     expect(mocks.services.createItem).toHaveBeenCalledWith({}, "user", { workId: WORK, name: "Cimento", unit: "saco", minQty: 0 });
+  });
+
+  it("parses pt-BR comma decimals in stock and quote quantities", async () => {
+    mocks.access.mockResolvedValue({ role: "owner" });
+    mocks.services.createItem.mockResolvedValue({ ok: true, data: { id: "item-2" } });
+    mocks.services.registerMove.mockResolvedValue({ ok: true, data: { id: "move-1" } });
+    mocks.services.createQuote.mockResolvedValue({ ok: true, data: { id: "quote-1" } });
+
+    const itemData = form();
+    itemData.set("name", "Areia");
+    itemData.set("unit", "m3");
+    itemData.set("minQty", "1,5");
+    expect(await stock.createItemAction({}, itemData)).toEqual({ success: "Item criado", id: "item-2" });
+    expect(mocks.services.createItem).toHaveBeenCalledWith({}, "user", { workId: WORK, name: "Areia", unit: "m3", minQty: 1.5 });
+
+    const moveData = form();
+    moveData.set("kind", "in");
+    moveData.set("qty", "2,25");
+    moveData.set("movedOn", "2026-10-10");
+    await stock.registerMoveAction({}, moveData);
+    expect(mocks.services.registerMove).toHaveBeenCalledWith({}, "user", expect.objectContaining({ qty: 2.25 }));
+
+    const quoteData = form();
+    quoteData.set("item", "Tubo PVC");
+    quoteData.set("quantity", "12,5");
+    quoteData.set("unit", "m");
+    await quotes.createQuoteAction({}, quoteData);
+    expect(mocks.services.createQuote).toHaveBeenCalledWith({}, "user", { workId: WORK, item: "Tubo PVC", quantity: 12.5, unit: "m" });
+  });
+
+  it.each(ownerOnly)("%s refuses an archived work and never reaches the service", async (_name, action) => {
+    mocks.access.mockResolvedValue({ role: "owner" });
+    mocks.archived = true;
+    expect(await action({}, form())).toEqual({ error: "arquivada" });
+    for (const service of Object.values(mocks.services)) expect(service).not.toHaveBeenCalled();
   });
 });
 

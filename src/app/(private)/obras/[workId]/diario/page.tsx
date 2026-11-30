@@ -11,7 +11,8 @@ export const metadata = { title: "Diário" };
 export default async function DiaryPage({ params }: { params: Promise<{ workId: string }> }) {
   const { workId } = await params;
   const { work, role, db, data: result } = await loadWorkData(workId, (db) => listDiary(db, workId));
-  const canWrite = role === "owner" || role === "launcher";
+  const active = work.status === "active";
+  const canWrite = active && (role === "owner" || role === "launcher");
   const entries = result.ok ? result.data : [];
   // só caminhos que a consulta (já filtrada pela RLS) devolveu
   const urls = await signedWorkFileUrls(db, entries.flatMap((e) => e.photos.map((p) => p.path)), 300);
@@ -38,7 +39,7 @@ export default async function DiaryPage({ params }: { params: Promise<{ workId: 
           title="Nenhum registro ainda"
         />
       ) : (
-        <DiaryList canDelete={role === "owner"} entries={entries} urls={urls} workId={work.id} />
+        <DiaryList canDelete={active && role === "owner"} entries={entries} urls={urls} workId={work.id} />
       )}
     </div>
   );

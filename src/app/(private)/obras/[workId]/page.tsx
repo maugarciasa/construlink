@@ -29,7 +29,7 @@ export default async function WorkSummaryPage({
   const { workId } = await params;
   const { convite } = await searchParams;
   const today = todayISO();
-  const { db, work, role, data: [categoriesResult, monthsResult, payables, members, invites, publicLinks] } = await loadWorkSummary(workId, today);
+  const { db, work, role, categoryMonths = null, data: [categoriesResult, monthsResult, payables, members, invites, publicLinks] } = await loadWorkSummary(workId, today);
   if (role === "launcher") return <LauncherHome accepted={convite === "aceito"} db={db} work={work} />;
   const isOwner = role === "owner";
   // a failed read must not render as R$ 0,00 or an empty budget
@@ -55,7 +55,7 @@ export default async function WorkSummaryPage({
   });
 
   const forecasts = !loadFailed
-    ? forecastCategoriesFromSummary(categories, monthRows, { today, expectedEndOn: work.expected_end_on })
+    ? forecastCategoriesFromSummary(categories, monthRows, { today, expectedEndOn: work.expected_end_on }, categoryMonths)
     : null;
   const scurveData = !loadFailed ? buildSCurveData({ history, budgetCents: budget, expectedEndOn: work.expected_end_on, today })
     : null;

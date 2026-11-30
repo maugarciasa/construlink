@@ -14,6 +14,7 @@ interface Row {
   description: string;
   counterparty: string | null;
   paid: boolean;
+  paid_cents?: number | null;
   due_on: string | null;
 }
 
@@ -21,7 +22,7 @@ async function loadExpenses(db: Db, workId: string, call: ToolCall) {
   return readAllPages<Row>((from, to) => {
     let q = db
       .from("expenses")
-      .select("category_id, amount_cents, occurred_on, description, counterparty, paid, due_on")
+      .select("category_id, amount_cents, occurred_on, description, counterparty, paid, paid_cents, due_on")
       .eq("work_id", workId);
     if (call.from) q = q.gte("occurred_on", call.from);
     if (call.to) q = q.lte("occurred_on", call.to);
@@ -93,7 +94,7 @@ export async function runTool(db: Db, workId: string, call: ToolCall, today: str
 
   if (call.tool === "spend_total") {
     const total = filtered.reduce((s, e) => s + e.amount_cents, 0);
-    const paid = filtered.filter((e) => e.paid).reduce((s, e) => s + e.amount_cents, 0);
+    const paid = filtered.reduce((s, e) => s + (typeof e.paid_cents === "number" ? e.paid_cents : e.paid ? e.amount_cents : 0), 0);
     return {
       title: `Gasto total${period(call)}${call.category ? ` em "${call.category}"` : ""}`,
       columns: ["Total (R$)", "Pago (R$)", "A pagar (R$)", "Despesas"],

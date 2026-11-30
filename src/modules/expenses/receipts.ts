@@ -72,16 +72,28 @@ export async function attachReceipts(db: Db, ownerId: string, expenseId: string,
   const newFiles = files.filter((_, index) => !previous.has(plannedIds[index]));
   const error = receiptFilesError(newFiles.map((file) => file.bytes.byteLength), previous.size);
   if (error) return fail(error);
-  const ids: string[] = [];
   for (const [index, file] of files.entries()) {
-    const attached = await attachReceipt(db, ownerId, expenseId, file, plannedIds[index]);
-    if (!attached.ok) {
-      for (const id of ids) if (!previous.has(id)) await removeReceipt(db, id);
-      return fail(files.length > 1 ? `foto ${index + 1}: ${attached.error}` : attached.error);
+    const extension = EXTENSIONS[file.mimeType];
+    if (!extension) return fail(files.length > 1 ? `foto ${index + 1}: Formato não suportado. Envie PDF, JPEG, PNG ou WebP.` : "Formato não suportado. Envie PDF, JPEG, PNG ou WebP.");
+    if (file.bytes.byteLength < 1 || file.bytes.byteLength > MAX_RECEIPT_BYTES) {
+      return fail(files.length > 1 ? `foto ${index + 1}: O arquivo deve ter entre 1 byte e 15 MiB.` : "O arquivo deve ter entre 1 byte e 15 MiB.");
     }
-    ids.push(attached.data.id);
+    if (!matchesDeclaredType(file.bytes, file.mimeType)) {
+      return fail(files.length > 1 ? `foto ${index + 1}: O conteúdo do arquivo não confere com o formato. Envie PDF, JPEG, PNG ou WebP de verdade.` : "O conteúdo do arquivo não confere com o formato. Envie PDF, JPEG, PNG ou WebP de verdade.");
+    }
   }
-  return { ok: true, data: { ids } };
+  const results = await Promise.all(files.map((file, index) => attachReceipt(db, ownerId, expenseId, file, plannedIds[index])));
+  const failedIndex = results.findIndex((res) => !res.ok);
+  if (failedIndex !== -1) {
+    const createdIds = results
+      .flatMap((res) => (res.ok ? [res.data.id] : []))
+      .filter((id) => !previous.has(id));
+    await Promise.all(createdIds.map((id) => removeReceipt(db, id)));
+    const firstErr = results[failedIndex];
+    const message = !firstErr.ok ? firstErr.error : GENERIC_ERROR;
+    return fail(files.length > 1 ? `foto ${failedIndex + 1}: ${message}` : message);
+  }
+  return { ok: true, data: { ids: results.map((res) => (res.ok ? res.data.id : "")) } };
 }
 
 /** Checks the whole batch before anything is saved, so a bad batch never half-saves. */

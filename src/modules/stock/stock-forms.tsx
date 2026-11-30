@@ -23,13 +23,13 @@ export function ItemForm({ workId, item }: { workId: string; item?: EditableItem
         <Input enterKeyHint="next" autoComplete="off" defaultValue={item?.name} id={id("name")} maxLength={100} name="name" placeholder="Cimento CP-II 50 kg" required />
       </div>
       <div className="grid grid-cols-2 gap-3">
-        <div className="grid gap-1.5">
+        <div className="grid min-w-0 gap-1.5">
           <FieldLabel htmlFor={id("unit")}>Unidade</FieldLabel>
-          <Input enterKeyHint="next" autoComplete="off" defaultValue={item?.unit ?? "un"} id={id("unit")} maxLength={20} name="unit" required />
+          <Input enterKeyHint="next" autoComplete="off" className="w-full min-w-0" defaultValue={item?.unit ?? "un"} id={id("unit")} maxLength={20} name="unit" required size={1} />
         </div>
-        <div className="grid gap-1.5">
+        <div className="grid min-w-0 gap-1.5">
           <FieldLabel htmlFor={id("min")}>Mínimo</FieldLabel>
-          <Input enterKeyHint="next" aria-describedby={id("min-hint")} defaultValue={item?.minQty ?? 0} id={id("min")} inputMode="decimal" min={0} name="minQty" step="any" type="number" />
+          <Input enterKeyHint="next" aria-describedby={id("min-hint")} className="w-full min-w-0" defaultValue={item?.minQty ?? 0} id={id("min")} inputMode="decimal" name="minQty" size={1} />
         </div>
       </div>
       <p className="text-sm text-[var(--muted)]" id={id("min-hint")}>Abaixo do mínimo, o item entra na lista de compras.</p>
@@ -59,11 +59,11 @@ export function MoveForm({ workId, itemId, name, today, expenses }: { workId: st
       <input name="workId" type="hidden" value={workId} />
       <input name="itemId" type="hidden" value={itemId} />
       <div className="grid gap-2 sm:grid-cols-2">
-        <div className="grid gap-1">
+        <div className="grid min-w-0 gap-1">
           <FieldLabel htmlFor={id("qty")}>Quantidade</FieldLabel>
-          <Input enterKeyHint="next" id={id("qty")} inputMode="decimal" min={0.001} name="qty" required step="any" type="number" />
+          <Input enterKeyHint="next" className="w-full min-w-0" id={id("qty")} inputMode="decimal" name="qty" placeholder="1" required size={1} />
         </div>
-        <div className="grid gap-1">
+        <div className="grid min-w-0 gap-1">
           <FieldLabel htmlFor={id("date")}>Data</FieldLabel>
           <Input defaultValue={today} id={id("date")} max={today} name="movedOn" required type="date" />
         </div>

@@ -131,27 +131,31 @@ export async function deleteQuote(db: Db, workId: string, quoteId: string): Prom
 }
 
 
-export async function loadWorkPriceRecords(db: Db, workId: string): Promise<PriceRecord[]> {
-  const [expensesRes, quotesRes, offersRes] = await Promise.all([
-    db
-      .from("expenses")
-      .select("id, description, counterparty, amount_cents, occurred_on")
-      .eq("work_id", workId)
-      .order("occurred_on", { ascending: false }),
-    db
-      .from("work_quotes")
-      .select("id, item, quantity, unit")
-      .eq("work_id", workId),
-    db
-      .from("work_quote_offers")
-      .select("id, quote_id, supplier, total_cents, created_at, chosen")
-      .eq("work_id", workId),
-  ]);
+function ilikeTerm(q: string) {
+  const pattern = `%${q.replace(/[\\%_]/g, "\\$&")}%`;
+  return `"${pattern.replace(/[\\"]/g, "\\$&")}"`;
+}
 
+function extractSearchNeedles(queries: string[]): string[] {
+  const needles = new Set<string>();
+  for (const q of queries) {
+    const tokens = q.trim().split(/\s+/).filter((t) => t.length >= 2);
+    for (const token of tokens) {
+      needles.add(token);
+      if (needles.size >= 8) return [...needles];
+    }
+  }
+  return [...needles];
+}
+
+function buildPriceRecords(
+  expensesData: Array<{ id: string; description: string; counterparty: string | null; amount_cents: number; occurred_on: string }> | null,
+  quotesData: Array<{ id: string; item: string; quantity: number; unit: string }> | null,
+  offersData: Array<{ id: string; quote_id: string; supplier: string; total_cents: number; created_at: string }> | null,
+): PriceRecord[] {
   const records: PriceRecord[] = [];
-
-  if (expensesRes.data) {
-    for (const exp of expensesRes.data) {
+  if (expensesData) {
+    for (const exp of expensesData) {
       records.push({
         id: exp.id,
         itemDescription: exp.description,
@@ -162,10 +166,9 @@ export async function loadWorkPriceRecords(db: Db, workId: string): Promise<Pric
       });
     }
   }
-
-  if (quotesRes.data && offersRes.data) {
-    const quotesMap = new Map(quotesRes.data.map((q) => [q.id, q]));
-    for (const off of offersRes.data) {
+  if (quotesData && offersData) {
+    const quotesMap = new Map(quotesData.map((q) => [q.id, q]));
+    for (const off of offersData) {
       const q = quotesMap.get(off.quote_id);
       if (!q) continue;
       records.push({
@@ -181,8 +184,87 @@ export async function loadWorkPriceRecords(db: Db, workId: string): Promise<Pric
       });
     }
   }
-
   return records;
+}
+
+export async function loadWorkPriceRecords(db: Db, workId: string): Promise<PriceRecord[]> {
+  const [expensesRes, quotesRes, offersRes] = await Promise.all([
+    db
+      .from("expenses")
+      .select("id, description, counterparty, amount_cents, occurred_on")
+      .eq("work_id", workId)
+      .order("occurred_on", { ascending: false })
+      .limit(200),
+    db
+      .from("work_quotes")
+      .select("id, item, quantity, unit")
+      .eq("work_id", workId),
+    db
+      .from("work_quote_offers")
+      .select("id, quote_id, supplier, total_cents, created_at, chosen")
+      .eq("work_id", workId),
+  ]);
+  return buildPriceRecords(expensesRes.data, quotesRes.data, offersRes.data);
+}
+
+/** Carrega registros relevantes para comparar as cotações listadas sem ler a tabela expenses inteira. */
+export async function loadQuoteComparisonRecords(db: Db, workId: string, quotes: QuoteView[]): Promise<PriceRecord[]> {
+  const quoteRecords: PriceRecord[] = [];
+  for (const q of quotes) {
+    for (const off of q.offers) {
+      quoteRecords.push({
+        id: off.id,
+        itemDescription: q.item,
+        counterparty: off.supplier,
+        amountCents: off.totalCents,
+        quantity: q.quantity,
+        unit: q.unit,
+        unitPriceCents: q.quantity > 0 ? Math.round(off.totalCents / q.quantity) : null,
+        occurredOn: todayISO(),
+        source: "quote",
+      });
+    }
+  }
+  if (quotes.length === 0) return quoteRecords;
+  const needles = extractSearchNeedles(quotes.map((q) => q.item));
+  let expQuery = db
+    .from("expenses")
+    .select("id, description, counterparty, amount_cents, occurred_on")
+    .eq("work_id", workId)
+    .order("occurred_on", { ascending: false })
+    .limit(200);
+  if (needles.length > 0) {
+    expQuery = expQuery.or(needles.map((n) => `description.ilike.${ilikeTerm(n)}`).join(","));
+  }
+  const expensesRes = await expQuery;
+  return [...buildPriceRecords(expensesRes.data, null, null), ...quoteRecords];
+}
+
+/** Busca sob demanda o histórico de preços filtrado no Postgres (evita enviar todas as despesas no SSR). */
+export async function searchWorkPriceSummary(db: Db, workId: string, itemQuery: string): Promise<ItemPriceSummary> {
+  const trimmed = itemQuery.trim();
+  if (trimmed.length < 2) return summarizePriceHistory(trimmed, []);
+  const needles = extractSearchNeedles([trimmed]);
+  let expQuery = db
+    .from("expenses")
+    .select("id, description, counterparty, amount_cents, occurred_on")
+    .eq("work_id", workId)
+    .order("occurred_on", { ascending: false })
+    .limit(100);
+  if (needles.length > 0) {
+    expQuery = expQuery.or(needles.map((n) => `description.ilike.${ilikeTerm(n)}`).join(","));
+  }
+  let quotesQuery = db.from("work_quotes").select("id, item, quantity, unit").eq("work_id", workId);
+  if (needles.length > 0) {
+    quotesQuery = quotesQuery.or(needles.map((n) => `item.ilike.${ilikeTerm(n)}`).join(","));
+  }
+  const [expensesRes, quotesRes] = await Promise.all([expQuery, quotesQuery]);
+  const quoteIds = (quotesRes.data ?? []).map((q) => q.id);
+  const offersRes = quoteIds.length > 0
+    ? await db.from("work_quote_offers").select("id, quote_id, supplier, total_cents, created_at").in("quote_id", quoteIds)
+    : { data: [] };
+  const records = buildPriceRecords(expensesRes.data, quotesRes.data, offersRes.data);
+  return summarizePriceHistory(trimmed, records);
 }
 
 export async function loadItemPriceHistory(db: Db, workId: string, itemQuery: string): Promise<ItemPriceSummary> {

@@ -120,6 +120,20 @@ export function MobileNavigation({ works, readOnlyWorkIds, launcherWorkIds }: { 
     thresholdTriggered.current = false;
   }
 
+  function handleTouchCancel() {
+    if (!isDragging.current) return;
+    isDragging.current = false;
+    touchDeltaY.current = 0;
+    touchVelocity.current = 0;
+    thresholdTriggered.current = false;
+    const dialog = dialogRef.current;
+    if (dialog) {
+      dialog.style.transform = "";
+      dialog.style.opacity = "";
+      dialog.style.transition = "";
+    }
+  }
+
   useEffect(() => {
     const dialog = dialogRef.current;
     function handleOpenEvent(event: Event) {
@@ -173,6 +187,7 @@ export function MobileNavigation({ works, readOnlyWorkIds, launcherWorkIds }: { 
       >
         <div
           className="mobile-drawer-handle-zone cursor-grab touch-none"
+          onTouchCancel={handleTouchCancel}
           onTouchEnd={handleTouchEnd}
           onTouchMove={handleTouchMove}
           onTouchStart={handleTouchStart}
@@ -181,6 +196,7 @@ export function MobileNavigation({ works, readOnlyWorkIds, launcherWorkIds }: { 
         </div>
         <div
           className="mobile-drawer-header touch-none"
+          onTouchCancel={handleTouchCancel}
           onTouchEnd={handleTouchEnd}
           onTouchMove={handleTouchMove}
           onTouchStart={handleTouchStart}

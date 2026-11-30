@@ -276,29 +276,22 @@ export async function listExpenseItems(db: Db, workId: string, expenseId: string
 }
 
 export async function listWorkProducts(db: Db, workId: string, includeLastPrice = false): Promise<ProductCatalogEntry[]> {
-  const rows = await readAllPages((from, to) =>
-    db
-      .from("work_products")
-      .select("id, name, default_unit, default_category_id")
-      .eq("work_id", workId)
-      .order("name")
-      .range(from, to),
-  );
-  if (!rows) return [];
-  let lastPriceById = new Map<string, number | null>();
-  if (includeLastPrice && rows.length > 0) {
-    const summary = await getWorkProductSummary(db, workId, {});
-    if (summary) {
-      lastPriceById = new Map(summary.products.map((p) => [p.productId, p.lastUnitPriceCents]));
-    }
-  }
-  return rows
+  const res = await db.rpc("list_work_product_catalog", {
+    p_work_id: workId,
+    p_include_last_price: includeLastPrice,
+  });
+  if (res.error || !Array.isArray(res.data)) return [];
+  return res.data
     .map((r) => ({
       id: r.id,
       name: r.name,
       defaultUnit: r.default_unit,
       defaultCategoryId: r.default_category_id,
-      ...(includeLastPrice ? { lastUnitPriceCents: lastPriceById.get(r.id) ?? null } : {}),
+      ...(includeLastPrice && typeof r.last_unit_price_cents === "number"
+        ? { lastUnitPriceCents: Number(r.last_unit_price_cents) }
+        : includeLastPrice
+          ? { lastUnitPriceCents: null }
+          : {}),
     }))
     .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
 }

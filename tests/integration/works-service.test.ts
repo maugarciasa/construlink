@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createScenario, type Scenario } from "../helpers/scenario";
+import { uploadDocument } from "@/modules/documents/service";
+import { WORK_FILES_BUCKET } from "@/modules/documents/work-files";
 import { archiveWork, createWork, deleteWork, unarchiveWork, updateWork } from "@/modules/works/service";
 
 describe("works service", () => {
@@ -62,5 +64,26 @@ describe("works service", () => {
     expect((await deleteWork(s.userA.client, created.data.id)).ok).toBe(true);
     expect((await s.userA.client.from("works").select("id").eq("id", created.data.id)).data).toEqual([]);
     expect((await s.userA.client.from("categories").select("id").eq("work_id", created.data.id)).data).toEqual([]);
+  });
+
+  it("deleteWork removes stored work_files objects when deleting an empty work", async () => {
+    const created = await createWork(s.userA.client, s.userA.id, { name: "Com Documento" });
+    if (!created.ok) throw new Error("setup");
+    const uploaded = await uploadDocument(
+      s.userA.client,
+      s.userA.id,
+      { workId: created.data.id, docType: "alvara", title: "Alvará", expiresOn: null },
+      { bytes: new TextEncoder().encode("%PDF-1.4\n%%EOF"), mimeType: "application/pdf" },
+    );
+    if (!uploaded.ok) throw new Error(uploaded.error);
+
+    const fileRow = await s.userA.client.from("work_files").select("storage_path").eq("id", uploaded.data.id).single();
+    if (fileRow.error) throw fileRow.error;
+    const before = await s.userA.client.storage.from(WORK_FILES_BUCKET).download(fileRow.data.storage_path);
+    expect(before.error).toBeNull();
+
+    expect((await deleteWork(s.userA.client, created.data.id)).ok).toBe(true);
+    const after = await s.userA.client.storage.from(WORK_FILES_BUCKET).download(fileRow.data.storage_path);
+    expect(after.error).not.toBeNull();
   });
 });

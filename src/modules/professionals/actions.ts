@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { brlToCents, formText } from "@/lib/form";
+import { ARCHIVED_WORK_ERROR, isArchivedWork } from "@/modules/works/archived";
 import { type ActionState } from "@/modules/shared/result";
 import { requireWorkRole } from "@/modules/sharing/guard";
 import { deleteAgreement, saveAgreement } from "./service";
@@ -11,6 +12,7 @@ export async function saveAgreementAction(_prev: ActionState, formData: FormData
   const workId = formText(formData, "workId");
   const s = await requireWorkRole(workId, "owner");
   if (!("db" in s)) return s;
+  if (await isArchivedWork(s.db, workId)) return { error: ARCHIVED_WORK_ERROR };
   const result = await saveAgreement(s.db, s.userId, {
     workId,
     name: formText(formData, "name"),
@@ -30,6 +32,7 @@ export async function deleteAgreementAction(_prev: ActionState, formData: FormDa
   const { workId, id } = parsed.data;
   const s = await requireWorkRole(workId, "owner");
   if (!("db" in s)) return s;
+  if (await isArchivedWork(s.db, workId)) return { error: ARCHIVED_WORK_ERROR };
   const result = await deleteAgreement(s.db, id);
   if (!result.ok) return { error: result.error };
   revalidatePath(`/obras/${workId}`, "layout");

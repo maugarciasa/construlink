@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createScenario, type Scenario } from "../helpers/scenario";
 import { acceptInvite, createInvite } from "@/modules/sharing/service";
-import { addOffer, chooseOffer, createQuote, deleteQuote, launchChosenOffer, listQuotes, loadItemPriceHistory } from "@/modules/quotes/service";
+import { addOffer, chooseOffer, createQuote, deleteQuote, launchChosenOffer, listQuotes, loadItemPriceHistory, searchWorkPriceSummary } from "@/modules/quotes/service";
 
 describe("cotações de fornecedores", () => {
   let s: Scenario;
@@ -97,5 +97,9 @@ describe("cotações de fornecedores", () => {
     expect(history.lastPaid).not.toBeNull();
     expect(history.lastPaid?.amountCents).toBe(190_000);
     expect(history.lastPaid?.counterparty).toBe("Depósito A");
+
+    const onDemand = await searchWorkPriceSummary(s.userA.client, s.workA, "Cimento");
+    expect(onDemand.matchCount).toBeGreaterThanOrEqual(1);
+    expect(onDemand.lastPaid?.amountCents).toBe(190_000);
   });
 });

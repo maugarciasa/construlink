@@ -1,10 +1,15 @@
 "use client";
 
 import { useId, useState, type KeyboardEvent } from "react";
+import dynamic from "next/dynamic";
 import { BarChart3, TrendingUp } from "lucide-react";
 import { MonthChart } from "./month-chart";
-import { SCurveChart } from "./s-curve-chart";
 import type { SCurveSummary } from "./s-curve";
+
+const SCurveChart = dynamic(() => import("./s-curve-chart").then((m) => m.SCurveChart), {
+  ssr: false,
+  loading: () => <div className="min-h-64 animate-pulse rounded-xl border border-[var(--line)] bg-[var(--surface-soft)]" />,
+});
 
 type ChartTab = "monthly" | "scurve";
 
@@ -111,7 +116,7 @@ export function WorkChartsTabs({
         id={scurvePanelId}
         role="tabpanel"
       >
-        <SCurveChart summary={scurveData} workId={workId} />
+        {activeTab === "scurve" ? <SCurveChart summary={scurveData} workId={workId} /> : null}
       </div>
     </div>
   );

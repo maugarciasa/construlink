@@ -218,4 +218,17 @@ describe("buildSCurveData", () => {
     expect(data.summaryText).toContain("100.000,00");
     expect(data.summaryText).toContain("50.000,00");
   });
+
+  it("reaches 100% planned budget inside a single-month work ending in the current month", () => {
+    const data = buildSCurveData({
+      history: [{ month: "2026-10-01", spent_cents: 25_000_00 }],
+      budgetCents: 100_000_00,
+      expectedEndOn: "2026-10-31",
+      today: "2026-10-15",
+    });
+
+    expect(data.points).toHaveLength(2);
+    expect(data.points[0].plannedCents).toBe(100_000_00);
+    expect(data.currentPlannedCents).toBe(100_000_00);
+  });
 });

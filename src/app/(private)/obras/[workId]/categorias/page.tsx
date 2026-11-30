@@ -19,7 +19,7 @@ export default async function CategoriesPage({ params }: { params: Promise<{ wor
         <h1 className="ui-page-title">Categorias</h1>
         <p className="ui-page-description">Não dá para excluir categoria que já tem despesas.</p>
       </div>
-      <CategoryManager categories={data ?? []} workId={work.id} />
+      <CategoryManager categories={data ?? []} readOnly={work.status === "archived"} workId={work.id} />
     </div>
   );
 }

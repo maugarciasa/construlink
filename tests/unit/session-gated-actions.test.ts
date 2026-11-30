@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ session: vi.fn(), access: vi.fn() }));
+const mocks = vi.hoisted(() => ({ archived: false, session: vi.fn(), access: vi.fn() }));
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ getSession: mocks.session }));
 vi.mock("@/modules/sharing/access", async (importOriginal) => ({ ...(await importOriginal<object>()), getWorkAccess: mocks.access }));
+vi.mock("@/modules/works/archived", () => ({ ARCHIVED_WORK_ERROR: "arquivada", isArchivedWork: async () => mocks.archived }));
 vi.mock("@/modules/sharing/service");
 vi.mock("@/modules/works/service");
 vi.mock("@/modules/professionals/service");
@@ -68,6 +69,7 @@ const memberGuarded: [string, Action][] = [
 describe("session-gated actions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.archived = false;
     mocks.session.mockResolvedValue({ db: {}, userId: "user" });
     mocks.access.mockResolvedValue({ role: "viewer", ownerId: "owner" });
   });
@@ -112,5 +114,16 @@ describe("session-gated actions", () => {
     mocks.access.mockResolvedValue({ role: "owner", ownerId: "owner" });
     expect(await documents.uploadDocumentAction({}, form())).toEqual({ error: "Escolha o arquivo do documento." });
     expect(documentsService.uploadDocument).not.toHaveBeenCalled();
+  });
+
+  it("refuses professionals and documents mutations on archived works", async () => {
+    mocks.access.mockResolvedValue({ role: "owner", ownerId: "owner" });
+    mocks.archived = true;
+    const upload = form();
+    upload.set("file", new File([new Uint8Array([37, 80, 68, 70])], "alvara.pdf", { type: "application/pdf" }));
+    expect(await professionals.saveAgreementAction({}, form())).toEqual({ error: "arquivada" });
+    expect(await professionals.deleteAgreementAction({}, form())).toEqual({ error: "arquivada" });
+    expect(await documents.uploadDocumentAction({}, upload)).toEqual({ error: "arquivada" });
+    expect(await documents.deleteDocumentAction({}, form())).toEqual({ error: "arquivada" });
   });
 });

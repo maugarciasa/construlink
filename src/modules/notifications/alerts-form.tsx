@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useState } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { Button, Card, CardContent, CardHeader, FieldError, FieldLabel } from "@/components/ui";
 import { keepFieldsOnSubmit } from "@/modules/shared/keep-fields";
 import type { ActionState } from "@/modules/shared/result";
@@ -37,6 +37,19 @@ export function AlertsForm({ vapidPublicKey, enabled, daysBefore, devices }: {
   const [localError, setLocalError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [last, setLast] = useState<"sub" | "unsub">("sub");
+  const pendingUnsubRef = useRef<PushSubscription | null>(null);
+  const handledUnsubRef = useRef(unsubState);
+
+  useEffect(() => {
+    if (unsubState === handledUnsubRef.current) return;
+    handledUnsubRef.current = unsubState;
+    const pendingSub = pendingUnsubRef.current;
+    pendingUnsubRef.current = null;
+    if (!unsubState.error && pendingSub) {
+      // Remove do PushManager apenas após o servidor confirmar exclusão para não deixar assinatura órfã no banco.
+      void pendingSub.unsubscribe().catch(() => false);
+    }
+  }, [unsubState]);
 
   async function activate() {
     setLocalError(null);
@@ -76,10 +89,9 @@ export function AlertsForm({ vapidPublicKey, enabled, daysBefore, devices }: {
         setLocalError("Este aparelho não tem avisos ativos.");
         return;
       }
-      const endpoint = sub.endpoint;
-      await sub.unsubscribe();
+      pendingUnsubRef.current = sub;
       const data = new FormData();
-      data.set("endpoint", endpoint);
+      data.set("endpoint", sub.endpoint);
       startTransition(() => unsubscribe(data));
     } catch {
       setLocalError("Não foi possível desativar os avisos neste aparelho. Tente de novo.");

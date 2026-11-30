@@ -17,7 +17,7 @@ export default async function MeasurementsPage({ params }: { params: Promise<{ w
     ]),
   );
   if (role === "launcher") notFound();
-  const canEdit = role === "owner";
+  const canEdit = role === "owner" && work.status === "active";
   const groups = result.ok ? result.data : [];
   const laborCategories = (categories.data ?? []).filter((c) => c.kind === "labor");
   const pendingRelease = groups.some((g) => g.rows.some((r) => !r.releasedAt));

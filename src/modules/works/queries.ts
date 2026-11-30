@@ -53,6 +53,18 @@ export const loadWorkList = cache(async () => {
 export const listCategories = (db: Db, workId: string) =>
   db.from("categories").select("id, name, kind").eq("work_id", workId).order("position");
 
+/** Spent per work, aggregated in Postgres (1 row per work) for the works list. */
+export async function listWorkSpentTotals(db: Db) {
+  const res = await db.rpc("list_work_spent_totals");
+  if (res.error || !Array.isArray(res.data)) {
+    return { data: null, error: new Error("Não foi possível carregar os totais completos.") };
+  }
+  return {
+    data: res.data.map((row) => ({ work_id: row.work_id, spent_cents: Number(row.spent_cents ?? 0) })),
+    error: null,
+  };
+}
+
 /** Spent per work and month, for the works list; RLS decides which works the user sees. */
 export async function listMonthTotals(db: Db) {
   const data = await readAllPages((from, to) => db.from("work_month_totals")

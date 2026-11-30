@@ -142,4 +142,26 @@ describe("receipt selection lifecycle", () => {
     expect(ready).not.toHaveBeenCalled();
     expect(renderHarness(ready).photoError).toMatch(/não suportado/i);
   });
+
+  it("still shrinks raw picked files when appendFiles interrupts an in-progress shrink", async () => {
+    const ready = vi.fn();
+    const pending = deferred<File>();
+    const rawPicked = new File([new Uint8Array(200)], "raw.heic", { type: "image/heic" });
+    const shrunkPicked = new File([new Uint8Array(50)], "raw.jpg", { type: "image/jpeg" });
+    const captured = new File([new Uint8Array(12)], "cam.jpg", { type: "image/jpeg" });
+    harness.shrink.mockImplementation((f: File) => (f === rawPicked ? pending.promise : Promise.resolve(f)));
+
+    const hook = renderHarness(ready);
+    const input = { files: [rawPicked] } as unknown as HTMLInputElement;
+    const picking = hook.onPick({ currentTarget: input } as unknown as ChangeEvent<HTMLInputElement>);
+
+    // Camera append runs before rawPicked finished shrinking.
+    const appending = hook.appendFiles([captured], input);
+    pending.resolve(shrunkPicked);
+    await Promise.all([picking, appending]);
+
+    expect(Array.from(input.files!)).toEqual([shrunkPicked, captured]);
+    expect(ready).toHaveBeenCalledTimes(1);
+    expect(renderHarness(ready).photoError).toBe("");
+  });
 });

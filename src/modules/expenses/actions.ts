@@ -45,30 +45,35 @@ export async function saveExpenseAction(_prev: ActionState, formData: FormData):
     if (duplicate) return { error: "Já existe uma despesa igual neste dia.", duplicate };
   }
   const files = formData.getAll("receipt").filter((file): file is File => file instanceof File && file.size > 0);
+  let preloadedBatch: { bytes: Uint8Array; mimeType: string }[] = [];
   if (files.length) {
     const existing = parsed.data.id && !parsed.data.creationKey ? await countReceipts(s.db, parsed.data.id) : 0;
     const filesError = receiptFilesError(files.map((file) => file.size), existing);
     if (filesError) return { error: filesError, id: existingId };
+    // Lê cada buffer uma única vez em paralelo para checagem de duplicidade e envio final.
+    preloadedBatch = await Promise.all(
+      files.map(async (file) => ({
+        bytes: new Uint8Array(await file.arrayBuffer()),
+        mimeType: normalizeScanMimeType(file.name, file.type),
+      })),
+    );
     if (formText(formData, "confirmDuplicate") !== "1") {
-      for (const file of files) {
-        const sha256 = sha256Hex(new Uint8Array(await file.arrayBuffer()));
-        const duplicateReceipt = await findDuplicateReceipt(s.db, String(input.workId), sha256, existingId);
-        if (duplicateReceipt) {
-          return { error: "Esta foto de nota já foi usada em outra despesa desta obra.", duplicate: duplicateReceipt, id: existingId };
-        }
+      const duplicateChecks = await Promise.all(
+        preloadedBatch.map((entry) => findDuplicateReceipt(s.db, String(input.workId), sha256Hex(entry.bytes), existingId)),
+      );
+      const duplicateReceipt = duplicateChecks.find(Boolean);
+      if (duplicateReceipt) {
+        return { error: "Esta foto de nota já foi usada em outra despesa desta obra.", duplicate: duplicateReceipt, id: existingId };
       }
     }
   }
   const saved = await saveExpense(s.db, access.ownerId, input);
   if (!saved.ok) return { error: saved.error, id: existingId, ...(saved.fieldErrors ? { fieldErrors: saved.fieldErrors } : {}) };
-  if (files.length) {
-    const batch = await Promise.all(
-      files.map(async (file) => ({ bytes: new Uint8Array(await file.arrayBuffer()), mimeType: normalizeScanMimeType(file.name, file.type) })),
-    );
-    const attached = await attachReceipts(s.db, access.ownerId, saved.data.id, batch, parsed.data.creationKey);
+  if (preloadedBatch.length) {
+    const attached = await attachReceipts(s.db, access.ownerId, saved.data.id, preloadedBatch, parsed.data.creationKey);
     if (!attached.ok) {
       revalidatePath(`/obras/${String(input.workId)}`, "layout");
-      const what = files.length > 1 ? "as fotos não subiram" : "a foto não subiu";
+      const what = preloadedBatch.length > 1 ? "as fotos não subiram" : "a foto não subiu";
       return { error: `Despesa salva, mas ${what}: ${attached.error}`, id: saved.data.id };
     }
   }
@@ -150,6 +155,7 @@ export async function saveCategoryAction(_prev: ActionState, formData: FormData)
   };
   const s = await requireWorkRole(input.workId, "owner");
   if (!("db" in s)) return s;
+  if (await isArchivedWork(s.db, input.workId)) return { error: ARCHIVED_WORK_ERROR };
   return done(await saveCategory(s.db, s.userId, input), input.workId, "Categoria salva");
 }
 
@@ -160,6 +166,7 @@ export async function deleteCategoryAction(_prev: ActionState, formData: FormDat
   if (!parsed.success) return { error: "Categoria inválida." };
   const s = await requireWorkRole(parsed.data.workId, "owner");
   if (!("db" in s)) return s;
+  if (await isArchivedWork(s.db, parsed.data.workId)) return { error: ARCHIVED_WORK_ERROR };
   return done(await deleteCategory(s.db, parsed.data.categoryId), parsed.data.workId, "Categoria excluída");
 }
 
@@ -172,6 +179,7 @@ export async function saveBudgetItemAction(_prev: ActionState, formData: FormDat
   };
   const s = await requireWorkRole(input.workId, "owner");
   if (!("db" in s)) return s;
+  if (await isArchivedWork(s.db, input.workId)) return { error: ARCHIVED_WORK_ERROR };
   return done(await saveBudgetItem(s.db, s.userId, input), input.workId, "Orçamento salvo");
 }
 

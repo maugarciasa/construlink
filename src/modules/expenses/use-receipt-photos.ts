@@ -39,6 +39,8 @@ export function useReceiptPhotos(onReady: () => void) {
   const [preparingPhotos, setPreparingPhotos] = useState(false);
   const pick = useRef(0);
   const previewUrlsRef = useRef<string[]>([]);
+  // Rastreia arquivos ainda em compressão para não pular o shrink caso appendFiles interrompa onPick.
+  const pendingRawRef = useRef(new WeakSet<File>());
   // Shrinking is async: call the latest onReady, so the reading sees fields typed meanwhile.
   const ready = useRef(onReady);
   useEffect(() => {
@@ -70,11 +72,26 @@ export function useReceiptPhotos(onReady: () => void) {
       return;
     }
     setPreparingPhotos(true);
-    // Shrink only newly selected files so previously compressed attachments keep exact object identity.
-    const processedNew = await Promise.all(picked.map(shrinkPhoto));
+    for (const file of picked) pendingRawRef.current.add(file);
+    const rawExisting = existing.filter((file) => pendingRawRef.current.has(file));
+    // Reprocessa apenas arquivos ainda não comprimidos (picked + eventual arquivo interrompido); os já prontos mantêm identidade.
+    const [processedExisting, processedNew] = await Promise.all([
+      rawExisting.length ? Promise.all(rawExisting.map(shrinkPhoto)) : Promise.resolve([]),
+      Promise.all(picked.map(shrinkPhoto)),
+    ]);
     if (current !== pick.current) return;
-    const finalFiles = [...existing, ...processedNew];
-    if (input && (replaceInput || processedNew.some((photo, index) => photo !== picked[index]))) {
+    const rawIndexMap = new Map<File, File>();
+    rawExisting.forEach((raw, idx) => {
+      pendingRawRef.current.delete(raw);
+      rawIndexMap.set(raw, processedExisting[idx]);
+    });
+    for (const file of picked) pendingRawRef.current.delete(file);
+    const finalExisting = existing.map((file) => rawIndexMap.get(file) ?? file);
+    const finalFiles = [...finalExisting, ...processedNew];
+    if (
+      input &&
+      (replaceInput || processedExisting.length > 0 || processedNew.some((photo, index) => photo !== picked[index]))
+    ) {
       assignInputFiles(input, finalFiles);
     }
     syncSelection(finalFiles);

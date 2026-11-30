@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
+  archived: false,
   session: vi.fn(),
   access: vi.fn(),
   saveDiaryEntry: vi.fn(),
@@ -14,6 +15,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ getSession: mocks.session }));
 vi.mock("@/modules/sharing/access", async (importOriginal) => ({ ...(await importOriginal<object>()), getWorkAccess: mocks.access }));
+vi.mock("@/modules/works/archived", () => ({ ARCHIVED_WORK_ERROR: "arquivada", isArchivedWork: async () => mocks.archived }));
 vi.mock("@/modules/diary/service", () => ({ saveDiaryEntry: mocks.saveDiaryEntry, deleteDiaryEntry: mocks.deleteDiaryEntry }));
 vi.mock("@/modules/documents/work-files", () => ({ attachWorkFile: mocks.attachWorkFile }));
 vi.mock("@/modules/notifications/service", () => ({
@@ -41,6 +43,7 @@ function diaryForm(files: File[] = []) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.archived = false;
   mocks.session.mockResolvedValue({ db: { tag: "db" }, userId: "user" });
   mocks.access.mockResolvedValue({ role: "owner", ownerId: "owner" });
   mocks.saveDiaryEntry.mockResolvedValue({ ok: true, data: { id: ENTRY } });
@@ -81,6 +84,26 @@ describe("saveDiaryEntryAction", () => {
     mocks.attachWorkFile.mockResolvedValue({ ok: false, error: "boom" });
     expect(await saveDiaryEntryAction({}, diaryForm([photo()]))).toEqual({ error: "Entrada já criada, mas a foto 1 não subiu: boom", id: ENTRY });
   });
+
+  it("reuses existing entry id on photo upload retry without duplicating the entry", async () => {
+    const chain = {
+      select: () => chain,
+      eq: () => chain,
+      maybeSingle: async () => ({ data: { id: ENTRY }, error: null }),
+    };
+    mocks.session.mockResolvedValueOnce({ db: { tag: "db", from: () => chain }, userId: "user" });
+    const data = diaryForm([photo()]);
+    data.set("id", ENTRY);
+    expect(await saveDiaryEntryAction({}, data)).toEqual({ success: "Registro salvo", id: ENTRY });
+    expect(mocks.saveDiaryEntry).not.toHaveBeenCalled();
+    expect(mocks.attachWorkFile).toHaveBeenCalledWith(expect.anything(), "owner", WORK, { kind: "diary", refId: ENTRY, title: "Foto do diário" }, expect.anything());
+  });
+
+  it("refuses saving on an archived work", async () => {
+    mocks.archived = true;
+    expect(await saveDiaryEntryAction({}, diaryForm())).toEqual({ error: "arquivada" });
+    expect(mocks.saveDiaryEntry).not.toHaveBeenCalled();
+  });
 });
 
 describe("deleteDiaryEntryAction", () => {
@@ -103,6 +126,11 @@ describe("deleteDiaryEntryAction", () => {
     mocks.deleteDiaryEntry.mockResolvedValue({ ok: true });
     expect(await deleteDiaryEntryAction({}, form())).toEqual({ success: "Registro excluído" });
     expect(mocks.deleteDiaryEntry).toHaveBeenCalledWith({ tag: "db" }, WORK, ENTRY);
+  });
+  it("refuses deleting on an archived work", async () => {
+    mocks.archived = true;
+    expect(await deleteDiaryEntryAction({}, form())).toEqual({ error: "arquivada" });
+    expect(mocks.deleteDiaryEntry).not.toHaveBeenCalled();
   });
 });
 

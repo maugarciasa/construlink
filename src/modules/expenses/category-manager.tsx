@@ -15,7 +15,9 @@ const kinds = [
   { value: "other", label: "Outros" },
 ] as const;
 
-function CategoryRow({ workId, id, name, kind }: { workId: string; id: string; name: string; kind: string }) {
+const KIND_LABELS: Record<string, string> = { material: "Material", labor: "Mão de obra", other: "Outros" };
+
+function CategoryRow({ workId, id, name, kind, readOnly }: { workId: string; id: string; name: string; kind: string; readOnly: boolean }) {
   const [saveState, save, saving] = useActionState<ActionState, FormData>(saveCategoryAction, {});
   const [deleteState, remove, deleting] = useActionState<ActionState, FormData>(deleteCategoryAction, {});
   // Mostra só o erro da última ação; senão um erro de salvar antigo esconde o de excluir.
@@ -28,6 +30,14 @@ function CategoryRow({ workId, id, name, kind }: { workId: string; id: string; n
   if (handled !== saveState) {
     setHandled(saveState);
     if (saveState.success) setDirty(false);
+  }
+  if (readOnly) {
+    return (
+      <li className="flex items-center justify-between gap-2 !rounded-none !bg-transparent py-2 sm:py-3">
+        <span className="font-medium">{name}</span>
+        <span className="text-sm text-[var(--muted)]">{KIND_LABELS[kind] ?? kind}</span>
+      </li>
+    );
   }
   return (
     <li className="grid gap-1 !rounded-none !bg-transparent py-2 sm:py-3">
@@ -54,38 +64,53 @@ function CategoryRow({ workId, id, name, kind }: { workId: string; id: string; n
   );
 }
 
-export function CategoryManager({ workId, categories }: { workId: string; categories: { id: string; name: string; kind: string }[] }) {
+export function CategoryManager({
+  workId,
+  categories,
+  readOnly = false,
+}: {
+  workId: string;
+  categories: { id: string; name: string; kind: string }[];
+  readOnly?: boolean;
+}) {
   const [state, add, adding] = useActionState<ActionState, FormData>(saveCategoryAction, {});
   const formKey = useSuccessKey(state);
   return (
     <div className="grid gap-6">
+      {readOnly ? (
+        <p className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3.5 text-sm text-[var(--muted)]">
+          Esta obra está arquivada. Reative a obra para criar, renomear ou excluir categorias.
+        </p>
+      ) : null}
       <Card>
         <ul className="divide-y divide-[var(--line)]">
           {categories.map((category) => (
-            <CategoryRow key={category.id} workId={workId} {...category} />
+            <CategoryRow key={category.id} readOnly={readOnly} workId={workId} {...category} />
           ))}
         </ul>
       </Card>
-      <Card>
-        <form action={add} className="grid gap-3" key={formKey} onSubmit={keepFieldsOnSubmit(add)}>
-          <input name="workId" type="hidden" value={workId} />
-          <div className="grid gap-1.5">
-            <FieldLabel htmlFor="new-category-name">Nova categoria</FieldLabel>
-            <div className="flex flex-wrap gap-2">
-              <Input
-                {...fieldErrorProps(state, "name", "new-category-error")}
-                className="min-w-0 flex-[1_1_100%] sm:flex-[1_1_10rem]"
-                id="new-category-name" maxLength={80} name="name" required />
-              <select aria-label="Tipo da nova categoria" className="min-w-0 flex-[1_1_9rem] sm:flex-none" defaultValue="other" {...fieldErrorProps(state, "kind", "new-category-error")} name="kind">
-                {kinds.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
-              </select>
-              <Button disabled={adding} type="submit" variant="primary">Adicionar</Button>
+      {!readOnly ? (
+        <Card>
+          <form action={add} className="grid gap-3" key={formKey} onSubmit={keepFieldsOnSubmit(add)}>
+            <input name="workId" type="hidden" value={workId} />
+            <div className="grid gap-1.5">
+              <FieldLabel htmlFor="new-category-name">Nova categoria</FieldLabel>
+              <div className="flex flex-wrap gap-2">
+                <Input
+                  {...fieldErrorProps(state, "name", "new-category-error")}
+                  className="min-w-0 flex-[1_1_100%] sm:flex-[1_1_10rem]"
+                  id="new-category-name" maxLength={80} name="name" required />
+                <select aria-label="Tipo da nova categoria" className="min-w-0 flex-[1_1_9rem] sm:flex-none" defaultValue="other" {...fieldErrorProps(state, "kind", "new-category-error")} name="kind">
+                  {kinds.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
+                </select>
+                <Button disabled={adding} type="submit" variant="primary">Adicionar</Button>
+              </div>
             </div>
-          </div>
-          <FieldMessages state={state} id="new-category-error" />
-          {state.error ? <FieldError id="new-category-error">{state.error}</FieldError> : null}
-        </form>
-      </Card>
+            <FieldMessages state={state} id="new-category-error" />
+            {state.error ? <FieldError id="new-category-error">{state.error}</FieldError> : null}
+          </form>
+        </Card>
+      ) : null}
     </div>
   );
 }

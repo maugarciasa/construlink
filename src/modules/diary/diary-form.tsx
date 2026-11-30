@@ -13,7 +13,7 @@ const MAX_PHOTOS = 6;
 
 export function DiaryForm({ workId, today }: { workId: string; today: string }) {
   const [state, save, pending] = useActionState<ActionState, FormData>(saveDiaryEntryAction, {});
-  // An id also means the entry was saved, even if a photo failed afterwards.
+  // Um id também indica que o registro já foi salvo no diário, mesmo se a foto falhar depois.
   const savedState = useMemo(() => ({ success: state.success ?? state.id }), [state]);
   const successKey = useSuccessKey(savedState);
   const [photoLabel, setPhotoLabel] = useState({ successKey: 0, text: "" });
