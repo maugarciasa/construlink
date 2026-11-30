@@ -5,7 +5,7 @@ import { QuoteCard } from "@/modules/quotes/quote-card";
 import { QuoteForm } from "@/modules/quotes/quote-form";
 import { PriceSearch } from "@/modules/quotes/price-search";
 import { summarizePriceHistory } from "@/modules/quotes/price-history";
-import { listQuotes, loadWorkPriceRecords } from "@/modules/quotes/service";
+import { listQuotes, loadQuoteComparisonRecords } from "@/modules/quotes/service";
 import { listCategories, loadWorkData } from "@/modules/works/queries";
 
 export const metadata = { title: "Cotações" };
@@ -13,20 +13,20 @@ export const metadata = { title: "Cotações" };
 export default async function QuotesPage({ params }: { params: Promise<{ workId: string }> }) {
   const { workId } = await params;
   const {
+    db,
     work,
     role,
-    data: [result, categories, priceRecords],
+    data: [result, categories],
   } = await loadWorkData(workId, (db) =>
     Promise.all([
       listQuotes(db, workId),
       listCategories(db, workId),
-      loadWorkPriceRecords(db, workId),
     ]),
   );
   if (role === "launcher") notFound();
-  const canEdit = role === "owner";
+  const canEdit = role === "owner" && work.status === "active";
   const quotes = result.ok ? result.data : [];
-  const records = priceRecords ?? [];
+  const records = quotes.length > 0 ? await loadQuoteComparisonRecords(db, workId, quotes) : [];
   const today = todayISO();
 
   return (
@@ -46,7 +46,7 @@ export default async function QuotesPage({ params }: { params: Promise<{ workId:
           </div>
         ) : null}
         <div>
-          <PriceSearch records={records} />
+          <PriceSearch workId={work.id} />
         </div>
       </div>
 

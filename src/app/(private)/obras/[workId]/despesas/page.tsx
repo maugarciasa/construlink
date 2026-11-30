@@ -48,7 +48,7 @@ export default async function ExpensesPage({
         ? Promise.resolve(null)
         : listExpensesFilteredPage(db, workId, { month, categoryId, productId, situation: situation || undefined }, requested),
       listCategories(db, workId),
-      listWorkProducts(db, workId, false),
+      wantsProducts ? Promise.resolve([]) : listWorkProducts(db, workId, false),
       wantsProducts
         ? getWorkProductSummary(db, workId, { month, categoryId, situation: situation || undefined })
         : Promise.resolve(null),

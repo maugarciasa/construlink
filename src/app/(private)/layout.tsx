@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LogoutButton } from "@/modules/auth/logout-button";
-import { getAuthUser } from "@/lib/supabase/server";
+import { getAuthClaims } from "@/lib/supabase/server";
 import { MobileNavigation } from "@/components/layout/mobile-navigation";
 import { MobileBottomBar } from "@/components/layout/mobile-bottom-bar";
 import { NavigationLinks, type NavigationWork } from "@/components/layout/navigation-links";
@@ -15,20 +15,22 @@ import { VERSAO } from "@/lib/versao";
 export const dynamic = "force-dynamic";
 
 export default async function PrivateLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  // Both at once: without a session RLS returns no works, and the redirect below still runs first.
-  const [{ data: { user }, error }, { works: { data: sourceWorks }, memberships: { data: memberships } }] = await Promise.all([
-    getAuthUser(),
+  // Ambos em paralelo: getAuthClaims reutiliza a verificação do request sem chamada extra ao Auth HTTP.
+  const [{ data: claimsData, error }, { works: { data: sourceWorks }, memberships: { data: memberships } }] = await Promise.all([
+    getAuthClaims(),
     loadWorkList(),
   ]);
-  if (error || !user) redirect("/entrar");
+  const userId = claimsData?.claims.sub;
+  if (error || !userId) redirect("/entrar");
+  const userEmail = typeof claimsData?.claims.email === "string" ? claimsData.claims.email : undefined;
   const works: NavigationWork[] = (sourceWorks ?? []).filter((w) => w.status !== "archived").map(({ id, name }) => ({ id, name }));
   // obras de convite: lançador lança despesa e não vê o resto; acompanhante só lê
-  const launcherWorkIds = (memberships ?? []).filter((m) => m.user_id === user.id && m.role === "launcher").map((m) => m.work_id);
-  const readOnlyWorkIds = (sourceWorks ?? []).filter((w) => w.owner_id !== user.id && !launcherWorkIds.includes(w.id)).map((w) => w.id);
+  const launcherWorkIds = (memberships ?? []).filter((m) => m.user_id === userId && m.role === "launcher").map((m) => m.work_id);
+  const readOnlyWorkIds = (sourceWorks ?? []).filter((w) => w.owner_id !== userId && !launcherWorkIds.includes(w.id)).map((w) => w.id);
   const archivedWorkIds = (sourceWorks ?? []).filter((w) => w.status === "archived").map((w) => w.id);
 
   return (
-    <DraftUserProvider userId={user.id}>
+    <DraftUserProvider userId={userId}>
     <div className="app-shell">
       <a className="skip-link" href="#main-content">Ir para conteúdo</a>
       <aside aria-label="Navegação da área pessoal" className="app-sidebar">
@@ -43,7 +45,7 @@ export default async function PrivateLayout({ children }: Readonly<{ children: R
         <NavigationLinks launcherWorkIds={launcherWorkIds} readOnlyWorkIds={readOnlyWorkIds} works={works} />
         <div className="app-sidebar-footer">
           <div className="flex items-center justify-between gap-1 w-full min-w-0">
-            <Link className="app-sidebar-user" href="/conta" title={user.email ?? undefined}>{user.email ?? "Minha conta"}</Link>
+            <Link className="app-sidebar-user" href="/conta" title={userEmail}>{userEmail ?? "Minha conta"}</Link>
             <span className="font-mono text-[10px] tabular-nums text-[var(--muted)] shrink-0">v{VERSAO}</span>
           </div>
           <LogoutButton />
@@ -60,7 +62,7 @@ export default async function PrivateLayout({ children }: Readonly<{ children: R
             <span className="app-header-context">Acompanhamento da construção</span>
           </div>
           <div className="app-header-actions">
-            <Link className="app-user-email" href="/conta" title={user.email ?? undefined}>{user.email ?? "Minha conta"}</Link>
+            <Link className="app-user-email" href="/conta" title={userEmail}>{userEmail ?? "Minha conta"}</Link>
             <ThemeSwitch />
           </div>
         </header>

@@ -66,4 +66,23 @@ describe("forecastCategoriesFromSummary", () => {
     expect(res[1].name).toBe("Acabamento");
     expect(res[1].risk).toBe("ok");
   });
+
+  it("usa o ritmo real por category_id e ajusta janela quando há menos de 3 meses fechados", () => {
+    const categories = [
+      { category_id: "cat-1", name: "Estrutura", planned_cents: 100_000, spent_cents: 20_000 },
+      { category_id: "cat-2", name: "Acabamento", planned_cents: 100_000, spent_cents: 80_000 },
+    ];
+    // Apenas 1 mês fechado (2026-09) com 20.000 só em Estrutura e 0 em Acabamento
+    const months = [{ month: "2026-09", spent_cents: 20_000 }];
+    const categoryMonths = [{ category_id: "cat-1", month: "2026-09", spent_cents: 20_000 }];
+    const res = forecastCategoriesFromSummary(categories, months, ctx, categoryMonths);
+    const estrutura = res.find((r) => r.name === "Estrutura");
+    const acabamento = res.find((r) => r.name === "Acabamento");
+    // Divisor real = 1 mês fechado -> ritmo Estrutura = 20.000/mês * 5 + 20.000 = 120.000 (over)
+    expect(estrutura?.projectedCents).toBe(120_000);
+    expect(estrutura?.risk).toBe("over");
+    // Acabamento teve 0 em 2026-09 -> ritmo = 0, não herda rateio indevido
+    expect(acabamento?.projectedCents).toBe(80_000);
+    expect(acabamento?.risk).toBe("ok");
+  });
 });

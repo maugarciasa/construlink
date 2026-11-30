@@ -5,6 +5,7 @@ import { z } from "zod";
 import { formText } from "@/lib/form";
 import { normalizeScanMimeType } from "@/modules/assistant/receipt-workflow";
 import { MAX_RECEIPT_BYTES } from "@/modules/shared/receipt-limits";
+import { ARCHIVED_WORK_ERROR, isArchivedWork } from "@/modules/works/archived";
 import { type ActionState } from "@/modules/shared/result";
 import { requireWorkRole } from "@/modules/sharing/guard";
 import { uploadDocument } from "./service";
@@ -20,6 +21,7 @@ export async function uploadDocumentAction(_prev: ActionState, formData: FormDat
   const file = formData.get("file");
   if (!(file instanceof File) || file.size === 0) return { error: "Escolha o arquivo do documento." };
   if (file.size > MAX_RECEIPT_BYTES) return { error: "O arquivo deve ter até 15 MiB." };
+  if (await isArchivedWork(s.db, workId)) return { error: ARCHIVED_WORK_ERROR };
   // o nome do arquivo só serve para deduzir o tipo; no Storage o nome é sempre um uuid novo
   const result = await uploadDocument(
     s.db,
@@ -45,6 +47,7 @@ export async function deleteDocumentAction(_prev: ActionState, formData: FormDat
   const { workId, id } = parsed.data;
   const s = await requireWorkRole(workId, "owner");
   if (!("db" in s)) return s;
+  if (await isArchivedWork(s.db, workId)) return { error: ARCHIVED_WORK_ERROR };
   const result = await deleteWorkFile(s.db, id);
   if (!result.ok) return { error: result.error };
   revalidatePath(`/obras/${workId}`, "layout");

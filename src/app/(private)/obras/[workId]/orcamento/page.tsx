@@ -13,7 +13,7 @@ export default async function BudgetPage({ params }: { params: Promise<{ workId:
   const { workId } = await params;
   const { work, role, data: { data } } = await loadWorkData(workId, (db) => listCategoryTotals(db, workId));
   if (role === "launcher") notFound();
-  const canEdit = role === "owner";
+  const canEdit = role === "owner" && work.status === "active";
   const rows = data ?? [];
   const plannedTotal = rows.reduce((acc, row) => acc + (row.planned_cents ?? 0), 0);
   const spentTotal = rows.reduce((acc, row) => acc + (row.spent_cents ?? 0), 0);

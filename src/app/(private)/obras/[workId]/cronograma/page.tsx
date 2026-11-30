@@ -12,7 +12,7 @@ export default async function SchedulePage({ params }: { params: Promise<{ workI
   const { workId } = await params;
   const { work, role, data: result } = await loadWorkData(workId, (db) => listPhases(db, workId));
   if (role === "launcher") notFound();
-  const canEdit = role === "owner";
+  const canEdit = role === "owner" && work.status === "active";
   const phases = result.ok ? result.data : [];
 
   return (

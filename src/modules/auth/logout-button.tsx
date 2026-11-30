@@ -12,22 +12,29 @@ export function LogoutButton({ className }: { className?: string } = {}) {
   const userId = useDraftUser();
 
   async function logout() {
+    const offline = typeof navigator !== "undefined" && navigator.onLine === false;
     // Cancel delivery at the push provider, not just the database: a cron may already have claimed it.
+    // Offline, não prende o usuário no dispositivo compartilhado: segue para limpar sessão local e rascunhos.
     try {
       if ("serviceWorker" in navigator) {
         const registration = await navigator.serviceWorker.getRegistration();
         const subscription = await registration?.pushManager?.getSubscription();
-        if (subscription && !await subscription.unsubscribe()) throw new Error("Push unsubscribe failed");
+        if (subscription && !await subscription.unsubscribe() && !offline) throw new Error("Push unsubscribe failed");
         const notifications = await registration?.getNotifications?.();
         for (const notification of notifications ?? []) notification.close();
       }
     } catch {
-      setError("Não foi possível desativar os avisos deste aparelho. Tente sair novamente.");
-      return;
+      if (!offline) {
+        setError("Não foi possível desativar os avisos deste aparelho. Tente sair novamente.");
+        return;
+      }
     }
     const { createSupabaseBrowserClient } = await import("@/lib/supabase/client");
-    const { error: logoutError } = await createSupabaseBrowserClient().auth.signOut();
-    if (logoutError) {
+    const supabase = createSupabaseBrowserClient();
+    const { error: logoutError } = offline
+      ? await supabase.auth.signOut({ scope: "local" })
+      : await supabase.auth.signOut();
+    if (logoutError && !offline) {
       setError("Não foi possível encerrar a sessão.");
       return;
     }

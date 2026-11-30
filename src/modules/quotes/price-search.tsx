@@ -1,15 +1,62 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { Card, CardContent, CardHeader, Input, NumericText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
 import { formatBRL } from "@/lib/format";
-import { summarizePriceHistory, type PriceRecord } from "./price-history";
+import { searchPriceHistoryAction } from "./actions";
+import { summarizePriceHistory, type ItemPriceSummary, type PriceRecord } from "./price-history";
 
-export function PriceSearch({ records }: { records: PriceRecord[] }) {
+export function PriceSearch({ workId, records }: { workId?: string; records?: PriceRecord[] }) {
   const [query, setQuery] = useState("");
+  const [remoteSummary, setRemoteSummary] = useState<ItemPriceSummary | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const requestRef = useRef(0);
   const trimmed = query.trim();
-  const summary = trimmed.length >= 2 ? summarizePriceHistory(trimmed, records) : null;
+
+  function handleQueryChange(next: string) {
+    setQuery(next);
+    const nextTrimmed = next.trim();
+    if (!workId || nextTrimmed.length < 2) {
+      requestRef.current += 1;
+      setRemoteSummary(null);
+      setLoading(false);
+      setError("");
+      return;
+    }
+    setLoading(true);
+    setError("");
+  }
+
+  useEffect(() => {
+    if (!workId || trimmed.length < 2) return;
+    let cancelled = false;
+    const token = ++requestRef.current;
+    const timer = window.setTimeout(async () => {
+      const res = await searchPriceHistoryAction(workId, trimmed).catch(() => ({
+        ok: false as const,
+        error: "Não foi possível pesquisar agora.",
+      }));
+      if (cancelled || token !== requestRef.current) return;
+      setLoading(false);
+      if (res.ok) {
+        setRemoteSummary(res.data);
+      } else {
+        setError(res.error);
+      }
+    }, 200);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [workId, trimmed]);
+
+  const summary = trimmed.length >= 2
+    ? workId
+      ? remoteSummary
+      : summarizePriceHistory(trimmed, records ?? [])
+    : null;
 
   return (
     <Card>
@@ -27,11 +74,14 @@ export function PriceSearch({ records }: { records: PriceRecord[] }) {
           type="search"
           placeholder="Ex: cimento, areia, brita, tinta..."
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => handleQueryChange(e.target.value)}
           aria-label="Buscar insumo no histórico"
         />
 
-        {trimmed.length >= 2 && summary ? (
+        {loading ? <p className="text-xs text-[var(--muted)]" role="status">Pesquisando…</p> : null}
+        {error ? <p className="text-xs text-[var(--danger-text)]" role="alert">{error}</p> : null}
+
+        {trimmed.length >= 2 && !loading && !error && summary ? (
           summary.matchCount === 0 ? (
             <p className="text-xs text-[var(--muted)]">Nenhum registro anterior encontrado para &quot;{trimmed}&quot;.</p>
           ) : (

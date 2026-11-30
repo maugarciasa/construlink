@@ -11,6 +11,7 @@ const summarySchema = z.object({
   role: z.enum(["owner", "viewer", "launcher"]),
   categories: z.array(z.object({ category_id: z.string().nullable(), name: z.string().nullable(), spent_cents: nullableNumber, planned_cents: nullableNumber, position: nullableNumber })).nullable(),
   months: z.array(z.object({ month: z.string().nullable(), spent_cents: nullableNumber, paid_cents: nullableNumber, pending_cents: nullableNumber })).nullable(),
+  categoryMonths: z.array(z.object({ category_id: z.string().nullable(), month: z.string().nullable(), spent_cents: nullableNumber })).nullable().optional(),
   payables: z.array(z.object({ id: z.string(), description: z.string(), amount_cents: z.number(), due_on: z.string().nullable() })).nullable(),
   members: z.array(z.object({ userId: z.string(), role: z.enum(["viewer", "launcher"]), joinedAt: z.string(), inviteeEmail: z.string().nullable().optional() })).nullable(),
   invites: z.array(z.object({ token: z.string(), expiresAt: z.string(), inviteeEmail: z.string().nullable().optional() })).nullable(),
@@ -32,6 +33,7 @@ export async function loadWorkSummary(workId: string, today: string, client?: Db
   const value = summarySchema.parse(result.data);
   return {
     db, work: value.work, role: value.role,
+    categoryMonths: value.categoryMonths ?? null,
     data: [financial(value.categories), financial(value.months),
       value.payables === null ? null : summarizePayables(value.payables, today),
       settings(value.members?.map((m) => ({ ...m, inviteeEmail: m.inviteeEmail ?? null })) ?? null),

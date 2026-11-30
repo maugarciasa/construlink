@@ -26,7 +26,6 @@ function getIsIos(): boolean {
 }
 
 export function InstallGuideCard() {
-  const isHydrated = useSyncExternalStore(subscribeNever, () => true, () => false);
   const isStandalone = useSyncExternalStore(subscribeNever, getIsStandalone, () => false);
   const isIOS = useSyncExternalStore(subscribeNever, getIsIos, () => false);
 
@@ -62,8 +61,6 @@ export function InstallGuideCard() {
     }
     setInstallPrompt(null);
   }
-
-  if (!isHydrated) return null;
 
   if (isStandalone || installedSuccessfully) {
     return (

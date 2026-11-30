@@ -17,7 +17,7 @@ export default async function ProfessionalsPage({ params }: { params: Promise<{ 
     Promise.all([listProfessionals(db, workId), listCounterparties(db, workId)]),
   );
   if (role === "launcher") notFound();
-  const canEdit = role === "owner";
+  const canEdit = role === "owner" && work.status === "active";
   const rows = result.ok ? result.data : [];
 
   return (

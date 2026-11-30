@@ -1,6 +1,6 @@
 import { validationFailure } from "@/modules/shared/field-errors";
 import { todayISO } from "@/lib/format";
-import { saveExpense } from "@/modules/expenses/service";
+import { ARCHIVED_WORK_ERROR } from "@/modules/works/archived";
 import { fail, GENERIC_ERROR, type Db, type ServiceResult } from "@/modules/shared/result";
 import { measurementAmount } from "./amount";
 import { measurementInputSchema, releaseInputSchema } from "./schema";
@@ -98,64 +98,31 @@ export async function createMeasurement(db: Db, ownerId: string, input: unknown)
 
 const RELEASED_WITHOUT_EXPENSE = "Esta medição já foi liberada, mas a despesa dela foi excluída.";
 
-export async function releaseMeasurement(db: Db, ownerId: string, input: unknown): Promise<ServiceResult<{ expenseId: string }>> {
+const RELEASE_RPC_ERRORS: Record<string, string> = {
+  P0002: "Medição não encontrada.",
+  P0003: RELEASED_WITHOUT_EXPENSE,
+  P0004: "Esta medição tem valor zero: não há pagamento a liberar.",
+  P0005: "Escolha uma categoria de mão de obra.",
+};
+
+export async function releaseMeasurement(db: Db, _ownerId: string, input: unknown): Promise<ServiceResult<{ expenseId: string }>> {
   const parsed = releaseInputSchema.safeParse(input);
   if (!parsed.success) return validationFailure(parsed.error);
   const { workId, measurementId, categoryId, dueOn } = parsed.data;
-  const measurement = await db
-    .from("work_measurements")
-    .select("agreement_id, percent_cumulative, amount_cents, expense_id, released_at")
-    .eq("id", measurementId)
-    .eq("work_id", workId)
-    .maybeSingle();
-  if (measurement.error) return fail(GENERIC_ERROR);
-  if (!measurement.data) return fail("Medição não encontrada.");
-  const m = measurement.data;
-  // clique duplo ou outra aba: já liberada não é erro
-  if (m.released_at) return m.expense_id ? { ok: true, data: { expenseId: m.expense_id } } : fail(RELEASED_WITHOUT_EXPENSE);
-  if (m.amount_cents <= 0) return fail("Esta medição tem valor zero: não há pagamento a liberar.");
-
-  const [agreement, category] = await Promise.all([
-    db.from("professional_agreements").select("name").eq("id", m.agreement_id).maybeSingle(),
-    db.from("categories").select("kind").eq("id", categoryId).eq("work_id", workId).maybeSingle(),
-  ]);
-  if (agreement.error || category.error || !agreement.data) return fail(GENERIC_ERROR);
-  if (category.data?.kind !== "labor") return fail("Escolha uma categoria de mão de obra.");
-
-  const name = agreement.data.name;
-  // A chave de criação é o id da medição: repetir (clique duplo, resposta perdida) devolve a mesma despesa.
-  const saved = await saveExpense(db, ownerId, {
-    workId,
-    categoryId,
-    occurredOn: todayISO(),
-    amountCents: m.amount_cents,
-    description: `Medição ${m.percent_cumulative}% · ${name}`,
-    counterparty: name,
-    paid: false,
-    dueOn,
-    creationKey: measurementId,
+  const released = await db.rpc("release_work_measurement", {
+    p_work_id: workId,
+    p_measurement_id: measurementId,
+    p_category_id: categoryId,
+    p_occurred_on: todayISO(),
+    p_due_on: dueOn,
   });
-  let expenseId = saved.ok ? saved.data.id : null;
-  if (!saved.ok) {
-    // tentativa anterior (outro dia ou outro vencimento) criou a despesa e não chegou a marcar a medição
-    const earlier = await db.from("expense_creation_requests").select("expense_id").eq("creation_key", measurementId).maybeSingle();
-    expenseId = earlier.data?.expense_id ?? null;
-    if (!expenseId) return saved;
+  if (released.error) {
+    if (released.error.code === "P0001" && released.error.hint === "archived_work") return fail(ARCHIVED_WORK_ERROR);
+    const known = released.error.code ? RELEASE_RPC_ERRORS[released.error.code] : undefined;
+    return fail(known ?? GENERIC_ERROR);
   }
-
-  const marked = await db
-    .from("work_measurements")
-    .update({ expense_id: expenseId, released_at: new Date().toISOString() })
-    .eq("id", measurementId)
-    .is("released_at", null)
-    .select("id");
-  if (marked.error) return fail(GENERIC_ERROR);
-  if (marked.data.length === 0) {
-    // a outra chamada marcou primeiro: vale a despesa que ficou gravada nela
-    const current = await db.from("work_measurements").select("expense_id").eq("id", measurementId).maybeSingle();
-    return current.data?.expense_id ? { ok: true, data: { expenseId: current.data.expense_id } } : fail(GENERIC_ERROR);
-  }
-  return { ok: true, data: { expenseId: expenseId as string } };
+  if (!released.data) return fail(GENERIC_ERROR);
+  return { ok: true, data: { expenseId: released.data } };
 }
 
 /** Só a última medição do combinado, e só se ainda não foi liberada: as seguintes dependem dela para o valor. */

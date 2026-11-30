@@ -3,7 +3,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 const { createClient, missing } = vi.hoisted(() => ({ createClient: vi.fn(), missing: vi.fn(() => { throw new Error("NOT_FOUND"); }) }));
 vi.mock("@/lib/supabase/server", () => ({ createSupabaseServerClient: createClient }));
 vi.mock("next/navigation", () => ({ notFound: missing }));
-import { listMonthTotals, loadWorkData } from "@/modules/works/queries";
+import { listMonthTotals, listWorkSpentTotals, loadWorkData } from "@/modules/works/queries";
 import type { Db } from "@/modules/shared/result";
 
 it("includes every work/month beyond the API row ceiling", async () => {
@@ -87,4 +87,15 @@ it("the owner path reads no work_members row (RLS would return every member)", a
   createClient.mockResolvedValue(db);
   expect(await loadWorkData("work", async () => null)).toMatchObject({ role: "owner" });
   expect(tables).toEqual(["works"]);
+});
+
+it("reads aggregated work totals from list_work_spent_totals RPC", async () => {
+  const rpc = vi.fn().mockResolvedValue({ data: [{ work_id: "w1", spent_cents: 4500 }], error: null });
+  const res = await listWorkSpentTotals({ rpc } as unknown as Db);
+  expect(rpc).toHaveBeenCalledExactlyOnceWith("list_work_spent_totals");
+  expect(res).toEqual({ data: [{ work_id: "w1", spent_cents: 4500 }], error: null });
+
+  const failed = await listWorkSpentTotals({ rpc: vi.fn().mockResolvedValue({ data: null, error: { message: "boom" } }) } as unknown as Db);
+  expect(failed.data).toBeNull();
+  expect(failed.error).toBeInstanceOf(Error);
 });

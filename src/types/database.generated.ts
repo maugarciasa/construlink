@@ -649,8 +649,18 @@ isOneToOne: false
 "list_expenses_page":
 { Args: { "p_category_id"?: string,"p_month"?: string,"p_page"?: number,"p_situation"?: string,"p_work_id": string }; Returns: Json
                            },
+"list_work_product_catalog":
+{ Args: { "p_include_last_price"?: boolean,"p_work_id": string }; Returns: {
+              "default_category_id": string,"default_unit": string,"id": string,"last_unit_price_cents": number,"name": string
+            }[]
+                           },
 "list_work_product_summary":
 { Args: { "p_category_id"?: string,"p_month"?: string,"p_situation"?: string,"p_work_id": string }; Returns: Json
+                           },
+"list_work_spent_totals":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "spent_cents": number,"work_id": string
+            }[]
                            },
 "mark_due_alerts_sent":
 { Args: { "p_expense_ids": (string)[],"p_kind": string,"p_secret": string }; Returns: number
@@ -663,6 +673,9 @@ isOneToOne: false
                            },
 "release_due_alerts":
 { Args: { "p_expense_ids": (string)[],"p_kind": string,"p_secret": string }; Returns: number
+                           },
+"release_work_measurement":
+{ Args: { "p_category_id": string,"p_due_on": string,"p_measurement_id": string,"p_occurred_on": string,"p_work_id": string }; Returns: string
                            },
 "rename_work_product":
 { Args: { "p_default_category_id"?: string,"p_default_unit": string,"p_name": string,"p_product_id": string,"p_work_id": string }; Returns: undefined

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { formText } from "@/lib/form";
+import { parseQuantityInput } from "@/modules/expenses/products";
 import { ARCHIVED_WORK_ERROR, isArchivedWork } from "@/modules/works/archived";
 import { type ActionState } from "@/modules/shared/result";
 import { requireWorkRole } from "@/modules/sharing/guard";
@@ -14,12 +15,13 @@ export async function createMeasurementAction(_prev: ActionState, formData: Form
   const workId = formText(formData, "workId");
   const s = await requireWorkRole(workId, "owner");
   if (!("db" in s)) return s;
-  const percent = formText(formData, "percentCumulative").trim();
+  if (await isArchivedWork(s.db, workId)) return { error: ARCHIVED_WORK_ERROR };
+  const percent = formText(formData, "percentCumulative");
   const result = await createMeasurement(s.db, s.userId, {
     workId,
     agreementId: formText(formData, "agreementId"),
     measuredOn: formText(formData, "measuredOn"),
-    percentCumulative: percent === "" ? Number.NaN : Number(percent),
+    percentCumulative: parseQuantityInput(percent),
     note: formText(formData, "note"),
   });
   if (!result.ok) return { error: result.error, ...(result.fieldErrors ? { fieldErrors: result.fieldErrors } : {}) };
@@ -51,6 +53,7 @@ export async function deleteMeasurementAction(_prev: ActionState, formData: Form
   const { workId, id } = parsed.data;
   const s = await requireWorkRole(workId, "owner");
   if (!("db" in s)) return s;
+  if (await isArchivedWork(s.db, workId)) return { error: ARCHIVED_WORK_ERROR };
   const result = await deleteMeasurement(s.db, workId, id);
   if (!result.ok) return { error: result.error, ...(result.fieldErrors ? { fieldErrors: result.fieldErrors } : {}) };
   revalidatePath(`/obras/${workId}`, "layout");

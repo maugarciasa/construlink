@@ -102,7 +102,7 @@ export function buildSCurveData(input: {
     let plannedCents = 0;
     if (budgetCents > 0) {
       const offset = idx - startIdx;
-      if (plannedEndIdx !== null && idx > plannedEndIdx) {
+      if (plannedEndIdx !== null && idx >= plannedEndIdx) {
         plannedCents = budgetCents;
       } else {
         const t = (offset + 1) / plannedHorizon;

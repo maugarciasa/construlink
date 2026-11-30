@@ -12,7 +12,7 @@ export default async function DocumentsPage({ params }: { params: Promise<{ work
   const { workId } = await params;
   const { work, role, db, data: result } = await loadWorkData(workId, (db) => listDocuments(db, workId));
   if (role === "launcher") notFound();
-  const canEdit = role === "owner";
+  const canEdit = role === "owner" && work.status === "active";
   const documents = result.ok ? result.data : [];
   // só caminhos que a consulta (já filtrada pela RLS) devolveu; o link vale 60 segundos
   const urls = await signedWorkFileUrls(db, documents.map((d) => d.path));

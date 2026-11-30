@@ -27,7 +27,7 @@ export function QuoteForm({ workId }: { workId: string }) {
           <div className="grid grid-cols-2 gap-3">
             <div className="grid gap-1.5">
               <FieldLabel htmlFor="quote-quantity">Quantidade</FieldLabel>
-              <Input enterKeyHint="next" defaultValue="1" id="quote-quantity" inputMode="decimal" min={0.001} {...fieldErrorProps(state, "quantity", "quote-error")} name="quantity" required step="any" type="number" />
+              <Input enterKeyHint="next" className="w-full min-w-0" defaultValue="1" id="quote-quantity" inputMode="decimal" {...fieldErrorProps(state, "quantity", "quote-error")} name="quantity" required size={1} />
             </div>
             <div className="grid gap-1.5">
               <FieldLabel htmlFor="quote-unit">Unidade</FieldLabel>
