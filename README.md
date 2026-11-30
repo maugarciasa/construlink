@@ -87,3 +87,7 @@ O GitHub Actions não é portão: `.github/workflows/ci.yml` só roda por dispar
 ## Produção
 
 No ar em `https://construlink.nallon.com.br`. Migrations entram antes da imagem, na ordem de [deploy](docs/operations/deploy.md#migrations-em-produção); cada deploy ganha uma linha em [environment-record.md](docs/operations/environment-record.md). Runbooks em [implantação](docs/operations/construlink-deployment.md), [deploy](docs/operations/deploy.md), [backup](docs/operations/backup.md) e [PWA](docs/operations/pwa.md). O design desta versão está em [docs/superpowers/specs/2026-10-07-simplificacao-uso-pessoal-design.md](docs/superpowers/specs/2026-10-07-simplificacao-uso-pessoal-design.md).
+
+## Licença
+
+Distribuído sob a [licença MIT](LICENSE).
