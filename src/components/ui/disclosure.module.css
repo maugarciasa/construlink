@@ -14,7 +14,8 @@
 .root[open] > summary > svg { transform: rotate(45deg); }
 .root > summary :global(.ui-card-title) { margin: 0; color: var(--text); }
 
-.card { padding-block: 0; }
+/* .ui-card é grid com gap e padding vertical: fechado, sobraria espaço sob o título. */
+.root.card { display: block; padding-block: 0; }
 .card > summary { min-height: 3.25rem; }
 .card > .body { padding-bottom: 1rem; }
 

@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { EmptyState } from "@/components/ui";
+import { Disclosure, EmptyState } from "@/components/ui";
 import { DocumentForm } from "@/modules/documents/document-form";
 import { DocumentList } from "@/modules/documents/document-list";
 import { listDocuments } from "@/modules/documents/service";
@@ -28,7 +28,9 @@ export default async function DocumentsPage({ params }: { params: Promise<{ work
       </div>
       {canEdit ? (
         <div className="max-w-xl">
-          <DocumentForm workId={work.id} />
+          <Disclosure open={result.ok && documents.length === 0} title="Novo documento">
+            <DocumentForm workId={work.id} />
+          </Disclosure>
         </div>
       ) : null}
       {!result.ok ? (
