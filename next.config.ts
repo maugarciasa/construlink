@@ -4,6 +4,8 @@ import { version } from "./package.json";
 const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
+  // unzipper (via exceljs) requires the optional @aws-sdk/client-s3, which the bundler would try to resolve.
+  serverExternalPackages: ["exceljs"],
   env: {
     NEXT_PUBLIC_VERSAO: version,
   },
