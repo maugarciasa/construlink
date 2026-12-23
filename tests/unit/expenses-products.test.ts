@@ -266,6 +266,21 @@ describe("renderização SSR de ExpenseForm e ProductConsolidation", () => {
     expect(productsTag(render([{ productId: PROD_1, productName: "Cimento", quantity: 1, unit: "sc", unitPriceCents: 3800, totalCents: 3800 }]))).toContain('open=""');
   });
 
+  it("não envia produtos quando a leitura deles falhou, para salvar não apagar os que existem", () => {
+    const render = (initialItems: null | []) => renderToStaticMarkup(
+      React.createElement(ExpenseForm, {
+        workId: WORK,
+        categories: [{ id: CAT, name: "Materiais", kind: "material" }],
+        counterparties: [],
+        initialItems,
+        values: { id: PROD_1, amount: "38,00", counterparty: "", description: "Cimento", notes: "", occurredOn: "2026-11-29" },
+      }),
+    );
+    expect(render([])).toContain('name="itemsJson"');
+    expect(render(null)).not.toContain('name="itemsJson"');
+    expect(render(null)).toContain("Não foi possível carregar os produtos desta despesa");
+  });
+
   it("renderiza tabela consolidada sem data-actions sobreposto e com aviso de não detalhados", () => {
     const html = renderToStaticMarkup(
       React.createElement(ProductConsolidation, {

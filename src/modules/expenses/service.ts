@@ -254,14 +254,15 @@ const EXPENSE_COLUMNS = "id, category_id, amount_cents, counterparty, descriptio
 export const getExpense = (db: Db, workId: string, expenseId: string) =>
   db.from("expenses").select(EXPENSE_COLUMNS).eq("id", expenseId).eq("work_id", workId).maybeSingle();
 
-export async function listExpenseItems(db: Db, workId: string, expenseId: string): Promise<ExpenseItemSummary[]> {
+/** `null` = a leitura falhou. Nunca vira lista vazia: salvar uma lista vazia apaga os produtos da despesa. */
+export async function listExpenseItems(db: Db, workId: string, expenseId: string): Promise<ExpenseItemSummary[] | null> {
   const res = await db
     .from("expense_items")
     .select("product_id, quantity, unit, unit_price_cents, total_cents, work_products(name)")
     .eq("work_id", workId)
     .eq("expense_id", expenseId)
     .order("position");
-  if (res.error || !res.data) return [];
+  if (res.error || !res.data) return null;
   return res.data.map((row) => {
     const prod = Array.isArray(row.work_products) ? row.work_products[0] : row.work_products;
     return {

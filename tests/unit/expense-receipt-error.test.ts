@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({ role: "owner", failed: true }));
 vi.mock("@/modules/works/queries", () => ({ loadWorkData: async () => ({
   work: { id: "work", name: "Obra teste" }, role: state.role,
-  data: [{ data: { id: "expense", category_id: "category", amount_cents: 1500, occurred_on: "2026-10-10", description: "Cimento", paid: true } }, { data: [] }, [], { items: [], failed: state.failed }],
+  data: [{ data: { id: "expense", category_id: "category", amount_cents: 1500, occurred_on: "2026-10-10", description: "Cimento", paid: true } }, { data: [] }, [], { items: [], failed: state.failed }, null, [], []],
 }) }));
 vi.mock("@/modules/expenses/expense-form", () => ({ ExpenseForm: () => React.createElement("form", { "aria-label": "Editar despesa" }) }));
 vi.mock("@/modules/expenses/receipts", () => ({ listReceipts: vi.fn() }));
