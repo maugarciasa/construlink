@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { EmptyState } from "@/components/ui";
+import { Disclosure, EmptyState } from "@/components/ui";
 import { formatDateBR, todayISO } from "@/lib/format";
 import { PhaseForm } from "@/modules/schedule/phase-form";
 import { PhaseList } from "@/modules/schedule/phase-list";
@@ -25,6 +25,13 @@ export default async function SchedulePage({ params }: { params: Promise<{ workI
           {work.expected_end_on ? ` Previsão de término da obra: ${formatDateBR(work.expected_end_on)}.` : ""}
         </p>
       </div>
+      {canEdit ? (
+        <div className="max-w-xl">
+          <Disclosure open={result.ok && phases.length === 0} title="Nova fase">
+            <PhaseForm names={phases.map((p) => p.name)} workId={work.id} />
+          </Disclosure>
+        </div>
+      ) : null}
       {!result.ok ? (
         <p className="text-sm text-[var(--danger-text)]" role="alert">{result.error}</p>
       ) : phases.length === 0 ? (
@@ -35,11 +42,6 @@ export default async function SchedulePage({ params }: { params: Promise<{ workI
       ) : (
         <PhaseList canDelete={canEdit} phases={phases} today={todayISO()} workId={work.id} />
       )}
-      {canEdit ? (
-        <div className="max-w-xl">
-          <PhaseForm names={phases.map((p) => p.name)} workId={work.id} />
-        </div>
-      ) : null}
     </div>
   );
 }

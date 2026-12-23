@@ -1,10 +1,10 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useRef, useState, useTransition, type ChangeEvent, type FormEvent } from "react";
+import { startTransition, useActionState, useEffect, useLayoutEffect, useRef, useState, useTransition, type ChangeEvent, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Sparkles, Store } from "lucide-react";
-import { Button, Card, FieldError, FieldLabel, Input } from "@/components/ui";
+import { Button, Card, Disclosure, FieldError, FieldLabel, Input } from "@/components/ui";
 import { centsToInput, formatBRL } from "@/lib/format";
 import { triggerHaptic } from "@/lib/haptics";
 import { brlToCents } from "@/lib/form";
@@ -175,6 +175,7 @@ export function ExpenseForm({
     return initialCategoryKind === "labor" ? "simple" : "products";
   });
   const [modeLocked, setModeLocked] = useState(() => Boolean(values.id));
+  const [detailRequested, setDetailRequested] = useState(false);
   const [customDescription, setCustomDescription] = useState(() => {
     if (!values.id || initialItems.length === 0) return false;
     const auto = summarizeItemsDescription(initialItems);
@@ -236,6 +237,28 @@ export function ExpenseForm({
   const hasCategories = categories.length > 0;
   const itemsSumCents = itemsMode === "products" ? sumDraftRowsCents(itemRows) : 0;
 
+  // On a slow connection the person types before hydration, and in Safari React does not replay those events:
+  // the next render would write the empty state over what was typed. Adopt the DOM values first.
+  useLayoutEffect(() => {
+    if (editing || !formRef.current) return;
+    const typed = new FormData(formRef.current);
+    const read = (name: string) => String(typed.get(name) ?? "");
+    const patch: Partial<ExpenseFieldsState> = {};
+    for (const name of ["amount", "description", "occurredOn"] as const) {
+      if (read(name) && read(name) !== fieldsRef.current[name]) patch[name] = read(name);
+    }
+    const paid = read("paid");
+    if (paid && paid !== (fieldsRef.current.partial ? "p" : fieldsRef.current.paid ? "1" : "0")) Object.assign(patch, { paid: paid === "1", partial: paid === "p" });
+    if (Object.keys(patch).length) {
+      bump(...Object.keys(patch));
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- the DOM is the source here, once, before the first paint
+      patchFields(patch);
+    }
+    const categoryId = read("categoryId");
+    if (categoryId && categoryId !== fieldsRef.current.categoryId) handleCategoryChange(categoryId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on mount
+  }, []);
+
   // Focus Valor on open only with a mouse: on a phone the keyboard would cover the photo and voice shortcuts.
   useEffect(() => {
     if (!editing && window.matchMedia("(pointer: fine)").matches) amountRef.current?.focus();
@@ -282,6 +305,7 @@ export function ExpenseForm({
       setItemRows(blankRows);
       setItemsMode(keepKind === "labor" ? "simple" : "products");
       setModeLocked(false);
+      setDetailRequested(false);
       setCustomDescription(false);
       setTranscript("");
       setAiFilled([]);
@@ -309,6 +333,8 @@ export function ExpenseForm({
 
     if (state.error && !state.duplicate) {
       const form = formRef.current;
+      // The person may have closed the products section; the error inside it has to be visible.
+      if (state.fieldErrors?.items) form?.querySelector("[data-expense-items-editor]")?.closest("details")?.setAttribute("open", "");
       for (const field of Object.keys(state.fieldErrors ?? {})) {
         const selector = FIELD_INPUT_SELECTOR[field];
         const target = selector ? form?.querySelector<HTMLElement>(selector) : null;
@@ -347,6 +373,9 @@ export function ExpenseForm({
   function handleModeChange(nextMode: "products" | "simple") {
     setModeLocked(true);
     setItemsMode(nextMode);
+    setDetailRequested(nextMode === "products");
+    // The editor moves in or out of the disclosure and remounts: give the focus back to the mode button.
+    requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>("[data-expense-items-editor] button[aria-pressed]")?.focus());
     if (nextMode === "products") {
       const sum = sumDraftRowsCents(itemRowsRef.current);
       const summary = summarizeDraftRows(itemRowsRef.current);
@@ -608,6 +637,27 @@ export function ExpenseForm({
     state.error && !duplicate && state.fieldErrors?.[field] ? (
       <FieldError id={`expense-error-${field}`}>{state.fieldErrors[field]}</FieldError>
     ) : null;
+  const itemsError = state.error && !duplicate ? state.fieldErrors?.items : undefined;
+  const itemsFilled = itemRows.some((r) => r.productName.trim() || r.unitPrice.trim() || r.total.trim());
+  // Collapsed by default in "products" mode; it stays mounted, so the data sent is the same open or closed.
+  const itemsEditor = (
+    <ExpenseItemsEditor
+      editing={editing}
+      itemsError={itemsError}
+      mode={itemsMode}
+      onChange={handleItemsChange}
+      onModeChange={handleModeChange}
+      onSuggestCategory={(suggestedCategoryId) => {
+        if (!fieldRevisions.current.categoryId) {
+          patchFields({ categoryId: suggestedCategoryId });
+        }
+      }}
+      products={products}
+      readonly={retrying}
+      rows={itemRows}
+    />
+  );
+
   const errorCoveredInline = Boolean(state.error && Object.values(state.fieldErrors ?? {}).includes(state.error));
 
   const showDescriptionInput = true;
@@ -683,7 +733,7 @@ export function ExpenseForm({
         ) : null}
 
         <div className="expense-primary-row grid grid-cols-1 min-[360px]:grid-cols-[1fr_1.15fr] lg:grid-cols-2 gap-3 max-lg:gap-2">
-          <div className="grid gap-1 min-w-0">
+          <div className="grid gap-1.5 min-w-0 content-start">
             <FieldLabel htmlFor="amount">Valor (R$)</FieldLabel>
             <div className="expense-amount">
               <span aria-hidden="true">R$</span>
@@ -737,7 +787,7 @@ export function ExpenseForm({
             {hint("amount")}
           </div>
 
-          <div className="grid gap-1 min-w-0">
+          <div className="grid gap-1.5 min-w-0 content-start">
             <FieldLabel htmlFor="occurredOn">Data</FieldLabel>
             <Input
               id="occurredOn"
@@ -753,7 +803,7 @@ export function ExpenseForm({
           </div>
         </div>
 
-        <div className="grid gap-1 min-w-0">
+        <div className="grid gap-1.5 min-w-0">
           <div className="flex items-center justify-between gap-2">
             <FieldLabel htmlFor="description">Descrição</FieldLabel>
             {itemsMode === "products" && customDescription && itemRows.some((r) => r.productName.trim()) ? (
@@ -788,7 +838,7 @@ export function ExpenseForm({
                 formRef.current?.querySelector<HTMLElement>('[name="categoryId"]:checked, [name="categoryId"]')?.focus();
               }
             }}
-            placeholder="Ex.: cimento, diária do pedreiro (preenchida ao detalhar produtos)"
+            placeholder="Ex.: cimento, diária do pedreiro"
             required
             value={fields.description}
           />
@@ -796,7 +846,7 @@ export function ExpenseForm({
           {hint("description")}
         </div>
 
-        <div className="grid gap-1 min-w-0">
+        <div className="grid gap-1.5 min-w-0">
           <CategoryPicker
             categories={categories}
             onChange={handleCategoryChange}
@@ -820,23 +870,11 @@ export function ExpenseForm({
           <p className="rounded-xl border border-[var(--line)] bg-[var(--surface-soft)] px-3 py-2 text-xs text-[var(--muted)]">
             Os produtos desta compra ficam vinculados à parcela 1.
           </p>
-        ) : (
-          <ExpenseItemsEditor
-            editing={editing}
-            itemsError={state.error && !duplicate ? state.fieldErrors?.items : undefined}
-            mode={itemsMode}
-            onChange={handleItemsChange}
-            onModeChange={handleModeChange}
-            onSuggestCategory={(suggestedCategoryId) => {
-              if (!fieldRevisions.current.categoryId) {
-                patchFields({ categoryId: suggestedCategoryId });
-              }
-            }}
-            products={products}
-            readonly={retrying}
-            rows={itemRows}
-          />
-        )}
+        ) : itemsMode === "products" ? (
+          <Disclosure key={resetKey} open={detailRequested || itemsFilled || Boolean(itemsError)} title="Detalhar produtos (opcional)" variant="inline">
+            {itemsEditor}
+          </Disclosure>
+        ) : itemsEditor}
 
         {retrying ? (
           <>
@@ -866,84 +904,86 @@ export function ExpenseForm({
           </>
         )}
 
-        <ReceiptOptions
-          canDelete={canDelete}
-          fileRef={fileRef}
-          nfe={{
-            text: nfeText,
-            notice: nfeNotice,
-            onKey: fillFromNfeKey,
-            onChange: (value) => {
-              setNfeText(value);
-              setNfeNotice("");
-            },
-          }}
-          onCameraCapture={handleCameraCapture}
-          onRead={() => readReceipt(true)}
-          open={receipts.length > 0 || Boolean(photos.photoError || scanError || retryId)}
-          photos={photos}
-          receipts={receipts}
-          resetKey={resetKey}
-          scanning={scanning}
-          workId={workId}
-        />
+        <div className="expense-more">
+          <ReceiptOptions
+            canDelete={canDelete}
+            fileRef={fileRef}
+            nfe={{
+              text: nfeText,
+              notice: nfeNotice,
+              onKey: fillFromNfeKey,
+              onChange: (value) => {
+                setNfeText(value);
+                setNfeNotice("");
+              },
+            }}
+            onCameraCapture={handleCameraCapture}
+            onRead={() => readReceipt(true)}
+            open={receipts.length > 0 || Boolean(photos.photoError || scanError || retryId)}
+            photos={photos}
+            receipts={receipts}
+            resetKey={resetKey}
+            scanning={scanning}
+            workId={workId}
+          />
 
-        <details className="expense-options" onToggle={optionsDetails.onToggle} open={optionsDetails.open}>
-          <summary><Store aria-hidden="true" size={18} />Fornecedor e observação</summary>
-          <div className="grid gap-3 pt-2">
-            <div className="grid gap-1 min-w-0">
-              <FieldLabel htmlFor="counterparty">Fornecedor ou profissional</FieldLabel>
-              <Input
-                autoCapitalize="words"
-                id="counterparty"
-                list="counterparty-options"
-                maxLength={150}
-                {...fieldErrorProps(state, "counterparty", "expense-error")}
-                name="counterparty"
-                onChange={(e) => patchFields({ counterparty: e.target.value }, "counterparty")}
-                value={fields.counterparty}
-              />
-              <datalist id="counterparty-options">
-                {counterparties.map((name) => <option key={name} value={name} />)}
-              </datalist>
-              {counterparties.length > 0 ? (
-                <div aria-label="Sugestões de fornecedores recentes" className="flex flex-wrap gap-1.5 pt-1">
-                  {counterparties.slice(0, 5).map((name) => (
-                    <button
-                      className="inline-flex min-h-11 min-w-11 items-center justify-center px-3 py-1.5 rounded-full border border-[var(--input-border)] bg-[var(--surface-soft)] text-xs font-medium text-[var(--text)] hover:border-[var(--action)] transition-colors"
-                      key={name}
-                      onClick={() => {
-                        bump("counterparty");
-                        patchFields({ counterparty: name }, "counterparty");
-                      }}
-                      type="button"
-                    >
-                      {name}
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-              {inlineError("counterparty")}
-              {hint("counterparty")}
-            </div>
+          <details className="expense-options" onToggle={optionsDetails.onToggle} open={optionsDetails.open}>
+            <summary><Store aria-hidden="true" size={18} />Fornecedor e observação</summary>
+            <div className="grid gap-3 pt-2">
+              <div className="grid gap-1.5 min-w-0">
+                <FieldLabel htmlFor="counterparty">Fornecedor ou profissional</FieldLabel>
+                <Input
+                  autoCapitalize="words"
+                  id="counterparty"
+                  list="counterparty-options"
+                  maxLength={150}
+                  {...fieldErrorProps(state, "counterparty", "expense-error")}
+                  name="counterparty"
+                  onChange={(e) => patchFields({ counterparty: e.target.value }, "counterparty")}
+                  value={fields.counterparty}
+                />
+                <datalist id="counterparty-options">
+                  {counterparties.map((name) => <option key={name} value={name} />)}
+                </datalist>
+                {counterparties.length > 0 ? (
+                  <div aria-label="Sugestões de fornecedores recentes" className="flex flex-wrap gap-1.5 pt-1">
+                    {counterparties.slice(0, 5).map((name) => (
+                      <button
+                        className="inline-flex min-h-11 min-w-11 items-center justify-center px-3 py-1.5 rounded-full border border-[var(--input-border)] bg-[var(--surface-soft)] text-xs font-medium text-[var(--text)] hover:border-[var(--action)] transition-colors"
+                        key={name}
+                        onClick={() => {
+                          bump("counterparty");
+                          patchFields({ counterparty: name }, "counterparty");
+                        }}
+                        type="button"
+                      >
+                        {name}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+                {inlineError("counterparty")}
+                {hint("counterparty")}
+              </div>
 
-            <div className="grid gap-1 min-w-0">
-              <FieldLabel htmlFor="notes">Observação</FieldLabel>
-              <textarea
-                autoCapitalize="sentences"
-                className="ui-input"
-                id="notes"
-                maxLength={500}
-                {...fieldErrorProps(state, "notes", "expense-error")}
-                name="notes"
-                onChange={(e) => patchFields({ notes: e.target.value })}
-                rows={2}
-                value={fields.notes}
-              />
-              {inlineError("notes")}
+              <div className="grid gap-1.5 min-w-0">
+                <FieldLabel htmlFor="notes">Observação</FieldLabel>
+                <textarea
+                  autoCapitalize="sentences"
+                  className="ui-input"
+                  id="notes"
+                  maxLength={500}
+                  {...fieldErrorProps(state, "notes", "expense-error")}
+                  name="notes"
+                  onChange={(e) => patchFields({ notes: e.target.value })}
+                  rows={2}
+                  value={fields.notes}
+                />
+                {inlineError("notes")}
+              </div>
             </div>
-          </div>
-        </details>
+          </details>
+        </div>
 
         {duplicate ? (
           <div ref={duplicateRef}>
@@ -985,9 +1025,9 @@ export function ExpenseForm({
           </div>
         ) : null}
 
-        {/* Direct child of the form so it stays at the bottom without covering fields on scroll. */}
+        {/* On phones this bar sticks to the bottom (globals.css), one row tall so it never covers much of the form. */}
         {duplicate ? null : (
-          <div className={`expense-actions grid gap-2 ${editing ? "" : "min-[420px]:grid-cols-[1.15fr_1fr]"} sm:flex sm:items-center`}>
+          <div className={`expense-actions grid gap-2 ${editing ? "" : "grid-cols-[1.15fr_1fr]"} sm:flex sm:items-center`}>
             <Button
               className="w-full sm:w-auto"
               disabled={saving || photos.preparingPhotos || !hasCategories}

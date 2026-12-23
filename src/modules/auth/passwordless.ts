@@ -7,7 +7,3 @@ export function buildAuthCallbackUrl(origin: string, next?: string): string {
   }
   return base.toString();
 }
-
-export function isWebAuthnSupported(): boolean {
-  return typeof window !== "undefined" && typeof window.PublicKeyCredential !== "undefined";
-}

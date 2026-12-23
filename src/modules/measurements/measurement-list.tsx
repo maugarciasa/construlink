@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Badge, Card, CardContent, NumericText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
+import { Badge, Card, CardContent, Disclosure, NumericText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
 import { formatBRL, formatDateBR } from "@/lib/format";
 import { DeleteMeasurement } from "./delete-measurement";
 import { MeasurementForm, ReleaseForm } from "./measurement-form";
@@ -26,10 +26,9 @@ export function MeasurementList({ workId, groups, laborCategories, today, canEdi
               <CardContent>
                 <div className="grid gap-1.5">
                   <h2 className="ui-card-title break-words">{group.name}</h2>
-                  <div className="flex flex-wrap items-center gap-1.5 text-sm text-[var(--muted)]">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-[var(--muted)]">
                     <Badge variant="outline">{KINDS[group.kind] ?? group.kind}</Badge>
                     <span>Combinado: <NumericText>{formatBRL(group.agreedCents)}</NumericText></span>
-                    <span aria-hidden="true">·</span>
                     <span>Liberado: <NumericText>{group.releasedPct}%</NumericText></span>
                   </div>
                 </div>
@@ -68,7 +67,9 @@ export function MeasurementList({ workId, groups, laborCategories, today, canEdi
                                     <Badge variant="warning">Liberada · despesa excluída</Badge>
                                   )
                                 ) : canEdit && laborCategories.length > 0 ? (
-                                  <ReleaseForm categories={laborCategories} label={label} measurementId={row.id} today={today} workId={workId} />
+                                  <Disclosure title="Liberar pagamento" variant="inline">
+                                    <ReleaseForm categories={laborCategories} label={label} measurementId={row.id} today={today} workId={workId} />
+                                  </Disclosure>
                                 ) : (
                                   <Badge variant="outline">A liberar</Badge>
                                 )}
@@ -87,7 +88,9 @@ export function MeasurementList({ workId, groups, laborCategories, today, canEdi
                 )}
                 {canEdit && lastPct < 100 ? (
                   <div className="mt-4 max-w-xl">
-                    <MeasurementForm agreementId={group.agreementId} lastPct={lastPct} name={group.name} today={today} workId={workId} />
+                    <Disclosure open={group.rows.length === 0} title="Registrar medição" variant="inline">
+                      <MeasurementForm agreementId={group.agreementId} lastPct={lastPct} name={group.name} today={today} workId={workId} />
+                    </Disclosure>
                   </div>
                 ) : null}
               </CardContent>

@@ -45,6 +45,7 @@ test.describe("obra e pessoas (fumaça)", () => {
       await page.getByRole("button", { name: "Criar item" }).click();
       const table = page.getByRole("table", { name: "Saldo do estoque" });
       await expect(table.getByRole("cell", { name: /^Cimento/ })).toBeVisible();
+      await table.locator("summary").filter({ hasText: "Registrar entrada ou saída" }).click();
       await page.getByLabel("Quantidade", { exact: true }).fill("8");
       await page.getByRole("button", { name: "Entrada de Cimento" }).click();
       await expect(table.locator('td[data-label="Saldo"]')).toHaveText("8");
@@ -60,6 +61,7 @@ test.describe("obra e pessoas (fumaça)", () => {
       expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("Cimento — 5 saco");
 
       // histórico e edição do item: mínimo 3 tira o cimento da lista
+      await page.locator("summary").filter({ hasText: "Movimentações recentes" }).click();
       const history = page.getByRole("table", { name: "Movimentações recentes" });
       await expect(history.locator("tbody tr")).toHaveCount(2);
       await page.getByText("Editar Cimento").click();

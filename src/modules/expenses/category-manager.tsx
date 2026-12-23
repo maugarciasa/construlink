@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import { Trash2 } from "lucide-react";
-import { Button, Card, FieldError, FieldLabel, Input } from "@/components/ui";
+import { Button, Card, ConfirmDialog, FieldError, FieldLabel, Input } from "@/components/ui";
 import { keepFieldsOnSubmit, useSuccessKey } from "@/modules/shared/keep-fields";
 import { fieldErrorProps } from "@/modules/shared/field-errors";
 import { FieldMessages } from "@/modules/shared/field-messages";
@@ -23,7 +23,6 @@ function CategoryRow({ workId, id, name, kind, readOnly }: { workId: string; id:
   // Mostra só o erro da última ação; senão um erro de salvar antigo esconde o de excluir.
   const [last, setLast] = useState<"save" | "delete">("save");
   const error = last === "save" ? saveState.error : deleteState.error;
-  const deleteFormId = `delete-category-${id}`;
   // Salvar só aparece depois de uma alteração: em repouso a linha de ações tem só o tipo e o excluir.
   const [dirty, setDirty] = useState(false);
   const [handled, setHandled] = useState(saveState);
@@ -33,15 +32,15 @@ function CategoryRow({ workId, id, name, kind, readOnly }: { workId: string; id:
   }
   if (readOnly) {
     return (
-      <li className="flex items-center justify-between gap-2 !rounded-none !bg-transparent py-2 sm:py-3">
+      <li className="flex items-center justify-between gap-2 py-2 sm:py-3">
         <span className="font-medium">{name}</span>
         <span className="text-sm text-[var(--muted)]">{KIND_LABELS[kind] ?? kind}</span>
       </li>
     );
   }
   return (
-    <li className="grid gap-1 !rounded-none !bg-transparent py-2 sm:py-3">
-      {/* Excluir envia o form de exclusão abaixo (atributo form). O Salvar escondido segue como botão padrão: Enter continua enviando. */}
+    <li className="grid gap-1 py-2 sm:py-3">
+      {/* O Salvar escondido segue como botão padrão do form: Enter continua enviando. */}
       <form action={save} className="flex flex-wrap items-center gap-2" onChange={() => setDirty(true)} onSubmit={(event) => { setLast("save"); keepFieldsOnSubmit(save)(event); }}>
         <input name="workId" type="hidden" value={workId} />
         <input name="id" type="hidden" value={id} />
@@ -50,13 +49,24 @@ function CategoryRow({ workId, id, name, kind, readOnly }: { workId: string; id:
           {kinds.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
         </select>
         <Button disabled={saving} hidden={!dirty} type="submit" variant="secondary">Salvar</Button>
-        <Button aria-label={`Excluir categoria ${name}`} className="ui-button-icon" disabled={deleting} form={deleteFormId} onClick={() => setLast("delete")} type="submit" variant="danger-soft">
-          <Trash2 aria-hidden="true" size={16} />
-        </Button>
-      </form>
-      <form action={remove} id={deleteFormId}>
-        <input name="workId" type="hidden" value={workId} />
-        <input name="categoryId" type="hidden" value={id} />
+        <ConfirmDialog
+          confirmLabel="Excluir categoria"
+          description="O valor previsto dela no orçamento também é apagado. Categoria com despesas não pode ser excluída."
+          onConfirm={() => {
+            setLast("delete");
+            const data = new FormData();
+            data.set("workId", workId);
+            data.set("categoryId", id);
+            startTransition(() => remove(data));
+          }}
+          title={`Excluir a categoria ${name}?`}
+          tone="danger"
+          trigger={(open) => (
+            <Button aria-label={`Excluir categoria ${name}`} className="ui-button-icon" disabled={deleting} onClick={open} type="button" variant="danger-soft">
+              <Trash2 aria-hidden="true" size={16} />
+            </Button>
+          )}
+        />
       </form>
       <FieldMessages state={saveState} id={`category-error-${id}`} />
       {error ? <FieldError id={`category-error-${id}`}>{error}</FieldError> : null}

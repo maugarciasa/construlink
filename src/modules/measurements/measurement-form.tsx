@@ -54,13 +54,13 @@ export function ReleaseForm({ workId, measurementId, label, categories, today }:
       <input name="workId" type="hidden" value={workId} />
       <input name="measurementId" type="hidden" value={measurementId} />
       <div className="grid gap-2 sm:grid-cols-2">
-        <div className="grid gap-1">
+        <div className="grid gap-1.5">
           <FieldLabel htmlFor={id("category")}>Categoria</FieldLabel>
           <select defaultValue={categories[0]?.id} id={id("category")} {...fieldErrorProps(state, "categoryId", id("error"))} name="categoryId" required>
             {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </div>
-        <div className="grid gap-1">
+        <div className="grid gap-1.5">
           <FieldLabel htmlFor={id("due")}>Vencimento</FieldLabel>
           <Input defaultValue={today} id={id("due")} {...fieldErrorProps(state, "dueOn", id("error"))} name="dueOn" required type="date" />
         </div>

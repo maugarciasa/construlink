@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { EmptyState } from "@/components/ui";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { AlertsForm } from "@/modules/notifications/alerts-form";
 import { loadPrefs } from "@/modules/notifications/service";
@@ -19,7 +21,13 @@ export default async function AlertsPage() {
       {vapidPublicKey && prefs ? (
         <AlertsForm daysBefore={prefs.daysBefore} devices={prefs.devices} enabled={prefs.enabled} vapidPublicKey={vapidPublicKey} />
       ) : (
-        <p className="text-sm text-[var(--muted)]" role="status">Avisos indisponíveis no momento.</p>
+        <div role="status">
+          <EmptyState
+            title="Avisos indisponíveis no momento."
+            description="Não dá para receber avisos no celular agora. Enquanto isso, confira o que está a pagar dentro de cada obra."
+            action={<Link className="ui-button ui-button-secondary" href="/obras">Ver minhas obras</Link>}
+          />
+        </div>
       )}
     </div>
   );

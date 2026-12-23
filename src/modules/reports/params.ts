@@ -26,3 +26,13 @@ export function parseReportQuery(params: URLSearchParams): { ok: true; data: Rep
   if (parsed.success) return { ok: true, data: parsed.data };
   return { ok: false, error: parsed.error.issues[0]?.message ?? "Parâmetros inválidos." };
 }
+
+/** Links do export com os filtros da tela, ou a mensagem de por que a rota os recusaria. */
+export function reportExport(workId: string, filters: Record<string, string>) {
+  const parsed = parseReportQuery(new URLSearchParams({ ...filters, format: "xlsx" }));
+  if (!parsed.ok) return parsed;
+  return {
+    ok: true as const,
+    href: (format: ReportQuery["format"]) => `/api/obras/${workId}/export?${new URLSearchParams({ ...parsed.data, format })}`,
+  };
+}

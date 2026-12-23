@@ -1,0 +1,25 @@
+/* Histórico dentro do Disclosure: a moldura é a do cartão de fora, e o título é o do resumo. */
+.moves :global(.data-table-wrap) { border: 0; border-radius: 0; background: transparent; }
+
+.moves :global(.data-table-caption) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  padding: 0;
+}
+
+@media (max-width: 63.999rem) {
+  .moves :global(.data-table) tbody { gap: 0; }
+  .moves :global(.data-table) tbody tr {
+    border-width: 1px 0 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    padding: 0.75rem 0;
+  }
+  .moves :global(.data-table) tbody tr:first-child { border-top-width: 0; padding-top: 0; }
+  .moves :global(.data-table) tbody tr:last-child { padding-bottom: 0; }
+}

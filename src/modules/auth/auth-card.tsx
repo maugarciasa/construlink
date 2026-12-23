@@ -53,7 +53,7 @@ export function AuthCard({ initialTab = "login", next }: { initialTab?: "login" 
 
       <div aria-labelledby={`auth-tab-${tab}`} id="auth-tabpanel" role="tabpanel">
         {tab === "login" ? (
-          <LoginForm next={next} onSwitchToSignUp={() => setTab("signup")} />
+          <LoginForm next={next} />
         ) : (
           <SignUpForm next={next} onSwitchToLogin={() => setTab("login")} />
         )}

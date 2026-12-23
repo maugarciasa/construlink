@@ -274,6 +274,35 @@ test.describe("regressões mobile", () => {
     await expect(email).toHaveAttribute("enterkeyhint", "next");
   });
 
+  test("nova despesa: o que foi digitado antes de carregar não se perde e Salvar fica à mão", async ({ page }, info) => {
+    test.skip(!info.project.name.startsWith("mobile"), "comportamento do celular");
+    const owner = await createLocalE2EUser();
+    try {
+      await signIn(page, owner.email, owner.password);
+      const workId = await createWork(page, `Rede lenta ${Date.now()}`);
+      // Safari do iPhone com as barras à mostra; o botão não pode exigir rolagem.
+      await page.setViewportSize({ width: 390, height: 664 });
+      let release = () => {};
+      const loaded = new Promise<void>((resolve) => { release = resolve; });
+      await page.route(/_next\/.*\.js/, async (route) => { await loaded; await route.continue().catch(() => {}); });
+      await page.goto(`/obras/${workId}/despesas/nova`, { waitUntil: "commit" });
+      await page.getByLabel("Valor (R$)").fill("10,00");
+      await page.getByLabel("Descrição", { exact: true }).fill("Digitada cedo");
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight), "formulário inicial cabe sem rolagem").toBeLessThanOrEqual(0);
+      await page.getByText("Vou pagar aos poucos", { exact: true }).click();
+      release();
+      await waitForPrivateHydration(page);
+      await page.waitForLoadState("networkidle");
+      await expect(page.getByLabel("Valor (R$)")).toHaveValue("10,00");
+      await expect(page.getByLabel("Descrição", { exact: true })).toHaveValue("Digitada cedo");
+      await expect(page.getByRole("radio", { name: "Vou pagar aos poucos" })).toBeChecked();
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await expect(page.getByRole("button", { name: "Salvar despesa" })).toBeInViewport({ ratio: 1 });
+      await page.getByRole("button", { name: "Salvar despesa" }).tap();
+      await expect(page).toHaveURL(new RegExp(`/obras/${workId}/despesas$`));
+    } finally { await owner.dispose(); }
+  });
+
   test("nova despesa mobile: erro de foto visível no topo, câmera preserva fotos, erro foca campo e offline não abre teclado", async ({ page, context }, info) => {
     test.skip(!info.project.name.startsWith("mobile"), "comportamento específico de toque no celular");
     const owner = await createLocalE2EUser();

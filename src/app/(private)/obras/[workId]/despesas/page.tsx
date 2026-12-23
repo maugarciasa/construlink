@@ -7,7 +7,7 @@ import { MONTH_PATTERN } from "@/lib/dates";
 import { formatBRL, formatDateBR, todayISO } from "@/lib/format";
 import { paymentBadge } from "@/modules/dashboard/payables";
 import { CollapsibleFilters } from "@/modules/expenses/collapsible-filters";
-import { MarkPaidButton } from "@/modules/expenses/mark-paid-button";
+import { MarkPaidButton, PaidNotice } from "@/modules/expenses/mark-paid-button";
 import { ProductConsolidation } from "@/modules/expenses/product-consolidation";
 import { formatQuantityBR } from "@/modules/expenses/products";
 import {
@@ -96,7 +96,8 @@ export default async function ExpensesPage({
   const page = loadedExpenses?.page ?? 1;
 
   return (
-    <div className="grid gap-5">
+    <div className="grid gap-3 sm:gap-5">
+      <PaidNotice />
       <div className="ui-page-header">
         <div>
           <p className="ui-page-eyebrow">{work.name}</p>

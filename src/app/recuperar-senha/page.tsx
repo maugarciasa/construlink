@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, KeyRound } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { RecoveryForm } from "@/modules/auth/recovery-form";
 import { Card } from "@/components/ui";
 
@@ -37,10 +37,6 @@ export default function RecoverPasswordPage() {
 
         <div className="mt-5">
           <Card className="p-5 sm:p-6 shadow-md border-[var(--line)]">
-            <div className="mb-2 flex items-center gap-2 text-xs sm:text-sm font-semibold text-[var(--muted)]">
-              <KeyRound size={14} className="text-[var(--accent)]" />
-              <span>Instruções enviadas com segurança</span>
-            </div>
             <RecoveryForm />
           </Card>
 

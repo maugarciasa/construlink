@@ -2,25 +2,22 @@
 
 import { FormEvent, useRef, useState } from "react";
 import Link from "next/link";
-import { Fingerprint, Mail } from "lucide-react";
+import { Mail } from "lucide-react";
 import { Button, FieldError, FieldLabel, Input } from "@/components/ui";
 import { useHydrated } from "@/modules/shared/use-hydrated";
 import { browserClient } from "./browser-client";
 import { loginErrorMessage } from "./login-error";
-import { buildAuthCallbackUrl, isWebAuthnSupported, type SocialAuthProvider } from "./passwordless";
+import { buildAuthCallbackUrl, type SocialAuthProvider } from "./passwordless";
 
 /** `next` já chega validado por safeNextPath (página de login). */
-export function LoginForm({ onSwitchToSignUp, next = "/obras" }: { onSwitchToSignUp?: () => void; next?: string } = {}) {
+export function LoginForm({ next = "/obras" }: { next?: string } = {}) {
   const hydrated = useHydrated();
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [magicSent, setMagicSent] = useState(false);
   const [magicPending, setMagicPending] = useState(false);
   const [socialPending, setSocialPending] = useState<SocialAuthProvider | null>(null);
-  const [biometricPending, setBiometricPending] = useState(false);
   const emailRef = useRef<HTMLInputElement>(null);
-
-  const biometricSupported = hydrated && isWebAuthnSupported();
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -102,27 +99,6 @@ export function LoginForm({ onSwitchToSignUp, next = "/obras" }: { onSwitchToSig
     }
   }
 
-  async function handleBiometricLogin() {
-    setError("");
-    setBiometricPending(true);
-    try {
-      if (!isWebAuthnSupported()) {
-        setError("Seu navegador ou aparelho não suporta autenticação biométrica.");
-        return;
-      }
-      const available = await window.PublicKeyCredential?.isUserVerifyingPlatformAuthenticatorAvailable?.();
-      if (!available) {
-        setError("Nenhum autenticador biométrico disponível neste aparelho.");
-        return;
-      }
-      setError("Para acessar com biometria ou chave de acesso, cadastre sua chave nas configurações da conta após entrar.");
-    } catch {
-      setError("Não foi possível autenticar por biometria. Use seu e-mail e senha.");
-    } finally {
-      setBiometricPending(false);
-    }
-  }
-
   return (
     <form className="grid gap-5" method="post" onSubmit={submit}>
       <div className="grid gap-1.5">
@@ -144,7 +120,7 @@ export function LoginForm({ onSwitchToSignUp, next = "/obras" }: { onSwitchToSig
         <div className="flex items-center justify-between">
           <FieldLabel htmlFor="password">Senha</FieldLabel>
           <Link
-            className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--accent)] hover:underline"
+            className="relative -my-3 inline-flex min-h-11 items-center text-sm font-semibold text-[var(--accent)] hover:underline"
             href="/recuperar-senha"
           >
             Esqueci minha senha
@@ -203,25 +179,10 @@ export function LoginForm({ onSwitchToSignUp, next = "/obras" }: { onSwitchToSig
           <span>{magicPending ? "Enviando link..." : "Receber link de acesso por e-mail"}</span>
         </Button>
 
-        {biometricSupported ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="md"
-            className="w-full flex items-center justify-center gap-2"
-            disabled={pending || biometricPending || !hydrated}
-            onClick={handleBiometricLogin}
-          >
-            <Fingerprint size={16} />
-            <span>{biometricPending ? "Verificando..." : "Biometria ou Passkey"}</span>
-          </Button>
-        ) : null}
-
         <div className="grid grid-cols-2 gap-2 mt-1">
           <Button
             type="button"
-            variant="outline"
-            size="sm"
+            variant="secondary"
             disabled={pending || Boolean(socialPending) || !hydrated}
             onClick={() => handleSocialLogin("google")}
           >
@@ -229,31 +190,13 @@ export function LoginForm({ onSwitchToSignUp, next = "/obras" }: { onSwitchToSig
           </Button>
           <Button
             type="button"
-            variant="outline"
-            size="sm"
+            variant="secondary"
             disabled={pending || Boolean(socialPending) || !hydrated}
             onClick={() => handleSocialLogin("apple")}
           >
             {socialPending === "apple" ? "Conectando..." : "Apple"}
           </Button>
         </div>
-      </div>
-
-      <div className="text-center text-sm text-[var(--muted)] pt-1">
-        Não tem uma conta?{" "}
-        {onSwitchToSignUp ? (
-          <button
-            type="button"
-            onClick={onSwitchToSignUp}
-            className="inline-flex min-h-11 items-center px-1.5 font-bold text-[var(--accent)] hover:underline"
-          >
-            Criar conta
-          </button>
-        ) : (
-          <Link href="/cadastrar" className="font-bold text-[var(--accent)] hover:underline">
-            Criar conta
-          </Link>
-        )}
       </div>
     </form>
   );

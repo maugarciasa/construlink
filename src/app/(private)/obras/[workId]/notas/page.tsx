@@ -70,7 +70,7 @@ export default async function ReceiptGalleryPage({
       ) : gallery.items.length ? (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {gallery.items.map((item) => (
-            <li className="grid min-w-0 content-start gap-2 rounded-xl border border-[var(--line)] p-2" key={item.id}>
+            <li className="grid min-w-0 content-start gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-2" key={item.id}>
               <a
                 aria-label={`Abrir nota de ${item.description}`}
                 className="flex aspect-square min-h-11 w-full items-center justify-center overflow-hidden rounded-lg bg-[var(--surface-muted,transparent)]"
@@ -103,6 +103,9 @@ export default async function ReceiptGalleryPage({
         <EmptyState
           description={search || month ? "Nenhuma nota encontrada para este filtro." : "As fotos anexadas às despesas aparecem aqui."}
           title="Sem notas"
+          action={!search && !month && role === "owner" && work.status === "active" ? (
+            <Link className="ui-button ui-button-primary" href={`/obras/${work.id}/despesas/nova`}>Lançar despesa</Link>
+          ) : undefined}
         />
       )}
 

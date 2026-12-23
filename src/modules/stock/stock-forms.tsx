@@ -2,7 +2,7 @@
 
 import { startTransition, useActionState, useState } from "react";
 import { Copy, Trash2 } from "lucide-react";
-import { Button, Card, CardContent, CardHeader, ConfirmDialog, FieldError, FieldLabel, Input } from "@/components/ui";
+import { Button, ConfirmDialog, FieldError, FieldLabel, Input } from "@/components/ui";
 import { keepFieldsOnSubmit, useSuccessKey } from "@/modules/shared/keep-fields";
 import type { ActionState } from "@/modules/shared/result";
 import { createItemAction, deleteItemAction, registerMoveAction, updateItemAction } from "./actions";
@@ -14,7 +14,7 @@ export function ItemForm({ workId, item }: { workId: string; item?: EditableItem
   const [state, save, pending] = useActionState<ActionState, FormData>(item ? updateItemAction : createItemAction, {});
   const formKey = useSuccessKey(state);
   const id = (field: string) => `stock-${field}${item ? `-${item.id}` : ""}`;
-  const fields = (
+  return (
     <form action={save} className="grid gap-3" key={item ? undefined : formKey} onSubmit={keepFieldsOnSubmit(save)}>
       <input name="workId" type="hidden" value={workId} />
       {item ? <input name="itemId" type="hidden" value={item.id} /> : null}
@@ -38,15 +38,6 @@ export function ItemForm({ workId, item }: { workId: string; item?: EditableItem
       <Button disabled={pending} type="submit" variant="primary">{pending ? (item ? "Salvando…" : "Criando…") : item ? "Salvar item" : "Criar item"}</Button>
     </form>
   );
-  if (item) return fields;
-  return (
-    <Card>
-      <CardHeader>
-        <h2 className="ui-card-title">Novo item</h2>
-      </CardHeader>
-      <CardContent>{fields}</CardContent>
-    </Card>
-  );
 }
 
 /** Entrada ou saída de um item: o botão clicado decide o tipo do movimento. */
@@ -59,17 +50,17 @@ export function MoveForm({ workId, itemId, name, today, expenses }: { workId: st
       <input name="workId" type="hidden" value={workId} />
       <input name="itemId" type="hidden" value={itemId} />
       <div className="grid gap-2 sm:grid-cols-2">
-        <div className="grid min-w-0 gap-1">
+        <div className="grid min-w-0 gap-1.5">
           <FieldLabel htmlFor={id("qty")}>Quantidade</FieldLabel>
           <Input enterKeyHint="next" className="w-full min-w-0" id={id("qty")} inputMode="decimal" name="qty" placeholder="1" required size={1} />
         </div>
-        <div className="grid min-w-0 gap-1">
+        <div className="grid min-w-0 gap-1.5">
           <FieldLabel htmlFor={id("date")}>Data</FieldLabel>
           <Input defaultValue={today} id={id("date")} max={today} name="movedOn" required type="date" />
         </div>
       </div>
       {expenses.length ? (
-        <div className="grid gap-1">
+        <div className="grid gap-1.5">
           <FieldLabel htmlFor={id("expense")}>Despesa (opcional)</FieldLabel>
           <select className="min-w-0" defaultValue="" id={id("expense")} name="expenseId">
             <option value="">Sem despesa</option>

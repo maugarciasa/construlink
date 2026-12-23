@@ -1,4 +1,5 @@
 .overview {
+  container-type: inline-size;
   display: grid;
   gap: 1rem;
   min-width: 0;
@@ -29,28 +30,39 @@
 .status[data-over] { color: var(--danger-text); font-weight: 650; }
 .stats {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
   margin: 0;
   border-block: 1px solid var(--line);
 }
+/* Celular: uma linha por valor, que nunca quebra no meio. */
 .stats > div {
+  display: flex;
   min-width: 0;
-  padding: .75rem 1rem;
-  border-left: 1px solid var(--line);
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: .625rem 0;
 }
-.stats > div:first-child { padding-left: 0; border-left: 0; }
+.stats > div + div { border-top: 1px solid var(--line); }
 .stats dt {
   color: var(--muted);
   font-size: .75rem;
   font-weight: 650;
 }
 .stats dd {
-  margin: .15rem 0 0;
-  overflow-wrap: anywhere;
-  font-size: clamp(.875rem, 3.3vw, 1.25rem);
+  margin: 0;
+  white-space: nowrap;
+  font-size: 1.125rem;
   font-weight: 750;
   line-height: 1.2;
   letter-spacing: -.03em;
+}
+/* Três colunas só onde cada uma comporta -R$ 1.234.567,89. */
+@container (min-width: 40rem) {
+  .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .stats > div { display: block; padding: .75rem 1rem; }
+  .stats > div + div { border-top: 0; border-left: 1px solid var(--line); }
+  .stats > div:first-child { padding-left: 0; }
+  .stats dd { margin-top: .15rem; font-size: 1.25rem; }
 }
 .stats dd[data-over] { color: var(--danger-text); }
 .progressBlock { display: grid; gap: .45rem; }

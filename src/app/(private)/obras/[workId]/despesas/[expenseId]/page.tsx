@@ -67,12 +67,12 @@ export default async function EditExpensePage({
     ];
     return (
       <div className="grid max-w-2xl gap-6">
-        <div className="expense-page-head flex flex-col max-lg:flex-row max-lg:items-center max-lg:justify-between max-lg:gap-2">
-          <Link className="ui-page-back inline-flex min-h-11 items-center gap-1.5 text-xs font-medium text-[var(--muted)] hover:text-[var(--text)] transition-colors mb-0.5 max-lg:mb-0" href={`/obras/${work.id}/despesas`}>
-            <ArrowLeft aria-hidden="true" size={14} />
-            <span>Voltar para despesas</span>
+        <div className="expense-page-head flex flex-col max-lg:flex-row max-lg:items-center max-lg:gap-1">
+          <Link className="ui-page-back inline-flex min-h-11 items-center gap-1.5 text-xs font-medium text-[var(--muted)] hover:text-[var(--text)] transition-colors mb-0.5 max-lg:mb-0 max-lg:min-w-11 max-lg:justify-center" href={`/obras/${work.id}/despesas`}>
+            <ArrowLeft aria-hidden="true" className="max-lg:size-5" size={14} />
+            <span className="max-lg:sr-only">Voltar para despesas</span>
           </Link>
-          <div className="max-lg:text-right">
+          <div className="min-w-0">
             <p className="ui-page-eyebrow max-lg:hidden">{work.name}</p>
             <h1 className="ui-page-title text-xl sm:text-2xl font-bold tracking-tight text-[var(--text)] break-words">{e.description}</h1>
           </div>
@@ -150,13 +150,13 @@ export default async function EditExpensePage({
 
   return (
     <div className="grid max-w-2xl gap-6">
-      <div className="expense-page-head flex flex-col max-lg:flex-row max-lg:items-center max-lg:justify-between max-lg:gap-2">
-        <Link className="ui-page-back inline-flex min-h-11 items-center gap-1.5 text-xs font-medium text-[var(--muted)] hover:text-[var(--text)] transition-colors mb-0.5 max-lg:mb-0" href={`/obras/${work.id}/despesas`}>
-          <ArrowLeft aria-hidden="true" size={14} />
-          <span>Voltar para despesas</span>
+      <div className="expense-page-head flex flex-col max-lg:flex-row max-lg:items-center max-lg:gap-1">
+        <Link className="ui-page-back inline-flex min-h-11 items-center gap-1.5 text-xs font-medium text-[var(--muted)] hover:text-[var(--text)] transition-colors mb-0.5 max-lg:mb-0 max-lg:min-w-11 max-lg:justify-center" href={`/obras/${work.id}/despesas`}>
+          <ArrowLeft aria-hidden="true" className="max-lg:size-5" size={14} />
+          <span className="max-lg:sr-only">Voltar para despesas</span>
         </Link>
-        <div className="min-w-0 max-lg:text-right">
-          <p className="ui-page-eyebrow truncate max-lg:max-w-[min(52vw,20rem)] max-lg:ml-auto">{work.name}</p>
+        <div className="min-w-0">
+          <p className="ui-page-eyebrow truncate">{work.name}</p>
           <h1 className="ui-page-title text-xl sm:text-2xl font-bold tracking-tight text-[var(--text)] break-words">{e.partial ? e.description : "Editar despesa"}</h1>
         </div>
       </div>

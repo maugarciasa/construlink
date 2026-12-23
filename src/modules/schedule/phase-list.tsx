@@ -34,8 +34,8 @@ export function PhaseList({ workId, phases, today, canDelete }: { workId: string
                   {canDelete ? <DeletePhase id={phase.id} name={phase.name} workId={workId} /> : null}
                 </div>
                 <div className="mt-3 flex items-center gap-3">
-                  <progress aria-label={`Andamento de ${phase.name}`} className="h-2 w-full" max={100} value={phase.percentDone} />
-                  <span className="text-sm tabular-nums">{phase.percentDone}%</span>
+                  <progress aria-label={`Andamento de ${phase.name}`} className="budget-progress" max={100} value={phase.percentDone} />
+                  <span className="w-11 shrink-0 whitespace-nowrap text-right text-sm tabular-nums">{phase.percentDone}%</span>
                 </div>
               </CardContent>
             </Card>

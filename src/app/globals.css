@@ -641,11 +641,6 @@ textarea[aria-invalid="true"],
   outline-offset: 5px;
 }
 
-.app-content li {
-  border-radius: 1rem;
-  background: var(--surface);
-}
-
 .app-footer {
   display: flex;
   align-items: center;
@@ -1115,6 +1110,13 @@ textarea[aria-invalid="true"],
   background: color-mix(in srgb, var(--danger) 18%, transparent);
 }
 
+/* Excluir na linha de uma lista é discreto; o vermelho preenchido fica no diálogo de confirmação. */
+.ui-button-icon.ui-button-danger-soft {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
 .ui-button-icon {
   min-width: 2.75rem;
   padding-inline: 0.75rem;
@@ -1271,6 +1273,7 @@ textarea[aria-invalid="true"],
   max-width: 100%;
   min-width: 0;
   box-sizing: border-box;
+  font-weight: 400; /* sem isto herda o seminegrito do <label> que envolve o campo */
   transition: border-color 140ms ease, box-shadow 140ms ease;
 }
 
@@ -1281,7 +1284,7 @@ textarea[aria-invalid="true"],
 
 .field-label {
   display: block;
-  margin-bottom: 0.375rem;
+  margin-bottom: 0.5rem;
   color: var(--text);
   font-size: 0.875rem;
   font-weight: 650;
@@ -1289,7 +1292,7 @@ textarea[aria-invalid="true"],
 
 .field-hint {
   display: block;
-  margin-top: 0.375rem;
+  margin-top: 0.25rem;
   color: var(--muted);
   font-size: 0.8125rem;
 }
@@ -1300,11 +1303,25 @@ textarea[aria-invalid="true"],
 
 .field-error {
   display: block;
-  margin-top: 0.375rem;
+  margin-top: 0.25rem;
   color: var(--danger-text);
   font-size: 0.8125rem;
   font-weight: 650;
   animation: fieldErrorIn var(--duration-fast) var(--ease-out);
+}
+
+/* Num invólucro em grid o gap (6px) soma com a margem: rótulo a 8px do campo, ajuda e erro a 4px. */
+:is(.grid, .grid > .flex) > .field-label:not(legend) {
+  margin-bottom: 0.125rem;
+}
+
+.grid > :is(.field-hint, .field-error) {
+  margin-top: -0.125rem;
+}
+
+/* Campos irmãos a 16px (gap-5 já dá 20px). :where() deixa uma tela mais densa (despesa) manter o próprio gap. */
+:where(.grid:not(.gap-5, .expense-form-card *):has(> .grid > .field-label)) {
+  row-gap: 1rem;
 }
 
 @keyframes fieldErrorIn {
@@ -1601,7 +1618,8 @@ textarea[aria-invalid="true"],
     position: relative;
     display: flex;
     flex: 1;
-    margin-top: -0.625rem;
+    /* Altura do ícone dos vizinhos menos a do botão: ele sobe e o rótulo fica na mesma linha dos outros. */
+    margin-top: calc(20px + 0.3rem - 3.25rem);
     flex-direction: column;
     align-items: center;
     justify-content: center;
@@ -1614,6 +1632,7 @@ textarea[aria-invalid="true"],
     flex-direction: column;
     align-items: center;
     justify-content: center;
+    gap: 0.2rem;
     border: 0;
     background: transparent;
     padding: 0;
@@ -1654,16 +1673,17 @@ textarea[aria-invalid="true"],
   }
 
   .mobile-bottom-fab-label {
-    margin-top: 0.2rem;
     color: var(--muted);
     font-size: 0.75rem;
-    font-weight: 700;
+    font-weight: 650;
   }
 
-  /* Abaixo de 360px o rótulo encostaria nos vizinhos; o link já se chama "Nova despesa". */
+  /* Abaixo de 360 px "Orçamento" não cabe em 12 px na coluna e hifenizava. */
   @media (max-width: 22.4375rem) {
+    .mobile-bottom-label,
     .mobile-bottom-fab-label {
-      display: none;
+      font-size: 0.6875rem;
+      letter-spacing: -0.01em;
     }
   }
 
@@ -1777,6 +1797,17 @@ textarea[aria-invalid="true"],
     padding: 0 0 0.75rem;
   }
 
+  /* A lista de despesas já tem o título da página: a legenda fica só para leitor de tela. */
+  .data-table-expenses .data-table-caption {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    padding: 0;
+  }
+
   /* Cartão compacto: nome em destaque e valores em duas colunas, rótulo acima do valor. */
   .data-table-stack tr {
     display: grid;
@@ -1822,6 +1853,20 @@ textarea[aria-invalid="true"],
 
   .data-table-stack td > form {
     width: 100%;
+  }
+
+  /* Selo do tamanho do texto, alinhado ao rótulo, e não esticado na célula. */
+  .data-table-stack td > .ui-badge {
+    justify-self: start;
+    margin-left: 0;
+  }
+
+  .data-table-stack td > .flex-col > .ui-badge {
+    align-self: flex-start;
+  }
+
+  .data-table-stack td[data-empty] {
+    display: none;
   }
 
   /* Ação da linha (excluir) no canto do cartão, sem rótulo "Ações" nem traço quando não há ação. */
@@ -2060,10 +2105,37 @@ textarea[aria-invalid="true"],
   background: var(--surface);
   color: var(--text);
   overscroll-behavior: contain;
+  opacity: 0;
+  transform: scale(0.97);
+  transition: opacity 120ms var(--ease-out), transform 120ms var(--ease-out), display 120ms allow-discrete, overlay 120ms allow-discrete;
+}
+
+.app-dialog[open] {
+  opacity: 1;
+  transform: scale(1);
+  transition-duration: 180ms;
 }
 
 .app-dialog::backdrop {
   background: rgb(40 58 73 / 55%);
+  opacity: 0;
+  transition: opacity 120ms var(--ease-out), display 120ms allow-discrete, overlay 120ms allow-discrete;
+}
+
+.app-dialog[open]::backdrop {
+  opacity: 1;
+  transition-duration: 180ms;
+}
+
+@starting-style {
+  .app-dialog[open] {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+
+  .app-dialog[open]::backdrop {
+    opacity: 0;
+  }
 }
 
 /* Com um diálogo modal aberto, o fundo não rola (o showModal não faz isso sozinho). */
@@ -2311,8 +2383,10 @@ h3,
   font-size: 0.9375rem;
 }
 /* Atalhos discretos: a área de toque segue com 44px; só a pílula interna (36px) aparece. */
-.receipt-quick .ui-button-secondary,
-.receipt-quick .ui-button-secondary:hover:not(:disabled) {
+/* :root empata com as regras do tema escuro em .ui-button-secondary e vence pela ordem. */
+:root .receipt-quick .ui-button-secondary,
+:root .receipt-quick .ui-button-secondary:hover:not(:disabled),
+:root .receipt-quick .ui-button-secondary:active:not(:disabled) {
   border-color: transparent;
   background: transparent;
   box-shadow: none;
@@ -2330,6 +2404,32 @@ h3,
   border: 1px solid var(--input-border);
   border-radius: 9999px;
   background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+
+/* Aviso passageiro (despesa marcada como paga): acima da barra inferior, sem bloquear toques. */
+.paid-notice {
+  position: fixed;
+  z-index: 60;
+  inset-inline: 1rem;
+  bottom: calc(5.5rem + var(--sab));
+  max-width: 28rem;
+  margin: 0 auto;
+  border-radius: 0.75rem;
+  padding: 0.75rem 1rem;
+  background: var(--text);
+  color: var(--surface);
+  font-size: 0.875rem;
+  font-weight: 650;
+  text-align: center;
+  pointer-events: none;
+  transition: opacity 150ms ease-out;
+}
+.paid-notice:empty { opacity: 0; }
+@media (min-width: 64rem) {
+  .paid-notice { bottom: 1.5rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .paid-notice { transition: none; }
 }
 
 /* Valor é o dado principal da despesa: maior, com o prefixo da moeda dentro do campo. */
@@ -2379,11 +2479,25 @@ h3,
 .expense-form-card > form {
   gap: 0.75rem;
 }
+/* Opcionais lado a lado; o que abrir ocupa a linha inteira. */
+.expense-more {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 0 0.75rem;
+}
+.expense-more > [open] {
+  grid-column: 1 / -1;
+}
 
-/* Mobile (< 48rem) e paisagem curta (<= 480px de altura): header estático, sem bottom-bar sobreposta e sem "Cancelar" extra. */
+/* Mobile (< 48rem) e paisagem curta (<= 480px de altura): header estático (oculto no formulário, que já tem o voltar), sem bottom-bar sobreposta e sem "Cancelar" extra. */
 @media (max-width: 47.999rem), (max-width: 63.999rem) and (max-height: 480px) and (orientation: landscape) {
   body:has(.expense-page-head) .app-header {
     position: static;
+  }
+  /* O convite para instalar o app espera a próxima tela: aqui só criaria rolagem no lançamento. */
+  body:has(.expense-form-card) :is(.app-header, .pwa-install-notice) {
+    display: none;
   }
   body:has(.expense-page-head) .mobile-bottom-bar,
   body:has(.expense-actions) .mobile-bottom-bar {
@@ -2394,11 +2508,35 @@ h3,
   }
 }
 
-/* Compacto até 64rem: cabe no celular e landscape preservando alvos >= 44px e contraste sob luz solar. */
-@media (max-width: 63.999rem) {
+/* Salvar sempre à mão no celular em pé. Só com altura de sobra: com o teclado aberto a tela encolhe e ele volta ao fluxo.
+   A faixa opaca impede toque em campo por baixo. Só no lançamento (tem "lançar outra"): a edição é longa e a faixa cobriria os botões da foto. */
+@media (max-width: 39.999rem) and (min-height: 32rem) {
+  .expense-actions:has(.expense-save-another) {
+    position: sticky;
+    z-index: 20;
+    bottom: 0;
+    margin-inline: -1rem;
+    border-top: 1px solid var(--line);
+    border-radius: 0 0 1rem 1rem;
+    padding: 0.5rem 1rem calc(0.5rem + var(--sab));
+    background: var(--surface);
+  }
+  .expense-form-card:has(.expense-save-another) {
+    padding-block: 0.25rem 0;
+  }
+  .expense-form-card:has(.expense-save-another) > form {
+    gap: 0.5rem;
+  }
+  body:has(.expense-page-head):has(.expense-save-another) .app-content {
+    padding-bottom: 0;
+  }
+}
+
+/* Compacto até 64rem e em notebook baixo: cabe na tela preservando alvos >= 44px e contraste sob luz solar. */
+@media (max-width: 63.999rem), (max-height: 56.25rem) {
   body:has(.expense-page-head) .app-content,
   body:has(.expense-actions) .app-content {
-    padding-top: 0.35rem;
+    padding-top: max(0.35rem, var(--sat));
     padding-inline: 0.75rem;
     padding-bottom: calc(var(--sab) + 1rem);
   }
@@ -2417,6 +2555,14 @@ h3,
     font-size: 0.8125rem;
     color: var(--text);
     font-weight: 650;
+  }
+  /* O gap do fieldset não vale para a legend: a margem é o espaço inteiro até o campo. */
+  .expense-form-card legend.field-label {
+    margin-bottom: 0.25rem;
+  }
+  /* A linha já tem 44px de altura: dispensa a folga extra. */
+  .expense-form-card details:not([open]):has([data-expense-items-editor]) {
+    margin-block: -0.625rem;
   }
   .expense-form-card .ui-input {
     min-height: 2.75rem;
@@ -2467,7 +2613,7 @@ h3,
     align-items: stretch;
   }
   .expense-actions .ui-button {
-    padding-inline: 0.75rem;
+    padding: 0.25rem 0.75rem;
     font-size: 0.875rem;
     line-height: 1.2;
   }
@@ -2476,6 +2622,11 @@ h3,
     border-color: var(--input-border);
     background: var(--surface);
     color: var(--text);
+  }
+}
+@media (min-width: 64rem) and (max-height: 56.25rem) {
+  .expense-form-card {
+    padding-block: 0.875rem;
   }
 }
 /* Aplicada depois da variação compacta mobile para garantir borda de erro vermelha no campo Hero Valor. */
@@ -2508,6 +2659,7 @@ h3,
     box-shadow: none;
     background: transparent;
   }
+  .summary-categories tr:last-child { border-bottom: 0; }
   .summary-categories td:first-child { font-size: 0.875rem; }
   .summary-categories td[data-numeric] {
     display: flex;
@@ -2561,15 +2713,6 @@ h3,
   .budget-table .expense-amount > span {
     font-size: 0.875rem;
     left: 0.625rem;
-  }
-}
-
-/* Barra inferior: o rótulo do botão central cabe em uma linha. */
-@media (max-width: 63.999rem) {
-  .mobile-bottom-fab-label {
-    white-space: nowrap;
-    overflow-wrap: normal;
-    font-size: 0.6875rem;
   }
 }
 

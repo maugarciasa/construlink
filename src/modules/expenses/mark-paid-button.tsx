@@ -1,20 +1,43 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { Check } from "lucide-react";
 import { Button, FieldError } from "@/components/ui";
 import { triggerHaptic } from "@/lib/haptics";
 import type { ActionState } from "@/modules/shared/result";
 import { markExpensePaidAction } from "./actions";
 
-export function MarkPaidButton({ workId, expenseId, description }: { workId: string; expenseId: string; description: string }) {
-  const [state, markPaid, pending] = useActionState<ActionState, FormData>(markExpensePaidAction, {});
+const PAID_EVENT = "construlink:expense-paid";
 
+/** Lives outside the list: the revalidated page removes the button (or the whole row) as soon as the expense is paid. */
+export function PaidNotice() {
+  const [message, setMessage] = useState("");
   useEffect(() => {
-    if (state.success) {
+    let timer: ReturnType<typeof setTimeout>;
+    const show = (event: Event) => {
+      clearTimeout(timer);
+      setMessage((event as CustomEvent<string>).detail);
+      timer = setTimeout(() => setMessage(""), 4000);
+    };
+    window.addEventListener(PAID_EVENT, show);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener(PAID_EVENT, show);
+    };
+  }, []);
+  return <p className="paid-notice" role="status">{message}</p>;
+}
+
+export function MarkPaidButton({ workId, expenseId, description }: { workId: string; expenseId: string; description: string }) {
+  const [state, markPaid, pending] = useActionState<ActionState, FormData>(async (previous, formData) => {
+    const result = await markExpensePaidAction(previous, formData);
+    // Here and not in an effect: this button unmounts before an effect could run.
+    if (result.success) {
       triggerHaptic("success");
+      window.dispatchEvent(new CustomEvent(PAID_EVENT, { detail: `${description} marcada como paga.` }));
     }
-  }, [state.success]);
+    return result;
+  }, {});
 
   return (
     <form action={markPaid} className="grid gap-1">

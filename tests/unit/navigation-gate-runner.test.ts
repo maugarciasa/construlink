@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, existsSync, rmSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import baseline from "../../docs/validation/navigation-benchmark.json";
 
 const state = vi.hoisted(() => ({ root: "", exec: vi.fn(), failFull: false, failTypes: false }));
@@ -16,7 +16,8 @@ beforeEach(() => {
   state.exec.mockReset();
   state.failFull = false;
   state.failTypes = false;
-  state.root = mkdtempSync(join(process.env.TEMP ?? process.env.TMP ?? ".", "construlink-gate-test-"));
+  // resolve(): sem TEMP/TMP (comum no WSL) o fallback "." viraria um caminho relativo e quebraria o teste.
+  state.root = mkdtempSync(join(resolve(process.env.TEMP ?? process.env.TMP ?? "."), "construlink-gate-test-"));
   vi.spyOn(process, "cwd").mockReturnValue(state.root);
   vi.stubEnv("CONSTRULINK_GATE_FULL", "");
   vi.stubEnv("CONSTRULINK_GATE_WRITE_TYPES", "");

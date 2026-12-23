@@ -2,9 +2,9 @@ import { Badge, Card, NumericText, Table, TableBody, TableCell, TableHead, Table
 import { formatBRL, formatDateBR } from "@/lib/format";
 import { percentSpent, type PublicSummary } from "./summary";
 
-function Stat({ label, cents }: { label: string; cents: number }) {
+function Stat({ label, cents, className = "" }: { label: string; cents: number; className?: string }) {
   return (
-    <Card className="stat-card">
+    <Card className={`stat-card ${className}`}>
       <p className="text-sm text-[var(--muted)]">{label}</p>
       <p className="stat-value"><NumericText>{formatBRL(cents)}</NumericText></p>
     </Card>
@@ -36,8 +36,8 @@ export function PublicSummaryView({ summary }: { summary: PublicSummary }) {
       ) : null}
 
       {totals ? (
-        <section aria-label="Totais" className="grid gap-3 sm:grid-cols-3">
-          <Stat label="Gasto total" cents={totals.spentCents} />
+        <section aria-label="Totais" className="grid gap-3 min-[360px]:grid-cols-2 sm:grid-cols-3">
+          <Stat className="min-[360px]:col-span-2 sm:col-span-1" label="Gasto total" cents={totals.spentCents} />
           <Stat label="Pago" cents={totals.paidCents} />
           <Stat label="A pagar" cents={totals.pendingCents} />
         </section>

@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, LockKeyhole } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { AuthCard } from "@/modules/auth/auth-card";
 import { Card } from "@/components/ui";
 import { safeNextPath } from "@/lib/safe-next-path";
@@ -52,10 +52,6 @@ export default async function LoginPage({
 
         <div className="mt-5">
           <Card className="p-5 sm:p-6 shadow-md border-[var(--line)]">
-            <div className="mb-3 flex items-center gap-2 text-xs sm:text-sm font-semibold text-[var(--muted)]">
-              <LockKeyhole size={14} className="text-[var(--accent)]" />
-              <span>Acesso seguro com criptografia</span>
-            </div>
             {isRecoveryExpired ? (
               <div
                 className="mb-4 rounded-xl border border-[color-mix(in_srgb,var(--danger)_30%,transparent)] bg-[color-mix(in_srgb,var(--danger)_10%,var(--surface))] p-3.5 text-sm font-medium text-[var(--danger-text)]"

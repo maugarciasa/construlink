@@ -138,6 +138,8 @@ test.describe("auditoria mobile completa", () => {
         for (const [index, route] of routes.entries()) await audit(page, route, findings, `module-${index}`);
         await page.goto(`/obras/${workId}/despesas/nova`);
         await expandExpenseOptions(page);
+        // o Salvar fixo cobre parte do formulário até a pessoa rolar; no fim da página ele está no lugar natural e não cobre nada
+        await page.evaluate(() => window.scrollTo({ top: globalThis.document.documentElement.scrollHeight, behavior: "instant" }));
         for (const theme of ["light", "dark"]) {
           await page.evaluate((value) => { globalThis.document.documentElement.dataset.theme = value; }, theme);
           findings.push({ route: "despesa/opções-abertas", viewport: `${viewport.width}x${viewport.height}`, theme, issues: await inspect(page) });
@@ -147,7 +149,9 @@ test.describe("auditoria mobile completa", () => {
           }
         }
         await page.goto(`/obras/${workId}/estoque`);
-        await page.locator("summary", { hasText: "Editar Areia" }).click();
+        for (const label of ["Novo item", "Registrar entrada ou saída", "Editar Areia", "Movimentações recentes"]) {
+          await page.locator("summary", { hasText: label }).first().click();
+        }
         // a barra fixa inferior cobre o fim do formulário até a pessoa rolar; mede com o campo à vista
         await page.locator("#stock-unit").evaluate((el) => el.scrollIntoView({ block: "center" }));
         findings.push({ route: "estoque/edição-aberta", viewport: `${viewport.width}x${viewport.height}`, theme: "dark", issues: await inspect(page) });

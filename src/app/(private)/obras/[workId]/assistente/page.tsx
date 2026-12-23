@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EmptyState } from "@/components/ui";
 import { loadWorkData } from "@/modules/works/queries";
@@ -25,7 +26,8 @@ export default async function AssistantPage({ params }: { params: Promise<{ work
       {!enabled ? (
         <EmptyState
           title="Assistente indisponível no momento"
-          description="Configure as chaves do assistente para fazer perguntas sobre os gastos desta obra."
+          description="Não dá para fazer perguntas por aqui agora. Seus lançamentos continuam guardados e você confere os gastos em Despesas."
+          action={<Link className="ui-button ui-button-secondary" href={`/obras/${work.id}/despesas`}>Ver despesas</Link>}
         />
       ) : (
         <AssistantChat workId={work.id} />
