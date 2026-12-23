@@ -88,7 +88,7 @@ export function MobileBottomBar({ onOpenMore, readOnlyWorkIds = [], launcherWork
               <span className="mobile-bottom-fab">
                 <Plus aria-hidden="true" size={26} strokeWidth={2.5} />
               </span>
-              <span className="mobile-bottom-fab-label">Nova despesa</span>
+              <span className="mobile-bottom-fab-label">Nova</span>
             </Link>
           </div>
         )}

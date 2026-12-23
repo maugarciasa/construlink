@@ -33,6 +33,7 @@ test.describe("medição por profissional", () => {
       const table = page.getByRole("table", { name: "Medições de Zé Pedreiro" });
       await expect(table.getByText(/2\.700,00/)).toBeVisible();
 
+      await table.locator("summary").filter({ hasText: "Liberar pagamento" }).click();
       await page.getByRole("button", { name: "Liberar pagamento" }).dblclick();
       await expect(page.getByRole("link", { name: "Liberada · despesa" })).toBeVisible();
       await expect(page.getByText("Liberado: 30%")).toBeVisible();

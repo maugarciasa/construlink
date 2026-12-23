@@ -33,14 +33,14 @@ function CategoryRow({ workId, id, name, kind, readOnly }: { workId: string; id:
   }
   if (readOnly) {
     return (
-      <li className="flex items-center justify-between gap-2 !rounded-none !bg-transparent py-2 sm:py-3">
+      <li className="flex items-center justify-between gap-2 py-2 sm:py-3">
         <span className="font-medium">{name}</span>
         <span className="text-sm text-[var(--muted)]">{KIND_LABELS[kind] ?? kind}</span>
       </li>
     );
   }
   return (
-    <li className="grid gap-1 !rounded-none !bg-transparent py-2 sm:py-3">
+    <li className="grid gap-1 py-2 sm:py-3">
       {/* Excluir envia o form de exclusão abaixo (atributo form). O Salvar escondido segue como botão padrão: Enter continua enviando. */}
       <form action={save} className="flex flex-wrap items-center gap-2" onChange={() => setDirty(true)} onSubmit={(event) => { setLast("save"); keepFieldsOnSubmit(save)(event); }}>
         <input name="workId" type="hidden" value={workId} />

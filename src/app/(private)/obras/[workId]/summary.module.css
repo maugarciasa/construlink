@@ -8,7 +8,6 @@
   overflow-wrap: anywhere;
 }
 .summary :global(.ui-page-title) {
-  font-weight: 600;
   letter-spacing: -.04em;
   line-height: 1.15;
 }
@@ -146,10 +145,17 @@
 .summary :global(.data-table) { width: 100%; table-layout: fixed; }
 .summary :global(.data-table-caption) {
   color: var(--text);
-  font-weight: 600;
   letter-spacing: -.02em;
 }
 .summary :global(.data-table-wrap) { padding: .5rem; }
+/* No celular a regra global tira a moldura da tabela; aqui a seção continua sendo um cartão. */
+@media (max-width: 63.999rem) {
+  .summary :global(.data-table-wrap) {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    padding: 1rem 1.25rem;
+  }
+}
 .summary :global(.data-table th), .summary :global(.data-table td) {
   white-space: normal;
   overflow-wrap: anywhere;

@@ -641,11 +641,6 @@ textarea[aria-invalid="true"],
   outline-offset: 5px;
 }
 
-.app-content li {
-  border-radius: 1rem;
-  background: var(--surface);
-}
-
 .app-footer {
   display: flex;
   align-items: center;
@@ -1115,6 +1110,13 @@ textarea[aria-invalid="true"],
   background: color-mix(in srgb, var(--danger) 18%, transparent);
 }
 
+/* Excluir na linha de uma lista é discreto; o vermelho preenchido fica no diálogo de confirmação. */
+.ui-button-icon.ui-button-danger-soft {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
 .ui-button-icon {
   min-width: 2.75rem;
   padding-inline: 0.75rem;
@@ -1271,6 +1273,7 @@ textarea[aria-invalid="true"],
   max-width: 100%;
   min-width: 0;
   box-sizing: border-box;
+  font-weight: 400; /* sem isto herda o seminegrito do <label> que envolve o campo */
   transition: border-color 140ms ease, box-shadow 140ms ease;
 }
 
@@ -1281,7 +1284,7 @@ textarea[aria-invalid="true"],
 
 .field-label {
   display: block;
-  margin-bottom: 0.375rem;
+  margin-bottom: 0.5rem;
   color: var(--text);
   font-size: 0.875rem;
   font-weight: 650;
@@ -1289,7 +1292,7 @@ textarea[aria-invalid="true"],
 
 .field-hint {
   display: block;
-  margin-top: 0.375rem;
+  margin-top: 0.25rem;
   color: var(--muted);
   font-size: 0.8125rem;
 }
@@ -1300,11 +1303,25 @@ textarea[aria-invalid="true"],
 
 .field-error {
   display: block;
-  margin-top: 0.375rem;
+  margin-top: 0.25rem;
   color: var(--danger-text);
   font-size: 0.8125rem;
   font-weight: 650;
   animation: fieldErrorIn var(--duration-fast) var(--ease-out);
+}
+
+/* Num invólucro em grid o gap (6px) soma com a margem: rótulo a 8px do campo, ajuda e erro a 4px. */
+:is(.grid, .grid > .flex) > .field-label:not(legend) {
+  margin-bottom: 0.125rem;
+}
+
+.grid > :is(.field-hint, .field-error) {
+  margin-top: -0.125rem;
+}
+
+/* Campos irmãos a 16px (gap-5 já dá 20px). :where() deixa uma tela mais densa (despesa) manter o próprio gap. */
+:where(.grid:not(.gap-5, .expense-form-card *):has(> .grid > .field-label)) {
+  row-gap: 1rem;
 }
 
 @keyframes fieldErrorIn {
@@ -1601,7 +1618,8 @@ textarea[aria-invalid="true"],
     position: relative;
     display: flex;
     flex: 1;
-    margin-top: -0.625rem;
+    /* Altura do ícone dos vizinhos menos a do botão: ele sobe e o rótulo fica na mesma linha dos outros. */
+    margin-top: calc(20px + 0.3rem - 3.25rem);
     flex-direction: column;
     align-items: center;
     justify-content: center;
@@ -1614,6 +1632,7 @@ textarea[aria-invalid="true"],
     flex-direction: column;
     align-items: center;
     justify-content: center;
+    gap: 0.2rem;
     border: 0;
     background: transparent;
     padding: 0;
@@ -1654,17 +1673,9 @@ textarea[aria-invalid="true"],
   }
 
   .mobile-bottom-fab-label {
-    margin-top: 0.2rem;
     color: var(--muted);
     font-size: 0.75rem;
-    font-weight: 700;
-  }
-
-  /* Abaixo de 360px o rótulo encostaria nos vizinhos; o link já se chama "Nova despesa". */
-  @media (max-width: 22.4375rem) {
-    .mobile-bottom-fab-label {
-      display: none;
-    }
+    font-weight: 650;
   }
 
   /* Paisagem curta (ex.: 740x360): cabeçalho e barra tomavam ~1/3 da tela. Ícone e rótulo lado a lado. */
@@ -1822,6 +1833,20 @@ textarea[aria-invalid="true"],
 
   .data-table-stack td > form {
     width: 100%;
+  }
+
+  /* Selo do tamanho do texto, alinhado ao rótulo, e não esticado na célula. */
+  .data-table-stack td > .ui-badge {
+    justify-self: start;
+    margin-left: 0;
+  }
+
+  .data-table-stack td > .flex-col > .ui-badge {
+    align-self: flex-start;
+  }
+
+  .data-table-stack td[data-empty] {
+    display: none;
   }
 
   /* Ação da linha (excluir) no canto do cartão, sem rótulo "Ações" nem traço quando não há ação. */
@@ -2060,10 +2085,37 @@ textarea[aria-invalid="true"],
   background: var(--surface);
   color: var(--text);
   overscroll-behavior: contain;
+  opacity: 0;
+  transform: scale(0.97);
+  transition: opacity 120ms var(--ease-out), transform 120ms var(--ease-out), display 120ms allow-discrete, overlay 120ms allow-discrete;
+}
+
+.app-dialog[open] {
+  opacity: 1;
+  transform: scale(1);
+  transition-duration: 180ms;
 }
 
 .app-dialog::backdrop {
   background: rgb(40 58 73 / 55%);
+  opacity: 0;
+  transition: opacity 120ms var(--ease-out), display 120ms allow-discrete, overlay 120ms allow-discrete;
+}
+
+.app-dialog[open]::backdrop {
+  opacity: 1;
+  transition-duration: 180ms;
+}
+
+@starting-style {
+  .app-dialog[open] {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+
+  .app-dialog[open]::backdrop {
+    opacity: 0;
+  }
 }
 
 /* Com um diálogo modal aberto, o fundo não rola (o showModal não faz isso sozinho). */
@@ -2311,8 +2363,10 @@ h3,
   font-size: 0.9375rem;
 }
 /* Atalhos discretos: a área de toque segue com 44px; só a pílula interna (36px) aparece. */
-.receipt-quick .ui-button-secondary,
-.receipt-quick .ui-button-secondary:hover:not(:disabled) {
+/* :root empata com as regras do tema escuro em .ui-button-secondary e vence pela ordem. */
+:root .receipt-quick .ui-button-secondary,
+:root .receipt-quick .ui-button-secondary:hover:not(:disabled),
+:root .receipt-quick .ui-button-secondary:active:not(:disabled) {
   border-color: transparent;
   background: transparent;
   box-shadow: none;
@@ -2508,6 +2562,7 @@ h3,
     box-shadow: none;
     background: transparent;
   }
+  .summary-categories tr:last-child { border-bottom: 0; }
   .summary-categories td:first-child { font-size: 0.875rem; }
   .summary-categories td[data-numeric] {
     display: flex;
@@ -2561,15 +2616,6 @@ h3,
   .budget-table .expense-amount > span {
     font-size: 0.875rem;
     left: 0.625rem;
-  }
-}
-
-/* Barra inferior: o rótulo do botão central cabe em uma linha. */
-@media (max-width: 63.999rem) {
-  .mobile-bottom-fab-label {
-    white-space: nowrap;
-    overflow-wrap: normal;
-    font-size: 0.6875rem;
   }
 }
 

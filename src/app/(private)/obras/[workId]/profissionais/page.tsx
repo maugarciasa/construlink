@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { Badge, EmptyState, NumericText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
+import { Badge, Disclosure, EmptyState, NumericText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
 import { formatBRL } from "@/lib/format";
 import { listCounterparties } from "@/modules/expenses/service";
 import { AgreementForm } from "@/modules/professionals/agreement-form";
@@ -27,11 +27,21 @@ export default async function ProfessionalsPage({ params }: { params: Promise<{ 
         <h1 className="ui-page-title">Profissionais</h1>
         <p className="ui-page-description">Despesas de categorias de mão de obra, por profissional. Saldo é o combinado menos o que já foi lançado.</p>
       </div>
+      {canEdit ? (
+        <div className="max-w-xl">
+          <Disclosure open={result.ok && rows.length === 0} title="Combinar valor">
+            <AgreementForm
+              names={[...new Set([...counterparties, ...rows.filter((r) => r.agreement).map((r) => r.name)])].sort((a, b) => a.localeCompare(b, "pt-BR"))}
+              workId={work.id}
+            />
+          </Disclosure>
+        </div>
+      ) : null}
       {!result.ok ? (
         <p className="text-sm text-[var(--danger-text)]" role="alert">{result.error}</p>
       ) : rows.length === 0 ? (
         <EmptyState
-          description={canEdit ? "Lance despesas em uma categoria de mão de obra ou combine um valor abaixo." : "Ainda não há despesas de mão de obra nesta obra."}
+          description={canEdit ? "Lance despesas em uma categoria de mão de obra ou combine um valor acima." : "Ainda não há despesas de mão de obra nesta obra."}
           title="Nenhum profissional ainda"
         />
       ) : (
@@ -59,8 +69,8 @@ export default async function ProfessionalsPage({ params }: { params: Promise<{ 
                 <TableCell label="Pago" numeric>{formatBRL(row.paidCents)}</TableCell>
                 <TableCell label="A pagar" numeric>{formatBRL(row.dueCents)}</TableCell>
                 <TableCell label="Total" numeric>{formatBRL(row.totalCents)}</TableCell>
-                <TableCell label="Combinado" numeric>{row.agreement ? formatBRL(row.agreement.agreedCents) : "—"}</TableCell>
-                <TableCell label="Saldo" numeric>
+                <TableCell data-empty={!row.agreement || undefined} label="Combinado" numeric>{row.agreement ? formatBRL(row.agreement.agreedCents) : "—"}</TableCell>
+                <TableCell data-empty={row.balanceCents === null || undefined} label="Saldo" numeric>
                   {row.balanceCents === null ? (
                     "—"
                   ) : (
@@ -77,14 +87,6 @@ export default async function ProfessionalsPage({ params }: { params: Promise<{ 
           </TableBody>
         </Table>
       )}
-      {canEdit ? (
-        <div className="max-w-xl">
-          <AgreementForm
-            names={[...new Set([...counterparties, ...rows.filter((r) => r.agreement).map((r) => r.name)])].sort((a, b) => a.localeCompare(b, "pt-BR"))}
-            workId={work.id}
-          />
-        </div>
-      ) : null}
     </div>
   );
 }
