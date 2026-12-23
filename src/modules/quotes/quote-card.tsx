@@ -93,7 +93,7 @@ export function QuoteCard({
                       <TableCell label="Comparação">
                         <div className="flex flex-col gap-0.5">
                           {offer.rank === 1 ? (
-                            <Badge variant="success">Mais barata</Badge>
+                            <Badge className="self-start" variant="success">Mais barata</Badge>
                           ) : offer.diffCents > 0 ? (
                             <span className="whitespace-nowrap">
                               + <NumericText>{formatBRL(offer.diffCents)}</NumericText>

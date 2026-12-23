@@ -2,7 +2,7 @@
 
 import { startTransition, useActionState } from "react";
 import { Trash2 } from "lucide-react";
-import { Button, Card, CardContent, CardHeader, ConfirmDialog, FieldError, FieldLabel, Input } from "@/components/ui";
+import { Button, ConfirmDialog, FieldError, FieldLabel, Input } from "@/components/ui";
 import { keepFieldsOnSubmit, useSuccessKey } from "@/modules/shared/keep-fields";
 import { FieldMessages } from "@/modules/shared/field-messages";
 import { fieldErrorProps } from "@/modules/shared/field-errors";
@@ -13,34 +13,27 @@ export function QuoteForm({ workId }: { workId: string }) {
   const [state, save, pending] = useActionState<ActionState, FormData>(createQuoteAction, {});
   const formKey = useSuccessKey(state);
   return (
-    <Card>
-      <CardHeader>
-        <h2 className="ui-card-title">Nova cotação</h2>
-      </CardHeader>
-      <CardContent>
-        <form action={save} className="grid gap-3" key={formKey} onSubmit={keepFieldsOnSubmit(save)}>
-          <input name="workId" type="hidden" value={workId} />
-          <div className="grid gap-1.5">
-            <FieldLabel htmlFor="quote-item">Item</FieldLabel>
-            <Input enterKeyHint="next" autoComplete="off" id="quote-item" maxLength={150} {...fieldErrorProps(state, "item", "quote-error")} name="item" placeholder="Cimento CP-II 50 kg" required />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="grid gap-1.5">
-              <FieldLabel htmlFor="quote-quantity">Quantidade</FieldLabel>
-              <Input enterKeyHint="next" className="w-full min-w-0" defaultValue="1" id="quote-quantity" inputMode="decimal" {...fieldErrorProps(state, "quantity", "quote-error")} name="quantity" required size={1} />
-            </div>
-            <div className="grid gap-1.5">
-              <FieldLabel htmlFor="quote-unit">Unidade</FieldLabel>
-              <Input enterKeyHint="next" autoComplete="off" defaultValue="un" id="quote-unit" maxLength={20} {...fieldErrorProps(state, "unit", "quote-error")} name="unit" required />
-            </div>
-          </div>
-          <FieldMessages state={state} id="quote-error" />
-          {state.error ? <FieldError id="quote-error">{state.error}</FieldError> : null}
-          {state.success ? <p className="text-sm text-[var(--muted)]" role="status">{state.success}</p> : null}
-          <Button disabled={pending} type="submit" variant="primary">{pending ? "Criando…" : "Criar cotação"}</Button>
-        </form>
-      </CardContent>
-    </Card>
+    <form action={save} className="grid gap-3" key={formKey} onSubmit={keepFieldsOnSubmit(save)}>
+      <input name="workId" type="hidden" value={workId} />
+      <div className="grid gap-1.5">
+        <FieldLabel htmlFor="quote-item">Item</FieldLabel>
+        <Input enterKeyHint="next" autoComplete="off" id="quote-item" maxLength={150} {...fieldErrorProps(state, "item", "quote-error")} name="item" placeholder="Cimento CP-II 50 kg" required />
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <div className="grid gap-1.5">
+          <FieldLabel htmlFor="quote-quantity">Quantidade</FieldLabel>
+          <Input enterKeyHint="next" className="w-full min-w-0" defaultValue="1" id="quote-quantity" inputMode="decimal" {...fieldErrorProps(state, "quantity", "quote-error")} name="quantity" required size={1} />
+        </div>
+        <div className="grid gap-1.5">
+          <FieldLabel htmlFor="quote-unit">Unidade</FieldLabel>
+          <Input enterKeyHint="next" autoComplete="off" defaultValue="un" id="quote-unit" maxLength={20} {...fieldErrorProps(state, "unit", "quote-error")} name="unit" required />
+        </div>
+      </div>
+      <FieldMessages state={state} id="quote-error" />
+      {state.error ? <FieldError id="quote-error">{state.error}</FieldError> : null}
+      {state.success ? <p className="text-sm text-[var(--muted)]" role="status">{state.success}</p> : null}
+      <Button disabled={pending} type="submit" variant="primary">{pending ? "Criando…" : "Criar cotação"}</Button>
+    </form>
   );
 }
 

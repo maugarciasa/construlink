@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { EmptyState } from "@/components/ui";
+import { Disclosure, EmptyState } from "@/components/ui";
 import { todayISO } from "@/lib/format";
 import { QuoteCard } from "@/modules/quotes/quote-card";
 import { QuoteForm } from "@/modules/quotes/quote-form";
@@ -42,7 +42,9 @@ export default async function QuotesPage({ params }: { params: Promise<{ workId:
       <div className="grid gap-6 md:grid-cols-2">
         {canEdit ? (
           <div>
-            <QuoteForm workId={work.id} />
+            <Disclosure open={result.ok && quotes.length === 0} title="Nova cotação">
+              <QuoteForm workId={work.id} />
+            </Disclosure>
           </div>
         ) : null}
         <div>

@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Badge, Card, CardContent, CardHeader, EmptyState, NumericText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
+import { Badge, Card, CardContent, CardHeader, Disclosure, EmptyState, NumericText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
 import { formatDateBR, todayISO } from "@/lib/format";
 import { quantityText } from "@/modules/quotes/service";
 import { shoppingList, stockLevel } from "@/modules/stock/balance";
 import { listMoves, listStock, recentExpenseOptions } from "@/modules/stock/service";
 import { CopyShoppingList, DeleteItem, ItemForm, MoveForm } from "@/modules/stock/stock-forms";
 import { loadWorkData } from "@/modules/works/queries";
+import styles from "@/modules/stock/stock-moves.module.css";
 
 export const metadata = { title: "Estoque" };
 
@@ -34,7 +35,9 @@ export default async function StockPage({ params }: { params: Promise<{ workId: 
       </div>
       {canEdit ? (
         <div className="max-w-xl">
-          <ItemForm workId={work.id} />
+          <Disclosure open={result.ok && items.length === 0} title="Novo item">
+            <ItemForm workId={work.id} />
+          </Disclosure>
         </div>
       ) : null}
       {canEdit && !expenses.ok ? <p className="field-error" role="alert">Não foi possível carregar as despesas para vincular. Recarregue a página.</p> : null}
@@ -82,8 +85,10 @@ export default async function StockPage({ params }: { params: Promise<{ workId: 
                     </TableCell>
                     <TableCell label="Mínimo" numeric>{quantityText(item.minQty)}</TableCell>
                     {canEdit ? (
-                      <TableCell label="Entrada ou saída" wide>
-                        <MoveForm expenses={expenses.ok ? expenses.data : []} itemId={item.id} name={item.name} today={today} workId={work.id} />
+                      <TableCell wide>
+                        <Disclosure title="Registrar entrada ou saída" variant="inline">
+                          <MoveForm expenses={expenses.ok ? expenses.data : []} itemId={item.id} name={item.name} today={today} workId={work.id} />
+                        </Disclosure>
                       </TableCell>
                     ) : null}
                     {canEdit ? (
@@ -120,30 +125,34 @@ export default async function StockPage({ params }: { params: Promise<{ workId: 
           </Card>
 
           {moves.ok && moves.data.length ? (
-            <Table caption="Movimentações recentes" className="data-table-stack">
-              <TableHead>
-                <TableRow>
-                  <TableHeader>Data</TableHeader>
-                  <TableHeader>Item</TableHeader>
-                  <TableHeader>Tipo</TableHeader>
-                  <TableHeader numeric>Quantidade</TableHeader>
-                  <TableHeader>Despesa</TableHeader>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {moves.data.map((m) => (
-                  <TableRow key={m.id}>
-                    <TableCell label="Data">{formatDateBR(m.movedOn)}</TableCell>
-                    <TableCell className="break-words" label="Item">{items.find((i) => i.id === m.itemId)?.name ?? "Item"}</TableCell>
-                    <TableCell label="Tipo">{m.kind === "in" ? "Entrada" : "Saída"}</TableCell>
-                    <TableCell label="Quantidade" numeric><NumericText>{quantityText(m.qty)}</NumericText></TableCell>
-                    <TableCell label="Despesa">
-                      {m.expenseId ? <Link href={`/obras/${work.id}/despesas/${m.expenseId}`}>Ver despesa</Link> : "—"}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <Disclosure title="Movimentações recentes">
+              <div className={styles.moves}>
+                <Table caption="Movimentações recentes" className="data-table-stack">
+                  <TableHead>
+                    <TableRow>
+                      <TableHeader>Data</TableHeader>
+                      <TableHeader>Item</TableHeader>
+                      <TableHeader>Tipo</TableHeader>
+                      <TableHeader numeric>Quantidade</TableHeader>
+                      <TableHeader>Despesa</TableHeader>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {moves.data.map((m) => (
+                      <TableRow key={m.id}>
+                        <TableCell label="Data">{formatDateBR(m.movedOn)}</TableCell>
+                        <TableCell className="break-words" label="Item">{items.find((i) => i.id === m.itemId)?.name ?? "Item"}</TableCell>
+                        <TableCell label="Tipo">{m.kind === "in" ? "Entrada" : "Saída"}</TableCell>
+                        <TableCell label="Quantidade" numeric><NumericText>{quantityText(m.qty)}</NumericText></TableCell>
+                        <TableCell label="Despesa">
+                          {m.expenseId ? <Link href={`/obras/${work.id}/despesas/${m.expenseId}`}>Ver despesa</Link> : "—"}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </Disclosure>
           ) : null}
         </>
       )}

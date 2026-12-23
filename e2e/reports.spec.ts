@@ -44,6 +44,11 @@ test.describe("relatórios", () => {
         expect(download.suggestedFilename()).toMatch(new RegExp(`\.${ext}$`));
       }
 
+      // o link acompanha o filtro na tela, sem passo de aplicar
+      await page.getByLabel("Situação").selectOption("a-pagar");
+      const [filtered] = await Promise.all([page.waitForEvent("download"), excel.click()]);
+      expect(new URL(filtered.url()).searchParams.get("situacao")).toBe("a-pagar");
+
       const bad = await page.request.get(`/api/obras/${workId}/export?format=pdf&de=2026-10&ate=2026-01`);
       expect(bad.status()).toBe(400);
 

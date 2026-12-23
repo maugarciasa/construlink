@@ -147,7 +147,9 @@ test.describe("auditoria mobile completa", () => {
           }
         }
         await page.goto(`/obras/${workId}/estoque`);
-        await page.locator("summary", { hasText: "Editar Areia" }).click();
+        for (const label of ["Novo item", "Registrar entrada ou saída", "Editar Areia", "Movimentações recentes"]) {
+          await page.locator("summary", { hasText: label }).first().click();
+        }
         // a barra fixa inferior cobre o fim do formulário até a pessoa rolar; mede com o campo à vista
         await page.locator("#stock-unit").evaluate((el) => el.scrollIntoView({ block: "center" }));
         findings.push({ route: "estoque/edição-aberta", viewport: `${viewport.width}x${viewport.height}`, theme: "dark", issues: await inspect(page) });

@@ -195,6 +195,7 @@ test.describe("despesas da obra", () => {
 
       await page.goto(`/obras/${workId}/categorias`);
       await page.getByRole("button", { name: "Excluir categoria Materiais" }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "Excluir categoria" }).click();
       await expect(page.getByRole("alert").filter({ hasText: "Categoria tem despesas" })).toBeVisible();
     } finally {
       await owner.dispose();

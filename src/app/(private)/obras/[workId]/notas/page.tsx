@@ -103,6 +103,9 @@ export default async function ReceiptGalleryPage({
         <EmptyState
           description={search || month ? "Nenhuma nota encontrada para este filtro." : "As fotos anexadas às despesas aparecem aqui."}
           title="Sem notas"
+          action={!search && !month && role === "owner" && work.status === "active" ? (
+            <Link className="ui-button ui-button-primary" href={`/obras/${work.id}/despesas/nova`}>Lançar despesa</Link>
+          ) : undefined}
         />
       )}
 

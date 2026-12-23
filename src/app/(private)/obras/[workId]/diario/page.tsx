@@ -1,4 +1,4 @@
-import { EmptyState } from "@/components/ui";
+import { Disclosure, EmptyState } from "@/components/ui";
 import { todayISO } from "@/lib/format";
 import { DiaryForm } from "@/modules/diary/diary-form";
 import { DiaryList } from "@/modules/diary/diary-list";
@@ -28,7 +28,9 @@ export default async function DiaryPage({ params }: { params: Promise<{ workId: 
       </div>
       {canWrite ? (
         <div className="max-w-xl">
-          <DiaryForm today={todayISO()} workId={work.id} />
+          <Disclosure open={result.ok && entries.length === 0} title="Novo registro">
+            <DiaryForm today={todayISO()} workId={work.id} />
+          </Disclosure>
         </div>
       ) : null}
       {!result.ok ? (
