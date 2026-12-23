@@ -13,7 +13,8 @@ async function waitForFreeCpu(deadline: number) {
     await sleep(500);
     const after = read();
     const busy = 1 - (after.idle - before.idle) / (after.total - before.total);
-    if (busy < 0.4) return;
+    // Idle here reads about 4% (p90 12%); a single two-core build adds 17% and already skews the p95.
+    if (busy < 0.15) return;
     if (Date.now() > deadline) throw new Error(`Machine too busy to benchmark (CPU at ${Math.round(busy * 100)}%). Not a regression: free the machine and run the gate again.`);
   }
 }
