@@ -1,11 +1,27 @@
 import { expect, test } from "@playwright/test";
 import { writeFileSync } from "node:fs";
+import { cpus } from "node:os";
+import { setTimeout as sleep } from "node:timers/promises";
 import { createLocalE2EUser } from "./local-supabase";
 import { createWork, signIn } from "./helpers";
 
+// Other work on this machine (CI runners, builds) inflates every timing and reads as a regression, so sample only when the CPU is mostly free.
+async function waitForFreeCpu(deadline: number) {
+  const read = () => cpus().reduce((sum, { times }) => ({ idle: sum.idle + times.idle, total: sum.total + Object.values(times).reduce((a, b) => a + b, 0) }), { idle: 0, total: 0 });
+  for (;;) {
+    const before = read();
+    await sleep(5_000);
+    const after = read();
+    const busy = 1 - (after.idle - before.idle) / (after.total - before.total);
+    if (busy < 0.4) return;
+    if (Date.now() > deadline) throw new Error(`Machine too busy to benchmark (CPU at ${Math.round(busy * 100)}%). Not a regression: free the machine and run the gate again.`);
+  }
+}
+
 test("navigation latency benchmark", async ({ page }, testInfo) => {
   test.skip(process.env.CONSTRULINK_NAVIGATION_BENCHMARK !== "1", "opt-in measurement, not a CI timing assertion");
-  test.setTimeout(600_000);
+  test.setTimeout(1_800_000);
+  const deadline = Date.now() + 1_200_000;
   page.setDefaultTimeout(10_000);
   const owner = await createLocalE2EUser();
   const measurements: Record<string, { content: number[]; feedback: number[] }> = {};
@@ -14,6 +30,7 @@ test("navigation latency benchmark", async ({ page }, testInfo) => {
     const workId = await createWork(page, "Obra benchmark");
     for (const label of ["Resumo", "Despesas", "Orçamento", "Categorias", "Nova despesa"]) {
       measurements[label] = { content: [], feedback: [] };
+      await waitForFreeCpu(deadline);
       for (let i = 0; i < 35; i++) {
         await page.goto(label === "Resumo" ? "/obras" : `/obras/${workId}`);
         await expect(page.getByRole("heading", { level: 1, name: label === "Resumo" ? "Suas obras" : "Obra benchmark", exact: true })).toBeVisible();
