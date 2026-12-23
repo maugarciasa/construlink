@@ -10,7 +10,7 @@ async function waitForFreeCpu(deadline: number) {
   const read = () => cpus().reduce((sum, { times }) => ({ idle: sum.idle + times.idle, total: sum.total + Object.values(times).reduce((a, b) => a + b, 0) }), { idle: 0, total: 0 });
   for (;;) {
     const before = read();
-    await sleep(5_000);
+    await sleep(500);
     const after = read();
     const busy = 1 - (after.idle - before.idle) / (after.total - before.total);
     if (busy < 0.4) return;
@@ -30,12 +30,12 @@ test("navigation latency benchmark", async ({ page }, testInfo) => {
     const workId = await createWork(page, "Obra benchmark");
     for (const label of ["Resumo", "Despesas", "Orçamento", "Categorias", "Nova despesa"]) {
       measurements[label] = { content: [], feedback: [] };
-      await waitForFreeCpu(deadline);
       for (let i = 0; i < 35; i++) {
         await page.goto(label === "Resumo" ? "/obras" : `/obras/${workId}`);
         await expect(page.getByRole("heading", { level: 1, name: label === "Resumo" ? "Suas obras" : "Obra benchmark", exact: true })).toBeVisible();
         // Benchmark only: allow automatic prefetch to settle before measuring.
         await page.waitForLoadState("networkidle");
+        await waitForFreeCpu(deadline);
         await page.evaluate((heading) => {
           performance.clearMeasures();
           let start = 0;
