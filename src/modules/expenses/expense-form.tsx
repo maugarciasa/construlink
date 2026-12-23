@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useRef, useState, useTransition, type ChangeEvent, type FormEvent } from "react";
+import { startTransition, useActionState, useEffect, useLayoutEffect, useRef, useState, useTransition, type ChangeEvent, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Sparkles, Store } from "lucide-react";
@@ -236,6 +236,28 @@ export function ExpenseForm({
   const duplicate = state.duplicate && reviewed !== state ? state.duplicate : undefined;
   const hasCategories = categories.length > 0;
   const itemsSumCents = itemsMode === "products" ? sumDraftRowsCents(itemRows) : 0;
+
+  // On a slow connection the person types before hydration, and in Safari React does not replay those events:
+  // the next render would write the empty state over what was typed. Adopt the DOM values first.
+  useLayoutEffect(() => {
+    if (editing || !formRef.current) return;
+    const typed = new FormData(formRef.current);
+    const read = (name: string) => String(typed.get(name) ?? "");
+    const patch: Partial<ExpenseFieldsState> = {};
+    for (const name of ["amount", "description", "occurredOn"] as const) {
+      if (read(name) && read(name) !== fieldsRef.current[name]) patch[name] = read(name);
+    }
+    const paid = read("paid");
+    if (paid && paid !== (fieldsRef.current.partial ? "p" : fieldsRef.current.paid ? "1" : "0")) Object.assign(patch, { paid: paid === "1", partial: paid === "p" });
+    if (Object.keys(patch).length) {
+      bump(...Object.keys(patch));
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- the DOM is the source here, once, before the first paint
+      patchFields(patch);
+    }
+    const categoryId = read("categoryId");
+    if (categoryId && categoryId !== fieldsRef.current.categoryId) handleCategoryChange(categoryId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on mount
+  }, []);
 
   // Focus Valor on open only with a mouse: on a phone the keyboard would cover the photo and voice shortcuts.
   useEffect(() => {
@@ -882,84 +904,86 @@ export function ExpenseForm({
           </>
         )}
 
-        <ReceiptOptions
-          canDelete={canDelete}
-          fileRef={fileRef}
-          nfe={{
-            text: nfeText,
-            notice: nfeNotice,
-            onKey: fillFromNfeKey,
-            onChange: (value) => {
-              setNfeText(value);
-              setNfeNotice("");
-            },
-          }}
-          onCameraCapture={handleCameraCapture}
-          onRead={() => readReceipt(true)}
-          open={receipts.length > 0 || Boolean(photos.photoError || scanError || retryId)}
-          photos={photos}
-          receipts={receipts}
-          resetKey={resetKey}
-          scanning={scanning}
-          workId={workId}
-        />
+        <div className="expense-more">
+          <ReceiptOptions
+            canDelete={canDelete}
+            fileRef={fileRef}
+            nfe={{
+              text: nfeText,
+              notice: nfeNotice,
+              onKey: fillFromNfeKey,
+              onChange: (value) => {
+                setNfeText(value);
+                setNfeNotice("");
+              },
+            }}
+            onCameraCapture={handleCameraCapture}
+            onRead={() => readReceipt(true)}
+            open={receipts.length > 0 || Boolean(photos.photoError || scanError || retryId)}
+            photos={photos}
+            receipts={receipts}
+            resetKey={resetKey}
+            scanning={scanning}
+            workId={workId}
+          />
 
-        <details className="expense-options" onToggle={optionsDetails.onToggle} open={optionsDetails.open}>
-          <summary><Store aria-hidden="true" size={18} />Fornecedor e observação</summary>
-          <div className="grid gap-3 pt-2">
-            <div className="grid gap-1.5 min-w-0">
-              <FieldLabel htmlFor="counterparty">Fornecedor ou profissional</FieldLabel>
-              <Input
-                autoCapitalize="words"
-                id="counterparty"
-                list="counterparty-options"
-                maxLength={150}
-                {...fieldErrorProps(state, "counterparty", "expense-error")}
-                name="counterparty"
-                onChange={(e) => patchFields({ counterparty: e.target.value }, "counterparty")}
-                value={fields.counterparty}
-              />
-              <datalist id="counterparty-options">
-                {counterparties.map((name) => <option key={name} value={name} />)}
-              </datalist>
-              {counterparties.length > 0 ? (
-                <div aria-label="Sugestões de fornecedores recentes" className="flex flex-wrap gap-1.5 pt-1">
-                  {counterparties.slice(0, 5).map((name) => (
-                    <button
-                      className="inline-flex min-h-11 min-w-11 items-center justify-center px-3 py-1.5 rounded-full border border-[var(--input-border)] bg-[var(--surface-soft)] text-xs font-medium text-[var(--text)] hover:border-[var(--action)] transition-colors"
-                      key={name}
-                      onClick={() => {
-                        bump("counterparty");
-                        patchFields({ counterparty: name }, "counterparty");
-                      }}
-                      type="button"
-                    >
-                      {name}
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-              {inlineError("counterparty")}
-              {hint("counterparty")}
-            </div>
+          <details className="expense-options" onToggle={optionsDetails.onToggle} open={optionsDetails.open}>
+            <summary><Store aria-hidden="true" size={18} />Fornecedor e observação</summary>
+            <div className="grid gap-3 pt-2">
+              <div className="grid gap-1.5 min-w-0">
+                <FieldLabel htmlFor="counterparty">Fornecedor ou profissional</FieldLabel>
+                <Input
+                  autoCapitalize="words"
+                  id="counterparty"
+                  list="counterparty-options"
+                  maxLength={150}
+                  {...fieldErrorProps(state, "counterparty", "expense-error")}
+                  name="counterparty"
+                  onChange={(e) => patchFields({ counterparty: e.target.value }, "counterparty")}
+                  value={fields.counterparty}
+                />
+                <datalist id="counterparty-options">
+                  {counterparties.map((name) => <option key={name} value={name} />)}
+                </datalist>
+                {counterparties.length > 0 ? (
+                  <div aria-label="Sugestões de fornecedores recentes" className="flex flex-wrap gap-1.5 pt-1">
+                    {counterparties.slice(0, 5).map((name) => (
+                      <button
+                        className="inline-flex min-h-11 min-w-11 items-center justify-center px-3 py-1.5 rounded-full border border-[var(--input-border)] bg-[var(--surface-soft)] text-xs font-medium text-[var(--text)] hover:border-[var(--action)] transition-colors"
+                        key={name}
+                        onClick={() => {
+                          bump("counterparty");
+                          patchFields({ counterparty: name }, "counterparty");
+                        }}
+                        type="button"
+                      >
+                        {name}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+                {inlineError("counterparty")}
+                {hint("counterparty")}
+              </div>
 
-            <div className="grid gap-1.5 min-w-0">
-              <FieldLabel htmlFor="notes">Observação</FieldLabel>
-              <textarea
-                autoCapitalize="sentences"
-                className="ui-input"
-                id="notes"
-                maxLength={500}
-                {...fieldErrorProps(state, "notes", "expense-error")}
-                name="notes"
-                onChange={(e) => patchFields({ notes: e.target.value })}
-                rows={2}
-                value={fields.notes}
-              />
-              {inlineError("notes")}
+              <div className="grid gap-1.5 min-w-0">
+                <FieldLabel htmlFor="notes">Observação</FieldLabel>
+                <textarea
+                  autoCapitalize="sentences"
+                  className="ui-input"
+                  id="notes"
+                  maxLength={500}
+                  {...fieldErrorProps(state, "notes", "expense-error")}
+                  name="notes"
+                  onChange={(e) => patchFields({ notes: e.target.value })}
+                  rows={2}
+                  value={fields.notes}
+                />
+                {inlineError("notes")}
+              </div>
             </div>
-          </div>
-        </details>
+          </details>
+        </div>
 
         {duplicate ? (
           <div ref={duplicateRef}>
@@ -1001,9 +1025,9 @@ export function ExpenseForm({
           </div>
         ) : null}
 
-        {/* Direct child of the form so it stays at the bottom without covering fields on scroll. */}
+        {/* On phones this bar sticks to the bottom (globals.css), one row tall so it never covers much of the form. */}
         {duplicate ? null : (
-          <div className={`expense-actions grid gap-2 ${editing ? "" : "min-[420px]:grid-cols-[1.15fr_1fr]"} sm:flex sm:items-center`}>
+          <div className={`expense-actions grid gap-2 ${editing ? "" : "grid-cols-[1.15fr_1fr]"} sm:flex sm:items-center`}>
             <Button
               className="w-full sm:w-auto"
               disabled={saving || photos.preparingPhotos || !hasCategories}

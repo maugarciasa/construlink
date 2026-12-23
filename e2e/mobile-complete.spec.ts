@@ -138,6 +138,8 @@ test.describe("auditoria mobile completa", () => {
         for (const [index, route] of routes.entries()) await audit(page, route, findings, `module-${index}`);
         await page.goto(`/obras/${workId}/despesas/nova`);
         await expandExpenseOptions(page);
+        // o Salvar fixo cobre parte do formulário até a pessoa rolar; no fim da página ele está no lugar natural e não cobre nada
+        await page.evaluate(() => window.scrollTo({ top: globalThis.document.documentElement.scrollHeight, behavior: "instant" }));
         for (const theme of ["light", "dark"]) {
           await page.evaluate((value) => { globalThis.document.documentElement.dataset.theme = value; }, theme);
           findings.push({ route: "despesa/opções-abertas", viewport: `${viewport.width}x${viewport.height}`, theme, issues: await inspect(page) });

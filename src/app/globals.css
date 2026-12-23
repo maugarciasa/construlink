@@ -2479,11 +2479,25 @@ h3,
 .expense-form-card > form {
   gap: 0.75rem;
 }
+/* Opcionais lado a lado; o que abrir ocupa a linha inteira. */
+.expense-more {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 0 0.75rem;
+}
+.expense-more > [open] {
+  grid-column: 1 / -1;
+}
 
-/* Mobile (< 48rem) e paisagem curta (<= 480px de altura): header estático, sem bottom-bar sobreposta e sem "Cancelar" extra. */
+/* Mobile (< 48rem) e paisagem curta (<= 480px de altura): header estático (oculto no formulário, que já tem o voltar), sem bottom-bar sobreposta e sem "Cancelar" extra. */
 @media (max-width: 47.999rem), (max-width: 63.999rem) and (max-height: 480px) and (orientation: landscape) {
   body:has(.expense-page-head) .app-header {
     position: static;
+  }
+  /* O convite para instalar o app espera a próxima tela: aqui só criaria rolagem no lançamento. */
+  body:has(.expense-form-card) :is(.app-header, .pwa-install-notice) {
+    display: none;
   }
   body:has(.expense-page-head) .mobile-bottom-bar,
   body:has(.expense-actions) .mobile-bottom-bar {
@@ -2494,11 +2508,35 @@ h3,
   }
 }
 
-/* Compacto até 64rem: cabe no celular e landscape preservando alvos >= 44px e contraste sob luz solar. */
-@media (max-width: 63.999rem) {
+/* Salvar sempre à mão no celular em pé. Só com altura de sobra: com o teclado aberto a tela encolhe e ele volta ao fluxo.
+   A faixa opaca impede toque em campo por baixo. Só no lançamento (tem "lançar outra"): a edição é longa e a faixa cobriria os botões da foto. */
+@media (max-width: 39.999rem) and (min-height: 32rem) {
+  .expense-actions:has(.expense-save-another) {
+    position: sticky;
+    z-index: 20;
+    bottom: 0;
+    margin-inline: -1rem;
+    border-top: 1px solid var(--line);
+    border-radius: 0 0 1rem 1rem;
+    padding: 0.5rem 1rem calc(0.5rem + var(--sab));
+    background: var(--surface);
+  }
+  .expense-form-card:has(.expense-save-another) {
+    padding-block: 0.25rem 0;
+  }
+  .expense-form-card:has(.expense-save-another) > form {
+    gap: 0.5rem;
+  }
+  body:has(.expense-page-head):has(.expense-save-another) .app-content {
+    padding-bottom: 0;
+  }
+}
+
+/* Compacto até 64rem e em notebook baixo: cabe na tela preservando alvos >= 44px e contraste sob luz solar. */
+@media (max-width: 63.999rem), (max-height: 56.25rem) {
   body:has(.expense-page-head) .app-content,
   body:has(.expense-actions) .app-content {
-    padding-top: 0.35rem;
+    padding-top: max(0.35rem, var(--sat));
     padding-inline: 0.75rem;
     padding-bottom: calc(var(--sab) + 1rem);
   }
@@ -2520,7 +2558,11 @@ h3,
   }
   /* O gap do fieldset não vale para a legend: a margem é o espaço inteiro até o campo. */
   .expense-form-card legend.field-label {
-    margin-bottom: 0.5rem;
+    margin-bottom: 0.25rem;
+  }
+  /* A linha já tem 44px de altura: dispensa a folga extra. */
+  .expense-form-card details:not([open]):has([data-expense-items-editor]) {
+    margin-block: -0.625rem;
   }
   .expense-form-card .ui-input {
     min-height: 2.75rem;
@@ -2571,7 +2613,7 @@ h3,
     align-items: stretch;
   }
   .expense-actions .ui-button {
-    padding-inline: 0.75rem;
+    padding: 0.25rem 0.75rem;
     font-size: 0.875rem;
     line-height: 1.2;
   }
@@ -2580,6 +2622,11 @@ h3,
     border-color: var(--input-border);
     background: var(--surface);
     color: var(--text);
+  }
+}
+@media (min-width: 64rem) and (max-height: 56.25rem) {
+  .expense-form-card {
+    padding-block: 0.875rem;
   }
 }
 /* Aplicada depois da variação compacta mobile para garantir borda de erro vermelha no campo Hero Valor. */
