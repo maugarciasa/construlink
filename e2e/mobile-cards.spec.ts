@@ -42,6 +42,7 @@ test.describe("cartões no celular", () => {
       await page.waitForLoadState("networkidle");
       await page.getByRole("button", { name: "Marcar como paga: Areia" }).tap();
       await expect(page.getByRole("button", { name: "Marcar como paga: Areia" })).toHaveCount(0);
+      await expect(page.getByRole("status").filter({ hasText: "Areia marcada como paga." })).toBeVisible();
       await expect(page).toHaveURL(new RegExp(`/obras/${workId}/despesas$`));
     } finally {
       await owner.dispose();

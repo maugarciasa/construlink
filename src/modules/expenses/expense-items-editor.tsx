@@ -178,8 +178,8 @@ export function ExpenseItemsEditor({
   return (
     <div className="grid gap-1.5" data-expense-items-editor="">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="field-label mb-0 inline-flex items-center gap-1.5">
-          <Package aria-hidden="true" className="text-[var(--muted)]" size={15} />
+        <span className="field-label mb-0">
+          <Package aria-hidden="true" className="mr-1.5 inline align-[-0.125em] text-[var(--muted)]" size={15} />
           <span>{mode === "products" ? "Produtos / Materiais" : "Modo simples (sem itens)"}</span>
         </span>
         {!readonly ? (
@@ -254,7 +254,7 @@ export function ExpenseItemsEditor({
                   ) : null}
 
                   <div
-                    className="relative grid gap-1 min-w-0"
+                    className="relative grid gap-1.5 min-w-0"
                     onBlurCapture={(e) => {
                       if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
                         setOpenKey((curr) => (curr === row.localKey ? null : curr));
@@ -386,7 +386,7 @@ export function ExpenseItemsEditor({
                   </div>
 
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-[5.5rem_6.5rem_1fr_1fr]">
-                    <div className="grid gap-1 min-w-0">
+                    <div className="grid gap-1.5 min-w-0">
                       <FieldLabel htmlFor={`item-qty-${row.localKey}`}>Qtd</FieldLabel>
                       <Input
                         aria-describedby={qtyInvalid ? "expense-error-items" : undefined}
@@ -405,7 +405,7 @@ export function ExpenseItemsEditor({
                       />
                     </div>
 
-                    <div className="grid gap-1 min-w-0">
+                    <div className="grid gap-1.5 min-w-0">
                       <FieldLabel htmlFor={`item-unit-${row.localKey}`}>Unidade</FieldLabel>
                       {isCustomUnit ? (
                         <div className="flex gap-1 min-w-0">
@@ -466,7 +466,7 @@ export function ExpenseItemsEditor({
                       )}
                     </div>
 
-                    <div className="grid gap-1 min-w-0">
+                    <div className="grid gap-1.5 min-w-0">
                       <FieldLabel htmlFor={`item-unit-price-${row.localKey}`}>Valor unit. (R$)</FieldLabel>
                       <Input
                         className="tabular-nums"
@@ -489,7 +489,7 @@ export function ExpenseItemsEditor({
                       />
                     </div>
 
-                    <div className="grid gap-1 min-w-0">
+                    <div className="grid gap-1.5 min-w-0">
                       <FieldLabel htmlFor={`item-total-${row.localKey}`}>Total item (R$)</FieldLabel>
                       <Input
                         aria-describedby={totalInvalid ? "expense-error-items" : undefined}

@@ -13,6 +13,7 @@ test.describe("produtos estruturados e consolidação em despesas", () => {
 
       // 1. Primeira compra com 2 produtos na mesma nota
       await page.goto(`/obras/${workId}/despesas/nova`);
+      await page.getByText("Detalhar produtos (opcional)").click();
       await page.getByLabel("Produto ou material").first().fill("Cimento CP-II 50kg");
       await page.getByLabel("Qtd").first().fill("10");
       await page.getByLabel("Unidade").first().selectOption("sc");
@@ -34,6 +35,7 @@ test.describe("produtos estruturados e consolidação em despesas", () => {
 
       // 2. Segunda compra reaproveitando o produto padronizado via teclado + cálculo automático
       await page.goto(`/obras/${workId}/despesas/nova`);
+      await page.getByText("Detalhar produtos (opcional)").click();
       const prodInput = page.getByLabel("Produto ou material").first();
       await prodInput.fill("cimento");
       await prodInput.press("ArrowDown");

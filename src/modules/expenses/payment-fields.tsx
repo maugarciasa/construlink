@@ -92,13 +92,13 @@ export function PaymentFields({
       {paid && !partial && editing && dueOn ? <input name="dueOn" type="hidden" value={dueOn} /> : null}
       {later ? (
         <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2 sm:gap-3 pt-1 min-w-0">
-          <div className="grid gap-1 min-w-0 content-start">
+          <div className="grid gap-1.5 min-w-0 content-start">
             <FieldLabel htmlFor="dueOn">Vencimento</FieldLabel>
             <Input id="dueOn" {...fieldErrorProps(state, "dueOn", "expense-error")} name="dueOn" onChange={(e) => onDueOnChange(e.target.value)} required type="date" value={dueOn} />
             {inlineError("dueOn")}
           </div>
           {!editing ? (
-            <div className="grid gap-1 min-w-0 content-start">
+            <div className="grid gap-1.5 min-w-0 content-start">
               <FieldLabel htmlFor="installments">Parcelas</FieldLabel>
               <Input
                 {...fieldErrorProps(state, "installments", "expense-error", "installments-summary")}
@@ -136,7 +136,7 @@ export function PaymentFields({
         </div>
       ) : null}
       {partial ? (
-        <div className="grid gap-1 sm:max-w-xs pt-1">
+        <div className="grid gap-1.5 sm:max-w-xs pt-1">
           <FieldLabel htmlFor="dueOn">Vencimento (opcional)</FieldLabel>
           <Input id="dueOn" {...fieldErrorProps(state, "dueOn", "expense-error")} name="dueOn" onChange={(e) => onDueOnChange(e.target.value)} type="date" value={dueOn} />
           {inlineError("dueOn")}

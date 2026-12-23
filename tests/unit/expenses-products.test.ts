@@ -240,6 +240,32 @@ describe("renderização SSR de ExpenseForm e ProductConsolidation", () => {
     expect(html).toContain("data-expense-items-editor");
   });
 
+  it("recolhe os produtos quando não há item e abre sozinho quando a despesa já tem itens", () => {
+    const render = (initialItems: object[]) => renderToStaticMarkup(
+      React.createElement(ExpenseForm, {
+        workId: WORK,
+        categories: [{ id: CAT, name: "Materiais", kind: "material" }],
+        counterparties: [],
+        initialItems: initialItems as never,
+        values: { id: PROD_1, amount: "38,00", counterparty: "", description: "Cimento", notes: "", occurredOn: "2026-11-29" },
+      }),
+    );
+    const newExpense = renderToStaticMarkup(
+      React.createElement(ExpenseForm, {
+        workId: WORK,
+        categories: [{ id: CAT, name: "Materiais", kind: "material" }],
+        counterparties: [],
+        values: { amount: "", counterparty: "", description: "", notes: "", occurredOn: "2026-11-29" },
+      }),
+    );
+    // O <details> dos produtos é o que envolve o editor: o último aberto antes dele.
+    const productsTag = (html: string) => html.slice(0, html.indexOf("data-expense-items-editor")).match(/<details[^>]*>/g)?.at(-1);
+
+    expect(newExpense).toContain("Detalhar produtos (opcional)");
+    expect(productsTag(newExpense)).not.toContain("open");
+    expect(productsTag(render([{ productId: PROD_1, productName: "Cimento", quantity: 1, unit: "sc", unitPriceCents: 3800, totalCents: 3800 }]))).toContain('open=""');
+  });
+
   it("renderiza tabela consolidada sem data-actions sobreposto e com aviso de não detalhados", () => {
     const html = renderToStaticMarkup(
       React.createElement(ProductConsolidation, {

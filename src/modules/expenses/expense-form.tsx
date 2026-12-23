@@ -4,7 +4,7 @@ import { startTransition, useActionState, useEffect, useRef, useState, useTransi
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Sparkles, Store } from "lucide-react";
-import { Button, Card, FieldError, FieldLabel, Input } from "@/components/ui";
+import { Button, Card, Disclosure, FieldError, FieldLabel, Input } from "@/components/ui";
 import { centsToInput, formatBRL } from "@/lib/format";
 import { triggerHaptic } from "@/lib/haptics";
 import { brlToCents } from "@/lib/form";
@@ -175,6 +175,7 @@ export function ExpenseForm({
     return initialCategoryKind === "labor" ? "simple" : "products";
   });
   const [modeLocked, setModeLocked] = useState(() => Boolean(values.id));
+  const [detailRequested, setDetailRequested] = useState(false);
   const [customDescription, setCustomDescription] = useState(() => {
     if (!values.id || initialItems.length === 0) return false;
     const auto = summarizeItemsDescription(initialItems);
@@ -282,6 +283,7 @@ export function ExpenseForm({
       setItemRows(blankRows);
       setItemsMode(keepKind === "labor" ? "simple" : "products");
       setModeLocked(false);
+      setDetailRequested(false);
       setCustomDescription(false);
       setTranscript("");
       setAiFilled([]);
@@ -309,6 +311,8 @@ export function ExpenseForm({
 
     if (state.error && !state.duplicate) {
       const form = formRef.current;
+      // The person may have closed the products section; the error inside it has to be visible.
+      if (state.fieldErrors?.items) form?.querySelector("[data-expense-items-editor]")?.closest("details")?.setAttribute("open", "");
       for (const field of Object.keys(state.fieldErrors ?? {})) {
         const selector = FIELD_INPUT_SELECTOR[field];
         const target = selector ? form?.querySelector<HTMLElement>(selector) : null;
@@ -347,6 +351,9 @@ export function ExpenseForm({
   function handleModeChange(nextMode: "products" | "simple") {
     setModeLocked(true);
     setItemsMode(nextMode);
+    setDetailRequested(nextMode === "products");
+    // The editor moves in or out of the disclosure and remounts: give the focus back to the mode button.
+    requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>("[data-expense-items-editor] button[aria-pressed]")?.focus());
     if (nextMode === "products") {
       const sum = sumDraftRowsCents(itemRowsRef.current);
       const summary = summarizeDraftRows(itemRowsRef.current);
@@ -608,6 +615,27 @@ export function ExpenseForm({
     state.error && !duplicate && state.fieldErrors?.[field] ? (
       <FieldError id={`expense-error-${field}`}>{state.fieldErrors[field]}</FieldError>
     ) : null;
+  const itemsError = state.error && !duplicate ? state.fieldErrors?.items : undefined;
+  const itemsFilled = itemRows.some((r) => r.productName.trim() || r.unitPrice.trim() || r.total.trim());
+  // Collapsed by default in "products" mode; it stays mounted, so the data sent is the same open or closed.
+  const itemsEditor = (
+    <ExpenseItemsEditor
+      editing={editing}
+      itemsError={itemsError}
+      mode={itemsMode}
+      onChange={handleItemsChange}
+      onModeChange={handleModeChange}
+      onSuggestCategory={(suggestedCategoryId) => {
+        if (!fieldRevisions.current.categoryId) {
+          patchFields({ categoryId: suggestedCategoryId });
+        }
+      }}
+      products={products}
+      readonly={retrying}
+      rows={itemRows}
+    />
+  );
+
   const errorCoveredInline = Boolean(state.error && Object.values(state.fieldErrors ?? {}).includes(state.error));
 
   const showDescriptionInput = true;
@@ -683,7 +711,7 @@ export function ExpenseForm({
         ) : null}
 
         <div className="expense-primary-row grid grid-cols-1 min-[360px]:grid-cols-[1fr_1.15fr] lg:grid-cols-2 gap-3 max-lg:gap-2">
-          <div className="grid gap-1 min-w-0">
+          <div className="grid gap-1.5 min-w-0 content-start">
             <FieldLabel htmlFor="amount">Valor (R$)</FieldLabel>
             <div className="expense-amount">
               <span aria-hidden="true">R$</span>
@@ -737,7 +765,7 @@ export function ExpenseForm({
             {hint("amount")}
           </div>
 
-          <div className="grid gap-1 min-w-0">
+          <div className="grid gap-1.5 min-w-0 content-start">
             <FieldLabel htmlFor="occurredOn">Data</FieldLabel>
             <Input
               id="occurredOn"
@@ -753,7 +781,7 @@ export function ExpenseForm({
           </div>
         </div>
 
-        <div className="grid gap-1 min-w-0">
+        <div className="grid gap-1.5 min-w-0">
           <div className="flex items-center justify-between gap-2">
             <FieldLabel htmlFor="description">Descrição</FieldLabel>
             {itemsMode === "products" && customDescription && itemRows.some((r) => r.productName.trim()) ? (
@@ -788,7 +816,7 @@ export function ExpenseForm({
                 formRef.current?.querySelector<HTMLElement>('[name="categoryId"]:checked, [name="categoryId"]')?.focus();
               }
             }}
-            placeholder="Ex.: cimento, diária do pedreiro (preenchida ao detalhar produtos)"
+            placeholder="Ex.: cimento, diária do pedreiro"
             required
             value={fields.description}
           />
@@ -796,7 +824,7 @@ export function ExpenseForm({
           {hint("description")}
         </div>
 
-        <div className="grid gap-1 min-w-0">
+        <div className="grid gap-1.5 min-w-0">
           <CategoryPicker
             categories={categories}
             onChange={handleCategoryChange}
@@ -820,23 +848,11 @@ export function ExpenseForm({
           <p className="rounded-xl border border-[var(--line)] bg-[var(--surface-soft)] px-3 py-2 text-xs text-[var(--muted)]">
             Os produtos desta compra ficam vinculados à parcela 1.
           </p>
-        ) : (
-          <ExpenseItemsEditor
-            editing={editing}
-            itemsError={state.error && !duplicate ? state.fieldErrors?.items : undefined}
-            mode={itemsMode}
-            onChange={handleItemsChange}
-            onModeChange={handleModeChange}
-            onSuggestCategory={(suggestedCategoryId) => {
-              if (!fieldRevisions.current.categoryId) {
-                patchFields({ categoryId: suggestedCategoryId });
-              }
-            }}
-            products={products}
-            readonly={retrying}
-            rows={itemRows}
-          />
-        )}
+        ) : itemsMode === "products" ? (
+          <Disclosure key={resetKey} open={detailRequested || itemsFilled || Boolean(itemsError)} title="Detalhar produtos (opcional)" variant="inline">
+            {itemsEditor}
+          </Disclosure>
+        ) : itemsEditor}
 
         {retrying ? (
           <>
@@ -891,7 +907,7 @@ export function ExpenseForm({
         <details className="expense-options" onToggle={optionsDetails.onToggle} open={optionsDetails.open}>
           <summary><Store aria-hidden="true" size={18} />Fornecedor e observação</summary>
           <div className="grid gap-3 pt-2">
-            <div className="grid gap-1 min-w-0">
+            <div className="grid gap-1.5 min-w-0">
               <FieldLabel htmlFor="counterparty">Fornecedor ou profissional</FieldLabel>
               <Input
                 autoCapitalize="words"
@@ -927,7 +943,7 @@ export function ExpenseForm({
               {hint("counterparty")}
             </div>
 
-            <div className="grid gap-1 min-w-0">
+            <div className="grid gap-1.5 min-w-0">
               <FieldLabel htmlFor="notes">Observação</FieldLabel>
               <textarea
                 autoCapitalize="sentences"

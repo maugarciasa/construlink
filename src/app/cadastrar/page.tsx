@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, LockKeyhole } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { AuthCard } from "@/modules/auth/auth-card";
 import { Card } from "@/components/ui";
 
@@ -37,10 +37,6 @@ export default function RegisterPage() {
 
         <div className="mt-5">
           <Card className="p-5 sm:p-6 shadow-md border-[var(--line)]">
-            <div className="mb-3 flex items-center gap-2 text-xs sm:text-sm font-semibold text-[var(--muted)]">
-              <LockKeyhole size={14} className="text-[var(--accent)]" />
-              <span>Acesso seguro com criptografia</span>
-            </div>
             <AuthCard initialTab="signup" />
           </Card>
 
