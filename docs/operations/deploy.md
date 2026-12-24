@@ -36,9 +36,9 @@ Commit publicado sem versão nova (correção urgente) recebe a tag `deploy-AAAA
 
 ### Migrations em produção
 
-Quem aplica: o dono ou o agente, que tem autorização permanente desde 2026-10-09, pela sessão da CLI logada na conta do dono (`--project-ref rghklwmvjolbgjpsqaiv`, sem senha). Ordem fixa, sempre antes de trocar a imagem: o `/ready` não confere o schema, e imagem nova sobre banco velho quebra a criação de despesa sem alerta. Use a CLI do projeto (`node_modules/.bin/supabase`, 2.118).
+Quem aplica: o dono ou o agente, que tem autorização permanente desde 2026-10-09, pela sessão da CLI logada na conta do dono (`--project-ref rghklwmvjolbgjpsqaiv`, sem senha). Ordem fixa, sempre antes de trocar a imagem: o `/ready` não confere o schema, e imagem nova sobre banco velho quebra a criação de despesa sem alerta. Use a CLI do projeto (`node_modules/.bin/supabase`).
 
-1. Faça a cópia externa da produção ([backup.md](backup.md), passo 2).
+1. Faça a cópia da produção: `systemctl --user start construlink-backup` ([backup.md](backup.md), passo 3).
 2. `supabase link --project-ref <ref-de-produção>`, conferindo o ref no painel. Nunca use o vínculo de outro projeto.
 3. `supabase migration list --linked`. As versões da coluna Remote devem ser um prefixo das da coluna Local. Se o remoto listar versões que não estão no repositório (anteriores à baseline da 1.0.0), pare e investigue; não use `--include-all` às cegas.
 4. `supabase db push --linked --dry-run` deve mostrar só as migrations novas.

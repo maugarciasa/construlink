@@ -28,7 +28,7 @@ export default async function EditExpensePage({
   const { corrigir } = await searchParams;
   const correctingParsed = z.uuid().safeParse(corrigir);
   const correctingId = correctingParsed.success ? correctingParsed.data : undefined;
-  const { work, role, data: [expense, categories, counterparties, receipts, payments, items = [], products = []] } = await loadWorkData(workId, (db) => Promise.all([
+  const { work, role, data: [expense, categories, counterparties, receipts, payments, items, products = []] } = await loadWorkData(workId, (db) => Promise.all([
     getExpense(db, workId, expenseId),
     listCategories(db, workId),
     listCounterparties(db, workId),
@@ -88,7 +88,9 @@ export default async function EditExpensePage({
             </div>
           ))}
         </dl>
-        {items.length > 0 ? (
+        {items === null ? (
+          <p className="field-error" role="alert">Não foi possível carregar os produtos. Recarregue a página.</p>
+        ) : items.length > 0 ? (
           <div className="grid gap-2">
             <h2 className="text-base font-bold text-[var(--text)]">Produtos detalhados</h2>
             <Table caption="Produtos da despesa" className="data-table-stack">

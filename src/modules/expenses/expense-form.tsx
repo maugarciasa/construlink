@@ -118,7 +118,7 @@ export function ExpenseForm({
   categories,
   counterparties,
   products = [],
-  initialItems = [],
+  initialItems: loadedItems = [],
   values,
   receipts = [],
   canDelete = true,
@@ -129,7 +129,8 @@ export function ExpenseForm({
   categories: CategoryOption[];
   counterparties: string[];
   products?: ProductCatalogEntry[];
-  initialItems?: ExpenseItemSummary[];
+  /** `null` = a leitura falhou: o formulário não envia produtos, e os já salvos ficam como estão. */
+  initialItems?: ExpenseItemSummary[] | null;
   values: ExpenseFormValues;
   receipts?: { id: string; url: string; mimeType: string }[];
   /** Excluir despesa e remover nota: só o dono (o lançador só cria e edita). */
@@ -139,6 +140,9 @@ export function ExpenseForm({
   /** Quem lança não marca como paga: o estado inicial é "a pagar". */
   canMarkPaid?: boolean;
 }) {
+  // Fixo na abertura: um refresh depois não preenche as linhas, e enviá-las vazias apagaria os produtos.
+  const [itemsUnavailable] = useState(loadedItems === null);
+  const initialItems = loadedItems ?? [];
   const router = useRouter();
   const userId = useDraftUser();
   const listHref = `/obras/${workId}/despesas`;
@@ -869,6 +873,10 @@ export function ExpenseForm({
         {isChildInstallment ? (
           <p className="rounded-xl border border-[var(--line)] bg-[var(--surface-soft)] px-3 py-2 text-xs text-[var(--muted)]">
             Os produtos desta compra ficam vinculados à parcela 1.
+          </p>
+        ) : itemsUnavailable ? (
+          <p className="field-error" role="alert">
+            Não foi possível carregar os produtos desta despesa. Eles não serão alterados ao salvar; para editá-los, recarregue a página.
           </p>
         ) : itemsMode === "products" ? (
           <Disclosure key={resetKey} open={detailRequested || itemsFilled || Boolean(itemsError)} title="Detalhar produtos (opcional)" variant="inline">
