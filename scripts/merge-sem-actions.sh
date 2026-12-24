@@ -14,7 +14,8 @@
 #      npm audit, lint, typecheck, unit tests, production build, and
 #      `npm run test:navigation`, which recreates a throwaway Supabase stack
 #      from the migrations and runs the navigation E2E, pgTAP and the
-#      integration tests on it;
+#      integration tests on it (skipped when the PR only changes operations
+#      docs or the backup scripts, which the app never loads);
 #   2. gitleaks over the PR commit range;
 #   3. squash merge pinned to the verified commit (--match-head-commit): a new
 #      push to the PR after the gate makes the merge fail.
@@ -118,7 +119,12 @@ if grep -q -E '^(Dockerfile|\.dockerignore|compose\.yaml|next\.config\.ts|packag
 fi
 
 echo "== Gate obrigatório (banco exclusivo: E2E de navegação, desempenho, pgTAP e integração)"
-npm run test:navigation
+# Nothing in these paths reaches the app, the database or the gate itself, so the E2E and the benchmark would only re-test main.
+if grep -qvE '^(docs/operations/|docs/ui-ux/|[^/]+\.md$|scripts/backup-[^/]+$)' <<<"$arquivos"; then
+  npm run test:navigation
+else
+  echo "Dispensado: a PR só muda documentação ou scripts de backup."
+fi
 
 echo "== gitleaks em ${inicio:0:8}..${topo:0:8}"
 "$gitleaks_bin" git --redact --verbose --log-opts="$inicio..$topo" .
