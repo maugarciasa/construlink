@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdirSync, readFileSync, writeFileSync, openSync, closeSync, rmSync, rmdirSync, readdirSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, writeFileSync, openSync, closeSync, rmSync, readdirSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { tmpdir } from "node:os";
 import { validateNavigationGate } from "./navigation-gate-validation.ts";
@@ -16,10 +16,29 @@ const playwright = resolve(root, "node_modules/@playwright/test/cli.js");
 const run = (bin, args, options = {}) => execFileSync(bin, args, { cwd: root, windowsHide: true, stdio: "inherit", ...options });
 mkdirSync(scratch, { recursive: true });
 // Same fixed loopback ports across checkouts: reject concurrent gate runs.
-try { mkdirSync(lock); } catch { throw new Error(`Another navigation gate owns ${lock}. Do not run gates concurrently.`); }
+const lockPid = join(lock, "pid");
+// A gate killed mid-run (closed session, reboot) never reaches its cleanup: only its dead pid tells that apart from a live one.
+function ownerIsDead() {
+  let pid;
+  try { pid = Number(readFileSync(lockPid, "utf8")); } catch { return false; }
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try { process.kill(pid, 0); return false; } catch (error) { return error.code === "ESRCH"; }
+}
+let abandoned = false;
+try { mkdirSync(lock); } catch {
+  if (!ownerIsDead()) throw new Error(`Another navigation gate owns ${lock}. Do not run gates concurrently.`);
+  abandoned = true;
+  rmSync(lock, { recursive: true });
+  mkdirSync(lock);
+}
+writeFileSync(lockPid, String(process.pid));
 let started = false;
 const log = openSync(join(scratch, "supabase.log"), "w", 0o600);
 try {
+  if (abandoned) {
+    console.log("Removing what an interrupted gate left behind...");
+    run(process.execPath, [supabase, "stop", "--project-id", project, "--no-backup"], { stdio: ["ignore", log, log] });
+  }
   const running = run("docker", ["ps", "--format", "{{.Names}}"], { encoding: "utf8", stdio: "pipe" });
   if (running.split(/\r?\n/).some((name) => name.endsWith(`_${project}`))) throw new Error("Navigation stack already running; refusing to adopt another process's stack");
   const dbRoot = join(scratch, "supabase");
@@ -84,6 +103,6 @@ try {
     if (started) run(process.execPath, [supabase, "stop", "--project-id", project], { stdio: ["ignore", log, log] });
   } finally {
     closeSync(log);
-    rmdirSync(lock);
+    rmSync(lock, { recursive: true });
   }
 }

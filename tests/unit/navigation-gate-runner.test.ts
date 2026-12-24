@@ -124,3 +124,22 @@ it("refuses writing types without full validation", async () => {
   await expect(import("../../scripts/navigation-gate.mjs")).rejects.toThrow(/full/i);
   expect(state.exec).not.toHaveBeenCalled();
 });
+
+it("takes over the lock of a gate that was killed and stops what it left running", async () => {
+  const lock = join(state.root, "construlink-navigation-gate.lock");
+  mkdirSync(lock);
+  writeFileSync(join(lock, "pid"), "999999999");
+  vi.spyOn(process, "kill").mockImplementation(() => { throw Object.assign(new Error("gone"), { code: "ESRCH" }); });
+  await import("../../scripts/navigation-gate.mjs");
+  expect(calls().findIndex((args) => args.includes("stop"))).toBeLessThan(calls().findIndex((args) => args.includes("start")));
+  expect(existsSync(lock)).toBe(false);
+});
+
+it.each([["alive", String(process.pid)], ["unknown", null]])("never touches the lock of an owner that is %s", async (_case, pid) => {
+  const lock = join(state.root, "construlink-navigation-gate.lock");
+  mkdirSync(lock);
+  if (pid) writeFileSync(join(lock, "pid"), pid);
+  await expect(import("../../scripts/navigation-gate.mjs")).rejects.toThrow(/Another navigation gate/);
+  expect(state.exec).not.toHaveBeenCalled();
+  expect(existsSync(lock)).toBe(true);
+});
