@@ -61,6 +61,8 @@ UNIT
 
 rodar() {
   local pasta
+  # O dump roda em contêiner, e ao ligar a máquina o Docker Desktop sobe depois do agendamento.
+  timeout 900 bash -c 'until docker info >/dev/null 2>&1; do sleep 5; done' || { echo "Docker não ficou pronto em 15 minutos; backup não feito." >&2; exit 1; }
   pasta="$destino/$(date +%F-%H%M%S)"
   BACKUP_ROOT="$pasta" BACKUP_PASSPHRASE="$(cat "$frase")" node "$app/scripts/backup-producao.mjs"
   # Só as pastas criadas aqui (data e hora no nome); o que for guardado à mão com outro nome fica.
