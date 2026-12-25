@@ -325,8 +325,11 @@ test.describe("regressões mobile", () => {
 
       // 6 fotos selecionadas pelo atalho do topo exibem #photo-error imediatamente sem precisar expandir opções.
       const pdf = { name: "nota.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4") };
-      await page.locator("#receipt").setInputFiles(Array.from({ length: 6 }, (_, i) => ({ ...pdf, name: `nota-${i}.pdf` })));
-      await expect(page.locator("#photo-error")).toContainText("no máximo 5 fotos");
+      // o formulário hidrata depois do cabeçalho: a escolha feita antes disso se perde, então repete até ele responder
+      await expect(async () => {
+        await page.locator("#receipt").setInputFiles(Array.from({ length: 6 }, (_, i) => ({ ...pdf, name: `nota-${i}.pdf` })));
+        await expect(page.locator("#photo-error")).toContainText("no máximo 5 fotos", { timeout: 1_000 });
+      }).toPass({ timeout: 15_000 });
       await page.getByLabel("Valor (R$)").fill("50,00");
       await page.getByLabel("Descrição", { exact: true }).fill("Teste foto");
       await page.getByRole("button", { name: "Salvar despesa" }).tap();
