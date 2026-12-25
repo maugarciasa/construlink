@@ -25,6 +25,13 @@ export default function manifest(): MetadataRoute.Manifest {
         url: "/obras",
         icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }],
       },
+      {
+        name: "Nova despesa",
+        short_name: "Despesa",
+        description: "Lançar uma despesa",
+        url: "/nova-despesa",
+        icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }],
+      },
     ],
   };
 }

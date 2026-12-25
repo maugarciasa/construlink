@@ -77,6 +77,7 @@ test.describe("papel lançador", () => {
 
       // editar a própria despesa vale; excluir fica com o dono
       await guest.getByRole("link", { name: "Areia lançada" }).click();
+      await guest.getByRole("link", { name: "Editar", exact: true }).click();
       await expect(guest.getByRole("heading", { name: "Editar despesa" })).toBeVisible();
       await expect(guest.getByRole("button", { name: "Excluir despesa" })).toHaveCount(0);
 

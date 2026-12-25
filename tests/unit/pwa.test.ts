@@ -82,7 +82,7 @@ describe("PWA privacy boundary", () => {
       background_color: "#f4f4f4",
     });
     expect(value.shortcuts).toBeDefined();
-    expect(value.shortcuts?.[0]?.url).toBe("/obras");
+    expect(value.shortcuts?.map((shortcut) => shortcut.url)).toEqual(["/obras", "/nova-despesa"]);
     expect(value.icons?.map((icon) => icon.src)).toEqual([
       "/icons/icon-180.png", "/icons/icon-192.png", "/icons/icon-512.png",
     ]);

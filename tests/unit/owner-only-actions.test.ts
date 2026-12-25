@@ -27,6 +27,8 @@ import * as stock from "@/modules/stock/actions";
 import * as quotes from "@/modules/quotes/actions";
 import * as measurements from "@/modules/measurements/actions";
 import * as schedule from "@/modules/schedule/actions";
+import * as diary from "@/modules/diary/actions";
+import * as documents from "@/modules/documents/actions";
 import * as transparency from "@/modules/transparency/actions";
 import { NOT_SIGNED_IN } from "@/modules/shared/result";
 import { READ_ONLY_ERROR } from "@/modules/sharing/invite";
@@ -51,6 +53,7 @@ const ownerOnly: [string, Action][] = [
   ["measurements.create", measurements.createMeasurementAction], ["measurements.release", measurements.releaseMeasurementAction],
   ["measurements.delete", measurements.deleteMeasurementAction],
   ["schedule.savePhase", schedule.savePhaseAction], ["schedule.deletePhase", schedule.deletePhaseAction],
+  ["diary.updateEntry", diary.updateDiaryEntryAction], ["documents.updateDocument", documents.updateDocumentAction],
 ];
 
 describe("owner-only actions", () => {

@@ -19,7 +19,7 @@ export default async function AssistantPage({ params }: { params: Promise<{ work
         <p className="ui-page-eyebrow">{work.name}</p>
         <h1 className="ui-page-title">Assistente</h1>
         <p className="ui-page-description">
-          Pergunte sobre os gastos desta obra. As respostas vêm dos seus lançamentos; confira os dados usados abaixo de cada resposta.
+          Pergunte sobre os gastos e confira os dados usados na resposta.
         </p>
       </div>
 

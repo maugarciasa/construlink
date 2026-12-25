@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Search } from "lucide-react";
-import { Card, CardContent, CardHeader, Input, NumericText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
+import { Disclosure, Input, NumericText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
 import { formatBRL } from "@/lib/format";
 import { searchPriceHistoryAction } from "./actions";
 import { summarizePriceHistory, type ItemPriceSummary, type PriceRecord } from "./price-history";
@@ -59,17 +58,9 @@ export function PriceSearch({ workId, records }: { workId?: string; records?: Pr
     : null;
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center gap-2">
-          <Search size={16} className="text-[var(--muted)]" />
-          <h2 className="ui-card-title text-base">Pesquisar histórico de insumos</h2>
-        </div>
-        <p className="text-xs text-[var(--muted)]">
-          Consulte preços pagos e cotações anteriores desta obra para planejar novas compras.
-        </p>
-      </CardHeader>
-      <CardContent className="grid gap-3">
+    <Disclosure title="Pesquisar histórico de preços">
+      <div className="grid gap-3">
+        <p className="text-sm text-[var(--muted)]">Preços pagos e cotações anteriores desta obra.</p>
         <Input
           type="search"
           placeholder="Ex: cimento, areia, brita, tinta..."
@@ -123,7 +114,7 @@ export function PriceSearch({ workId, records }: { workId?: string; records?: Pr
             </div>
           )
         ) : null}
-      </CardContent>
-    </Card>
+      </div>
+    </Disclosure>
   );
 }

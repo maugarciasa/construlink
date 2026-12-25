@@ -1,12 +1,13 @@
 import { Badge, Card, CardContent } from "@/components/ui";
 import { formatDateBR } from "@/lib/format";
+import { EditDiaryEntry } from "./edit-diary-entry";
 import { DeleteDiaryEntry } from "./delete-diary-entry";
 import type { DiaryEntry } from "./service";
 
 const WEATHER: Record<string, string> = { sol: "Sol", nublado: "Nublado", chuva: "Chuva", outro: "Outro" };
 
 /** Server Component: `urls` vem de signedWorkFileUrls, pedido só para os caminhos que a RLS deixou o usuário ler. */
-export function DiaryList({ workId, entries, urls, canDelete }: { workId: string; entries: DiaryEntry[]; urls: Record<string, string>; canDelete: boolean }) {
+export function DiaryList({ workId, entries, urls, today, canManage }: { workId: string; entries: DiaryEntry[]; urls: Record<string, string>; today: string; canManage: boolean }) {
   return (
     <ul className="grid gap-3">
       {entries.map((entry) => {
@@ -25,7 +26,7 @@ export function DiaryList({ workId, entries, urls, canDelete }: { workId: string
                       {entry.progressPct !== null ? <Badge variant="outline">Andamento {entry.progressPct}%</Badge> : null}
                     </div>
                   </div>
-                  {canDelete ? <DeleteDiaryEntry date={date} id={entry.id} workId={workId} /> : null}
+                  {canManage ? <DeleteDiaryEntry date={date} id={entry.id} workId={workId} /> : null}
                 </div>
                 <p className="mt-2 whitespace-pre-wrap break-words text-base">{entry.note}</p>
                 {entry.photos.length ? (
@@ -41,6 +42,7 @@ export function DiaryList({ workId, entries, urls, canDelete }: { workId: string
                     ) : null)}
                   </ul>
                 ) : null}
+                {canManage ? <EditDiaryEntry date={date} entry={entry} today={today} workId={workId} /> : null}
               </CardContent>
             </Card>
           </li>

@@ -113,6 +113,7 @@ test.describe("foto da nota na despesa", () => {
       await expect(page.getByRole("link", { name: "Ver nota 1" })).toBeVisible();
       await expect(page.getByRole("link", { name: "Ver nota 2" })).toBeVisible();
 
+      await page.getByRole("link", { name: "Editar", exact: true }).click();
       await page.getByRole("button", { name: "Remover nota 2" }).click();
       await page.getByRole("dialog").getByRole("button", { name: "Remover nota" }).click();
       await expect(page.getByRole("link", { name: "Ver nota 2" })).toHaveCount(0);

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Badge, Card, CardContent, NumericText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
+import { Badge, Card, CardContent, Disclosure, NumericText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
 import { formatBRL } from "@/lib/format";
 import { ChooseOfferButton, DeleteQuote, LaunchForm, OfferForm } from "./quote-form";
 import { quantityText, type QuoteView } from "./service";
@@ -124,9 +124,9 @@ export function QuoteCard({
         )}
 
         {canEdit && chosen && !launched ? (
-          <div className="mt-4 grid max-w-xl gap-2">
-            <h3 className="text-base font-semibold">Lançar como despesa</h3>
-            <p className="text-sm text-[var(--muted)]">
+          <div className="mt-3 max-w-xl">
+            <Disclosure title="Lançar como despesa" variant="inline">
+            <p className="mb-3 text-sm text-[var(--muted)]">
               Cria uma despesa a pagar de {formatBRL(chosen.totalCents)} com {chosen.supplier}.
             </p>
             {categories.length > 0 ? (
@@ -140,13 +140,15 @@ export function QuoteCard({
                 para lançar.
               </p>
             )}
+            </Disclosure>
           </div>
         ) : null}
 
         {canEdit && !launched ? (
-          <div className="mt-4 grid max-w-xl gap-2">
-            <h3 className="text-base font-semibold">Adicionar proposta</h3>
-            <OfferForm item={quote.item} quoteId={quote.id} workId={workId} />
+          <div className="mt-1 max-w-xl">
+            <Disclosure open={quote.offers.length === 0} title="Nova proposta" variant="inline">
+              <OfferForm item={quote.item} quoteId={quote.id} workId={workId} />
+            </Disclosure>
           </div>
         ) : null}
       </CardContent>

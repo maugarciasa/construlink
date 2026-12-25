@@ -132,7 +132,7 @@ test.describe("auditoria mobile completa", () => {
       expect(invite.error).toBeNull();
       const emptyWork = await owner.client.from("works").insert({ owner_id: owner.id, name: "Obra sem registros" }).select("id").single();
       expect(emptyWork.error).toBeNull();
-      const routes = ["/obras", "/conta", "/avisos", "/atualizar-senha", `/convite/${invite.data!.token}`, `/transparencia/${publicLink.data!.token}`, `/obras/${workId}`, `/obras/${workId}/despesas`, `/obras/${workId}/despesas/nova`, expensePath, ...["categorias", "orcamento", "notas", "profissionais", "medicao", "documentos", "cotacoes", "estoque", "relatorios", "diario", "cronograma"].map(path => `/obras/${workId}/${path}`), ...["diario", "cronograma", "medicao", "documentos", "cotacoes", "estoque", "despesas", "notas"].map(path => `/obras/${emptyWork.data!.id}/${path}`)];
+      const routes = ["/obras", "/conta", "/avisos", "/atualizar-senha", `/convite/${invite.data!.token}`, `/transparencia/${publicLink.data!.token}`, `/obras/${workId}`, `/obras/${workId}/despesas`, `/obras/${workId}/despesas/nova`, "/nova-despesa", expensePath, `${expensePath}?editar=1`, ...["categorias", "orcamento", "notas", "profissionais", "medicao", "documentos", "cotacoes", "estoque", "relatorios", "diario", "cronograma"].map(path => `/obras/${workId}/${path}`), ...["diario", "cronograma", "medicao", "documentos", "cotacoes", "estoque", "despesas", "notas"].map(path => `/obras/${emptyWork.data!.id}/${path}`)];
       for (const viewport of viewports) {
         await page.setViewportSize(viewport);
         for (const [index, route] of routes.entries()) await audit(page, route, findings, `module-${index}`);

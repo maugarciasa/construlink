@@ -25,7 +25,7 @@ test.describe("resumo da obra", () => {
     try {
       await signIn(page, owner.email, owner.password);
       const workId = await createWork(page, `Obra E2E ${randomUUID()}`);
-      await expect(page.getByText("Gasto total", { exact: true })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Lançar primeira despesa" })).toBeVisible();
       await page.locator("summary").filter({ hasText: "Ajustes da obra" }).click();
       await expect(page.getByRole("heading", { name: "Ajustes da obra", exact: true })).toBeVisible();
 

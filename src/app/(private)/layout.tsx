@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { CircleUserRound } from "lucide-react";
 import { LogoutButton } from "@/modules/auth/logout-button";
 import { getAuthClaims } from "@/lib/supabase/server";
 import { MobileNavigation } from "@/components/layout/mobile-navigation";
@@ -65,6 +66,9 @@ export default async function PrivateLayout({ children }: Readonly<{ children: R
           <div className="app-header-actions">
             <Link className="app-user-email" href="/conta" title={userEmail}>{userEmail ?? "Minha conta"}</Link>
             <ThemeSwitch />
+            <Link aria-label="Minha conta" className="app-header-account" href="/conta">
+              <CircleUserRound aria-hidden="true" size={20} />
+            </Link>
           </div>
         </header>
         <DraftSync />

@@ -156,6 +156,7 @@ test.describe("auditoria de frontend", () => {
         `/obras/${workId}/despesas`,
         `/obras/${workId}/despesas/nova`,
         expensePath,
+        `${expensePath}?editar=1`,
         `/obras/${workId}/categorias`,
         `/obras/${workId}/orcamento`,
         `/obras/${workId}/notas`,

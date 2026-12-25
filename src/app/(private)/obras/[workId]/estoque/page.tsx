@@ -30,7 +30,7 @@ export default async function StockPage({ params }: { params: Promise<{ workId: 
         <p className="ui-page-eyebrow">{work.name}</p>
         <h1 className="ui-page-title">Estoque</h1>
         <p className="ui-page-description">
-          Material comprado e o que sobrou na obra. Registre as entradas e as saídas; o que ficar abaixo do mínimo vai para a lista de compras.
+          O que ficar abaixo do mínimo vai para a lista de compras.
         </p>
       </div>
       {canEdit ? (

@@ -34,6 +34,17 @@ export async function uploadDocument(
   return attachWorkFile(db, ownerId, workId, { kind: "document", docType, title, expiresOn: expiresOn ?? undefined }, file);
 }
 
+/** Corrige título, tipo e validade; o arquivo não muda. Só o dono (RLS): sem permissão nenhuma linha volta. */
+export async function updateDocument(db: Db, id: string, input: unknown): Promise<ServiceResult> {
+  const parsed = documentInputSchema.safeParse(input);
+  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Dados inválidos");
+  const { workId, docType, title, expiresOn } = parsed.data;
+  const res = await db.from("work_files").update({ doc_type: docType, title, expires_on: expiresOn })
+    .eq("id", id).eq("work_id", workId).eq("kind", "document").select("id");
+  if (res.error || res.data.length === 0) return fail(GENERIC_ERROR);
+  return { ok: true, data: undefined };
+}
+
 export async function listDocuments(db: Db, workId: string, today = todayISO()): Promise<ServiceResult<DocumentRow[]>> {
   const res = await db
     .from("work_files")

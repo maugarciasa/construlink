@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Download } from "lucide-react";
+import { ThemeChoice } from "@/components/layout/theme-choice";
 import { Card } from "@/components/ui";
 import { getAuthUser } from "@/lib/supabase/server";
 import { DeleteAccountForm } from "@/modules/account/delete-account-form";
@@ -22,6 +23,11 @@ export default async function AccountPage() {
       </div>
 
       <InstallGuideCard />
+
+      <Card className="grid gap-3">
+        <h2 className="text-base font-bold">Tema</h2>
+        <ThemeChoice />
+      </Card>
 
       <Card className="grid gap-3">
         <h2 className="text-base font-bold">Exportar meus dados</h2>

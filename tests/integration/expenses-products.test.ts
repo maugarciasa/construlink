@@ -74,6 +74,11 @@ describe("expenses products standardization and consolidation", () => {
     expect(filteredByProduct?.totalCents).toBe(58000);
     expect(filteredByProduct?.expenses[0].items.length).toBeGreaterThan(0);
 
+    // a busca acha pelo produto da nota, sem acento nem maiúscula, e soma com os outros filtros
+    expect((await listExpensesFilteredPage(s.userA.client, s.workA, { search: "CIMENTO" }, 1))?.count).toBe(2);
+    expect((await listExpensesFilteredPage(s.userA.client, s.workA, { search: "cimento", productId: cimento.id }, 1))?.count).toBe(2);
+    expect(await listExpensesFilteredPage(s.userA.client, s.workA, { search: "cimento inexistente" }, 1)).toMatchObject({ count: 0, totalCents: 0 });
+
     // Edição altera itens e depois permite limpar
     const edited = await saveExpense(s.userA.client, s.userA.id, {
       id: first.data.id,

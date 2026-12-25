@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { ArrowRight, Building2 } from "lucide-react";
+import { ArrowRight, Building2, Plus } from "lucide-react";
 import { createSupabaseServerClient, getAuthClaims } from "@/lib/supabase/server";
 import { Badge, Card, LoadError } from "@/components/ui";
 import { formatBRL } from "@/lib/format";
+import { launchableWorks } from "@/modules/works/launchable";
 import { NewWorkDialog } from "@/modules/works/new-work-dialog";
 import { listWorkSpentTotals, loadWorkList } from "@/modules/works/queries";
 
@@ -27,6 +28,7 @@ export default async function WorksPage() {
   const totalsFailed = Boolean(totalsResult.error);
   const works = worksResult.data ?? [];
   const active = works.filter((work) => work.status !== "archived");
+  const canLaunch = new Set(launchableWorks(works, memberships ?? [], userId).map((work) => work.id));
   const archived = works.filter((work) => work.status === "archived");
 
   return (
@@ -59,15 +61,23 @@ export default async function WorksPage() {
               </div>
               <div>
                 <h2 className="text-xl font-bold tracking-tight">
-                  {/* O link do nome cobre o cartão inteiro; "Abrir" (relative) continua acima dele. */}
+                  {/* O link do nome cobre o cartão inteiro; as ações (relative) continuam acima dele. */}
                   <Link className="after:absolute after:inset-0 after:rounded-2xl" href={`/obras/${work.id}`}>{work.name}</Link>
                 </h2>
                 {launcherWorkIds.has(work.id) || totalsFailed ? null : <p className="mt-1 text-sm text-[var(--muted)]">Gasto total: <strong>{formatBRL(spentByWork.get(work.id) ?? 0)}</strong></p>}
               </div>
-              <Link className="relative inline-flex min-h-[44px] items-center gap-1.5 justify-self-start text-sm font-bold text-[var(--accent)]" href={`/obras/${work.id}`}>
-                <span>Abrir</span>
-                <ArrowRight aria-hidden="true" size={15} />
-              </Link>
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                <Link className="relative inline-flex min-h-[44px] items-center gap-1.5 text-sm font-bold text-[var(--accent)]" href={`/obras/${work.id}`}>
+                  <span>Abrir</span>
+                  <ArrowRight aria-hidden="true" size={15} />
+                </Link>
+                {canLaunch.has(work.id) ? (
+                  <Link aria-label={`Nova despesa em ${work.name}`} className="ui-button ui-button-secondary relative" href={`/obras/${work.id}/despesas/nova`}>
+                    <Plus aria-hidden="true" size={16} />
+                    <span>Nova despesa</span>
+                  </Link>
+                ) : null}
+              </div>
             </Card>
           ))}
         </div>

@@ -64,30 +64,37 @@ test.describe("regressões mobile", () => {
       expect(entries.data).toHaveLength(1);
     } finally { await owner.dispose(); }
   });
-  test("tema escolhido sincroniza a cor do navegador e persiste", async ({ page }) => {
+  test("tema segue o aparelho até ser escolhido em Minha conta, e a cor do navegador acompanha", async ({ page }) => {
     const owner = await createLocalE2EUser();
     try {
-      await page.emulateMedia({ colorScheme: "light" });
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.emulateMedia({ colorScheme: "dark" });
       await signIn(page, owner.email, owner.password);
       await expect(page).toHaveURL(/\/obras$/);
       await waitForPrivateHydration(page);
-      const toggle = page.getByRole("switch", { name: "Tema escuro" });
-      await expect(toggle).toHaveAttribute("aria-checked", "false");
-      await toggle.click();
-      await expect(toggle).toHaveAttribute("aria-checked", "true");
+      const html = page.locator("html");
       const colors = () => page.evaluate(() => Array.from(document.querySelectorAll('meta[name="theme-color"]')).map(meta => meta.getAttribute("content")));
+      await expect(html).toHaveAttribute("data-theme", "dark");
       await expect.poll(colors).toEqual(["#1b2631", "#1b2631"]);
-      await page.reload();
-      await expect(toggle).toHaveAttribute("aria-checked", "true");
-      await expect.poll(colors).toEqual(["#1b2631", "#1b2631"]);
-      await page.goto("/conta");
+      await page.emulateMedia({ colorScheme: "light" });
+      await expect(html).toHaveAttribute("data-theme", "light");
+      await expect.poll(colors).toEqual(["#f4f4f4", "#f4f4f4"]);
+
+      await expect(page.getByRole("switch", { name: "Tema escuro" })).toBeHidden();
+      await page.getByRole("banner").getByRole("link", { name: "Minha conta" }).click();
       await expect(page.getByRole("heading", { name: "Minha conta", exact: true })).toBeVisible();
+      await expect(page.getByRole("radio", { name: "Do aparelho" })).toBeChecked();
+      await page.getByText("Escuro", { exact: true }).click();
+      await expect(html).toHaveAttribute("data-theme", "dark");
+      await page.reload();
+      await expect(html).toHaveAttribute("data-theme", "dark");
+      await expect(page.getByRole("radio", { name: "Escuro" })).toBeChecked();
       await expect.poll(colors).toEqual(["#1b2631", "#1b2631"]);
-      await toggle.click();
+      await page.getByText("Do aparelho", { exact: true }).click();
+      await expect(html).toHaveAttribute("data-theme", "light");
       await expect.poll(colors).toEqual(["#f4f4f4", "#f4f4f4"]);
     } finally { await owner.dispose(); }
   });
-
 
   test("diálogo modal não deixa a página de fundo rolar", async ({ page }) => {
     const owner = await createLocalE2EUser();
@@ -216,6 +223,10 @@ test.describe("regressões mobile", () => {
     try {
       await signIn(page, owner.email, owner.password);
       const workId = await createWork(page, `Gráfico foco ${Date.now()}`);
+      // o gráfico só aparece depois do primeiro lançamento
+      const category = await owner.client.from("categories").select("id").eq("work_id", workId).limit(1).single();
+      const added = await owner.client.from("expenses").insert({ owner_id: owner.id, work_id: workId, category_id: category.data!.id, occurred_on: new Date().toISOString().slice(0, 10), amount_cents: 1000, description: "Frete", paid: true });
+      expect(added.error).toBeNull();
       await page.goto(`/obras/${workId}`);
       await waitForPrivateHydration(page);
       const chart = page.locator(".month-chart");

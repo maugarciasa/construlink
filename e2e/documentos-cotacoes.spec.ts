@@ -40,7 +40,10 @@ test.describe("documentos e cotações", () => {
       await page.getByLabel("Unidade").fill("sacos");
       await page.getByRole("button", { name: "Criar cotação" }).click();
       await expect(page.getByRole("heading", { name: "Cimento", level: 2 })).toBeVisible();
+      const newOffer = page.locator("summary").filter({ hasText: "Nova proposta" });
       for (const [supplier, total] of [["Depósito A", "1.900,00"], ["Depósito B", "1.750,00"]]) {
+        // a primeira já vem aberta; depois o formulário fica recolhido
+        if (!(await page.getByLabel("Fornecedor").isVisible())) await newOffer.click();
         await page.getByLabel("Fornecedor").fill(supplier);
         await page.getByLabel("Valor total (R$)").fill(total);
         await page.getByRole("button", { name: "Adicionar proposta" }).click();
@@ -51,6 +54,7 @@ test.describe("documentos e cotações", () => {
       await expect(offers.locator("tbody tr").first()).toContainText("Depósito B");
       await page.getByRole("button", { name: "Escolher proposta de Depósito B" }).click();
       await expect(offers.getByText("Escolhida")).toBeVisible();
+      await page.locator("summary").filter({ hasText: "Lançar como despesa" }).click();
       await page.getByRole("button", { name: "Lançar como despesa" }).click();
       await expect(page.getByRole("link", { name: "Lançada · despesa" })).toBeVisible();
 

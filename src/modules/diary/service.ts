@@ -19,6 +19,18 @@ export async function saveDiaryEntry(db: Db, ownerId: string, input: unknown): P
   return res.error ? fail(GENERIC_ERROR) : { ok: true, data: { id: res.data.id } };
 }
 
+/** Corrige o texto e os dados do registro; as fotos não mudam. Só o dono (RLS): sem permissão nenhuma linha volta. */
+export async function updateDiaryEntry(db: Db, id: string, input: unknown): Promise<ServiceResult> {
+  const parsed = diaryEntryInputSchema.safeParse(input);
+  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Dados inválidos");
+  const v = parsed.data;
+  const res = await db.from("work_diary_entries")
+    .update({ entry_on: v.entryOn, weather: v.weather, workers: v.workers, note: v.note, progress_pct: v.progressPct })
+    .eq("id", id).eq("work_id", v.workId).select("id");
+  if (res.error || res.data.length === 0) return fail(GENERIC_ERROR);
+  return { ok: true, data: undefined };
+}
+
 export async function listDiary(db: Db, workId: string, limit = 60): Promise<ServiceResult<DiaryEntry[]>> {
   const entries = await db.from("work_diary_entries")
     .select("id, entry_on, weather, workers, note, progress_pct, created_by")

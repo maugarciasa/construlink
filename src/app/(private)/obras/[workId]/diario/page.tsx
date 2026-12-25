@@ -41,7 +41,7 @@ export default async function DiaryPage({ params }: { params: Promise<{ workId: 
           title="Nenhum registro ainda"
         />
       ) : (
-        <DiaryList canDelete={active && role === "owner"} entries={entries} urls={urls} workId={work.id} />
+        <DiaryList canManage={active && role === "owner"} entries={entries} today={todayISO()} urls={urls} workId={work.id} />
       )}
     </div>
   );

@@ -644,7 +644,7 @@ isOneToOne: false
 { Args: { "p_category_id": string,"p_due_on": string,"p_occurred_on": string,"p_quote_id": string,"p_work_id": string }; Returns: string
                            },
 "list_expenses_filtered":
-{ Args: { "p_category_id"?: string,"p_month"?: string,"p_page"?: number,"p_product_id"?: string,"p_situation"?: string,"p_work_id": string }; Returns: Json
+{ Args: { "p_category_id"?: string,"p_month"?: string,"p_page"?: number,"p_product_id"?: string,"p_search"?: string,"p_situation"?: string,"p_work_id": string }; Returns: Json
                            },
 "list_expenses_page":
 { Args: { "p_category_id"?: string,"p_month"?: string,"p_page"?: number,"p_situation"?: string,"p_work_id": string }; Returns: Json

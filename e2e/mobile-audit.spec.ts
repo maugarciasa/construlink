@@ -98,6 +98,7 @@ test.describe("auditoria mobile de estados", () => {
       await signIn(page, owner.email, owner.password);
       const workId = await createWork(page, "Reforma da casa da família Albuquerque");
       await page.goto(`/obras/${workId}/categorias`);
+      await page.getByRole("button", { name: "Editar categoria Mão de obra" }).tap();
       const kind = page.getByLabel("Tipo de Mão de obra", { exact: true });
       expect.soft(await kind.evaluate((el) => {
         const select = el as HTMLSelectElement;

@@ -7,12 +7,20 @@ import { MAX_REQUEST_PHOTO_BYTES } from "@/modules/shared/receipt-limits";
 import { shrinkPhoto } from "@/modules/expenses/shrink-photo";
 import type { ActionState } from "@/modules/shared/result";
 import { keepFieldsOnSubmit, useSuccessKey } from "@/modules/shared/keep-fields";
-import { saveDiaryEntryAction } from "./actions";
+import { saveDiaryEntryAction, updateDiaryEntryAction } from "./actions";
+import type { DiaryEntry } from "./service";
 
 const MAX_PHOTOS = 6;
 
-export function DiaryForm({ workId, today }: { workId: string; today: string }) {
-  const [state, save, pending] = useActionState<ActionState, FormData>(saveDiaryEntryAction, {});
+/** Cria um registro ou, com `entry`, corrige os dados do que já existe (as fotos ficam como estão). */
+export function DiaryForm({ workId, today, entry, onSaved }: { workId: string; today: string; entry?: DiaryEntry; onSaved?: () => void }) {
+  const [state, save, pending] = useActionState<ActionState, FormData>(async (previous, formData) => {
+    if (!entry) return saveDiaryEntryAction(previous, formData);
+    const result = await updateDiaryEntryAction(previous, formData);
+    if (result.success) onSaved?.();
+    return result;
+  }, {});
+  const fieldId = (field: string) => `diary-${field}${entry ? `-${entry.id}` : ""}`;
   // Um id também indica que o registro já foi salvo no diário, mesmo se a foto falhar depois.
   const savedState = useMemo(() => ({ success: state.success ?? state.id }), [state]);
   const successKey = useSuccessKey(savedState);
@@ -52,13 +60,14 @@ export function DiaryForm({ workId, today }: { workId: string; today: string }) 
       onSubmit={keepFieldsOnSubmit(save)}
     >
       <input name="workId" type="hidden" value={workId} />
+      {entry ? <input name="id" type="hidden" value={entry.id} /> : null}
       <div className="grid gap-1.5">
-        <FieldLabel htmlFor="diary-date">Data</FieldLabel>
-        <Input defaultValue={today} id="diary-date" max={today} name="entryOn" required type="date" />
+        <FieldLabel htmlFor={fieldId("date")}>Data</FieldLabel>
+        <Input defaultValue={entry?.entryOn ?? today} id={fieldId("date")} max={today} name="entryOn" required type="date" />
       </div>
       <div className="grid gap-1.5">
-        <FieldLabel htmlFor="diary-weather">Clima</FieldLabel>
-        <select defaultValue="" id="diary-weather" name="weather">
+        <FieldLabel htmlFor={fieldId("weather")}>Clima</FieldLabel>
+        <select defaultValue={entry?.weather ?? ""} id={fieldId("weather")} name="weather">
           <option value="">Não informar</option>
           <option value="sol">Sol</option>
           <option value="nublado">Nublado</option>
@@ -68,19 +77,19 @@ export function DiaryForm({ workId, today }: { workId: string; today: string }) 
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div className="grid gap-1.5">
-          <FieldLabel htmlFor="diary-workers">Pessoas na obra</FieldLabel>
-          <Input enterKeyHint="next" id="diary-workers" inputMode="numeric" max={500} min={0} name="workers" step={1} type="number" />
+          <FieldLabel htmlFor={fieldId("workers")}>Pessoas na obra</FieldLabel>
+          <Input defaultValue={entry?.workers ?? ""} enterKeyHint="next" id={fieldId("workers")} inputMode="numeric" max={500} min={0} name="workers" step={1} type="number" />
         </div>
         <div className="grid gap-1.5">
-          <FieldLabel htmlFor="diary-progress">Andamento (%)</FieldLabel>
-          <Input enterKeyHint="next" id="diary-progress" inputMode="numeric" max={100} min={0} name="progressPct" step={1} type="number" />
+          <FieldLabel htmlFor={fieldId("progress")}>Andamento (%)</FieldLabel>
+          <Input defaultValue={entry?.progressPct ?? ""} enterKeyHint="next" id={fieldId("progress")} inputMode="numeric" max={100} min={0} name="progressPct" step={1} type="number" />
         </div>
       </div>
       <div className="grid gap-1.5">
-        <FieldLabel htmlFor="diary-note">O que foi feito</FieldLabel>
-        <textarea id="diary-note" maxLength={2000} name="note" required rows={4} />
+        <FieldLabel htmlFor={fieldId("note")}>O que foi feito</FieldLabel>
+        <textarea defaultValue={entry?.note} id={fieldId("note")} maxLength={2000} name="note" required rows={4} />
       </div>
-      <div className="grid gap-2">
+      {entry ? null : <div className="grid gap-2">
         <FieldLabel htmlFor="diary-photo">Fotos (opcional)</FieldLabel>
         <p className="text-sm text-[var(--muted)]">Até {MAX_PHOTOS} fotos.</p>
         <input
@@ -97,8 +106,8 @@ export function DiaryForm({ workId, today }: { workId: string; today: string }) 
           <span className="min-w-0 truncate">{(photoLabel.successKey === successKey && photoLabel.text) || "Fotografar ou escolher fotos"}</span>
         </label>
         {photoError ? <FieldError id="diary-photo-error">{photoError}</FieldError> : null}
-      </div>
-      {state.error ? <FieldError id="diary-error">{state.error}</FieldError> : null}
+      </div>}
+      {state.error ? <FieldError id={fieldId("error")}>{state.error}</FieldError> : null}
       {state.success ? <p className="text-sm text-[var(--muted)]" role="status">{state.success}</p> : null}
       <Button disabled={pending || preparing || Boolean(photoError)} type="submit" variant="primary">Salvar registro</Button>
     </form>

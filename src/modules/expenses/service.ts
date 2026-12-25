@@ -324,6 +324,7 @@ export interface ExpenseListFilters {
   categoryId?: string;
   situation?: "pagas" | "a-pagar";
   productId?: string;
+  search?: string;
 }
 
 export const EXPENSE_PAGE_SIZE = 50;
@@ -392,7 +393,7 @@ const productSummarySchema = z.object({
 });
 
 /** A página e seus agregados são calculados na mesma sessão/snapshot/RLS. Null é falha, não lista vazia. */
-export async function listExpensesPage(db: Db, workId: string, filters: Omit<ExpenseListFilters, "productId">, requestedPage = 1) {
+export async function listExpensesPage(db: Db, workId: string, filters: Omit<ExpenseListFilters, "productId" | "search">, requestedPage = 1) {
   const page = Number.isFinite(requestedPage) ? Math.min(2147483647, Math.max(1, Math.trunc(requestedPage))) : 1;
   const res = await db.rpc("list_expenses_page", {
     p_work_id: workId, p_month: filters.month || undefined, p_category_id: filters.categoryId,
@@ -403,7 +404,7 @@ export async function listExpensesPage(db: Db, workId: string, filters: Omit<Exp
   return parsed.success ? parsed.data : null;
 }
 
-/** Versão com filtro por produto e itens estruturados de cada despesa na página. */
+/** Versão com busca por texto, filtro por produto e itens estruturados de cada despesa na página. */
 export async function listExpensesFilteredPage(db: Db, workId: string, filters: ExpenseListFilters, requestedPage = 1) {
   const page = Number.isFinite(requestedPage) ? Math.min(2147483647, Math.max(1, Math.trunc(requestedPage))) : 1;
   const res = await db.rpc("list_expenses_filtered", {
@@ -413,6 +414,7 @@ export async function listExpensesFilteredPage(db: Db, workId: string, filters: 
     p_situation: filters.situation,
     p_product_id: filters.productId,
     p_page: page,
+    p_search: filters.search,
   });
   if (res.error) return null;
   const parsed = filteredExpensePageSchema.safeParse(res.data);
@@ -422,7 +424,7 @@ export async function listExpensesFilteredPage(db: Db, workId: string, filters: 
 export async function getWorkProductSummary(
   db: Db,
   workId: string,
-  filters: Omit<ExpenseListFilters, "productId">,
+  filters: Omit<ExpenseListFilters, "productId" | "search">,
 ): Promise<WorkProductSummary | null> {
   const res = await db.rpc("list_work_product_summary", {
     p_work_id: workId,

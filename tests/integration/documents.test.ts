@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createScenario, type Scenario } from "../helpers/scenario";
 import { acceptInvite, createInvite } from "@/modules/sharing/service";
-import { documentUrl, listDocuments, uploadDocument } from "@/modules/documents/service";
+import { documentUrl, listDocuments, updateDocument, uploadDocument } from "@/modules/documents/service";
 import { signedWorkFileUrls, WORK_FILES_BUCKET } from "@/modules/documents/work-files";
 
 const PDF = new TextEncoder().encode("%PDF-1.4\n%%EOF");
@@ -40,6 +40,19 @@ describe("documentos da obra", () => {
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(PDF);
     // acompanhante só lê
     expect((await uploadDocument(s.userB.client, s.userA.id, input({ title: "Do acompanhante" }), { bytes: PDF, mimeType: "application/pdf" })).ok).toBe(false);
+  });
+
+  it("dono corrige título, tipo e validade sem trocar o arquivo; acompanhante não corrige", async () => {
+    const list = await listDocuments(s.userA.client, s.workA);
+    if (!list.ok) throw new Error(list.error);
+    const id = list.data[0].id;
+    const change = input({ docType: "contrato", title: "Contrato revisado", expiresOn: null });
+    expect((await updateDocument(s.userB.client, id, change)).ok).toBe(false);
+    expect((await updateDocument(s.userA.client, id, { ...change, title: "" })).ok).toBe(false);
+    expect((await updateDocument(s.userA.client, id, change)).ok).toBe(true);
+    const after = await listDocuments(s.userA.client, s.workA);
+    expect(after.ok && after.data.map((d) => [d.docType, d.title, d.expiresOn, d.path])).toEqual([["contrato", "Contrato revisado", null, path]]);
+    expect((await updateDocument(s.userA.client, id, input())).ok).toBe(true);
   });
 
   it("lançador não lista nem envia; estranho não lista", async () => {

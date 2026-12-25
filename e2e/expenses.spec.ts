@@ -46,12 +46,15 @@ test.describe("despesas da obra", () => {
 
       await page.goto(`/obras/${workId}/despesas`);
       await page.getByRole("link", { name: "Cimento CP-II" }).click();
+      await expect(page.getByRole("heading", { name: "Cimento CP-II", level: 1 })).toBeVisible();
+      await page.getByRole("link", { name: "Editar", exact: true }).click();
       await page.getByLabel("Valor (R$)").fill("2.000,00");
       await page.getByRole("button", { name: "Salvar despesa" }).click();
       await expect(page).toHaveURL(new RegExp(`/obras/${workId}/despesas$`));
       await expect(page.getByText(/R\$\s*2\.000,00/).first()).toBeVisible();
 
       await page.getByRole("link", { name: "Cimento CP-II" }).click();
+      await page.getByRole("link", { name: "Editar", exact: true }).click();
       await page.getByRole("button", { name: "Excluir despesa" }).click();
       await page.getByRole("dialog").getByRole("button", { name: "Excluir despesa" }).click();
       await expect(page).toHaveURL(new RegExp(`/obras/${workId}/despesas$`));
@@ -138,6 +141,8 @@ test.describe("despesas da obra", () => {
       await expect(page.getByRole("link", { name: "Pedreiro (3/3)" })).toBeVisible();
 
       await page.getByRole("link", { name: "Pedreiro (2/3)" }).click();
+      await expect(page.getByText("2 de 3", { exact: true })).toBeVisible();
+      await page.getByRole("link", { name: "Editar", exact: true }).click();
       await expect(page.getByText("Parcela 2 de 3.")).toBeVisible();
       await expect(page.getByLabel("Vencimento")).toHaveValue("2026-12-10");
       await expect(page.getByLabel("Parcelas")).toHaveCount(0);

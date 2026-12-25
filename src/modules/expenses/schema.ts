@@ -9,6 +9,9 @@ const optionalText = (max: number) =>
     .optional()
     .transform((value) => (value ? value : undefined));
 
+/** Limite do texto da busca, igual ao de `list_expenses_filtered` no banco. */
+export const MAX_EXPENSE_SEARCH = 100;
+
 const threeDecimals = (n: number) => Math.abs(n * 1000 - Math.round(n * 1000)) < 1e-6;
 
 export { PAYMENT_METHODS } from "./payment-methods";

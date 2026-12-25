@@ -120,7 +120,6 @@ export function ExpenseForm({
   values,
   receipts = [],
   canDelete = true,
-  paymentIsPrimary = false,
   canMarkPaid = true,
 }: {
   workId: string;
@@ -135,8 +134,6 @@ export function ExpenseForm({
   receipts?: { id: string; url: string; mimeType: string }[];
   /** Excluir despesa e remover nota: só o dono (o lançador só cria e edita). */
   canDelete?: boolean;
-  /** Despesa parcial com saldo: o CTA primário é "Registrar pagamento" (acima), então salvar vira secundário. */
-  paymentIsPrimary?: boolean;
   /** Quem lança não marca como paga: o estado inicial é "a pagar". */
   canMarkPaid?: boolean;
 }) {
@@ -799,7 +796,7 @@ export function ExpenseForm({
               Esta despesa já foi salva. Valor e pagamento ficam bloqueados enquanto você reenvia a foto ou ajusta outros campos.
             </p>
             {Number(fields.installments) > 1 ? (
-              <Link className="inline-flex min-h-11 items-center font-semibold text-[var(--accent)] underline justify-self-start" href={`/obras/${workId}/despesas/${expenseId}`}>
+              <Link className="inline-flex min-h-11 items-center font-semibold text-[var(--accent)] underline justify-self-start" href={`/obras/${workId}/despesas/${expenseId}?editar=1`}>
                 Abrir parcela 1 para anexar a foto
               </Link>
             ) : null}
@@ -1109,7 +1106,7 @@ export function ExpenseForm({
               className={`w-full sm:w-auto ${editing ? "" : "flex-[1.15_1_7.5rem] sm:flex-none"}`}
               disabled={saving || photos.preparingPhotos || !hasCategories}
               type="submit"
-              variant={paymentIsPrimary ? "secondary" : "primary"}
+              variant="primary"
             >
               {saving ? "Salvando…" : photos.preparingPhotos ? "Preparando fotos…" : "Salvar despesa"}
             </Button>

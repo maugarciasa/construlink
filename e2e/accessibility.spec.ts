@@ -68,12 +68,14 @@ test.describe("design system responsivo e acessível", () => {
       await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
 
       for (const width of widths) {
-        await page.setViewportSize({ width, height: 900 });
         for (const theme of ["light", "dark"] as const) {
+          // o botão de tema só existe no computador; no celular a escolha fica em Minha conta
+          await page.setViewportSize({ width: 1440, height: 900 });
           const themeSwitch = page.getByRole("switch", { name: "Tema escuro" });
           if ((await themeSwitch.getAttribute("aria-checked")) !== String(theme === "dark")) {
             await themeSwitch.click();
           }
+          await page.setViewportSize({ width, height: 900 });
           await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
           await expect(page.locator("body")).toHaveCSS("background-color", theme === "light" ? "rgb(244, 244, 244)" : "rgb(27, 38, 49)");
           const contrast = await readThemeContrast(page);
@@ -154,6 +156,7 @@ test.describe("design system responsivo e acessível", () => {
       await page.evaluate(() => localStorage.setItem("construlink-theme", "dark"));
       await page.reload();
       await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+      await page.setViewportSize({ width: 1440, height: 900 });
       await expect(page.getByRole("switch", { name: "Tema escuro" })).toHaveAttribute("aria-checked", "true");
     } finally {
       await owner.dispose();

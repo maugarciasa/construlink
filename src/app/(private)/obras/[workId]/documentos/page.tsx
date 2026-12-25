@@ -42,7 +42,7 @@ export default async function DocumentsPage({ params }: { params: Promise<{ work
           title="Nenhum documento ainda"
         />
       ) : (
-        <DocumentList canDelete={canEdit} documents={documents} urls={urls} urlsExpireAt={urlsExpireAt} workId={work.id} />
+        <DocumentList canManage={canEdit} documents={documents} urls={urls} urlsExpireAt={urlsExpireAt} workId={work.id} />
       )}
     </div>
   );

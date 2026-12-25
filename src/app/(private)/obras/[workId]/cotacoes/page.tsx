@@ -35,7 +35,7 @@ export default async function QuotesPage({ params }: { params: Promise<{ workId:
         <p className="ui-page-eyebrow">{work.name}</p>
         <h1 className="ui-page-title">Cotações</h1>
         <p className="ui-page-description">
-          Compare os orçamentos dos fornecedores antes de comprar. A proposta escolhida pode virar uma despesa a pagar.
+          Compare os fornecedores antes de comprar.
         </p>
       </div>
 

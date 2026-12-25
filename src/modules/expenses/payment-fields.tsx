@@ -7,9 +7,6 @@ import { installmentSummary } from "./form-helpers";
 
 const QUICK_INSTALLMENTS = ["2", "3", "6", "12"] as const;
 
-const choice =
-  "flex min-h-11 min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[var(--input-border)] bg-[var(--surface)] px-1.5 py-1.5 text-center text-xs sm:text-sm font-semibold transition-colors has-checked:border-[var(--action)] has-checked:bg-[var(--surface-soft)] has-checked:text-[var(--accent)] has-focus-visible:outline has-focus-visible:outline-[3px] has-focus-visible:outline-offset-2 has-focus-visible:outline-[var(--focus)]";
-
 /**
  * Já paguei / Vou pagar depois / Vou pagar aos poucos. Envia `paid` ("1", "0" ou "p"), `dueOn`
  * e, só na criação e fora do modo parcial, `installments`.
@@ -62,16 +59,16 @@ export function PaymentFields({
       <legend className="field-label mb-1">Pagamento</legend>
       <div className={canMarkPaid ? "grid grid-cols-1 min-[360px]:grid-cols-3 gap-1.5" : "grid grid-cols-1 min-[360px]:grid-cols-2 gap-1.5"}>
         {canMarkPaid ? (
-          <label className={choice}>
+          <label className="choice-pill">
             <input className="max-lg:sr-only" checked={paid && !partial} {...fieldErrorProps(state, "paid", "expense-error")} name="paid" onChange={() => { onPaidChange(true); onPartialChange(false); }} type="radio" value="1" />
             <span>Já paguei</span>
           </label>
         ) : null}
-        <label className={choice}>
+        <label className="choice-pill">
           <input className="max-lg:sr-only" checked={later} {...fieldErrorProps(state, "paid", "expense-error")} name="paid" onChange={() => { onPaidChange(false); onPartialChange(false); }} type="radio" value="0" />
           <span>Vou pagar depois</span>
         </label>
-        <label className={choice}>
+        <label className="choice-pill">
           <input className="max-lg:sr-only" checked={partial} {...fieldErrorProps(state, "paid", "expense-error")} name="paid" onChange={() => { onPaidChange(false); onPartialChange(true); }} type="radio" value="p" />
           <span>Vou pagar aos poucos</span>
         </label>
@@ -118,7 +115,7 @@ export function PaymentFields({
                     aria-pressed={installments === n}
                     className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border px-2 text-xs font-semibold tabular-nums transition-colors ${
                       installments === n
-                        ? "border-[var(--action)] bg-[var(--surface-soft)] text-[var(--accent)]"
+                        ? "border-[var(--action)] bg-[var(--action)] text-white"
                         : "border-[var(--input-border)] bg-[var(--surface)] text-[var(--text)]"
                     }`}
                     key={n}

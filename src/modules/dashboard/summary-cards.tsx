@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import { Badge, Card, LoadError, NumericText } from "@/components/ui";
 import { formatBRL, formatDateBR } from "@/lib/format";
 import type { PayablesSummary, PendingExpense } from "./payables";
+import type { CategoryForecast } from "./overrun";
+import { OverrunList } from "./overrun-card";
 import type { Projection } from "./projection";
 
 /** Cartão de total: o valor encolhe com a largura do cartão (container query) para caber R$ 1.234.567,89 no celular. */
@@ -89,7 +91,8 @@ export function PayablesCard({ workId, payables }: { workId: string; payables: P
   );
 }
 
-export function ProjectionCard({ projection, budgetCents, expectedEndOn }: { projection: Projection; budgetCents: number; expectedEndOn: string }) {
+/** Custo final estimado e, logo abaixo, as categorias que puxam o estouro: um cartão em vez de dois. */
+export function ProjectionCard({ projection, budgetCents, expectedEndOn, critical = [] }: { projection: Projection; budgetCents: number; expectedEndOn: string; critical?: CategoryForecast[] }) {
   const over = projection.projectedCents - budgetCents;
   return (
     <Card aria-labelledby="projection-title" className="grid gap-2" role="region">
@@ -111,6 +114,12 @@ export function ProjectionCard({ projection, budgetCents, expectedEndOn }: { pro
       ) : (
         <p className="text-sm text-[var(--muted)]">Sem orçamento para comparar.</p>
       )}
+      {critical.length ? (
+        <div className="mt-1 grid gap-2">
+          <h3 className="text-sm font-semibold text-[var(--muted)]">Categorias no limite</h3>
+          <OverrunList critical={critical} />
+        </div>
+      ) : null}
     </Card>
   );
 }
