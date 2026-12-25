@@ -5,40 +5,42 @@ import { Button, FieldError, FieldLabel, Input } from "@/components/ui";
 import type { ActionState } from "@/modules/shared/result";
 import { keepFieldsOnSubmit, useSuccessKey } from "@/modules/shared/keep-fields";
 import { savePhaseAction } from "./actions";
+import type { Phase } from "./service";
 
-export function PhaseForm({ workId, names }: { workId: string; names: string[] }) {
-  const [state, save, pending] = useActionState<ActionState, FormData>(savePhaseAction, {});
+/** Cria uma fase ou, com `phase`, edita a que já existe. */
+export function PhaseForm({ workId, phase, onSaved }: { workId: string; phase?: Phase; onSaved?: () => void }) {
+  const [state, save, pending] = useActionState<ActionState, FormData>(async (previous, formData) => {
+    const result = await savePhaseAction(previous, formData);
+    if (result.success) onSaved?.();
+    return result;
+  }, {});
   const successKey = useSuccessKey(state);
+  const id = (field: string) => `phase-${field}${phase ? `-${phase.id}` : ""}`;
   return (
-    <>
-      <p className="mb-3 text-sm text-[var(--muted)]">Usar o nome de uma fase que já existe atualiza as datas e o andamento dela.</p>
-      <form action={save} className="grid gap-3" key={successKey} onSubmit={keepFieldsOnSubmit(save)}>
-        <input name="workId" type="hidden" value={workId} />
+    <form action={save} className="grid gap-3" key={successKey} onSubmit={keepFieldsOnSubmit(save)}>
+      <input name="workId" type="hidden" value={workId} />
+      {phase ? <input name="id" type="hidden" value={phase.id} /> : null}
+      <div className="grid gap-1.5">
+        <FieldLabel htmlFor={id("name")}>Fase</FieldLabel>
+        <Input autoComplete="off" defaultValue={phase?.name} enterKeyHint="next" id={id("name")} maxLength={80} name="name" required />
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
         <div className="grid gap-1.5">
-          <FieldLabel htmlFor="phase-name">Fase</FieldLabel>
-          <Input autoComplete="off" enterKeyHint="next" id="phase-name" list="phase-names" maxLength={80} name="name" required />
-          <datalist id="phase-names">
-            {names.map((name) => <option key={name} value={name} />)}
-          </datalist>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="grid gap-1.5">
-            <FieldLabel htmlFor="phase-start">Início previsto</FieldLabel>
-            <Input enterKeyHint="next" id="phase-start" name="plannedStart" required type="date" />
-          </div>
-          <div className="grid gap-1.5">
-            <FieldLabel htmlFor="phase-end">Fim previsto</FieldLabel>
-            <Input enterKeyHint="next" id="phase-end" name="plannedEnd" required type="date" />
-          </div>
+          <FieldLabel htmlFor={id("start")}>Início previsto</FieldLabel>
+          <Input defaultValue={phase?.plannedStart} enterKeyHint="next" id={id("start")} name="plannedStart" required type="date" />
         </div>
         <div className="grid gap-1.5">
-          <FieldLabel htmlFor="phase-percent">Andamento (%)</FieldLabel>
-          <Input defaultValue="0" enterKeyHint="done" id="phase-percent" inputMode="numeric" max={100} min={0} name="percentDone" step={1} type="number" />
+          <FieldLabel htmlFor={id("end")}>Fim previsto</FieldLabel>
+          <Input defaultValue={phase?.plannedEnd} enterKeyHint="next" id={id("end")} name="plannedEnd" required type="date" />
         </div>
-        {state.error ? <FieldError id="phase-error">{state.error}</FieldError> : null}
-        {state.success ? <p className="text-sm text-[var(--muted)]" role="status">{state.success}</p> : null}
-        <Button disabled={pending} type="submit" variant="primary">Salvar fase</Button>
-      </form>
-    </>
+      </div>
+      <div className="grid gap-1.5">
+        <FieldLabel htmlFor={id("percent")}>Andamento (%)</FieldLabel>
+        <Input defaultValue={phase?.percentDone ?? 0} enterKeyHint="done" id={id("percent")} inputMode="numeric" max={100} min={0} name="percentDone" step={1} type="number" />
+      </div>
+      {state.error ? <FieldError id={id("error")}>{state.error}</FieldError> : null}
+      {state.success ? <p className="text-sm text-[var(--muted)]" role="status">{state.success}</p> : null}
+      <Button disabled={pending} type="submit" variant="primary">Salvar fase</Button>
+    </form>
   );
 }

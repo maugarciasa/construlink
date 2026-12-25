@@ -29,6 +29,7 @@ import {
   saveBudgetItemAction,
   saveCategoryAction,
   saveExpenseAction,
+  undoExpensePaidAction,
 } from "@/modules/expenses/actions";
 import { NOT_SIGNED_IN } from "@/modules/shared/result";
 import { READ_ONLY_ERROR } from "@/modules/sharing/invite";
@@ -52,6 +53,7 @@ const ownerActions: [string, Action, Record<string, string>][] = [
   ["deleteExpense", deleteExpenseAction, { workId: WORK, expenseId: EXPENSE }],
   ["removeReceipt", removeReceiptAction, { workId: WORK, receiptId: RECEIPT }],
   ["markExpensePaid", markExpensePaidAction, { workId: WORK, expenseId: EXPENSE }],
+  ["undoExpensePaid", (_prev, data) => undoExpensePaidAction(String(data.get("workId")), String(data.get("expenseId"))), { workId: WORK, expenseId: EXPENSE }],
   ["registerPayment", registerPaymentAction, { workId: WORK, expenseId: EXPENSE, requestKey: REQUEST, amount: "10,00", paidOn: "2026-10-07" }],
   ["reversePayment", reversePaymentAction, { workId: WORK, paymentId: PAYMENT }],
   ["saveCategory", saveCategoryAction, { workId: WORK, name: "Material", kind: "material" }],

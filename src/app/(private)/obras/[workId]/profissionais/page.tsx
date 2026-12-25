@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { Badge, Disclosure, EmptyState, NumericText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
+import { Badge, Disclosure, EmptyState, LoadError, NumericText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
 import { formatBRL } from "@/lib/format";
 import { listCounterparties } from "@/modules/expenses/service";
 import { AgreementForm } from "@/modules/professionals/agreement-form";
@@ -38,7 +38,7 @@ export default async function ProfessionalsPage({ params }: { params: Promise<{ 
         </div>
       ) : null}
       {!result.ok ? (
-        <p className="text-sm text-[var(--danger-text)]" role="alert">{result.error}</p>
+        <LoadError>Não foi possível carregar os profissionais.</LoadError>
       ) : rows.length === 0 ? (
         <EmptyState
           description={canEdit ? "Lance despesas em uma categoria de mão de obra ou combine um valor acima." : "Ainda não há despesas de mão de obra nesta obra."}

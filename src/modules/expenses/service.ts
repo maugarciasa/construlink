@@ -16,7 +16,7 @@ import {
 } from "./schema";
 
 // 23503 on expenses: the category or the work was deleted in another tab.
-const EXPENSE_ERRORS = { "23503": "A categoria ou a obra não existe mais. Recarregue a página." };
+const EXPENSE_ERRORS = { "23503": "A categoria ou a obra não existe mais. Volte e abra a despesa de novo." };
 // hints do gatilho que derivam paid/paid_cents (migration de pagamento parcial)
 const EXPENSE_HINT_ERRORS: Record<string, string> = {
   amount_below_paid: "O valor total não pode ficar abaixo do que já foi pago.",
@@ -206,9 +206,9 @@ export async function deleteExpense(db: Db, expenseId: string): Promise<ServiceR
   return { ok: true, data: undefined };
 }
 
-/** Marca como paga; RLS garante que só o dono altera. Repetir não é erro. Despesa parcial não passa por aqui: o saldo é dos pagamentos. */
-export async function markExpensePaid(db: Db, expenseId: string): Promise<ServiceResult> {
-  const res = await db.from("expenses").update({ paid: true }).eq("id", expenseId).eq("partial", false).select("id");
+/** Marca como paga, ou desfaz com `paid: false`; RLS garante que só o dono altera. Repetir não é erro. Despesa parcial não passa por aqui: o saldo é dos pagamentos. */
+export async function markExpensePaid(db: Db, expenseId: string, paid = true): Promise<ServiceResult> {
+  const res = await db.from("expenses").update({ paid }).eq("id", expenseId).eq("partial", false).select("id");
   if (res.error || res.data.length === 0) return fail(GENERIC_ERROR);
   return { ok: true, data: undefined };
 }

@@ -4,6 +4,7 @@ import { useActionState, useRef } from "react";
 import { Trash2 } from "lucide-react";
 import { Button, ConfirmDialog, FieldError, FieldLabel, Input } from "@/components/ui";
 import { useDraftUser } from "@/modules/expenses/draft-user";
+import { clearExpenseDrafts } from "@/modules/expenses/expense-form-draft";
 import { clearDrafts } from "@/modules/expenses/offline-queue";
 import { clearPwaShellCache } from "@/modules/pwa/runtime";
 import { deleteAccountAction, type DeleteAccountState } from "./actions";
@@ -16,7 +17,10 @@ export function DeleteAccountForm() {
     const result = await deleteAccountAction(previous, formData);
     if (result.deleted) {
       // same cleanup as Sair: drafts and cached private shell do not outlive the account
-      if (userId) await clearDrafts(userId).catch(() => undefined);
+      if (userId) {
+        clearExpenseDrafts(userId);
+        await clearDrafts(userId).catch(() => undefined);
+      }
       await clearPwaShellCache().catch(() => undefined);
       // Full navigation clears cached private RSC data at an authentication boundary.
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- navegação completa de propósito (router.push manteria o cache RSC privado); o destino é fixo

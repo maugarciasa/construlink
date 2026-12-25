@@ -1,14 +1,16 @@
 import { Badge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
 import { formatDateBR } from "@/lib/format";
 import { DeleteDocument } from "./delete-document";
+import { OpenDocument } from "./open-document";
 import { DOC_TYPE_LABEL } from "./schema";
 import type { DocumentRow } from "./service";
 
-/** Server Component: `urls` vem de signedWorkFileUrls (60 s), pedido só para os caminhos que a RLS deixou ler. */
-export function DocumentList({ workId, documents, urls, canDelete }: {
+/** Server Component: `urls` vem de signedWorkFileUrls, pedido só para os caminhos que a RLS deixou ler. */
+export function DocumentList({ workId, documents, urls, urlsExpireAt, canDelete }: {
   workId: string;
   documents: DocumentRow[];
   urls: Record<string, string>;
+  urlsExpireAt: number;
   canDelete: boolean;
 }) {
   return (
@@ -39,11 +41,7 @@ export function DocumentList({ workId, documents, urls, canDelete }: {
               )}
             </TableCell>
             <TableCell label="Arquivo">
-              {urls[doc.path] ? (
-                <a aria-label={`Abrir ${doc.title}`} className="underline" href={urls[doc.path]} rel="noreferrer" target="_blank">Abrir</a>
-              ) : (
-                <span className="text-[var(--muted)]">Indisponível</span>
-              )}
+              <OpenDocument expiresAt={urlsExpireAt} id={doc.id} title={doc.title} url={urls[doc.path]} workId={workId} />
             </TableCell>
             {canDelete ? (
               <TableCell data-actions label="Ações">

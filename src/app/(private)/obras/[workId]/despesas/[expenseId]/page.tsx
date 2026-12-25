@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { z } from "zod";
-import { NumericText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
+import { LoadError, NumericText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
 import { centsToInput, formatBRL, formatDateBR, todayISO } from "@/lib/format";
 import { ExpenseForm } from "@/modules/expenses/expense-form";
 import { PaymentForm } from "@/modules/expenses/payment-form";
@@ -40,14 +40,14 @@ export default async function EditExpensePage({
   if (!expense.data) notFound();
   const e = expense.data;
   const receiptError = receipts.failed ? (
-    <p className="field-error" role="alert">Não foi possível carregar as notas. Tente novamente.</p>
+    <LoadError>Não foi possível carregar as notas.</LoadError>
   ) : null;
   // Histórico só para quem vê valores (o lançador não vê); null em qualquer outro caso.
   const history = canSeeMoney(role) ? payments : null;
   // Falha ao ler o histórico de despesa parcial: avisa e não libera excluir (pode haver pagamentos).
   const historyFailed = canSeeMoney(role) && e.partial && payments === null;
   const historyError = historyFailed ? (
-    <p className="field-error" role="alert">Não foi possível carregar o histórico de pagamentos. Recarregue a página.</p>
+    <LoadError>Não foi possível carregar o histórico de pagamentos.</LoadError>
   ) : null;
   const paymentSummary = { id: e.id, amount_cents: e.amount_cents, paid_cents: e.paid_cents };
 
@@ -89,7 +89,7 @@ export default async function EditExpensePage({
           ))}
         </dl>
         {items === null ? (
-          <p className="field-error" role="alert">Não foi possível carregar os produtos. Recarregue a página.</p>
+          <LoadError>Não foi possível carregar os produtos.</LoadError>
         ) : items.length > 0 ? (
           <div className="grid gap-2">
             <h2 className="text-base font-bold text-[var(--text)]">Produtos detalhados</h2>

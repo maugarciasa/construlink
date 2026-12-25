@@ -20,7 +20,7 @@ vi.mock("@/modules/works/queries", () => ({
   listCategories: vi.fn(async () => ({ data: [] })),
   loadWorkData: vi.fn(async (_id, loader) => ({ work: { id: "work", name: "Casa", status: "active" }, role: h.role, data: await loader({}) })),
 }));
-vi.mock("@/modules/expenses/mark-paid-button", () => ({ MarkPaidButton: () => null, PaidNotice: () => null }));
+vi.mock("@/modules/expenses/mark-paid-button", () => ({ MarkPaidButton: () => null }));
 import ExpensesPage from "@/app/(private)/obras/[workId]/despesas/page";
 const item = {
   id: "expense",

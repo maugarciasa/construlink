@@ -36,7 +36,7 @@ describe("expenses service", () => {
     expect((await deleteCategory(s.userA.client, cat.data.id)).ok).toBe(true);
     expect(await saveExpense(s.userA.client, s.userA.id, { ...base(), categoryId: cat.data.id })).toEqual({
       ok: false,
-      error: "A categoria ou a obra não existe mais. Recarregue a página.",
+      error: "A categoria ou a obra não existe mais. Volte e abra a despesa de novo.",
     });
   });
 

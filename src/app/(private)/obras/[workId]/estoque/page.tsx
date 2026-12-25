@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Badge, Card, CardContent, CardHeader, Disclosure, EmptyState, NumericText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
+import { Badge, Card, CardContent, CardHeader, Disclosure, EmptyState, LoadError, NumericText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
 import { formatDateBR, todayISO } from "@/lib/format";
 import { quantityText } from "@/modules/quotes/service";
 import { shoppingList, stockLevel } from "@/modules/stock/balance";
@@ -40,10 +40,10 @@ export default async function StockPage({ params }: { params: Promise<{ workId: 
           </Disclosure>
         </div>
       ) : null}
-      {canEdit && !expenses.ok ? <p className="field-error" role="alert">Não foi possível carregar as despesas para vincular. Recarregue a página.</p> : null}
-      {!moves.ok ? <p className="field-error" role="alert">Não foi possível carregar as movimentações. Recarregue a página.</p> : null}
+      {canEdit && !expenses.ok ? <LoadError>Não foi possível carregar as despesas para vincular.</LoadError> : null}
+      {!moves.ok ? <LoadError>Não foi possível carregar as movimentações.</LoadError> : null}
       {!result.ok ? (
-        <p className="text-sm text-[var(--danger-text)]" role="alert">{result.error}</p>
+        <LoadError>Não foi possível carregar o estoque.</LoadError>
       ) : items.length === 0 ? (
         <EmptyState
           description={canEdit ? "Cadastre os materiais da obra com a quantidade mínima de cada um." : "Ainda não há itens no estoque desta obra."}

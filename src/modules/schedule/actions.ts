@@ -17,6 +17,7 @@ export async function savePhaseAction(_prev: ActionState, formData: FormData): P
   if (await isArchivedWork(s.db, workId)) return { error: ARCHIVED_WORK_ERROR };
   const percent = formText(formData, "percentDone").trim();
   const result = await savePhase(s.db, s.userId, {
+    id: formText(formData, "id") || undefined,
     workId,
     name: formText(formData, "name"),
     plannedStart: formText(formData, "plannedStart"),

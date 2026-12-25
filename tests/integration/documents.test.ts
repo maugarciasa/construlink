@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createScenario, type Scenario } from "../helpers/scenario";
 import { acceptInvite, createInvite } from "@/modules/sharing/service";
-import { listDocuments, uploadDocument } from "@/modules/documents/service";
+import { documentUrl, listDocuments, uploadDocument } from "@/modules/documents/service";
 import { signedWorkFileUrls, WORK_FILES_BUCKET } from "@/modules/documents/work-files";
 
 const PDF = new TextEncoder().encode("%PDF-1.4\n%%EOF");
@@ -57,6 +57,26 @@ describe("documentos da obra", () => {
 
     const stranger = await s.addUser();
     expect(await listDocuments(stranger.client, s.workA)).toEqual({ ok: true, data: [] });
+  });
+
+  it("documentUrl dá um link novo a quem pode ler e recusa os demais", async () => {
+    const list = await listDocuments(s.userA.client, s.workA);
+    const id = list.ok ? list.data[0].id : "";
+    for (const reader of [s.userA, s.userB]) {
+      const res = await documentUrl(reader.client, s.workA, id);
+      if (!res.ok) throw new Error(res.error);
+      expect(new Uint8Array(await (await fetch(res.data.url)).arrayBuffer())).toEqual(PDF);
+    }
+    const stranger = await s.addUser();
+    const launcher = await s.addUser();
+    const invite = await createInvite(s.userA.client, s.workA, "launcher");
+    if (!invite.ok) throw new Error(invite.error);
+    expect((await acceptInvite(launcher.client, invite.data.token)).ok).toBe(true);
+    for (const refused of [stranger, launcher]) {
+      expect(await documentUrl(refused.client, s.workA, id)).toEqual({ ok: false, error: "Documento não encontrado." });
+    }
+    // documento de outra obra não sai pela obra errada
+    expect((await documentUrl(s.userA.client, s.workB, id)).ok).toBe(false);
   });
 
   it("recusa 16 MiB, .exe renomeado para .pdf e caminho com ../ sem gravar no Storage", async () => {

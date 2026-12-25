@@ -3,12 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { formText } from "@/lib/form";
+import { getSession } from "@/lib/supabase/server";
 import { normalizeScanMimeType } from "@/modules/assistant/receipt-workflow";
 import { MAX_RECEIPT_BYTES } from "@/modules/shared/receipt-limits";
 import { ARCHIVED_WORK_ERROR, isArchivedWork } from "@/modules/works/archived";
-import { type ActionState } from "@/modules/shared/result";
+import { type ActionState, NOT_SIGNED_IN, type ServiceResult } from "@/modules/shared/result";
 import { requireWorkRole } from "@/modules/sharing/guard";
-import { uploadDocument } from "./service";
+import { documentUrl, uploadDocument } from "./service";
 import { deleteWorkFile } from "./work-files";
 
 // Documentos são só do dono: acompanhante só lê e lançador nem vê a página.
@@ -39,10 +40,19 @@ export async function uploadDocumentAction(_prev: ActionState, formData: FormDat
   return { success: "Documento enviado", id: result.data.id };
 }
 
-const deleteSchema = z.object({ workId: z.uuid(), id: z.uuid() });
+const documentRefSchema = z.object({ workId: z.uuid(), id: z.uuid() });
+
+/** Leitura: vale também para o acompanhante, e a RLS decide. */
+export async function documentUrlAction(workId: string, id: string): Promise<ServiceResult<{ url: string }>> {
+  const parsed = documentRefSchema.safeParse({ workId, id });
+  if (!parsed.success) return { ok: false, error: "Documento não encontrado." };
+  const s = await getSession();
+  if (!s) return { ok: false, error: NOT_SIGNED_IN.error ?? "Entre na sua conta." };
+  return documentUrl(s.db, parsed.data.workId, parsed.data.id);
+}
 
 export async function deleteDocumentAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const parsed = deleteSchema.safeParse({ workId: formText(formData, "workId"), id: formText(formData, "id") });
+  const parsed = documentRefSchema.safeParse({ workId: formText(formData, "workId"), id: formText(formData, "id") });
   if (!parsed.success) return { error: "Documento não encontrado" };
   const { workId, id } = parsed.data;
   const s = await requireWorkRole(workId, "owner");

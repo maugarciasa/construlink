@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
-import { Badge, EmptyState, NumericText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
+import { Badge, EmptyState, LoadError, NumericText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
 import { formatBRL, formatDateBR } from "@/lib/format";
 import { inviteAcceptedNotice } from "@/modules/sharing/invite";
 import type { Db } from "@/modules/shared/result";
@@ -42,7 +42,7 @@ export async function LauncherHome({ db, work, accepted }: {
       ) : null}
 
       {error ? (
-        <p className="field-error" role="alert">Não foi possível carregar suas despesas. Recarregue a página.</p>
+        <LoadError>Não foi possível carregar suas despesas.</LoadError>
       ) : rows.length ? (
         <Table caption="Suas últimas despesas" className="data-table-stack">
           <TableHead>

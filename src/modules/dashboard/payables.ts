@@ -11,7 +11,8 @@ export interface PendingExpense {
 export interface PayablesSummary {
   totalCents: number;
   count: number;
-  overdueCount: number;
+  /** Da mais antiga para a mais recente. */
+  overdue: PendingExpense[];
   upcoming: PendingExpense[];
 }
 
@@ -22,13 +23,14 @@ export const OVERDUE_PARTIAL_BADGE_LABEL = "Vencida · parcialmente paga";
 /** Vencida: vencimento antes de hoje. Próximos: vence de hoje até hoje + 7 dias, do mais próximo ao mais distante. */
 export function summarizePayables(rows: PendingExpense[], today: string): PayablesSummary {
   const limit = addDaysISO(today, UPCOMING_DAYS);
+  const dueBetween = (from: string, to: string) => rows
+    .filter((r) => r.due_on !== null && r.due_on >= from && r.due_on <= to)
+    .sort((a, b) => (a.due_on as string).localeCompare(b.due_on as string));
   return {
     totalCents: rows.reduce((sum, r) => sum + r.amount_cents, 0),
     count: rows.length,
-    overdueCount: rows.filter((r) => r.due_on !== null && r.due_on < today).length,
-    upcoming: rows
-      .filter((r) => r.due_on !== null && r.due_on >= today && r.due_on <= limit)
-      .sort((a, b) => (a.due_on as string).localeCompare(b.due_on as string)),
+    overdue: dueBetween("", addDaysISO(today, -1)),
+    upcoming: dueBetween(today, limit),
   };
 }
 

@@ -123,6 +123,17 @@ export async function markExpensePaidAction(_prev: ActionState, formData: FormDa
   return { success: "Marcada como paga." };
 }
 
+export async function undoExpensePaidAction(workId: string, expenseId: string): Promise<ActionState> {
+  const parsed = expenseRefSchema.safeParse({ workId, expenseId });
+  if (!parsed.success) return { error: "Despesa inválida." };
+  const s = await requireWorkRole(parsed.data.workId, "owner");
+  if (!("db" in s)) return s;
+  const result = await markExpensePaid(s.db, parsed.data.expenseId, false);
+  if (!result.ok) return { error: "Não foi possível desfazer. Tente de novo." };
+  revalidatePath(`/obras/${parsed.data.workId}`, "layout");
+  return { success: "Desfeito: a despesa voltou para A pagar." };
+}
+
 export async function registerPaymentAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const parsed = paymentInputSchema.safeParse(paymentFormToInput(formData));
   if (!parsed.success) {

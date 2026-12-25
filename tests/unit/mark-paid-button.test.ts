@@ -6,6 +6,7 @@ import { MarkPaidButton } from "@/modules/expenses/mark-paid-button";
 const harness = vi.hoisted(() => ({
   submit: undefined as undefined | ((previous: object, body: FormData) => Promise<object>),
   server: vi.fn(),
+  undo: vi.fn(),
 }));
 vi.mock("react", async (importOriginal) => ({
   ...(await importOriginal<typeof import("react")>()),
@@ -14,7 +15,7 @@ vi.mock("react", async (importOriginal) => ({
     return [{}, () => {}, false];
   },
 }));
-vi.mock("@/modules/expenses/actions", () => ({ markExpensePaidAction: harness.server }));
+vi.mock("@/modules/expenses/actions", () => ({ markExpensePaidAction: harness.server, undoExpensePaidAction: harness.undo }));
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -30,5 +31,9 @@ it("avisa fora da lista só quando a despesa foi mesmo marcada como paga", async
   harness.server.mockResolvedValueOnce({ success: "Marcada como paga." });
   await harness.submit!({}, new FormData());
   expect(dispatchEvent).toHaveBeenCalledOnce();
-  expect(dispatchEvent.mock.calls[0][0].detail).toBe("Areia marcada como paga.");
+  const notice = dispatchEvent.mock.calls[0][0].detail;
+  expect(notice.message).toBe("Areia marcada como paga.");
+  expect(harness.undo).not.toHaveBeenCalled();
+  await notice.undo();
+  expect(harness.undo).toHaveBeenCalledExactlyOnceWith("w", "e");
 });

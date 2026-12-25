@@ -51,7 +51,7 @@ export async function runTool(db: Db, workId: string, call: ToolCall, today: str
       return {
         title: "Contas a pagar",
         columns: ["Total a pagar (R$)", "Quantidade", "Vencidas"],
-        rows: [[reais(p.totalCents), p.count, p.overdueCount]],
+        rows: [[reais(p.totalCents), p.count, p.overdue.length]],
         truncated: false,
       };
     }

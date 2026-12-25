@@ -2,7 +2,7 @@
 
 import { useActionState, useRef, useState } from "react";
 import { Copy, Link2, UserMinus, X } from "lucide-react";
-import { Button, ConfirmDialog, FieldError, FieldLabel, Input } from "@/components/ui";
+import { Button, ConfirmDialog, FieldError, FieldLabel, Input, LoadError } from "@/components/ui";
 import { keepFieldsOnSubmit } from "@/modules/shared/keep-fields";
 import type { ActionState } from "@/modules/shared/result";
 import { createInviteAction, removeMemberAction, revokeInviteAction } from "./actions";
@@ -128,7 +128,7 @@ export function ShareSettings({ workId, members, invites, membersLoadFailed = fa
 
       <div className="grid gap-2">
         <h4 className="text-sm font-semibold">Pessoas com acesso</h4>
-        {membersLoadFailed ? <p className="field-error" role="alert">Não foi possível carregar pessoas com acesso. Recarregue a página.</p> : members.length ? (
+        {membersLoadFailed ? <LoadError>Não foi possível carregar pessoas com acesso.</LoadError> : members.length ? (
           <ul className="grid gap-2">
             {members.map((member, index) => (
               <MemberRow index={index} key={member.userId} member={member} workId={workId} />
@@ -139,7 +139,7 @@ export function ShareSettings({ workId, members, invites, membersLoadFailed = fa
         )}
       </div>
 
-      {invitesLoadFailed ? <p className="field-error" role="alert">Não foi possível carregar convites. Recarregue a página.</p> : invites.length ? (
+      {invitesLoadFailed ? <LoadError>Não foi possível carregar convites.</LoadError> : invites.length ? (
         <div className="grid gap-2">
           <h4 className="text-sm font-semibold">Links ainda não usados</h4>
           <ul className="grid gap-2">

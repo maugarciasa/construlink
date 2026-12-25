@@ -6,6 +6,10 @@ import { logActionError } from "@/lib/log";
 import { FILE_EXTENSIONS, isAllowedFileType, matchesDeclaredType } from "@/modules/shared/file-types";
 
 export const WORK_FILES_BUCKET = "work-files";
+/** Mesma validade dos links das notas. */
+const SIGNED_URL_SECONDS = 300;
+/** Chame antes de assinar: assim o link nunca vence antes do que a página acredita. */
+export const signedUrlsExpireAt = () => Date.now() + SIGNED_URL_SECONDS * 1000;
 export type DocType = "alvara" | "art" | "projeto" | "contrato" | "outro";
 export interface WorkFileMeta { kind: "diary" | "document"; refId?: string; docType?: DocType; title: string; expiresOn?: string }
 
@@ -41,9 +45,9 @@ export async function attachWorkFile(
 }
 
 /** URL assinada só para caminhos que a RLS deixou o usuário ler (a lista vem de uma consulta já filtrada). */
-export async function signedWorkFileUrls(db: Db, paths: string[], seconds = 60): Promise<Record<string, string>> {
+export async function signedWorkFileUrls(db: Db, paths: string[]): Promise<Record<string, string>> {
   if (!paths.length) return {};
-  const res = await db.storage.from(WORK_FILES_BUCKET).createSignedUrls(paths, seconds);
+  const res = await db.storage.from(WORK_FILES_BUCKET).createSignedUrls(paths, SIGNED_URL_SECONDS);
   if (res.error) logActionError("signedWorkFileUrls", res.error);
   const out: Record<string, string> = {};
   for (const item of res.data ?? []) if (item.path && item.signedUrl) out[item.path] = item.signedUrl;

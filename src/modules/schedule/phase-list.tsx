@@ -1,6 +1,7 @@
 import { Badge, Card, CardContent, type BadgeVariant } from "@/components/ui";
 import { formatDateBR } from "@/lib/format";
 import { DeletePhase } from "./delete-phase";
+import { EditPhase } from "./edit-phase";
 import { phaseStatus, type PhaseStatus } from "./phase-status";
 import type { Phase } from "./service";
 
@@ -14,7 +15,7 @@ const STATUS: Record<PhaseStatus, { label: string; variant: BadgeVariant }> = {
 const short = (iso: string) => formatDateBR(iso).slice(0, 5);
 
 /** Server Component: `today` vem de todayISO() na página. */
-export function PhaseList({ workId, phases, today, canDelete }: { workId: string; phases: Phase[]; today: string; canDelete: boolean }) {
+export function PhaseList({ workId, phases, today, canEdit }: { workId: string; phases: Phase[]; today: string; canEdit: boolean }) {
   return (
     <ul className="grid gap-3">
       {phases.map((phase) => {
@@ -31,12 +32,13 @@ export function PhaseList({ workId, phases, today, canDelete }: { workId: string
                       <span className="text-sm text-[var(--muted)]">{short(phase.plannedStart)} – {short(phase.plannedEnd)}</span>
                     </div>
                   </div>
-                  {canDelete ? <DeletePhase id={phase.id} name={phase.name} workId={workId} /> : null}
+                  {canEdit ? <DeletePhase id={phase.id} name={phase.name} workId={workId} /> : null}
                 </div>
-                <div className="mt-3 flex items-center gap-3">
-                  <progress aria-label={`Andamento de ${phase.name}`} className="budget-progress" max={100} value={phase.percentDone} />
+                <div className="mt-3 flex flex-wrap items-center gap-3">
+                  <progress aria-label={`Andamento de ${phase.name}`} className="budget-progress grow basis-24" max={100} value={phase.percentDone} />
                   <span className="w-11 shrink-0 whitespace-nowrap text-right text-sm tabular-nums">{phase.percentDone}%</span>
                 </div>
+                {canEdit ? <EditPhase phase={phase} workId={workId} /> : null}
               </CardContent>
             </Card>
           </li>

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Building2 } from "lucide-react";
 import { createSupabaseServerClient, getAuthClaims } from "@/lib/supabase/server";
-import { Badge, Card } from "@/components/ui";
+import { Badge, Card, LoadError } from "@/components/ui";
 import { formatBRL } from "@/lib/format";
 import { NewWorkDialog } from "@/modules/works/new-work-dialog";
 import { listWorkSpentTotals, loadWorkList } from "@/modules/works/queries";
@@ -42,9 +42,9 @@ export default async function WorksPage() {
       </div>
 
       {worksResult.error ? (
-        <p className="field-error" role="alert">Não foi possível carregar suas obras. Atualize a página.</p>
+        <LoadError>Não foi possível carregar suas obras.</LoadError>
       ) : totalsFailed ? (
-        <p className="field-error" role="alert">Não foi possível carregar os gastos das obras. Atualize a página.</p>
+        <LoadError>Não foi possível carregar os gastos das obras.</LoadError>
       ) : null}
 
       {worksResult.error ? null : active.length ? (

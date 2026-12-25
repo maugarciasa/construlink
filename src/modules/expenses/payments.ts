@@ -14,7 +14,7 @@ const HINT_ERRORS: Record<string, string> = {
   not_partial: "Esta despesa não aceita pagamento parcial.",
   archived_work: ARCHIVED_WORK_ERROR,
   already_reversed: "Este pagamento já foi estornado.",
-  request_key_reused: "Este pagamento já foi enviado com outros dados. Recarregue a página.",
+  request_key_reused: "Este pagamento já foi enviado com outros dados. Volte e abra a despesa de novo.",
   future_date: "A data do pagamento não pode ser no futuro.",
   invalid_date: "Data do pagamento inválida.",
 };

@@ -2,7 +2,7 @@ import Form from "next/form";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FileText } from "lucide-react";
-import { EmptyState, NumericText } from "@/components/ui";
+import { EmptyState, LoadError, NumericText } from "@/components/ui";
 import { MONTH_PATTERN } from "@/lib/dates";
 import { formatBRL, formatDateBR } from "@/lib/format";
 import { listWorkReceipts } from "@/modules/expenses/receipt-gallery";
@@ -66,7 +66,7 @@ export default async function ReceiptGalleryPage({
       </p>
 
       {gallery.failed ? (
-        <p className="field-error" role="alert">Não foi possível carregar as notas. Recarregue a página.</p>
+        <LoadError>Não foi possível carregar as notas.</LoadError>
       ) : gallery.items.length ? (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {gallery.items.map((item) => (

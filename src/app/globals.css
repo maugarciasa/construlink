@@ -2406,30 +2406,56 @@ h3,
   background: color-mix(in srgb, var(--text) 4%, transparent);
 }
 
-/* Aviso passageiro (despesa marcada como paga): acima da barra inferior, sem bloquear toques. */
-.paid-notice {
+/* Aviso passageiro (despesa salva, marcada como paga): acima da barra inferior; só o "Desfazer" recebe toque. */
+.app-notice {
   position: fixed;
   z-index: 60;
   inset-inline: 1rem;
   bottom: calc(5.5rem + var(--sab));
+  display: flex;
   max-width: 28rem;
+  align-items: center;
+  gap: 0.5rem;
   margin: 0 auto;
   border-radius: 0.75rem;
-  padding: 0.75rem 1rem;
   background: var(--text);
   color: var(--surface);
   font-size: 0.875rem;
   font-weight: 650;
-  text-align: center;
+  opacity: 0;
   pointer-events: none;
   transition: opacity 150ms ease-out;
 }
-.paid-notice:empty { opacity: 0; }
+.app-notice[data-open] { opacity: 1; }
+.app-notice > p {
+  min-width: 0;
+  flex: 1;
+  padding: 0.75rem 1rem;
+  overflow-wrap: anywhere;
+}
+.app-notice > p:only-child { text-align: center; }
+.app-notice > button {
+  min-height: 2.75rem;
+  flex-shrink: 0;
+  margin-right: 0.25rem;
+  padding-inline: 0.75rem;
+  border-radius: 0.5rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  pointer-events: auto;
+}
 @media (min-width: 64rem) {
-  .paid-notice { bottom: 1.5rem; }
+  .app-notice { bottom: 1.5rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .paid-notice { transition: none; }
+  .app-notice { transition: none; }
+}
+
+/* Falha ao carregar: a mensagem e a saída juntas. */
+.load-error {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
 }
 
 /* Valor é o dado principal da despesa: maior, com o prefixo da moeda dentro do campo. */

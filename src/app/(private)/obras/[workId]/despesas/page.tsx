@@ -2,12 +2,12 @@ import Form from "next/form";
 import Link from "next/link";
 import { z } from "zod";
 import { Package, Plus, Receipt, X } from "lucide-react";
-import { Badge, EmptyState, NumericText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
+import { Badge, EmptyState, LoadError, NumericText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
 import { MONTH_PATTERN } from "@/lib/dates";
 import { formatBRL, formatDateBR, todayISO } from "@/lib/format";
 import { paymentBadge } from "@/modules/dashboard/payables";
 import { CollapsibleFilters } from "@/modules/expenses/collapsible-filters";
-import { MarkPaidButton, PaidNotice } from "@/modules/expenses/mark-paid-button";
+import { MarkPaidButton } from "@/modules/expenses/mark-paid-button";
 import { ProductConsolidation } from "@/modules/expenses/product-consolidation";
 import { formatQuantityBR } from "@/modules/expenses/products";
 import {
@@ -97,7 +97,6 @@ export default async function ExpensesPage({
 
   return (
     <div className="grid gap-3 sm:gap-5">
-      <PaidNotice />
       <div className="ui-page-header">
         <div>
           <p className="ui-page-eyebrow">{work.name}</p>
@@ -252,7 +251,7 @@ export default async function ExpensesPage({
 
       {view === "produtos" ? (
         loadFailed || !loadedSummary ? (
-          <p className="field-error" role="alert">Não foi possível carregar o resumo por produto. Recarregue a página.</p>
+          <LoadError>Não foi possível carregar o resumo por produto.</LoadError>
         ) : (
           <>
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 py-2.5 text-sm">
@@ -290,7 +289,7 @@ export default async function ExpensesPage({
           ) : null}
 
           {loadFailed ? (
-            <p className="field-error" role="alert">Não foi possível carregar as despesas. Recarregue a página.</p>
+            <LoadError>Não foi possível carregar as despesas.</LoadError>
           ) : expenses.length ? (
             <Table caption="Despesas da obra" className="data-table-expenses">
               <TableHead>

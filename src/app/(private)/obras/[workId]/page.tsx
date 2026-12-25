@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
-import { Badge, NumericText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
+import { Badge, LoadError, NumericText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
 import { formatBRL, formatDateBR, formatMonthBR, todayISO } from "@/lib/format";
 import { BudgetAlert } from "@/modules/dashboard/budget-alert";
 import { budgetPercent } from "@/modules/dashboard/budget-alerts";
@@ -85,7 +85,7 @@ export default async function WorkSummaryPage({
       ) : null}
 
       {loadFailed ? (
-        <p className="field-error" role="alert">Não foi possível carregar os totais da obra. Recarregue a página.</p>
+        <LoadError>Não foi possível carregar os totais da obra.</LoadError>
       ) : (
         <section aria-label="Resumo financeiro" className={styles.hero}>
           <div className={styles.heroTotal}>
@@ -193,9 +193,9 @@ export default async function WorkSummaryPage({
       {isOwner ? (
         <>
           {/* Independent load failures stay visible even while owner controls are collapsed. */}
-          {members?.ok === false ? <p className="field-error" role="status">Não foi possível carregar pessoas com acesso. Recarregue a página.</p> : null}
-          {invites?.ok === false ? <p className="field-error" role="status">Não foi possível carregar convites. Recarregue a página.</p> : null}
-          {publicLinks?.ok === false ? <p className="field-error" role="status">Não foi possível carregar links públicos. Recarregue a página.</p> : null}
+          {members?.ok === false ? <LoadError role="status">Não foi possível carregar pessoas com acesso.</LoadError> : null}
+          {invites?.ok === false ? <LoadError role="status">Não foi possível carregar convites.</LoadError> : null}
+          {publicLinks?.ok === false ? <LoadError role="status">Não foi possível carregar links públicos.</LoadError> : null}
           <details className={styles.settings}>
             <summary>Ajustes da obra</summary>
             <WorkSettings
