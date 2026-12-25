@@ -2,7 +2,7 @@
 
 import { useActionState, useRef } from "react";
 import { Trash2 } from "lucide-react";
-import { Button, ConfirmDialog, FieldError, FieldLabel, Input } from "@/components/ui";
+import { Button, ConfirmDialog, FieldError, FieldLabel, PasswordInput } from "@/components/ui";
 import { useDraftUser } from "@/modules/expenses/draft-user";
 import { clearExpenseDrafts } from "@/modules/expenses/expense-form-draft";
 import { clearDrafts } from "@/modules/expenses/offline-queue";
@@ -34,14 +34,13 @@ export function DeleteAccountForm() {
     <form action={submit} className="grid gap-3" ref={formRef}>
       <div className="grid gap-1.5">
         <FieldLabel htmlFor="delete-account-password">Senha atual</FieldLabel>
-        <Input
+        <PasswordInput
           aria-describedby={state.error ? "delete-account-error" : undefined}
           autoComplete="current-password"
           id="delete-account-password"
           maxLength={72}
           name="password"
           required
-          type="password"
         />
       </div>
       {state.error ? <FieldError id="delete-account-error">{state.error}</FieldError> : null}

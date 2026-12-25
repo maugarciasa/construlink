@@ -43,7 +43,7 @@ test.describe("compartilhar obra", () => {
       await expect(guest).toHaveURL(/\/entrar\?next=%2Fconvite%2F/);
       await expect(guest.getByText("Você recebeu um convite para ver uma obra")).toBeVisible();
       await guest.getByLabel("E-mail").fill(viewer.email);
-      await guest.getByLabel("Senha").fill(viewer.password);
+      await guest.getByLabel("Senha", { exact: true }).fill(viewer.password);
       await guest.getByRole("button", { name: "Entrar" }).click();
       await expect(guest).toHaveURL(new URL(url).pathname);
 

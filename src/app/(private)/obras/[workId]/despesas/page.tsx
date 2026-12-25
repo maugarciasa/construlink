@@ -115,12 +115,12 @@ export default async function ExpensesPage({
       {seeMoney ? (
         <div
           aria-label="Visão do módulo de despesas"
-          className="inline-flex w-full sm:w-auto justify-self-start rounded-xl border border-[var(--line)] bg-[var(--surface-soft)] p-1 text-sm"
+          className="inline-flex flex-wrap w-full sm:w-auto justify-self-start rounded-xl border border-[var(--line)] bg-[var(--surface-soft)] p-1 text-sm"
           role="navigation"
         >
           <Link
             aria-current={view === "lancamentos" ? "page" : undefined}
-            className={`inline-flex min-h-11 flex-1 sm:flex-none items-center justify-center gap-2 rounded-lg px-4 font-semibold transition-colors ${
+            className={`inline-flex min-h-11 flex-auto sm:flex-none items-center justify-center gap-2 rounded-lg px-3 sm:px-4 font-semibold whitespace-nowrap transition-colors ${
               view === "lancamentos"
                 ? "bg-[var(--surface)] text-[var(--text)] shadow-xs"
                 : "text-[var(--muted)] hover:text-[var(--text)]"
@@ -132,7 +132,7 @@ export default async function ExpensesPage({
           </Link>
           <Link
             aria-current={view === "produtos" ? "page" : undefined}
-            className={`inline-flex min-h-11 flex-1 sm:flex-none items-center justify-center gap-2 rounded-lg px-4 font-semibold transition-colors ${
+            className={`inline-flex min-h-11 flex-auto sm:flex-none items-center justify-center gap-2 rounded-lg px-3 sm:px-4 font-semibold whitespace-nowrap transition-colors ${
               view === "produtos"
                 ? "bg-[var(--surface)] text-[var(--text)] shadow-xs"
                 : "text-[var(--muted)] hover:text-[var(--text)]"
@@ -371,9 +371,11 @@ export default async function ExpensesPage({
               description={
                 filtered
                   ? "Nenhuma despesa encontrada para este filtro."
-                  : work.status === "archived"
-                    ? "Esta obra está arquivada e não possui despesas registradas."
-                    : "Nenhuma despesa registrada nesta obra ainda."
+                  : !seeMoney // o lançador só vê o que ele mesmo lançou: a obra pode ter despesas de outros
+                    ? work.status === "archived" ? "Você não lançou despesas nesta obra. Ela está arquivada." : "Você ainda não lançou despesas nesta obra."
+                    : work.status === "archived"
+                      ? "Esta obra está arquivada e não possui despesas registradas."
+                      : "Nenhuma despesa registrada nesta obra ainda."
               }
               title="Sem despesas"
             />

@@ -56,7 +56,7 @@ export default function Home() {
         <section className={styles.hero} aria-labelledby="landing-title">
           <div className={styles.editorial}>
             <h1 id="landing-title">Controle os gastos da sua obra direto do canteiro</h1>
-            <p className={styles.description}>Fotografe as notas fiscais no celular, acompanhe o previsto contra o realizado em tempo real e saiba exatamente quanto resta no orçamento — sem depender de planilhas complexas.</p>
+            <p className={styles.description}>Fotografe as notas fiscais no celular, acompanhe o previsto contra o realizado em tempo real e saiba exatamente quanto resta no orçamento, sem depender de planilhas complexas.</p>
             {configured ? (
               <div className={styles.actions}>
                 <Link className={styles.primaryLink} href="/entrar">Acessar minha obra</Link>

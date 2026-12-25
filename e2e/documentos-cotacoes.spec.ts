@@ -68,7 +68,7 @@ test.describe("documentos e cotações", () => {
       const guest = await launcherContext.newPage();
       await guest.goto(url);
       await guest.getByLabel("E-mail").fill(launcher.email);
-      await guest.getByLabel("Senha").fill(launcher.password);
+      await guest.getByLabel("Senha", { exact: true }).fill(launcher.password);
       await guest.getByRole("button", { name: "Entrar" }).click();
       await expect(guest).toHaveURL(new URL(url).pathname);
       await guest.getByRole("button", { name: "Aceitar convite" }).click();

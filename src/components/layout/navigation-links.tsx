@@ -7,6 +7,9 @@ import { linkAllowed } from "./work-links";
 
 export type NavigationWork = { id: string; name: string };
 
+/** Já estão na barra inferior: não se repetem no painel "Mais". */
+const BOTTOM_BAR_LABELS = new Set(["Resumo", "Despesas", "Orçamento"]);
+
 export function NavigationLinks({
   works,
   readOnlyWorkIds = [],
@@ -20,6 +23,7 @@ export function NavigationLinks({
   /** Obras onde sou lançador: só Resumo, Despesas e Diário. */
   launcherWorkIds?: string[];
   onNavigate?: () => void;
+  /** Painel "Mais" do celular: só o que não está na barra inferior, em grade, e com Avisos. */
   moreOnly?: boolean;
 }) {
   const pathname = usePathname();
@@ -45,6 +49,17 @@ export function NavigationLinks({
       { href: `${base}/assistente`, label: "Assistente", icon: Bot, active: pathname.startsWith(`${base}/assistente`) },
       { href: `${base}/categorias`, label: "Categorias", icon: Tags, active: pathname.startsWith(`${base}/categorias`) },
     ].filter((link) => linkAllowed(link.label, launcherWorkIds.includes(activeWorkId) ? "launcher" : readOnlyWorkIds.includes(activeWorkId) ? "viewer" : "owner"));
+    const item = ({ href, label, icon: Icon, active }: Omit<(typeof links)[number], "active"> & { active?: boolean }) => (
+      <Link aria-current={active ? "page" : undefined} className="app-navigation-link" href={href} key={href} onClick={onNavigate}>
+        <Icon aria-hidden="true" size={18} />
+        <span>{label}</span>
+      </Link>
+    );
+    const groups = [
+      { title: "Finanças", labels: ["Resumo", "Despesas", "Orçamento", "Relatórios", "Assistente", "Categorias"] },
+      { title: "Acompanhamento", labels: ["Profissionais", "Diário", "Cronograma", "Medição", "Estoque"] },
+      { title: "Documentos e compras", labels: ["Documentos", "Cotações", "Notas"] },
+    ].map(({ title, labels }) => ({ title, links: links.filter((link) => labels.includes(link.label)) }));
     return (
       <nav aria-label="Navegação da obra" className="app-navigation">
         <div className="app-obra-context">
@@ -59,25 +74,20 @@ export function NavigationLinks({
             </span>
           </div>
         </div>
-        {[
-          { title: "Finanças", labels: ["Resumo", "Despesas", "Orçamento", "Relatórios", "Assistente", "Categorias"] },
-          { title: "Acompanhamento", labels: ["Profissionais", "Diário", "Cronograma", "Medição", "Estoque"] },
-          { title: "Documentos e compras", labels: ["Documentos", "Cotações", "Notas"] },
-        ].map(({ title, labels }) => {
-          const group = links.filter((link) => labels.includes(link.label) && (!moreOnly || !["Resumo", "Despesas", "Orçamento"].includes(link.label)));
-          if (!group.length) return null;
-          return (
-            <div aria-label={title} className="app-nav-group" key={title} role="group">
-              <p className="app-nav-group-title">{title}</p>
-              {group.map(({ href, label, icon: Icon, active }) => (
-                <Link aria-current={active ? "page" : undefined} className="app-navigation-link" href={href} key={href} onClick={onNavigate}>
-                  <Icon aria-hidden="true" size={18} />
-                  <span>{label}</span>
-                </Link>
-              ))}
+        {moreOnly ? (
+          // Uma grade só, sem títulos: assim todas as seções cabem na tela sem rolar.
+          <div className="app-nav-tiles">
+            {groups.flatMap((group) => group.links).filter((link) => !BOTTOM_BAR_LABELS.has(link.label)).map(item)}
+            {item({ href: "/avisos", label: "Avisos", icon: Bell })}
+          </div>
+        ) : (
+          groups.filter((group) => group.links.length > 0).map((group) => (
+            <div aria-label={group.title} className="app-nav-group" key={group.title} role="group">
+              <p className="app-nav-group-title">{group.title}</p>
+              {group.links.map(item)}
             </div>
-          );
-        })}
+          ))
+        )}
       </nav>
     );
   }

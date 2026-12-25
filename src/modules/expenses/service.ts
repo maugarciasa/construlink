@@ -306,6 +306,19 @@ export async function listCounterparties(db: Db, workId: string): Promise<string
     .sort((a, b) => a.localeCompare(b, "pt-BR"));
 }
 
+const RECENT_COUNTERPARTIES = 5;
+/** Lançamentos olhados para achar os nomes: uma compra parcelada ou uma semana de diárias repete o mesmo. */
+const RECENT_COUNTERPARTIES_WINDOW = 60;
+
+/** Últimos fornecedores lançados na obra, do mais recente para o mais antigo. Se falhar, devolve vazio: são só atalhos. */
+export async function listRecentCounterparties(db: Db, workId: string): Promise<string[]> {
+  const { data } = await db.from("expenses").select("counterparty")
+    .eq("work_id", workId).not("counterparty", "is", null)
+    .order("created_at", { ascending: false }).order("id")
+    .limit(RECENT_COUNTERPARTIES_WINDOW);
+  return [...new Set((data ?? []).flatMap((row) => row.counterparty ?? []))].slice(0, RECENT_COUNTERPARTIES);
+}
+
 export interface ExpenseListFilters {
   month?: string;
   categoryId?: string;

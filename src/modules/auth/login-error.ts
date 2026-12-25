@@ -11,3 +11,10 @@ export function loginErrorMessage(error: { code?: string; name?: string; status?
   }
   return "Não foi possível entrar. Tente novamente.";
 }
+
+/** Senha que o Auth recusou por ser fraca (cadastro e troca de senha); null para qualquer outro erro. */
+export function weakPasswordMessage(error: { code?: string; message?: string }): string | null {
+  if (error.code !== "weak_password") return null;
+  const minimum = /at least (\d+) characters/i.exec(error.message ?? "")?.[1];
+  return minimum ? `A senha deve ter pelo menos ${minimum} caracteres.` : "Essa senha é fácil de adivinhar. Escolha outra, mais longa.";
+}

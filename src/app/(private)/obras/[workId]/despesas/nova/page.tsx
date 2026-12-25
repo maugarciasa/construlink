@@ -4,7 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { todayISO } from "@/lib/format";
 import { CategoryEmptyState } from "@/modules/expenses/category-empty-state";
 import { ExpenseForm } from "@/modules/expenses/expense-form";
-import { listCounterparties, listWorkProducts } from "@/modules/expenses/service";
+import { listCounterparties, listRecentCounterparties, listWorkProducts } from "@/modules/expenses/service";
 import { canLaunchExpense, canSeeMoney } from "@/modules/sharing/access";
 import { listCategories, loadWorkData } from "@/modules/works/queries";
 
@@ -12,10 +12,11 @@ export const metadata = { title: "Nova despesa" };
 
 export default async function NewExpensePage({ params }: { params: Promise<{ workId: string }> }) {
   const { workId } = await params;
-  const { work, role, data: [categories, counterparties, products] } = await loadWorkData(workId, (db) => Promise.all([
+  const { work, role, data: [categories, counterparties, products, recentCounterparties] } = await loadWorkData(workId, (db) => Promise.all([
     listCategories(db, workId),
     listCounterparties(db, workId),
     listWorkProducts(db, workId, true),
+    listRecentCounterparties(db, workId),
   ]));
   if (!canLaunchExpense(role) || work.status === "archived") redirect(`/obras/${work.id}/despesas`);
   const hasCategories = Boolean(categories.data?.length);
@@ -39,6 +40,7 @@ export default async function NewExpensePage({ params }: { params: Promise<{ wor
         <ExpenseForm
           categories={categories.data ?? []}
           counterparties={counterparties}
+          recentCounterparties={recentCounterparties}
           products={safeProducts}
           values={{ amount: "", counterparty: "", description: "", notes: "", occurredOn: todayISO() }}
           canMarkPaid={role === "owner"}

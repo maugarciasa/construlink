@@ -1,12 +1,14 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { MIN_PASSWORD_LENGTH, signUpSchema } from "../../src/modules/auth/schemas";
+import { MIN_PASSWORD_LENGTH } from "../../src/modules/auth/password-policy";
+import { signUpSchema } from "../../src/modules/auth/schemas";
 
 describe("signUpSchema", () => {
-  it("aceita credenciais válidas com senha de 6+ caracteres", () => {
+  it("aceita credenciais válidas com senha no tamanho mínimo", () => {
     const result = signUpSchema.safeParse({
       email: "novo@construlink.local",
-      password: "123456",
-      confirmation: "123456",
+      password: "a1b2c3d4e5f6",
+      confirmation: "a1b2c3d4e5f6",
     });
     expect(result.success).toBe(true);
   });
@@ -14,8 +16,8 @@ describe("signUpSchema", () => {
   it("rejeita e-mail malformado", () => {
     const result = signUpSchema.safeParse({
       email: "email-invalido",
-      password: "123456",
-      confirmation: "123456",
+      password: "a1b2c3d4e5f6",
+      confirmation: "a1b2c3d4e5f6",
     });
     expect(result.success).toBe(false);
     if (!result.success) {
@@ -23,15 +25,15 @@ describe("signUpSchema", () => {
     }
   });
 
-  it("rejeita senha com menos de 6 caracteres", () => {
+  it("rejeita senha abaixo do mínimo", () => {
     const result = signUpSchema.safeParse({
       email: "novo@construlink.local",
-      password: "12345",
-      confirmation: "12345",
+      password: "a1b2c3d4e5f",
+      confirmation: "a1b2c3d4e5f",
     });
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.error.issues[0].message).toMatch(/6 caracteres/i);
+      expect(result.error.issues[0].message).toMatch(/12 caracteres/i);
     }
   });
 
@@ -49,7 +51,8 @@ describe("signUpSchema", () => {
 });
 
 describe("MIN_PASSWORD_LENGTH", () => {
-  it("expoe o minimo de senha do app", () => {
-    expect(MIN_PASSWORD_LENGTH).toBe(6);
+  it("é o mesmo que o Auth exige em supabase/config.toml", () => {
+    const configured = /^minimum_password_length\s*=\s*(\d+)/m.exec(readFileSync("supabase/config.toml", "utf8"))?.[1];
+    expect(MIN_PASSWORD_LENGTH).toBe(Number(configured));
   });
 });

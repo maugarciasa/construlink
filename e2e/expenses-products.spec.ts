@@ -69,6 +69,11 @@ test.describe("produtos estruturados e consolidação em despesas", () => {
       await expect(page.getByText("580,00")).toBeVisible();
       await expect(page.getByText("860,00")).toBeVisible();
 
+      // o texto da busca começa depois da lupa
+      expect(await page.getByLabel("Buscar produto").evaluate((input) => {
+        const icon = input.parentElement!.querySelector("svg")!.getBoundingClientRect();
+        return input.getBoundingClientRect().left + parseFloat(getComputedStyle(input).paddingLeft) - icon.right;
+      })).toBeGreaterThanOrEqual(4);
       await page.getByLabel("Buscar produto").fill("cimento");
       await expect(page.getByText(/1 produto encontrado · Subtotal:.*580,00/)).toBeVisible();
       await page.getByLabel("Buscar produto").fill("");

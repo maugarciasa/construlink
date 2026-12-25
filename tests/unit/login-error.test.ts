@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loginErrorMessage } from "@/modules/auth/login-error";
+import { loginErrorMessage, weakPasswordMessage } from "@/modules/auth/login-error";
 
 describe("loginErrorMessage", () => {
   it.each([
@@ -12,5 +12,19 @@ describe("loginErrorMessage", () => {
     [{ code: "unknown" }, "Não foi possível entrar. Tente novamente."],
   ])("maps %j", (error, expected) => {
     expect(loginErrorMessage(error)).toBe(expected);
+  });
+});
+
+describe("weakPasswordMessage", () => {
+  it("mostra o mínimo que o servidor exige, mesmo diferente do app", () => {
+    expect(weakPasswordMessage({ code: "weak_password", message: "Password should be at least 16 characters." })).toBe("A senha deve ter pelo menos 16 caracteres.");
+  });
+
+  it("pede outra senha quando a recusa não é por tamanho", () => {
+    expect(weakPasswordMessage({ code: "weak_password", message: "Password is known to be weak and easy to guess" })).toContain("Escolha outra");
+  });
+
+  it("ignora os outros erros", () => {
+    expect(weakPasswordMessage({ code: "same_password", message: "x" })).toBeNull();
   });
 });

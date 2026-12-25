@@ -178,6 +178,18 @@ describe("Tarefas 4 e 5: Estados vazios de despesas, textarea de observações e
     expect(archivedHtml).toContain("Sem despesas");
     expect(archivedHtml).toContain("Esta obra está arquivada e não possui despesas registradas.");
     expect(archivedHtml).not.toContain("Lançar despesa");
+
+    // o lançador só enxerga o que lançou: a tela não pode dizer que a obra não tem despesas
+    harness.role = "launcher";
+    harness.workStatus = "active";
+    const launcherHtml = renderToStaticMarkup(
+      await ExpensesPage({
+        params: Promise.resolve({ workId: "work-1" }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
+    expect(launcherHtml).toContain("Você ainda não lançou despesas nesta obra.");
+    expect(launcherHtml).not.toContain("Nenhuma despesa registrada nesta obra");
   });
 
   it("usa textarea nativa para observação em medição e exibe verbos específicos quando pending", () => {

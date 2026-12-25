@@ -321,7 +321,7 @@ export function ProductConsolidation({
           />
           <Input
             aria-label="Buscar produto"
-            className="pl-9"
+            className="pl-9!"
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Buscar produto…"
             type="search"

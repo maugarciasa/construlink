@@ -27,7 +27,7 @@ for (const mode of ["login", "signup"] as const) {
     await page.goto("/entrar");
     if (mode === "signup") await page.getByRole("tab", { name: "Criar conta", exact: true }).click();
     const email = page.getByLabel("E-mail", { exact: true });
-    const password = mode === "signup" ? page.getByLabel("Senha (mínimo 6 caracteres)") : page.getByLabel("Senha", { exact: true });
+    const password = mode === "signup" ? page.getByLabel("Senha (mínimo 12 caracteres)") : page.getByLabel("Senha", { exact: true });
     await email.fill("task1-rejection@example.com");
     await password.fill("test-secret123");
     if (mode === "signup") await page.getByLabel("Confirmar senha", { exact: true }).fill("test-secret123");

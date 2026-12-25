@@ -95,7 +95,7 @@ export function ProjectionCard({ projection, budgetCents, expectedEndOn }: { pro
     <Card aria-labelledby="projection-title" className="grid gap-2" role="region">
       <h2 className="text-base font-bold" id="projection-title">Projeção</h2>
       <p>
-        No ritmo atual a obra termina em <strong className="whitespace-nowrap"><NumericText>~{formatBRL(projection.projectedCents)}</NumericText></strong>.
+        No ritmo atual, a obra vai custar cerca de <strong className="whitespace-nowrap"><NumericText>{formatBRL(projection.projectedCents)}</NumericText></strong> até o fim.
       </p>
       <p className="text-sm text-[var(--muted)]">
         Média de <NumericText>{formatBRL(projection.monthlyAverageCents)}</NumericText> por mês até {formatDateBR(expectedEndOn)}.

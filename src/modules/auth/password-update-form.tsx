@@ -2,11 +2,13 @@
 
 import { FormEvent, useState } from "react";
 import { clearPwaShellCache } from "@/modules/pwa/runtime";
-import { Button, FieldLabel, Input } from "@/components/ui";
+import { Button, FieldLabel, PasswordInput } from "@/components/ui";
 import { useHydrated } from "@/modules/shared/use-hydrated";
 import { FieldMessages } from "@/modules/shared/field-messages";
 import { fieldErrorProps } from "@/modules/shared/field-errors";
 import { browserClient } from "./browser-client";
+import { weakPasswordMessage } from "./login-error";
+import { MIN_PASSWORD_LENGTH } from "./password-policy";
 
 export function PasswordUpdateForm() {
   const hydrated = useHydrated();
@@ -25,17 +27,19 @@ export function PasswordUpdateForm() {
       const form = new FormData(event.currentTarget);
       const password = String(form.get("password") ?? "");
       const confirmation = String(form.get("confirmation") ?? "");
-      if (password.length < 6 || password !== confirmation) {
-        setMessage("Use uma senha de pelo menos 6 caracteres e confirme-a exatamente igual.");
+      if (password.length < MIN_PASSWORD_LENGTH || password !== confirmation) {
+        setMessage(`Use uma senha de pelo menos ${MIN_PASSWORD_LENGTH} caracteres e confirme-a exatamente igual.`);
         setIsError(true);
-        setFieldErrors(password.length < 6 ? { password: "Use uma senha de pelo menos 6 caracteres." } : { confirmation: "Confirme a senha exatamente igual." });
+        setFieldErrors(password.length < MIN_PASSWORD_LENGTH ? { password: `Use uma senha de pelo menos ${MIN_PASSWORD_LENGTH} caracteres.` } : { confirmation: "Confirme a senha exatamente igual." });
         return;
       }
       setPending(true);
       const { error } = await (await browserClient()).auth.updateUser({ password });
       if (error) {
-        setMessage("Não foi possível atualizar a senha. Solicite um novo link de recuperação.");
+        const weak = weakPasswordMessage(error);
+        setMessage(weak ?? "Não foi possível atualizar a senha. Solicite um novo link de recuperação.");
         setIsError(true);
+        if (weak) setFieldErrors({ password: weak });
         return;
       }
       setMessage("Senha atualizada com sucesso! Redirecionando...");
@@ -56,28 +60,26 @@ export function PasswordUpdateForm() {
   return (
     <form className="grid gap-5" method="post" onSubmit={submit}>
       <div className="grid gap-1.5">
-        <FieldLabel htmlFor="new-password">Nova senha (mínimo 6 caracteres)</FieldLabel>
-        <Input enterKeyHint="next"
+        <FieldLabel htmlFor="new-password">{`Nova senha (mínimo ${MIN_PASSWORD_LENGTH} caracteres)`}</FieldLabel>
+        <PasswordInput enterKeyHint="next"
           autoComplete="new-password"
           id="new-password"
           {...fieldErrorProps({ error: isError ? message : undefined, fieldErrors }, "password", "password-update-error")}
-          minLength={6}
+          minLength={MIN_PASSWORD_LENGTH}
           name="password"
           required
-          type="password"
         />
       </div>
 
       <div className="grid gap-1.5">
         <FieldLabel htmlFor="confirm-password">Confirmar nova senha</FieldLabel>
-        <Input enterKeyHint="next"
+        <PasswordInput enterKeyHint="go"
           autoComplete="new-password"
           id="confirm-password"
           {...fieldErrorProps({ error: isError ? message : undefined, fieldErrors }, "confirmation", "password-update-error")}
-          minLength={6}
+          minLength={MIN_PASSWORD_LENGTH}
           name="confirmation"
           required
-          type="password"
         />
       </div>
 

@@ -14,10 +14,10 @@ import type { useReceiptPhotos } from "./use-receipt-photos";
 const VoiceRecorder = dynamic(() => import("./voice-recorder").then((m) => m.VoiceRecorder), {
   ssr: false,
   loading: () => (
-    <div aria-hidden="true" className="ui-button ui-button-secondary pointer-events-none w-full min-w-0">
+    <div aria-hidden="true" className="ui-button ui-button-secondary pointer-events-none min-w-0">
       <span className="quick-pill">
         <Mic aria-hidden="true" size={16} />
-        <span className="min-w-0 truncate">Gravar áudio</span>
+        <span className="quick-label">Gravar áudio</span>
       </span>
     </div>
   ),
@@ -67,7 +67,7 @@ export function ReceiptQuickActions({
 
   return (
     <div className="grid gap-2">
-      <div className="receipt-quick grid grid-cols-2 gap-2">
+      <div className="receipt-quick">
         {/* plain <input>: .ui-input's width:100% beats sr-only and pushed the page sideways at 375px */}
         <input
           accept="image/jpeg,image/png,image/webp,application/pdf"
@@ -83,7 +83,7 @@ export function ReceiptQuickActions({
         />
         <button
           aria-busy={busy || undefined}
-          className="ui-button ui-button-secondary w-full min-w-0"
+          className="ui-button ui-button-secondary min-w-0"
           disabled={busy}
           onClick={() => fileRef.current?.click()}
           type="button"
@@ -92,7 +92,7 @@ export function ReceiptQuickActions({
             <Camera aria-hidden="true" size={16} />
             {/* The button's accessible name stays "Foto da nota"; the reading/file-name state is visual only. */}
             <span className="sr-only">Foto da nota</span>
-            <span aria-hidden="true" className="min-w-0 truncate">
+            <span aria-hidden="true" className={photoLabel && !busy ? "min-w-0 truncate" : "quick-label"}>
               {preparingPhotos ? "Preparando foto…" : scanning ? "Lendo a nota…" : photoLabel || "Foto da nota"}
             </span>
           </span>

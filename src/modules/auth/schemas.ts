@@ -1,10 +1,8 @@
 import { z } from "zod";
+import { MIN_PASSWORD_LENGTH } from "./password-policy";
 
 // A CSP do app não permite eval: sem isto o zod testa Function("") e o navegador registra violação.
 z.config({ jitless: true });
-
-/** Mínimo que o app exige. O Auth do Supabase pode exigir mais (ver docs/operations/deploy.md). */
-export const MIN_PASSWORD_LENGTH = 6;
 
 export const signUpSchema = z
   .object({

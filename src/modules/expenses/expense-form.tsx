@@ -114,6 +114,7 @@ export function ExpenseForm({
   workId,
   categories,
   counterparties,
+  recentCounterparties,
   products = [],
   initialItems: loadedItems = [],
   values,
@@ -125,6 +126,8 @@ export function ExpenseForm({
   workId: string;
   categories: CategoryOption[];
   counterparties: string[];
+  /** Atalhos abaixo do campo: os últimos usados na obra. */
+  recentCounterparties: string[];
   products?: ProductCatalogEntry[];
   /** `null` = a leitura falhou: o formulário não envia produtos, e os já salvos ficam como estão. */
   initialItems?: ExpenseItemSummary[] | null;
@@ -1018,9 +1021,9 @@ export function ExpenseForm({
                 <datalist id="counterparty-options">
                   {counterparties.map((name) => <option key={name} value={name} />)}
                 </datalist>
-                {counterparties.length > 0 ? (
-                  <div aria-label="Sugestões de fornecedores recentes" className="flex flex-wrap gap-1.5 pt-1">
-                    {counterparties.slice(0, 5).map((name) => (
+                {recentCounterparties.length > 0 ? (
+                  <div aria-label="Sugestões de fornecedores recentes" className="flex flex-wrap gap-1.5 pt-1" role="group">
+                    {recentCounterparties.map((name) => (
                       <button
                         className="inline-flex min-h-11 min-w-11 items-center justify-center px-3 py-1.5 rounded-full border border-[var(--input-border)] bg-[var(--surface-soft)] text-xs font-medium text-[var(--text)] hover:border-[var(--action)] transition-colors"
                         key={name}
@@ -1098,11 +1101,12 @@ export function ExpenseForm({
           </div>
         ) : null}
 
-        {/* On phones this bar sticks to the bottom (globals.css), one row tall so it never covers much of the form. */}
+        {/* On phones this bar sticks to the bottom (globals.css), one row tall so it never covers much of the form.
+            With enlarged text the two buttons stack instead of breaking words. */}
         {duplicate ? null : (
-          <div className={`expense-actions grid gap-2 ${editing ? "" : "grid-cols-[1.15fr_1fr]"} sm:flex sm:items-center`}>
+          <div className={`expense-actions gap-2 ${editing ? "grid" : "flex flex-wrap"} sm:flex sm:flex-nowrap sm:items-center`}>
             <Button
-              className="w-full sm:w-auto"
+              className={`w-full sm:w-auto ${editing ? "" : "flex-[1.15_1_7.5rem] sm:flex-none"}`}
               disabled={saving || photos.preparingPhotos || !hasCategories}
               type="submit"
               variant={paymentIsPrimary ? "secondary" : "primary"}
@@ -1111,7 +1115,7 @@ export function ExpenseForm({
             </Button>
             {!editing ? (
               <Button
-                className="w-full sm:w-auto expense-save-another"
+                className="w-full flex-[1_1_7.5rem] sm:w-auto sm:flex-none expense-save-another"
                 disabled={saving || photos.preparingPhotos || !hasCategories}
                 name="intent"
                 type="submit"

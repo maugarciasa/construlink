@@ -10,7 +10,7 @@ import { PaymentPanel } from "@/modules/expenses/payment-panel";
 import { paymentSituation, SITUATION_LABEL } from "@/modules/expenses/payment-status";
 import { formatQuantityBR } from "@/modules/expenses/products";
 import { listReceipts } from "@/modules/expenses/receipts";
-import { getExpense, listCounterparties, listExpenseItems, listWorkProducts } from "@/modules/expenses/service";
+import { getExpense, listCounterparties, listExpenseItems, listRecentCounterparties, listWorkProducts } from "@/modules/expenses/service";
 import { listPayments } from "@/modules/expenses/payments";
 import { canLaunchExpense, canSeeMoney } from "@/modules/sharing/access";
 import { listCategories, loadWorkData } from "@/modules/works/queries";
@@ -28,7 +28,7 @@ export default async function EditExpensePage({
   const { corrigir } = await searchParams;
   const correctingParsed = z.uuid().safeParse(corrigir);
   const correctingId = correctingParsed.success ? correctingParsed.data : undefined;
-  const { work, role, data: [expense, categories, counterparties, receipts, payments, items, products = []] } = await loadWorkData(workId, (db) => Promise.all([
+  const { work, role, data: [expense, categories, counterparties, receipts, payments, items, products = [], recentCounterparties = []] } = await loadWorkData(workId, (db) => Promise.all([
     getExpense(db, workId, expenseId),
     listCategories(db, workId),
     listCounterparties(db, workId),
@@ -36,6 +36,7 @@ export default async function EditExpensePage({
     listPayments(db, expenseId),
     listExpenseItems(db, workId, expenseId),
     listWorkProducts(db, workId, true),
+    listRecentCounterparties(db, workId),
   ]));
   if (!expense.data) notFound();
   const e = expense.data;
@@ -193,6 +194,7 @@ export default async function EditExpensePage({
         products={safeProducts}
         categories={categories.data ?? []}
         counterparties={counterparties}
+        recentCounterparties={recentCounterparties}
         values={{
           id: e.id,
           categoryId: e.category_id,
