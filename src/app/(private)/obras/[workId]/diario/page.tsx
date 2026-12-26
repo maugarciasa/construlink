@@ -3,7 +3,7 @@ import { todayISO } from "@/lib/format";
 import { DiaryForm } from "@/modules/diary/diary-form";
 import { DiaryList } from "@/modules/diary/diary-list";
 import { listDiary } from "@/modules/diary/service";
-import { signedWorkFileUrls } from "@/modules/documents/work-files";
+import { signedWorkFileUrls, workFileObjects } from "@/modules/documents/work-files";
 import { loadWorkData } from "@/modules/works/queries";
 
 export const metadata = { title: "Diário" };
@@ -15,7 +15,7 @@ export default async function DiaryPage({ params }: { params: Promise<{ workId: 
   const canWrite = active && (role === "owner" || role === "launcher");
   const entries = result.ok ? result.data : [];
   // só caminhos que a consulta (já filtrada pela RLS) devolveu
-  const urls = await signedWorkFileUrls(db, entries.flatMap((e) => e.photos.map((p) => p.path)));
+  const urls = await signedWorkFileUrls(db, entries.flatMap((e) => e.photos.flatMap((p) => workFileObjects(p.path))));
 
   return (
     <div className="grid gap-6">

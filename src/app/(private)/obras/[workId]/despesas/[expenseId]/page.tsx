@@ -4,6 +4,7 @@ import { ArrowLeft, Pencil } from "lucide-react";
 import { z } from "zod";
 import { LoadError, NumericText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
 import { centsToInput, formatBRL, formatDateBR, todayISO } from "@/lib/format";
+import { paymentBadge } from "@/modules/dashboard/payables";
 import { ExpenseForm } from "@/modules/expenses/expense-form";
 import { MarkPaidButton } from "@/modules/expenses/mark-paid-button";
 import { PaymentForm } from "@/modules/expenses/payment-form";
@@ -62,13 +63,15 @@ export default async function ExpensePage({
     const remaining = e.amount_cents - e.paid_cents;
     const correcting = history?.find((p) => p.id === correctingId && p.reversed_at === null);
     const category = (categories.data ?? []).find((c) => c.id === e.category_id)?.name ?? "";
-    const situation = e.partial ? `${SITUATION_LABEL[paymentSituation(e.amount_cents, e.paid_cents)]} · ${formatBRL(e.paid_cents)} pagos de ${formatBRL(e.amount_cents)}` : null;
+    const overdue = paymentBadge(e.paid, e.due_on, todayISO())?.variant === "danger";
+    const due = e.due_on ? `${overdue ? "Vencida · venceu" : "A pagar · vence"} ${formatDateBR(e.due_on)}` : "A pagar";
+    const partialSituation = e.partial ? `${SITUATION_LABEL[paymentSituation(e.amount_cents, e.paid_cents)]} · ${formatBRL(e.paid_cents)} pagos de ${formatBRL(e.amount_cents)}${overdue ? ` · venceu ${formatDateBR(e.due_on ?? "")}` : ""}` : null;
     const rows: [string, string][] = [
       ["Valor", formatBRL(e.amount_cents)],
       ["Data", formatDateBR(e.occurred_on)],
       ["Categoria", category],
       ["Fornecedor", e.counterparty ?? ""],
-      ["Situação", situation ?? (e.paid ? "Paga" : e.due_on ? `A pagar · vence ${formatDateBR(e.due_on)}` : "A pagar")],
+      ["Situação", partialSituation ?? (e.paid ? "Paga" : due)],
       ["Parcela", e.installment_number && e.installment_count ? `${e.installment_number} de ${e.installment_count}` : ""],
       ["Observações", e.notes ?? ""],
     ];
