@@ -92,6 +92,11 @@ describe("cotações de fornecedores", () => {
   });
 
   it("carrega histórico comparativo de preços do insumo", async () => {
+    // lançada mas ainda em aberto: não é "último pago"
+    expect((await searchWorkPriceSummary(s.userA.client, s.workA, "Cimento")).lastPaid).toBeNull();
+    const paid = await s.userA.client.from("expenses").update({ paid: true }).eq("work_id", s.workA);
+    expect(paid.error).toBeNull();
+
     const history = await loadItemPriceHistory(s.userA.client, s.workA, "Cimento");
     expect(history.matchCount).toBeGreaterThanOrEqual(1);
     expect(history.lastPaid).not.toBeNull();

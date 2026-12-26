@@ -131,7 +131,7 @@ export function findMatchingProducts(
   return { exact, suggestions: scored.slice(0, limit).map((s) => s.entry) };
 }
 
-/** Converte quantidade digitada em pt-BR ("1,5", "1.250,25" ou "1.5") para número. */
+/** Converte quantidade digitada em pt-BR ("1,5", "1.250,25", "1.000" = mil ou "1.5") para número. */
 export function parseQuantityInput(text: string): number {
   const clean = text.trim();
   if (!clean) return Number.NaN;
@@ -140,6 +140,8 @@ export function parseQuantityInput(text: string): number {
     if (!/^\d{1,3}(?:\.\d{3})*(?:,\d{1,3})?$|^\d+(?:,\d{1,3})?$/.test(clean)) return Number.NaN;
     return Number(clean.replaceAll(".", "").replace(",", "."));
   }
+  // Sem vírgula, ponto em grupos de três é milhar, como em parseBRL.
+  if (/^[1-9]\d{0,2}(?:\.\d{3})+$/.test(clean)) return Number(clean.replaceAll(".", ""));
   if (!/^\d+(?:\.\d{1,3})?$/.test(clean)) return Number.NaN;
   return Number(clean);
 }

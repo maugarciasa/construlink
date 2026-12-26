@@ -149,7 +149,7 @@ function extractSearchNeedles(queries: string[]): string[] {
 }
 
 function buildPriceRecords(
-  expensesData: Array<{ id: string; description: string; counterparty: string | null; amount_cents: number; occurred_on: string }> | null,
+  expensesData: Array<{ id: string; description: string; counterparty: string | null; amount_cents: number; occurred_on: string; paid: boolean }> | null,
   quotesData: Array<{ id: string; item: string; quantity: number; unit: string }> | null,
   offersData: Array<{ id: string; quote_id: string; supplier: string; total_cents: number; created_at: string }> | null,
 ): PriceRecord[] {
@@ -163,6 +163,7 @@ function buildPriceRecords(
         amountCents: exp.amount_cents,
         occurredOn: exp.occurred_on,
         source: "expense",
+        paid: exp.paid,
       });
     }
   }
@@ -191,7 +192,7 @@ export async function loadWorkPriceRecords(db: Db, workId: string): Promise<Pric
   const [expensesRes, quotesRes, offersRes] = await Promise.all([
     db
       .from("expenses")
-      .select("id, description, counterparty, amount_cents, occurred_on")
+      .select("id, description, counterparty, amount_cents, occurred_on, paid")
       .eq("work_id", workId)
       .order("occurred_on", { ascending: false })
       .limit(200),
@@ -229,7 +230,7 @@ export async function loadQuoteComparisonRecords(db: Db, workId: string, quotes:
   const needles = extractSearchNeedles(quotes.map((q) => q.item));
   let expQuery = db
     .from("expenses")
-    .select("id, description, counterparty, amount_cents, occurred_on")
+    .select("id, description, counterparty, amount_cents, occurred_on, paid")
     .eq("work_id", workId)
     .order("occurred_on", { ascending: false })
     .limit(200);
@@ -247,7 +248,7 @@ export async function searchWorkPriceSummary(db: Db, workId: string, itemQuery: 
   const needles = extractSearchNeedles([trimmed]);
   let expQuery = db
     .from("expenses")
-    .select("id, description, counterparty, amount_cents, occurred_on")
+    .select("id, description, counterparty, amount_cents, occurred_on, paid")
     .eq("work_id", workId)
     .order("occurred_on", { ascending: false })
     .limit(100);

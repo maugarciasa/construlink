@@ -8,6 +8,8 @@ export interface PriceRecord {
   unit?: string | null;
   occurredOn: string;
   source: "expense" | "quote";
+  /** Só despesa quitada: proposta e conta em aberto não contam como "último pago". */
+  paid?: boolean;
 }
 
 export interface ItemPriceSummary {
@@ -71,7 +73,7 @@ export function summarizePriceHistory(query: string, records: PriceRecord[]): It
   }
 
   const sorted = [...matching].sort((a, b) => b.occurredOn.localeCompare(a.occurredOn));
-  const lastPaid = sorted.find((r) => r.source === "expense") ?? sorted[0] ?? null;
+  const lastPaid = sorted.find((r) => r.paid) ?? null;
 
   let lowest = sorted[0];
   let highest = sorted[0];

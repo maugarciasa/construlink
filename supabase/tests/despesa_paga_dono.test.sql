@@ -29,6 +29,13 @@ SELECT lives_ok($$INSERT INTO public.expenses (id, owner_id, work_id, category_i
 SELECT lives_ok($$UPDATE public.expenses SET description = 'Areia lavada', amount_cents = 1200 WHERE id = '4b000000-0000-4000-8000-000000000001'$$,
   'lançador edita despesa a pagar');
 
+-- Enquanto não paga, o lançador envia a nota e pode reenviar por cima (upsert do upload vira UPDATE)
+SELECT lives_ok($$INSERT INTO storage.objects (bucket_id, name, owner_id) VALUES
+  ('receipts', '1b000000-0000-4000-8000-000000000001/4b000000-0000-4000-8000-000000000001/nota.jpg', '1b000000-0000-4000-8000-000000000002')$$,
+  'lançador envia a nota da despesa a pagar');
+SELECT isnt_empty($$UPDATE storage.objects SET metadata = '{"v":1}' WHERE bucket_id = 'receipts' RETURNING id$$,
+  'lançador reenvia a nota da despesa a pagar');
+
 -- Dono marca como paga: o lançador perde a edição e a exclusão (sem policy, a linha só some se houver policy)
 RESET ROLE;
 SET LOCAL ROLE authenticated;
@@ -38,6 +45,8 @@ SELECT lives_ok($$UPDATE public.expenses SET paid = true WHERE id = '4b000000-00
 SELECT set_config('request.jwt.claims', '{"sub":"1b000000-0000-4000-8000-000000000002","role":"authenticated"}', true);
 SELECT throws_ok($$UPDATE public.expenses SET description = 'Mudou' WHERE id = '4b000000-0000-4000-8000-000000000001'$$,
   '42501', 'Only the owner can change or delete a paid expense', 'lançador não edita despesa paga');
+SELECT is_empty($$UPDATE storage.objects SET metadata = '{"v":2}' WHERE bucket_id = 'receipts' RETURNING id$$,
+  'lançador não troca a nota de despesa paga');
 SELECT lives_ok($$DELETE FROM public.expenses WHERE id = '4b000000-0000-4000-8000-000000000001'$$,
   'lançador tenta apagar despesa paga (sem policy de delete, nada acontece)');
 RESET ROLE;

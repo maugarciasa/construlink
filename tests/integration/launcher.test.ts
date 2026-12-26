@@ -2,7 +2,10 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createScenario, type Scenario } from "../helpers/scenario";
 import { createInvite, acceptInvite } from "@/modules/sharing/service";
 import { getWorkAccess } from "@/modules/sharing/access";
+import { attachReceipt } from "@/modules/expenses/receipts";
 import { saveExpense } from "@/modules/expenses/service";
+
+const PNG = Uint8Array.from(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=", "base64"));
 
 describe("lançador", () => {
   let s: Scenario;
@@ -54,6 +57,26 @@ describe("lançador", () => {
     const a = await saveExpense(s.userB.client, s.userA.id, input);
     const b = await saveExpense(s.userB.client, s.userA.id, input);
     expect(a.ok && b.ok && a.data.id === b.data.id).toBe(true);
+  });
+
+  it("lançador anexa e reenvia a nota, mas não troca o arquivo depois que o dono paga", async () => {
+    const saved = await saveExpense(s.userB.client, s.userA.id, {
+      workId: s.workA, categoryId: s.categoryA, occurredOn: "2026-10-11", amountCents: 2500, description: "Areia com nota", paid: false, dueOn: "2026-10-11",
+    });
+    if (!saved.ok) throw new Error(saved.error);
+    const attached = await attachReceipt(s.userB.client, s.userA.id, saved.data.id, { bytes: PNG, mimeType: "image/png" });
+    expect(attached.ok).toBe(true);
+    const receipt = await s.userA.client.from("receipts").select("storage_path").eq("expense_id", saved.data.id).single();
+    const path = receipt.data!.storage_path;
+    const bucket = s.userB.client.storage.from("receipts");
+    const replace = () => bucket.upload(path, new Uint8Array([...PNG, 0]), { contentType: "image/png", upsert: true });
+    expect((await replace()).error).toBeNull();
+
+    expect((await s.userA.client.from("expenses").update({ paid: true }).eq("id", saved.data.id)).error).toBeNull();
+    expect((await replace()).error).not.toBeNull();
+    expect((await bucket.move(path, `${path}.bak`)).error).not.toBeNull();
+    // anexar nota nova depois de paga continua permitido
+    expect((await attachReceipt(s.userB.client, s.userA.id, saved.data.id, { bytes: PNG, mimeType: "image/png" })).ok).toBe(true);
   });
 
   it("removido, o lançador deixa de ver a obra", async () => {
