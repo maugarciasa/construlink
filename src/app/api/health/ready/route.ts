@@ -56,26 +56,18 @@ export async function GET(): Promise<Response> {
   if (!config) return notReady();
 
   try {
-    const response = await probe(new URL("/rest/v1/", config.url), config.key, {
-      Accept: "application/openapi+json",
+    const response = await fetch(new URL("/rest/v1/works?select=id&limit=1", config.url), {
+      headers: { apikey: config.key },
+      cache: "no-store",
+      signal: AbortSignal.timeout(probeTimeoutMs),
     });
     if (response.ok) return ready();
-    // O Supabase hospedado restringe a raiz OpenAPI a chaves secretas (401); o Auth
-    // valida a mesma chave publicável sem expor nenhum dado.
-    if (response.status !== 401) return notReady();
-    const auth = await probe(new URL("/auth/v1/health", config.url), config.key);
-    return auth.ok ? ready() : notReady();
+    // anon não lê `works`: a recusa 42501 vem do próprio Postgres e prova que ele respondeu, sem expor dado.
+    const body: unknown = await response.json();
+    return (body as { code?: unknown } | null)?.code === "42501" ? ready() : notReady();
   } catch {
     return notReady();
   }
-}
-
-function probe(url: URL, key: string, headers: Record<string, string> = {}): Promise<Response> {
-  return fetch(url, {
-    headers: { ...headers, apikey: key },
-    cache: "no-store",
-    signal: AbortSignal.timeout(probeTimeoutMs),
-  });
 }
 
 function ready(): Response {
