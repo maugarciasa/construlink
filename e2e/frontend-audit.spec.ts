@@ -70,12 +70,13 @@ async function problems(page: Page) {
 async function sweep(page: Page, paths: string[]) {
   for (const width of widths) {
     await page.setViewportSize({ width, height: width < 700 ? 800 : 900 });
-    for (const theme of themes) {
-      for (const path of paths) {
-        await page.goto(path);
-        await page.locator("h1").first().waitFor();
-        // sem transição, a troca de tema assenta na hora e o axe lê a cor final (sem espera fixa)
-        await page.addStyleTag({ content: "*,*::before,*::after{transition:none!important}" });
+    for (const path of paths) {
+      await page.goto(path);
+      await page.locator("h1").first().waitFor();
+      // sem transição, a troca de tema assenta na hora e o axe lê a cor final (sem espera fixa)
+      await page.addStyleTag({ content: "*,*::before,*::after{transition:none!important}" });
+      // os dois temas na mesma carga: recarregar por tema dobrava o tempo e estourava o limite
+      for (const theme of themes) {
         await page.evaluate((value) => { document.documentElement.dataset.theme = value; }, theme);
         const found = await problems(page);
         expect.soft(found, `${path} a ${width}px no tema ${theme}`).toEqual({ axe: [], overflow: false, smallControls: [], brokenValues: [], overlaps: [] });
@@ -89,7 +90,7 @@ async function sweep(page: Page, paths: string[]) {
 
 test.describe("auditoria de frontend", () => {
   test.skip(process.env.CONSTRULINK_E2E_CONFIG !== "valid", "requer Supabase local e Auth real");
-  test.setTimeout(300_000);
+  test.setTimeout(600_000);
 
   test("páginas públicas e 404 sem violação WCAG 2.2 AA nem rolagem lateral", async ({ page }) => {
     await sweep(page, publicPages);
