@@ -24,9 +24,10 @@ export default async function BudgetPage({ params }: { params: Promise<{ workId:
   return (
     <div className="grid gap-6">
       <div>
+        <p className="ui-page-eyebrow">{work.name}</p>
         <h1 className="ui-page-title">Orçamento</h1>
         <p className="ui-page-description">
-          {work.name} · {canEdit ? "O previsto salva ao sair do campo." : "Previsto e gasto por categoria."}
+          {canEdit ? "O previsto salva ao sair do campo." : "Previsto e gasto por categoria."}
         </p>
       </div>
 

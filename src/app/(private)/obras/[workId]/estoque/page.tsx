@@ -125,7 +125,7 @@ export default async function StockPage({ params }: { params: Promise<{ workId: 
           </Card>
 
           {moves.ok && moves.data.length ? (
-            <Disclosure title="Movimentações recentes">
+            <Disclosure reveal title="Movimentações recentes">
               <div className={styles.moves}>
                 <Table caption="Movimentações recentes" className="data-table-stack">
                   <TableHead>

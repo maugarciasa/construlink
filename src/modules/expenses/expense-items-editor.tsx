@@ -175,6 +175,23 @@ export function ExpenseItemsEditor({
     onChange(rows.filter((r) => r.localKey !== localKey));
   }
 
+  if (mode === "simple" && !readonly) {
+    return (
+      <div data-expense-items-editor="">
+        <button
+          className="inline-flex min-h-11 items-center gap-2 text-sm! font-semibold! text-[var(--accent)]"
+          data-items-mode=""
+          onClick={() => onModeChange("products")}
+          type="button"
+        >
+          <Plus aria-hidden="true" size={18} />
+          <span>Detalhar produtos (opcional)</span>
+        </button>
+        {editing ? <input name="itemsJson" type="hidden" value="[]" /> : null}
+      </div>
+    );
+  }
+
   return (
     <div className="grid gap-1.5" data-expense-items-editor="">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -184,23 +201,21 @@ export function ExpenseItemsEditor({
         </span>
         {!readonly ? (
           <div className="flex items-center gap-2">
-            {mode === "products" ? (
-              <button
-                className="inline-flex min-h-11 items-center gap-1 px-2 text-xs font-semibold text-[var(--accent)] hover:underline"
-                onClick={addRow}
-                type="button"
-              >
-                <Plus aria-hidden="true" size={14} />
-                <span>Adicionar produto</span>
-              </button>
-            ) : null}
             <button
-              aria-pressed={mode === "simple"}
-              className="inline-flex min-h-11 items-center px-2 text-xs font-semibold text-[var(--muted)] hover:text-[var(--text)] transition-colors"
-              onClick={() => onModeChange(mode === "products" ? "simple" : "products")}
+              className="inline-flex min-h-11 items-center gap-1 px-2 text-xs font-semibold text-[var(--accent)] hover:underline"
+              onClick={addRow}
               type="button"
             >
-              {mode === "products" ? "Sem itens" : "Detalhar produtos"}
+              <Plus aria-hidden="true" size={14} />
+              <span>Adicionar produto</span>
+            </button>
+            <button
+              className="inline-flex min-h-11 items-center px-2 text-xs font-semibold text-[var(--muted)] hover:text-[var(--text)] transition-colors"
+              data-items-mode=""
+              onClick={() => onModeChange("simple")}
+              type="button"
+            >
+              Sem itens
             </button>
           </div>
         ) : null}

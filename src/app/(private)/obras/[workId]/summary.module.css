@@ -167,12 +167,26 @@
 
 .settings { overflow: hidden; }
 .settings > summary {
+  display: flex;
   min-height: 56px;
+  align-items: center;
+  justify-content: space-between;
   padding: 1rem 1.5rem;
   cursor: pointer;
   font-size: 1rem;
   font-weight: 600;
+  list-style: none;
 }
+.settings > summary::-webkit-details-marker { display: none; }
+.settings > summary::after {
+  width: 0.5rem;
+  height: 0.5rem;
+  border: solid var(--muted);
+  border-width: 0 2px 2px 0;
+  content: "";
+  transform: translateY(-25%) rotate(45deg);
+}
+.settings[open] > summary::after { transform: translateY(25%) rotate(-135deg); }
 .settings[open] > summary { border-bottom: 1px solid var(--line); }
 .settings > :global(.ui-card) { border: 0; background: transparent; box-shadow: none; }
 

@@ -20,12 +20,16 @@ async function inspect(page: Page) {
     const name = (node: Element) => (node.getAttribute("aria-label") || node.getAttribute("id") || node.textContent || node.tagName).trim().slice(0, 85);
     const issues = violations.map((v) => `axe ${v.id}: ${v.nodes[0].target.join(" ")}`);
     if (document.documentElement.scrollWidth > window.innerWidth) issues.push("rolagem horizontal do documento");
-    for (const node of document.querySelectorAll('button,summary,select,input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]),textarea,.ui-button,label:has(> input[type=checkbox])')) {
+    for (const node of document.querySelectorAll('.ui-page-back,button,summary,select,input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]),textarea,.ui-button,label:has(> input[type=checkbox])')) {
       if (!shown(node)) continue;
       const rect = node.getBoundingClientRect();
       if (rect.height < 43.5 || rect.width < 43.5) issues.push(`alvo menor que 44px: ${name(node)} (${Math.round(rect.width)}x${Math.round(rect.height)})`);
       if (rect.right > window.innerWidth + 1 || rect.left < -1) issues.push(`controle fora da tela: ${name(node)}`);
       if (node.matches("input,select,textarea") && parseFloat(getComputedStyle(node).fontSize) < 16) issues.push(`campo menor que 16px: ${name(node)}`);
+    }
+    const text = getComputedStyle(document.body).color;
+    for (const node of document.querySelectorAll('a[class*="text-[var(--accent)]"]')) {
+      if (shown(node) && getComputedStyle(node).color === text) issues.push(`link sem a cor de destaque: ${name(node)}`);
     }
     return issues;
   }, axeSource);
