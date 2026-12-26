@@ -102,8 +102,8 @@ async function assertSummary(page: Page, today: string) {
     for (const heading of ["Categoria", "Previsto", "Gasto", "Progresso"]) {
       await expect(table.getByRole("columnheader", { name: heading, exact: true })).toHaveCount(1);
     }
-    await expect(table.getByRole("row")).toHaveCount(7); // header + 5 defaults + Instalações
-    await expect(table.getByRole("cell")).toHaveCount(compact ? 18 : 24);
+    await expect(table.getByRole("row")).toHaveCount(compact ? 4 : 7); // header + 5 defaults + Instalações; no celular, só as três em uso
+    await expect(table.getByRole("cell")).toHaveCount(compact ? 9 : 24);
     const headerStyle = await table.locator("thead").evaluate(element => {
       const style = getComputedStyle(element);
       return { display: style.display, visibility: style.visibility };

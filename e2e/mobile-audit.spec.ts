@@ -93,6 +93,8 @@ test.describe("auditoria mobile de estados", () => {
   });
 
   test("diário, cronograma e confirmações cabem com dados longos e texto ampliado", async ({ page }, info) => {
+    // mais de dez visitas a páginas pesadas: com next dev frio, 30 s não bastam
+    test.setTimeout(120_000);
     const owner = await createLocalE2EUser();
     try {
       await signIn(page, owner.email, owner.password);
