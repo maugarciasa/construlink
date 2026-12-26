@@ -5,8 +5,9 @@ import { z } from "zod";
 import { formText } from "@/lib/form";
 import { normalizeScanMimeType } from "@/modules/assistant/receipt-workflow";
 import { attachWorkFile } from "@/modules/documents/work-files";
+import { contentId } from "@/modules/shared/content-id";
 import { MAX_RECEIPT_BYTES, MAX_REQUEST_PHOTO_BYTES } from "@/modules/shared/receipt-limits";
-import { type ActionState } from "@/modules/shared/result";
+import { GENERIC_ERROR, type ActionState } from "@/modules/shared/result";
 import { requireWorkRole } from "@/modules/sharing/guard";
 import { ARCHIVED_WORK_ERROR, isArchivedWork } from "@/modules/works/archived";
 import { deleteDiaryEntry, saveDiaryEntry, updateDiaryEntry } from "./service";
@@ -41,7 +42,8 @@ export async function saveDiaryEntryAction(_prev: ActionState, formData: FormDat
   let entryId = retryId;
   if (retryId) {
     const existing = await s.db.from("work_diary_entries").select("id").eq("id", retryId).eq("work_id", workId).maybeSingle();
-    if (existing.error || !existing.data) entryId = undefined;
+    if (existing.error) return { error: GENERIC_ERROR, id: retryId };
+    if (!existing.data) entryId = undefined;
   }
 
   if (!entryId) {
@@ -52,9 +54,11 @@ export async function saveDiaryEntryAction(_prev: ActionState, formData: FormDat
 
   for (const [index, file] of files.entries()) {
     // sessão do próprio usuário: o Storage grava o owner_id do JWT e a leitura do lançador depende disso
+    const bytes = new Uint8Array(await file.arrayBuffer());
     const attached = await attachWorkFile(
       s.db, access.ownerId, workId, { kind: "diary", refId: entryId, title: "Foto do diário" },
-      { bytes: new Uint8Array(await file.arrayBuffer()), mimeType: mimes[index] },
+      { bytes, mimeType: mimes[index] },
+      contentId([entryId], bytes),
     );
     if (!attached.ok) {
       revalidatePath(`/obras/${workId}`, "layout");

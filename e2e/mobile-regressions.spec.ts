@@ -56,8 +56,10 @@ test.describe("regressões mobile", () => {
       await page.getByLabel("Fotos (opcional)").setInputFiles({ name: "falsa.png", mimeType: "image/png", buffer: Buffer.from("%PDF-1.4") });
       await page.getByRole("button", { name: "Salvar registro" }).click();
       await expect(page.locator("#diary-error")).toContainText("Entrada já criada");
-      await expect(page.getByText("Registro salvo com foto inválida", { exact: true })).toHaveCount(1);
+      await expect(page.getByRole("button", { name: "Enviar fotos de novo" })).toBeVisible();
+      await page.getByRole("button", { name: "Seguir sem as fotos que faltam" }).click();
       await expect(page.getByLabel("O que foi feito")).toHaveValue("");
+      await expect(page.getByText("Registro salvo com foto inválida", { exact: true })).toHaveCount(1);
       await expect(page.locator('label.ui-button[for="diary-photo"]')).toContainText("Fotografar ou escolher fotos");
       const entries = await owner.client.from("work_diary_entries").select("id").eq("work_id", id).eq("note", "Registro salvo com foto inválida");
       expect(entries.error).toBeNull();

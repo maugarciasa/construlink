@@ -28,6 +28,39 @@ export interface OfferComparison {
   label: string;
 }
 
+export interface ExpensePriceRow {
+  id: string;
+  description: string;
+  counterparty: string | null;
+  amount_cents: number;
+  occurred_on: string;
+  paid: boolean;
+  installment_group: string | null;
+  installment_number: number | null;
+}
+
+/**
+ * Compra parcelada tem uma linha por parcela; o preço do item é a soma delas. Espera as linhas ordenadas por data e grupo:
+ * se a consulta bateu no `limit`, a última compra pode ter vindo pela metade e sai da comparação.
+ */
+export function joinInstallments(rows: ExpensePriceRow[], limit: number): ExpensePriceRow[] {
+  const cutGroup = rows.length >= limit ? rows.at(-1)?.installment_group : null;
+  const purchases = new Map<string, ExpensePriceRow>();
+  for (const row of rows) {
+    if (row.installment_group && row.installment_group === cutGroup) continue;
+    const key = row.installment_group ?? row.id;
+    const seen = purchases.get(key);
+    if (!seen) {
+      purchases.set(key, row);
+      continue;
+    }
+    const first = (row.installment_number ?? 0) < (seen.installment_number ?? 0) ? row : seen;
+    purchases.set(key, { ...first, amount_cents: seen.amount_cents + row.amount_cents, paid: seen.paid && row.paid });
+  }
+  return [...purchases.values()].map((row) =>
+    row.installment_group ? { ...row, description: row.description.replace(/ \(\d+\/\d+\)$/, "") } : row);
+}
+
 export function normalizeItem(text: string): string {
   return text
     .normalize("NFD")

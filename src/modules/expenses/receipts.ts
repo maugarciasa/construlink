@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { logActionError } from "@/lib/log";
 import { fail, GENERIC_ERROR, type Db, type ServiceResult } from "@/modules/shared/result";
+import { contentId } from "@/modules/shared/content-id";
 import { MAX_RECEIPT_BYTES, MAX_RECEIPT_FILES } from "@/modules/shared/receipt-limits";
 import { matchesDeclaredType } from "@/modules/shared/file-types";
 import { makeThumbnail, thumbnailPath } from "./receipt-thumbnail";
@@ -61,10 +62,8 @@ export async function attachReceipt(db: Db, ownerId: string, expenseId: string, 
 /** Stable ids make replays reuse receipts; rollback only removes attachments absent before this batch. */
 export async function attachReceipts(db: Db, ownerId: string, expenseId: string, files: ReceiptFileInput[], creationKey?: string): Promise<ServiceResult<{ ids: string[] }>> {
   const plannedIds = files.map((file, index) => {
-    if (!creationKey) return randomUUID();
-    const hash = createHash("sha256").update(JSON.stringify([ownerId, expenseId, creationKey, index, file.mimeType])).update(file.bytes).digest("hex");
-    // UUIDv8: application-defined, content-bound identity for one slot in this creation command.
-    return `${hash.slice(0, 8)}-${hash.slice(8, 12)}-8${hash.slice(13, 16)}-${((parseInt(hash[16], 16) & 3) | 8).toString(16)}${hash.slice(17, 20)}-${hash.slice(20, 32)}`;
+    // Id ligado ao conteúdo e à posição da foto neste comando de criação.
+    return creationKey ? contentId([ownerId, expenseId, creationKey, index, file.mimeType], file.bytes) : randomUUID();
   });
   const existing = await db.from("receipts").select("id").eq("expense_id", expenseId);
   if (existing.error) return fail(GENERIC_ERROR);

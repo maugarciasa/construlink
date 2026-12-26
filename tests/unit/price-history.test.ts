@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   compareOfferWithHistory,
+  joinInstallments,
   matchesItem,
   normalizeItem,
   summarizePriceHistory,
@@ -24,6 +25,29 @@ describe("matchesItem", () => {
   it("não encontra quando termos essenciais não batem", () => {
     expect(matchesItem("tinta", "Cimento Votoran 50kg")).toBe(false);
     expect(matchesItem("cimento branco", "Cimento CP-II cinza")).toBe(false);
+  });
+});
+
+describe("joinInstallments", () => {
+  const row = (n: number, over = {}) => ({
+    id: `p${n}`, description: `Porta (${n}/3)`, counterparty: "Loja", amount_cents: 40_000, occurred_on: "2026-12-01", paid: true,
+    installment_group: "g" as string | null, installment_number: n as number | null, ...over,
+  });
+  const single = row(9, { id: "avulsa", description: "Porta (1/2 folha)", amount_cents: 90_000, installment_group: null, installment_number: null });
+
+  it("soma as parcelas numa compra só, com o id da primeira e a descrição sem o número", () => {
+    expect(joinInstallments([row(3), single, row(1), row(2)], 100)).toEqual([
+      { ...row(1), description: "Porta", amount_cents: 120_000 },
+      single,
+    ]);
+  });
+
+  it("só é paga quando todas as parcelas foram pagas", () => {
+    expect(joinInstallments([row(1), row(2), row(3, { paid: false })], 100)[0].paid).toBe(false);
+  });
+
+  it("descarta a compra que o limite da consulta pode ter cortado no meio", () => {
+    expect(joinInstallments([single, row(1), row(2)], 3)).toEqual([single]);
   });
 });
 

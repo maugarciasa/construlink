@@ -155,21 +155,27 @@ export async function findPossibleDuplicate(
   db: Db,
   q: { workId: string; amountCents: number; occurredOn: string; counterparty?: string; ignoreId?: string },
 ): Promise<{ id: string; description: string } | null> {
-  let query = db
+  const res = await db
     .from("expenses")
-    .select("id, description, counterparty, occurred_on")
+    .select("id, description, counterparty, occurred_on, amount_cents, installment_group")
     .eq("work_id", q.workId)
-    .eq("amount_cents", q.amountCents)
+    .or(`amount_cents.eq.${q.amountCents},installment_group.not.is.null`)
     .gte("occurred_on", addDaysISO(q.occurredOn, -DUPLICATE_WINDOW_DAYS))
-    .lte("occurred_on", addDaysISO(q.occurredOn, DUPLICATE_WINDOW_DAYS));
-  if (q.ignoreId) query = query.neq("id", q.ignoreId);
-  const res = await query;
+    .lte("occurred_on", addDaysISO(q.occurredOn, DUPLICATE_WINDOW_DAYS))
+    .order("installment_number");
 
-  const hit = (res.data ?? []).find((r) =>
-    isPossibleDuplicate(
-      { amountCents: q.amountCents, occurredOn: q.occurredOn, counterparty: q.counterparty },
-      { amountCents: q.amountCents, occurredOn: r.occurred_on, counterparty: r.counterparty },
-    ));
+  const rows = res.data ?? [];
+  // Compra parcelada fica em uma linha por parcela, mas quem relança digita o total.
+  const groupTotals = new Map<string, number>();
+  for (const r of rows) if (r.installment_group) groupTotals.set(r.installment_group, (groupTotals.get(r.installment_group) ?? 0) + r.amount_cents);
+  const ignoredGroup = q.ignoreId ? rows.find((r) => r.id === q.ignoreId)?.installment_group : null;
+  const hit = rows.find((r) =>
+    r.id !== q.ignoreId && !(r.installment_group && r.installment_group === ignoredGroup) &&
+    [r.amount_cents, groupTotals.get(r.installment_group ?? "")].some((amountCents) =>
+      amountCents !== undefined && isPossibleDuplicate(
+        { amountCents: q.amountCents, occurredOn: q.occurredOn, counterparty: q.counterparty },
+        { amountCents, occurredOn: r.occurred_on, counterparty: r.counterparty },
+      )));
   return hit ? { id: hit.id, description: hit.description } : null;
 }
 
