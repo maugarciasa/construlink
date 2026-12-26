@@ -191,27 +191,6 @@ function buildPriceRecords(
   return records;
 }
 
-export async function loadWorkPriceRecords(db: Db, workId: string): Promise<PriceRecord[]> {
-  const [expensesRes, quotesRes, offersRes] = await Promise.all([
-    db
-      .from("expenses")
-      .select(EXPENSE_PRICE_COLUMNS)
-      .eq("work_id", workId)
-      .order("occurred_on", { ascending: false })
-      .order("installment_group")
-      .limit(EXPENSE_PRICE_LIMIT),
-    db
-      .from("work_quotes")
-      .select("id, item, quantity, unit")
-      .eq("work_id", workId),
-    db
-      .from("work_quote_offers")
-      .select("id, quote_id, supplier, total_cents, created_at, chosen")
-      .eq("work_id", workId),
-  ]);
-  return buildPriceRecords(expensesRes.data, quotesRes.data, offersRes.data);
-}
-
 /** Carrega registros relevantes para comparar as cotações listadas sem ler a tabela expenses inteira. `null` = a leitura falhou. */
 export async function loadQuoteComparisonRecords(db: Db, workId: string, quotes: QuoteView[]): Promise<PriceRecord[] | null> {
   const quoteRecords: PriceRecord[] = [];
@@ -275,9 +254,4 @@ export async function searchWorkPriceSummary(db: Db, workId: string, itemQuery: 
   if (offersRes.error) return null;
   const records = buildPriceRecords(expensesRes.data, quotesRes.data, offersRes.data);
   return summarizePriceHistory(trimmed, records);
-}
-
-export async function loadItemPriceHistory(db: Db, workId: string, itemQuery: string): Promise<ItemPriceSummary> {
-  const records = await loadWorkPriceRecords(db, workId);
-  return summarizePriceHistory(itemQuery, records);
 }

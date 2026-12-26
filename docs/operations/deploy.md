@@ -2,7 +2,7 @@
 
 ## Imagem
 
-O Dockerfile usa Node `24.21.0` fixado pelo digest OCI, `npm ci` e o artefato standalone do Next.js. A imagem final contém apenas o runtime, não usa root e não leva migrations, testes, relatórios, dumps ou arquivos `.env`. Ela não guarda dados em volume local.
+O Dockerfile usa Node `24.24.0` fixado pelo digest OCI, `npm ci` e o artefato standalone do Next.js. A imagem final contém apenas o runtime, não usa root e não leva migrations, testes, relatórios, dumps ou arquivos `.env`. Ela não guarda dados em volume local.
 
 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` e `NEXT_PUBLIC_APP_URL` são configurações públicas de build do Next.js. O Compose exige as três e as injeta também no runtime das rotas do servidor. Gere a imagem com os valores do ambiente de destino; mudar essas variáveis depois não altera o código público já compilado. Nunca forneça `service_role`, `secret key`, senha de banco ou token de gestão ao build. A aplicação principal opera exclusivamente com chave publicável e RLS. Nenhuma chave `service_role` é usada pela aplicação.
 
