@@ -39,4 +39,7 @@ export const centsToInput = (cents: number) => {
 };
 
 /** Today as YYYY-MM-DD in America/Sao_Paulo. */
-export const todayISO = () => new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+export const todayISO = () => dateISO(new Date());
+
+/** The day of an instant as YYYY-MM-DD in America/Sao_Paulo. */
+export const dateISO = (instant: Date) => instant.toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });

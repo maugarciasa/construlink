@@ -691,6 +691,9 @@ isOneToOne: false
                            },
 "save_push_subscription":
 { Args: { "p_auth": string,"p_endpoint": string,"p_p256dh": string }; Returns: undefined
+                           },
+"update_expense_with_items":
+{ Args: { "p_expense_id": string,"p_items": Json,"p_row": Json,"p_work_id": string }; Returns: undefined
                            }
           }
           Enums: {

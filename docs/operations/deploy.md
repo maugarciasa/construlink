@@ -120,9 +120,9 @@ Cada erro de servidor vira uma linha JSON no log do container, com `"event":"req
 
     docker logs --since 24h construlink-app 2>&1 | grep request_error
 
-O log roda em até 5 arquivos de 10 MB (`logging` no `compose.yaml`).
+O log roda em até 5 arquivos de 10 MB (`logging` no `compose.yaml`). Ele some quando o container é trocado, então o `release.py` guarda uma cópia em `/opt/construlink/logs/app-ate-<sha7>-<data>.log` antes de cada troca; apague as antigas à mão.
 
-Queda do site: um monitor HTTP externo (UptimeRobot ou similar, conta do dono) consulta `https://construlink.nallon.com.br/api/health/ready` a cada 5 minutos e avisa por e-mail. Essa rota responde 503 quando o Supabase não responde, então o alerta cobre app e banco.
+Queda do site: um monitor HTTP externo (UptimeRobot ou similar, conta do dono) consulta `https://construlink.nallon.com.br/api/health/ready` a cada 5 minutos e avisa por e-mail. Essa rota faz uma consulta que chega ao Postgres e responde 503 se ele não responder, então o alerta cobre app e banco.
 
 ## Verificações locais e gate de qualidade
 

@@ -1,11 +1,12 @@
+import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createScenario, type Scenario } from "../helpers/scenario";
 import { acceptInvite, createInvite } from "@/modules/sharing/service";
-import { attachWorkFile, signedWorkFileUrls, WORK_FILES_BUCKET } from "@/modules/documents/work-files";
+import { attachWorkFile, signedWorkFileUrls, workFileObjects, WORK_FILES_BUCKET } from "@/modules/documents/work-files";
 import { contentId } from "@/modules/shared/content-id";
 import { deleteDiaryEntry, listDiary, saveDiaryEntry, updateDiaryEntry } from "@/modules/diary/service";
 
-const PNG = Uint8Array.from(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==", "base64"));
+const PNG = new Uint8Array(await sharp({ create: { width: 8, height: 8, channels: 3, background: "#888" } }).png().toBuffer());
 const entry = (workId: string, note: string) => ({ workId, entryOn: "2026-10-01", weather: "sol", workers: 3, note, progressPct: 10 });
 
 describe("diário de obra", () => {
@@ -49,6 +50,13 @@ describe("diário de obra", () => {
       launcherPhoto = own.data[0].photos[0].path;
       const urls = await signedWorkFileUrls(launcher.client, [launcherPhoto]);
       expect((await fetch(urls[launcherPhoto])).status).toBe(200);
+      // quem lê a foto lê a miniatura; estranho não lê nenhuma das duas
+      const [, thumb] = workFileObjects(launcherPhoto);
+      for (const reader of [launcher, viewer, s.userA]) {
+        const signed = await signedWorkFileUrls(reader.client, [thumb]);
+        expect((await fetch(signed[thumb])).headers.get("content-type")).toBe("image/webp");
+      }
+      expect(await signedWorkFileUrls(s.userB.client, workFileObjects(launcherPhoto))).toEqual({});
     }
     // lançador não anexa foto à entrada do dono
     const foreign = await attachWorkFile(launcher.client, s.userA.id, s.workA, { kind: "diary", refId: ownerEntry, title: "Intruso" }, { bytes: PNG, mimeType: "image/png" });
@@ -95,7 +103,7 @@ describe("diário de obra", () => {
     expect(first.ok).toBe(true);
     expect(await send()).toEqual(first);
     expect((await s.userA.client.from("work_files").select("id").eq("ref_id", entry.data.id)).data).toHaveLength(1);
-    expect(await files()).toBe(before + 1);
+    expect(await files()).toBe(before + 2); // foto e miniatura
     expect((await deleteDiaryEntry(s.userA.client, s.workA, entry.data.id)).ok).toBe(true);
   });
 
@@ -105,6 +113,7 @@ describe("diário de obra", () => {
     expect((await deleteDiaryEntry(s.userA.client, s.workA, launcherEntry)).ok).toBe(true);
     const after = await s.userA.client.storage.from(WORK_FILES_BUCKET).list(`${s.userA.id}/${s.workA}`);
     expect(after.data?.map((o) => o.name) ?? []).not.toContain(launcherPhoto.split("/").pop());
+    expect(after.data?.filter((o) => o.name.endsWith(".thumb.webp")) ?? []).toEqual([]);
     expect((await s.userA.client.from("work_files").select("id").eq("ref_id", launcherEntry)).data).toEqual([]);
   });
 

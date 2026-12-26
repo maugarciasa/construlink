@@ -1,5 +1,6 @@
 import { Badge, Card, CardContent } from "@/components/ui";
 import { formatDateBR } from "@/lib/format";
+import { thumbnailPath } from "@/modules/expenses/receipt-thumbnail";
 import { EditDiaryEntry } from "./edit-diary-entry";
 import { DeleteDiaryEntry } from "./delete-diary-entry";
 import type { DiaryEntry } from "./service";
@@ -36,7 +37,7 @@ export function DiaryList({ workId, entries, urls, today, canManage }: { workId:
                         <a aria-label={`Foto do diário de ${short} (abre em nova aba)`} href={urls[photo.path]} rel="noreferrer" target="_blank">
                           {/* URL assinada e de curta duração: next/image não otimiza */}
                           {/* eslint-disable-next-line @next/next/no-img-element -- URL assinada privada e temporária; o otimizador do Next não serve */}
-                          <img alt={`Foto do diário de ${short}`} className="aspect-square w-full rounded-lg object-cover" loading="lazy" src={urls[photo.path]} />
+                          <img alt={`Foto do diário de ${short}`} className="aspect-square w-full rounded-lg object-cover" loading="lazy" src={urls[thumbnailPath(photo.path)] ?? urls[photo.path]} />
                         </a>
                       </li>
                     ) : null)}

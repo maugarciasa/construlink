@@ -87,11 +87,19 @@ SELECT is(
   '{"work_diary_entries":2,"work_files":2,"work_phases":1,"work_measurements":1,"work_quotes":1,"work_quote_offers":1,"work_stock_items":1,"work_stock_moves":1}'::jsonb,
   'A exporta as linhas do diário, arquivos, cronograma, medição, cotações e estoque da própria obra');
 
+INSERT INTO public.work_public_links (owner_id, work_id, title) VALUES
+  ('12000000-0000-4000-8000-0000000000a1', '12000000-0000-4000-8000-00000000a0a1', 'Link do cliente');
+INSERT INTO public.notification_prefs (user_id, days_before) VALUES ('12000000-0000-4000-8000-0000000000a1', 5);
+SELECT is(public.export_my_data() -> 'work_public_links' -> 0 ->> 'title', 'Link do cliente', 'A exporta os links públicos');
+SELECT ok(NOT (public.export_my_data() -> 'work_public_links' -> 0) ? 'token', 'o token do link público não sai na exportação');
+SELECT is(public.export_my_data() -> 'notification_prefs' -> 0 ->> 'days_before', '5', 'A exporta as preferências de aviso');
+
 -- Exportação de B: a obra própria e a participação na obra de A, nada de A.
 SELECT set_config('request.jwt.claims', pg_temp.account_claims('12000000-0000-4000-8000-0000000000b1'), true);
 SELECT is(public.export_my_data() -> 'works' -> 0 ->> 'name', 'Obra B', 'B exporta só a própria obra');
 SELECT is(jsonb_array_length(public.export_my_data() -> 'expenses'), 0, 'B não exporta despesa de A');
 SELECT is(public.export_my_data() -> 'receipts', '[]'::jsonb, 'tabela sem linhas vira lista vazia');
+SELECT is(public.export_my_data() -> 'work_public_links', '[]'::jsonb, 'B não exporta o link público de A');
 SELECT is(jsonb_array_length(public.export_my_data() -> 'work_members'), 1, 'B exporta a própria participação');
 -- B é acompanhante da obra de A e lê essas linhas pela RLS, mas não as exporta
 SELECT is(

@@ -1,6 +1,6 @@
 import { validationFailure } from "@/modules/shared/field-errors";
 import { z } from "zod";
-import { todayISO } from "@/lib/format";
+import { dateISO, todayISO } from "@/lib/format";
 import { fail, GENERIC_ERROR, type Db, type ServiceResult } from "@/modules/shared/result";
 import { rankOffers } from "./compare";
 import { launchInputSchema, offerInputSchema, quoteInputSchema } from "./schema";
@@ -183,7 +183,7 @@ function buildPriceRecords(
         quantity: q.quantity,
         unit: q.unit,
         unitPriceCents: q.quantity > 0 ? Math.round(off.total_cents / q.quantity) : null,
-        occurredOn: off.created_at.slice(0, 10),
+        occurredOn: dateISO(new Date(off.created_at)),
         source: "quote",
       });
     }
@@ -212,8 +212,8 @@ export async function loadWorkPriceRecords(db: Db, workId: string): Promise<Pric
   return buildPriceRecords(expensesRes.data, quotesRes.data, offersRes.data);
 }
 
-/** Carrega registros relevantes para comparar as cotações listadas sem ler a tabela expenses inteira. */
-export async function loadQuoteComparisonRecords(db: Db, workId: string, quotes: QuoteView[]): Promise<PriceRecord[]> {
+/** Carrega registros relevantes para comparar as cotações listadas sem ler a tabela expenses inteira. `null` = a leitura falhou. */
+export async function loadQuoteComparisonRecords(db: Db, workId: string, quotes: QuoteView[]): Promise<PriceRecord[] | null> {
   const quoteRecords: PriceRecord[] = [];
   for (const q of quotes) {
     for (const off of q.offers) {
@@ -243,11 +243,12 @@ export async function loadQuoteComparisonRecords(db: Db, workId: string, quotes:
     expQuery = expQuery.or(needles.map((n) => `description.ilike.${ilikeTerm(n)}`).join(","));
   }
   const expensesRes = await expQuery;
+  if (expensesRes.error) return null;
   return [...buildPriceRecords(expensesRes.data, null, null), ...quoteRecords];
 }
 
-/** Busca sob demanda o histórico de preços filtrado no Postgres (evita enviar todas as despesas no SSR). */
-export async function searchWorkPriceSummary(db: Db, workId: string, itemQuery: string): Promise<ItemPriceSummary> {
+/** Busca sob demanda o histórico de preços filtrado no Postgres (evita enviar todas as despesas no SSR). `null` = a leitura falhou. */
+export async function searchWorkPriceSummary(db: Db, workId: string, itemQuery: string): Promise<ItemPriceSummary | null> {
   const trimmed = itemQuery.trim();
   if (trimmed.length < 2) return summarizePriceHistory(trimmed, []);
   const needles = extractSearchNeedles([trimmed]);
@@ -266,10 +267,12 @@ export async function searchWorkPriceSummary(db: Db, workId: string, itemQuery: 
     quotesQuery = quotesQuery.or(needles.map((n) => `item.ilike.${ilikeTerm(n)}`).join(","));
   }
   const [expensesRes, quotesRes] = await Promise.all([expQuery, quotesQuery]);
-  const quoteIds = (quotesRes.data ?? []).map((q) => q.id);
+  if (expensesRes.error || quotesRes.error) return null;
+  const quoteIds = quotesRes.data.map((q) => q.id);
   const offersRes = quoteIds.length > 0
     ? await db.from("work_quote_offers").select("id, quote_id, supplier, total_cents, created_at").in("quote_id", quoteIds)
-    : { data: [] };
+    : { data: [], error: null };
+  if (offersRes.error) return null;
   const records = buildPriceRecords(expensesRes.data, quotesRes.data, offersRes.data);
   return summarizePriceHistory(trimmed, records);
 }

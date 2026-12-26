@@ -3,6 +3,7 @@
 import { useState, useTransition, type FormEvent } from "react";
 import { Sparkles, Send } from "lucide-react";
 import { Button, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
+import { formatBRL } from "@/lib/format";
 import { askAssistantAction } from "./actions";
 import type { ToolResult } from "./plan";
 
@@ -117,7 +118,9 @@ export function AssistantChat({ workId }: { workId: string }) {
                             {turn.used.rows.map((row, rowIdx) => (
                               <TableRow key={rowIdx}>
                                 {row.map((val, colIdx) => (
-                                  <TableCell key={colIdx}>{String(val)}</TableCell>
+                                  <TableCell key={colIdx}>
+                                    {typeof val === "number" && turn.used?.columns[colIdx]?.endsWith("(R$)") ? formatBRL(Math.round(val * 100)) : String(val)}
+                                  </TableCell>
                                 ))}
                               </TableRow>
                             ))}

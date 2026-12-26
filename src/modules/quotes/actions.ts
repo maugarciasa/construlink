@@ -100,5 +100,5 @@ export async function searchPriceHistoryAction(workId: string, query: string): P
   const access = await getWorkAccess(session.db, session.userId, workId);
   if (!access || !canSeeMoney(access.role)) return { ok: false, error: "Acesso negado." };
   const summary = await searchWorkPriceSummary(session.db, workId, query);
-  return { ok: true, data: summary };
+  return summary ? { ok: true, data: summary } : { ok: false, error: "Não foi possível carregar o histórico de preços. Tente de novo." };
 }

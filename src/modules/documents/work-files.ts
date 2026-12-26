@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { fail, GENERIC_ERROR, type Db, type ServiceResult } from "@/modules/shared/result";
 import { MAX_RECEIPT_BYTES } from "@/modules/shared/receipt-limits";
+import { makeThumbnail, thumbnailPath } from "@/modules/expenses/receipt-thumbnail";
 import { logActionError } from "@/lib/log";
 import { FILE_EXTENSIONS, isAllowedFileType, matchesDeclaredType } from "@/modules/shared/file-types";
 
@@ -45,8 +46,17 @@ export async function attachWorkFile(
     if (removed.error) logActionError("attachWorkFile cleanup", removed.error);
     return fail(GENERIC_ERROR);
   }
+  // Miniatura só para a lista do diário; sem ela a tela mostra a foto original, então a falha não derruba o envio.
+  const thumbnail = meta.kind === "diary" ? await makeThumbnail(file.bytes, file.mimeType) : null;
+  if (thumbnail) {
+    const thumb = await db.storage.from(WORK_FILES_BUCKET).upload(thumbnailPath(path), thumbnail, { contentType: "image/webp", upsert: false });
+    if (thumb.error) logActionError("attachWorkFile thumbnail", thumb.error);
+  }
   return { ok: true, data: { id: row.data.id } };
 }
+
+/** Original e miniatura: toda remoção leva os dois. */
+export const workFileObjects = (path: string) => [path, thumbnailPath(path)];
 
 /** URL assinada só para caminhos que a RLS deixou o usuário ler (a lista vem de uma consulta já filtrada). */
 export async function signedWorkFileUrls(db: Db, paths: string[]): Promise<Record<string, string>> {
@@ -62,7 +72,7 @@ export async function signedWorkFileUrls(db: Db, paths: string[]): Promise<Recor
 export async function deleteWorkFile(db: Db, fileId: string): Promise<ServiceResult> {
   const row = await db.from("work_files").delete().eq("id", fileId).select("storage_path");
   if (row.error || row.data.length === 0) return fail(GENERIC_ERROR);
-  const removed = await db.storage.from(WORK_FILES_BUCKET).remove([row.data[0].storage_path]);
+  const removed = await db.storage.from(WORK_FILES_BUCKET).remove(workFileObjects(row.data[0].storage_path));
   if (removed.error) logActionError("deleteWorkFile storage", removed.error);
   return { ok: true, data: undefined };
 }

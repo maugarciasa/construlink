@@ -7,7 +7,7 @@ import type { ActionState } from "@/modules/shared/result";
 import { deleteExpenseAction } from "./actions";
 
 /** Excluir despesa: só o dono vê este formulário (a página decide). */
-export function DeleteExpenseForm({ workId, expenseId }: { workId: string; expenseId: string }) {
+export function DeleteExpenseForm({ workId, expenseId, holdsPurchaseItems = false }: { workId: string; expenseId: string; holdsPurchaseItems?: boolean }) {
   const [state, remove, deleting] = useActionState<ActionState, FormData>(deleteExpenseAction, {});
   const form = useRef<HTMLFormElement>(null);
   return (
@@ -16,7 +16,9 @@ export function DeleteExpenseForm({ workId, expenseId }: { workId: string; expen
       <input name="expenseId" type="hidden" value={expenseId} />
       <ConfirmDialog
         confirmLabel="Excluir despesa"
-        description="Não dá para desfazer."
+        description={holdsPurchaseItems
+          ? "Os produtos desta compra ficam na parcela 1 e serão apagados junto. As outras parcelas continuam. Não dá para desfazer."
+          : "Não dá para desfazer."}
         onConfirm={() => form.current?.requestSubmit()}
         title="Excluir esta despesa?"
         tone="danger"

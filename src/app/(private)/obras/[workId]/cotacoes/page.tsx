@@ -52,6 +52,7 @@ export default async function QuotesPage({ params }: { params: Promise<{ workId:
         </div>
       </div>
 
+      {records === null ? <LoadError>Não foi possível carregar o histórico de preços.</LoadError> : null}
       {!result.ok ? (
         <LoadError>Não foi possível carregar as cotações.</LoadError>
       ) : quotes.length === 0 ? (
@@ -62,7 +63,7 @@ export default async function QuotesPage({ params }: { params: Promise<{ workId:
       ) : (
         <ul className="grid gap-4">
           {quotes.map((quote) => {
-            const priceSummary = summarizePriceHistory(quote.item, records);
+            const priceSummary = summarizePriceHistory(quote.item, records ?? []);
             return (
               <li key={quote.id}>
                 <QuoteCard

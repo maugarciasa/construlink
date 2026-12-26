@@ -7,6 +7,7 @@ import {
   listExpenseItems,
   listExpensesFilteredPage,
   listWorkProducts,
+  markExpensePaid,
   mergeWorkProducts,
   renameWorkProduct,
   saveExpense,
@@ -116,6 +117,46 @@ describe("expenses products standardization and consolidation", () => {
       units: [{ unit: "milheiro", qty: 1, totalCents: 30000 }],
     });
     expect(summary?.unitemizedCount).toBe(0);
+  });
+
+  it("produto com situação soma só a parte paga ou a pagar da compra parcelada", async () => {
+    const compra = await saveExpense(s.userA.client, s.userA.id, {
+      workId: s.workA, categoryId: s.categoryA, occurredOn: "2026-10-19", amountCents: 30000, description: "Porta com frete",
+      paid: false, dueOn: "2026-11-19", installments: 3, creationKey: randomUUID(),
+      items: [{ productName: "Porta", quantity: 2, unit: "un", unitPriceCents: 12000, totalCents: 24000 }, { productName: "Frete da porta", quantity: 1, unit: "un", unitPriceCents: 6000, totalCents: 6000 }],
+    });
+    if (!compra.ok) throw new Error(compra.error);
+    expect((await markExpensePaid(s.userA.client, compra.data.id)).ok).toBe(true);
+    const porta = (await listWorkProducts(s.userA.client, s.workA)).find((p) => p.name === "Porta")!;
+    const list = (situation?: "pagas" | "a-pagar") => listExpensesFilteredPage(s.userA.client, s.workA, { productId: porta.id, situation }, 1);
+    expect(await list()).toMatchObject({ count: 1, totalCents: 24000 });
+    expect(await list("pagas")).toMatchObject({ count: 1, totalCents: 8000 });
+    const open = await list("a-pagar");
+    expect(open).toMatchObject({ count: 2, totalCents: 16000 });
+    expect(open?.expenses.map((e) => e.product_total_cents)).toEqual([8000, 8000]);
+    for (const [situation, totalCents] of [["pagas", 8000], ["a-pagar", 16000]] as const) {
+      const summary = await getWorkProductSummary(s.userA.client, s.workA, { situation });
+      // o preço médio sai de units, que continua com a compra inteira
+      expect(summary?.products.find((p) => p.productId === porta.id)).toMatchObject({ purchaseCount: 1, totalCents, units: [{ unit: "un", qty: 2, totalCents: 24000 }] });
+    }
+  });
+
+  it("editar valor e produtos é uma operação só: produto recusado não muda o valor", async () => {
+    const criada = await saveExpense(s.userA.client, s.userA.id, {
+      workId: s.workA, categoryId: s.categoryA, occurredOn: "2026-10-21", amountCents: 5000, description: "Prego", creationKey: randomUUID(),
+      items: [{ productName: "Prego", quantity: 1, unit: "kg", unitPriceCents: 5000, totalCents: 5000 }],
+    });
+    if (!criada.ok) throw new Error(criada.error);
+    const row = { category_id: s.categoryA, occurred_on: "2026-10-21", amount_cents: 9000, description: "Prego", counterparty: null, notes: null, paid: true, partial: false, due_on: null };
+    const item = { product_name: "Prego", quantity: 0, unit: "kg", unit_price_cents: 9000, total_cents: 9000 };
+    const save = (client: typeof s.userA.client, quantity: number) => client.rpc("update_expense_with_items", { p_work_id: s.workA, p_expense_id: criada.data.id, p_row: row, p_items: [{ ...item, quantity }] });
+    const amount = async () => (await s.userA.client.from("expenses").select("amount_cents").eq("id", criada.data.id).single()).data?.amount_cents;
+    expect((await save(s.userA.client, 0)).error).not.toBeNull();
+    expect((await save(s.userB.client, 1)).error).not.toBeNull();
+    expect(await amount()).toBe(5000);
+    expect(await listExpenseItems(s.userA.client, s.workA, criada.data.id)).toMatchObject([{ totalCents: 5000 }]);
+    expect((await save(s.userA.client, 1)).error).toBeNull();
+    expect(await amount()).toBe(9000);
   });
 
   it("permite renomear, unificar produtos duplicados e excluir não utilizado", async () => {

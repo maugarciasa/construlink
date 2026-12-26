@@ -76,6 +76,16 @@ git fetch -q origin main "pull/$pr/head"
 inicio=$(git merge-base origin/main "$topo")
 arquivos=$(git diff --name-only "$inicio" "$topo")
 
+# The gate tests the PR tip, so the tip must already contain main: otherwise the merged result was never tested.
+exigir_main_na_pr() {
+  git fetch -q origin main
+  if ! git merge-base --is-ancestor origin/main "$topo"; then
+    echo "ERRO: a main avançou e a PR #$pr não a contém. Atualize o branch: git fetch origin main && git merge origin/main" >&2
+    exit 1
+  fi
+}
+exigir_main_na_pr
+
 if grep -q '^supabase/' <<<"$arquivos" && [ "$banco" != true ]; then
   echo "ERRO: a PR #$pr toca supabase/; o gate roda pgTAP e integração, mas não confere tipos nem o E2E completo." >&2
   echo "Com o Supabase local de pé e o código da PR, rode:" >&2
@@ -131,5 +141,7 @@ echo "== gitleaks em ${inicio:0:8}..${topo:0:8}"
 
 echo "== Merge da PR #$pr"
 cd "$origem"
-gh pr merge "$pr" --squash --match-head-commit "$topo"
+exigir_main_na_pr
+# Pins the validated title: the PR title may have been edited during the gate.
+gh pr merge "$pr" --squash --match-head-commit "$topo" --subject "$titulo (#$pr)"
 echo "Mergeada em squash, presa a ${topo:0:8}."

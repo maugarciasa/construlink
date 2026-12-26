@@ -141,13 +141,14 @@ export async function saveExpense(db: Db, ownerId: string, input: unknown): Prom
     }
     return { ok: true, data: { id: res.data.id } };
   }
+  if (dbItems !== undefined) {
+    // valor e produtos na mesma transação: se um falhar, nenhum muda
+    const res = await db.rpc("update_expense_with_items", { p_work_id: workId, p_expense_id: id, p_row: { ...row, partial }, p_items: dbItems });
+    return res.error ? expenseWriteError(res.error) : { ok: true, data: { id } };
+  }
   const res = await db.from("expenses").update({ ...row, partial }).eq("id", id).select("id");
   if (res.error) return expenseWriteError(res.error);
   if (res.data.length === 0) return fail(GENERIC_ERROR);
-  if (dbItems !== undefined) {
-    const itemsRes = await db.rpc("save_expense_items", { p_work_id: workId, p_expense_id: id, p_items: dbItems });
-    if (itemsRes.error) return expenseWriteError(itemsRes.error);
-  }
   return { ok: true, data: { id } };
 }
 

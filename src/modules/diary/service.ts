@@ -1,6 +1,6 @@
 import { logActionError } from "@/lib/log";
 import { fail, GENERIC_ERROR, type Db, type ServiceResult } from "@/modules/shared/result";
-import { WORK_FILES_BUCKET } from "@/modules/documents/work-files";
+import { WORK_FILES_BUCKET, workFileObjects } from "@/modules/documents/work-files";
 import { diaryEntryInputSchema } from "./schema";
 
 export interface DiaryEntry {
@@ -56,7 +56,7 @@ export async function deleteDiaryEntry(db: Db, workId: string, id: string): Prom
   if (files.error) return fail(GENERIC_ERROR);
   const res = await db.from("work_diary_entries").delete().eq("id", id).eq("work_id", workId).select("id");
   if (res.error || res.data.length === 0) return fail(GENERIC_ERROR);
-  const paths = files.data.map((f) => f.storage_path);
+  const paths = files.data.flatMap((f) => workFileObjects(f.storage_path));
   if (paths.length) {
     const removed = await db.storage.from(WORK_FILES_BUCKET).remove(paths);
     if (removed.error) logActionError("deleteDiaryEntry storage", removed.error);

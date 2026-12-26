@@ -1137,7 +1137,7 @@ export function ExpenseForm({
         )}
       </form>
 
-      {values.id && canDelete ? <DeleteExpenseForm expenseId={values.id} workId={workId} /> : null}
+      {values.id && canDelete ? <DeleteExpenseForm expenseId={values.id} holdsPurchaseItems={values.installmentNumber === 1 && Boolean(initialItems?.length)} workId={workId} /> : null}
     </Card>
   );
 }

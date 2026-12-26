@@ -95,7 +95,7 @@ describe("cotações de fornecedores", () => {
 
   it("carrega histórico comparativo de preços do insumo", async () => {
     // lançada mas ainda em aberto: não é "último pago"
-    expect((await searchWorkPriceSummary(s.userA.client, s.workA, "Cimento")).lastPaid).toBeNull();
+    expect((await searchWorkPriceSummary(s.userA.client, s.workA, "Cimento"))?.lastPaid).toBeNull();
     const paid = await s.userA.client.from("expenses").update({ paid: true }).eq("work_id", s.workA);
     expect(paid.error).toBeNull();
 
@@ -106,8 +106,8 @@ describe("cotações de fornecedores", () => {
     expect(history.lastPaid?.counterparty).toBe("Depósito A");
 
     const onDemand = await searchWorkPriceSummary(s.userA.client, s.workA, "Cimento");
-    expect(onDemand.matchCount).toBeGreaterThanOrEqual(1);
-    expect(onDemand.lastPaid?.amountCents).toBe(190_000);
+    expect(onDemand?.matchCount).toBeGreaterThanOrEqual(1);
+    expect(onDemand?.lastPaid?.amountCents).toBe(190_000);
   });
 
   it("compra parcelada entra na comparação pelo total: 1.100 contra 1.200 em 3x é mais barato", async () => {
@@ -117,7 +117,7 @@ describe("cotações de fornecedores", () => {
     });
     if (!bought.ok) throw new Error(bought.error);
     expect((await s.userA.client.from("expenses").update({ paid: true }).eq("description", "Porta maciça (1/3)")).error).toBeNull();
-    expect((await searchWorkPriceSummary(s.userA.client, s.workA, "Porta maciça")).lastPaid).toBeNull();
+    expect((await searchWorkPriceSummary(s.userA.client, s.workA, "Porta maciça"))?.lastPaid).toBeNull();
     expect((await s.userA.client.from("expenses").update({ paid: true }).like("description", "Porta maciça (%")).error).toBeNull();
 
     const quote = await createQuote(s.userA.client, s.userA.id, { workId: s.workA, item: "Porta maciça", quantity: 1, unit: "un" });
@@ -128,9 +128,10 @@ describe("cotações de fornecedores", () => {
     const summaries = [
       await searchWorkPriceSummary(s.userA.client, s.workA, "Porta maciça"),
       await loadItemPriceHistory(s.userA.client, s.workA, "Porta maciça"),
-      summarizePriceHistory("Porta maciça", await loadQuoteComparisonRecords(s.userA.client, s.workA, quotes.data.filter((q) => q.id === quote.data.id))),
+      summarizePriceHistory("Porta maciça", await loadQuoteComparisonRecords(s.userA.client, s.workA, quotes.data.filter((q) => q.id === quote.data.id)) ?? []),
     ];
     for (const summary of summaries) {
+      if (!summary) throw new Error("histórico não carregou");
       expect(summary.lastPaid?.amountCents).toBe(120_000);
       expect(compareOfferWithHistory(110_000, summary)?.percentDiff).toBe(-8);
     }
