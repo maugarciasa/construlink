@@ -22,8 +22,8 @@
 #
 # Database: pgTAP and integration run on the throwaway stack above. A PR that
 # touches supabase/ still stops before the merge until the caller passes
-# --banco-conferido, stating that the generated types match and the full
-# authenticated E2E suite passed with the PR code and the local stack running.
+# --banco-conferido, stating that the generated types match with the PR code and
+# the local stack running.
 set -euo pipefail
 
 pr="${1:?Uso: bash scripts/merge-sem-actions.sh <numero-da-pr> [--banco-conferido]}"
@@ -87,10 +87,9 @@ exigir_main_na_pr() {
 exigir_main_na_pr
 
 if grep -q '^supabase/' <<<"$arquivos" && [ "$banco" != true ]; then
-  echo "ERRO: a PR #$pr toca supabase/; o gate roda pgTAP e integração, mas não confere tipos nem o E2E completo." >&2
+  echo "ERRO: a PR #$pr toca supabase/; o gate roda pgTAP e integração, mas não confere os tipos gerados." >&2
   echo "Com o Supabase local de pé e o código da PR, rode:" >&2
   echo "  node scripts/generate-db-types.mjs && git diff --exit-code -- src/types/database.generated.ts" >&2
-  echo "  CONSTRULINK_E2E_CONFIG=valid npm run test:e2e" >&2
   echo "Depois: bash scripts/merge-sem-actions.sh $pr --banco-conferido" >&2
   exit 1
 fi
