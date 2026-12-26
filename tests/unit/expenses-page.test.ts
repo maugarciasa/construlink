@@ -10,11 +10,9 @@ const h = vi.hoisted(() => ({
 }));
 vi.mock("@/modules/expenses/service", () => ({
   EXPENSE_PAGE_SIZE: 50,
-  listExpensesPage: h.page,
   listExpensesFilteredPage: h.page,
   getWorkProductSummary: h.summaryFn,
   listWorkProducts: h.productsFn,
-  listExpenses: vi.fn(async () => []),
 }));
 vi.mock("@/modules/works/queries", () => ({
   listCategories: vi.fn(async () => ({ data: [] })),

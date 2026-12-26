@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { validationFailure } from "@/modules/shared/field-errors";
-import { addDaysISO, monthlyDueDates, monthRange } from "@/lib/dates";
+import { addDaysISO, monthlyDueDates } from "@/lib/dates";
 import { DUPLICATE_WINDOW_DAYS, isPossibleDuplicate } from "./duplicates";
 import { splitInstallments } from "@/lib/money";
 import { readAllPages } from "@/modules/shared/pagination";
@@ -335,17 +335,6 @@ export interface ExpenseListFilters {
 }
 
 export const EXPENSE_PAGE_SIZE = 50;
-const expensePageSchema = z.object({
-  expenses: z.array(z.object({
-    id: z.uuid(), category_id: z.uuid(), occurred_on: z.iso.date(),
-    amount_cents: z.number().int().nonnegative(), description: z.string(),
-    counterparty: z.string().nullable(), paid: z.boolean(), due_on: z.iso.date().nullable(),
-    partial: z.boolean(), paid_cents: z.number().int().nonnegative(),
-  })).max(EXPENSE_PAGE_SIZE),
-  count: z.number().int().nonnegative(), totalCents: z.number().int().nonnegative(),
-  page: z.number().int().positive(),
-});
-
 const expenseItemSummarySchema = z.object({
   productId: z.uuid(),
   productName: z.string(),
@@ -399,19 +388,7 @@ const productSummarySchema = z.object({
   unitemizedCents: z.number().int().nonnegative(),
 });
 
-/** A página e seus agregados são calculados na mesma sessão/snapshot/RLS. Null é falha, não lista vazia. */
-export async function listExpensesPage(db: Db, workId: string, filters: Omit<ExpenseListFilters, "productId" | "search">, requestedPage = 1) {
-  const page = Number.isFinite(requestedPage) ? Math.min(2147483647, Math.max(1, Math.trunc(requestedPage))) : 1;
-  const res = await db.rpc("list_expenses_page", {
-    p_work_id: workId, p_month: filters.month || undefined, p_category_id: filters.categoryId,
-    p_situation: filters.situation, p_page: page,
-  });
-  if (res.error) return null;
-  const parsed = expensePageSchema.safeParse(res.data);
-  return parsed.success ? parsed.data : null;
-}
-
-/** Versão com busca por texto, filtro por produto e itens estruturados de cada despesa na página. */
+/** Página de despesas com filtros, busca e itens. Agregados saem da mesma sessão/snapshot/RLS. Null é falha, não lista vazia. */
 export async function listExpensesFilteredPage(db: Db, workId: string, filters: ExpenseListFilters, requestedPage = 1) {
   const page = Number.isFinite(requestedPage) ? Math.min(2147483647, Math.max(1, Math.trunc(requestedPage))) : 1;
   const res = await db.rpc("list_expenses_filtered", {
@@ -480,29 +457,4 @@ export async function deleteWorkProduct(db: Db, input: unknown): Promise<Service
   if (res.error) return dbError(res.error, PRODUCT_ERRORS);
   if (res.data.length === 0) return fail(GENERIC_ERROR);
   return { ok: true, data: undefined };
-}
-
-/** Todas as despesas da obra que batem com os filtros, sem o corte de 1000 linhas. Null se a leitura falhar. */
-export async function listExpenses(db: Db, workId: string, filters: Omit<ExpenseListFilters, "productId">) {
-  return readAllPages((from, to) => {
-    let query = db
-      .from("expenses")
-      .select("id, occurred_on, amount_cents, description, counterparty, category_id, paid, due_on, partial, paid_cents")
-      .eq("work_id", workId);
-    if (filters.month) {
-      const { from: monthStart, to: monthEnd } = monthRange(filters.month);
-      query = query.gte("occurred_on", monthStart).lt("occurred_on", monthEnd);
-    }
-    if (filters.categoryId) query = query.eq("category_id", filters.categoryId);
-    // pagas: igual ao relatório, a parcial com algum pagamento entra; a pagar é o saldo (paid = false)
-    if (filters.situation === "pagas") query = query.or("paid.eq.true,paid_cents.gt.0");
-    else if (filters.situation) query = query.eq("paid", false);
-    // a pagar: most urgent first; .order() calls stack, so the first one is the primary sort
-    if (filters.situation === "a-pagar") query = query.order("due_on", { ascending: true, nullsFirst: false });
-    return query
-      .order("occurred_on", { ascending: false })
-      .order("created_at", { ascending: false })
-      .order("id", { ascending: false })
-      .range(from, to);
-  });
 }

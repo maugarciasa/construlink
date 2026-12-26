@@ -2,7 +2,7 @@
 
 ## Imagem
 
-O Dockerfile usa Node `24.21.0` fixado pelo digest OCI, `npm ci` e o artefato standalone do Next.js. A imagem final contém apenas o runtime, não usa root e não leva migrations, testes, relatórios, dumps ou arquivos `.env`. Ela não guarda dados em volume local.
+O Dockerfile usa Node `24.24.0` fixado pelo digest OCI, `npm ci` e o artefato standalone do Next.js. A imagem final contém apenas o runtime, não usa root e não leva migrations, testes, relatórios, dumps ou arquivos `.env`. Ela não guarda dados em volume local.
 
 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` e `NEXT_PUBLIC_APP_URL` são configurações públicas de build do Next.js. O Compose exige as três e as injeta também no runtime das rotas do servidor. Gere a imagem com os valores do ambiente de destino; mudar essas variáveis depois não altera o código público já compilado. Nunca forneça `service_role`, `secret key`, senha de banco ou token de gestão ao build. A aplicação principal opera exclusivamente com chave publicável e RLS. Nenhuma chave `service_role` é usada pela aplicação.
 
@@ -126,7 +126,7 @@ Queda do site: um monitor HTTP externo (UptimeRobot ou similar, conta do dono) c
 
 ## Verificações locais e gate de qualidade
 
-`docker compose config --quiet` valida a configuração interpolada sem imprimir valores. `docker compose build app` exercita o Dockerfile e o build standalone. O CI no GitHub Actions é exclusivamente manual (`workflow_dispatch`); o portão oficial de qualidade antes de qualquer merge é o script local `scripts/merge-sem-actions.sh`. Ele executa em worktree isolado: `npm ci`, `npm audit`, lint, typecheck, testes unitários, build de produção, build da imagem Docker (quando arquivos de build/container mudam), gate de navegação (que também roda pgTAP e integração no banco descartável) e `gitleaks` sobre o range de commits da PR. PR que toca `supabase/` ainda exige conferir os tipos gerados e o E2E completo antes da flag `--banco-conferido`.
+`docker compose config --quiet` valida a configuração interpolada sem imprimir valores. `docker compose build app` exercita o Dockerfile e o build standalone. O CI no GitHub Actions é exclusivamente manual (`workflow_dispatch`); o portão oficial de qualidade antes de qualquer merge é o script local `scripts/merge-sem-actions.sh`. Ele executa em worktree isolado: `npm ci`, `npm audit`, lint, typecheck, testes unitários, build de produção, build da imagem Docker (quando arquivos de build/container mudam), gate de navegação (que também roda pgTAP e integração no banco descartável) e `gitleaks` sobre o range de commits da PR. PR que toca `supabase/` ainda exige conferir os tipos gerados antes da flag `--banco-conferido`.
 
 Antes de publicar, valide a imagem em staging isolado: cabeçalhos de segurança (CSP ativa e Permissions-Policy com `camera=(self)`), teste de readiness (`/api/health/ready`), login, redirects, migrations, RLS, documentos privados, fluxo financeiro e restauração. Registre o digest, o SHA e os resultados no registro de ambiente. Esta configuração não autoriza publicação em VPS/EasyPanel existente.
 

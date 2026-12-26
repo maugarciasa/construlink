@@ -99,7 +99,7 @@ Instalação não deve depender de comandos, arquivos ou segredos existentes em 
 
 ## 6. Pipeline e publicação
 
-1. Portão local (`scripts/merge-sem-actions.sh`) valida em worktree efêmero isolado: `npm ci`, `npm audit`, `npm run lint`, `npm run typecheck`, `npm run test:unit`, `npm run build`, build da imagem Docker (`docker compose --env-file .env.example build app` quando arquivos de container/build são alterados) e `gitleaks` sobre o range de commits da PR. O gate de navegação recria um Supabase descartável a partir das migrations e roda nele o E2E de navegação, pgTAP (`test:db`) e integração (`test:integration`). PR que toca `supabase/` ainda exige tipos gerados e E2E completo antes da flag `--banco-conferido`.
+1. Portão local (`scripts/merge-sem-actions.sh`) valida em worktree efêmero isolado: `npm ci`, `npm audit`, `npm run lint`, `npm run typecheck`, `npm run test:unit`, `npm run build`, build da imagem Docker (`docker compose --env-file .env.example build app` quando arquivos de container/build são alterados) e `gitleaks` sobre o range de commits da PR. O gate de navegação recria um Supabase descartável a partir das migrations e roda nele o E2E de navegação, pgTAP (`test:db`) e integração (`test:integration`). PR que toca `supabase/` ainda exige conferir os tipos gerados antes da flag `--banco-conferido`.
 2. Construir imagem de staging com configuração pública correta; registrar digest e publicar em registro próprio.
 3. Aplicar migrations de staging após revisar diff e permissões, verificando project ref e histórico. Gerar tipos a partir do schema efetivo e conferir divergências.
 4. EasyPanel executa a imagem por digest, TLS, env adequado e health checks. Validar domínio, redirects de Auth e SMTP.

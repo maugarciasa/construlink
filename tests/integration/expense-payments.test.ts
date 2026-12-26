@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createScenario, getLocalCredentials, type Scenario } from "../helpers/scenario";
 import type { Database } from "@/types/database.generated";
 import { listPayments, registerPayment, reversePayment } from "@/modules/expenses/payments";
-import { deleteExpense, listExpenses, markExpensePaid, saveCategory, saveExpense } from "@/modules/expenses/service";
+import { deleteExpense, listExpensesFilteredPage, markExpensePaid, saveCategory, saveExpense } from "@/modules/expenses/service";
 import { buildReport } from "@/modules/reports/build-report";
 import { loadReportData } from "@/modules/reports/service";
 import { listProfessionals } from "@/modules/professionals/service";
@@ -202,21 +202,21 @@ describe("pagamento parcial: fluxo do saldo", () => {
     });
     if (!pending.ok) throw new Error(pending.error);
 
-    const pagas = ((await listExpenses(s.userA.client, s.workA, { situation: "pagas" })) ?? []).map((e) => e.description);
+    const pagas = ((await listExpensesFilteredPage(s.userA.client, s.workA, { situation: "pagas" }))?.expenses ?? []).map((e) => e.description);
     expect(pagas).toContain("Lista parcial paga");
     expect(pagas).not.toContain("Lista parcial sem pagamento");
     expect(pagas).not.toContain("Lista pendente");
 
-    const aPagar = ((await listExpenses(s.userA.client, s.workA, { situation: "a-pagar" })) ?? []).map((e) => e.description);
+    const aPagar = ((await listExpensesFilteredPage(s.userA.client, s.workA, { situation: "a-pagar" }))?.expenses ?? []).map((e) => e.description);
     // a pagar é o saldo: a parcial com pagamento também está aqui (paid = false)
     expect(aPagar).toEqual(expect.arrayContaining(["Lista parcial paga", "Lista parcial sem pagamento", "Lista pendente"]));
   });
 
-  it("listExpenses expõe partial e paid_cents", async () => {
+  it("listExpensesFilteredPage expõe partial e paid_cents", async () => {
     const id = await partialExpense(8_000, "Lista");
     expect((await pay(id, 3_000)).ok).toBe(true);
-    const list = await listExpenses(s.userA.client, s.workA, {});
-    expect(list?.find((e) => e.id === id)).toMatchObject({ paid: false, paid_cents: 3_000 });
+    const list = await listExpensesFilteredPage(s.userA.client, s.workA, {});
+    expect(list?.expenses.find((e) => e.id === id)).toMatchObject({ paid: false, paid_cents: 3_000 });
   });
 });
 
