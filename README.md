@@ -82,7 +82,7 @@ O GitHub Actions não é portão: `.github/workflows/ci.yml` só roda por dispar
 1. `git switch -c <prefixo>/descricao` (`feat/`, `fix/`, `chore/`, `docs/`). Commit e push direto na `main` são bloqueados pelos hooks em `.githooks/`, ativados pelo `npm ci` via script `prepare`.
 2. `git push -u origin <prefixo>/descricao`; o `pre-push` roda o typecheck quando a árvore está limpa.
 3. `gh pr create --fill --base main`.
-4. `bash scripts/merge-sem-actions.sh <numero-da-pr>`: roda audit, lint, typecheck, testes unitários, build e `test:navigation` (E2E de navegação, pgTAP e integração num banco descartável) num worktree isolado no commit exato da PR, passa o gitleaks e faz squash merge preso a esse commit. PR que toca `supabase/` exige antes conferir os tipos gerados e o E2E autenticado, e então `--banco-conferido`. No GitHub, a `main` só aceita PR com squash e recusa force-push e exclusão.
+4. `bash scripts/merge-sem-actions.sh <numero-da-pr>`: roda audit, lint, typecheck, testes unitários, build e `test:navigation` (E2E de navegação, pgTAP e integração num banco descartável) num worktree isolado no commit exato da PR, passa o gitleaks e faz squash merge preso a esse commit. PR que toca `supabase/` exige antes conferir os tipos gerados, e então `--banco-conferido`. No GitHub, a `main` só aceita PR com squash e recusa force-push e exclusão.
 
 ## Produção
 
