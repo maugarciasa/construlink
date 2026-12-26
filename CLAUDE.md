@@ -22,7 +22,7 @@ npm run test:db       # pgTAP no Supabase local
 npm run test:integration # Vitest testes de integração
 npm run test:coverage:all # unit + integração com pisos de cobertura (Supabase local ligado)
 CONSTRULINK_E2E_CONFIG=valid npm run test:e2e # Playwright autenticado
-npm run test:navigation  # gate do merge: Supabase descartável, E2E de navegação, pgTAP e integração
+npm run test:navigation  # opcional: Supabase descartável, E2E de navegação, pgTAP e integração
 npm run build         # Next.js build
 ```
 
@@ -46,6 +46,6 @@ npm run build         # Next.js build
    - `next.config.ts` injeta `NEXT_PUBLIC_VERSAO` em build e define `deploymentId` (versão com hífens) para proteção de version skew. O código consome via `VERSAO` de `@/lib/versao`.
    - Cabeçalhos de saúde (`/api/health/*`) retornam o header `x-versao: VERSAO`.
    - Commits e pushes diretos na `main` são bloqueados por hooks (`.githooks/`).
-   - O fluxo oficial é: branch -> PR -> `bash scripts/merge-sem-actions.sh <pr>`. O script valida o título da PR contra Conventional Commits. No GitHub, a `main` só aceita PR com squash.
-   - PR que toca `supabase/` só recebe `--banco-conferido` depois de tipos gerados sem diferença com o código da PR. A suíte `test:e2e` completa não é exigida em nenhuma PR (decisão do dono, 2026-12-26): rode só os testes de tela da área alterada. O gate segue rodando unit, navegação, pgTAP e integração.
+   - O fluxo oficial é: branch -> PR -> `gh pr merge <pr> --squash --match-head-commit <sha> --subject "<título> (#<pr>)"`. Confira antes o título da PR com `npm run versao:validar`. O gate (`bash scripts/merge-sem-actions.sh <pr>`) é opcional, não exigido em nenhuma PR (decisão do dono, 2026-12-26). No GitHub, a `main` só aceita PR com squash.
+   - PR que toca `supabase/` só é mesclada (ou recebe `--banco-conferido`, no gate) depois de tipos gerados sem diferença com o código da PR. A suíte `test:e2e` completa não é exigida em nenhuma PR (decisão do dono, 2026-12-26): rode só os testes de tela da área alterada.
    - Migrations e administração do Supabase de produção (`construlink`, ref `rghklwmvjolbgjpsqaiv`): o agente tem autorização permanente do dono desde 2026-10-09. Use a sessão da CLI logada (`--project-ref rghklwmvjolbgjpsqaiv`), nunca senha ou connection string, e siga a ordem de `docs/operations/deploy.md#migrations-em-produção` (dump antes, migration antes da imagem). Operação que destrói dado de produção (`db reset --linked`, apagar linhas, bucket ou projeto, `--include-seed`) continua pedindo confirmação.

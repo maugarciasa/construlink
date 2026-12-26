@@ -73,7 +73,7 @@ npm run build
 npm run test:navigation
 ```
 
-`test:navigation` sobe um Supabase descartável próprio (portas 574xx) e é o que o merge exige. O E2E sem `CONSTRULINK_E2E_CONFIG=valid` roda só o smoke e pula os cenários autenticados.
+`test:navigation` sobe um Supabase descartável próprio (portas 574xx) e é opcional. O E2E sem `CONSTRULINK_E2E_CONFIG=valid` roda só o smoke e pula os cenários autenticados.
 
 ## Branch, PR e merge (sem GitHub Actions)
 
@@ -82,7 +82,9 @@ O GitHub Actions não é portão: `.github/workflows/ci.yml` só roda por dispar
 1. `git switch -c <prefixo>/descricao` (`feat/`, `fix/`, `chore/`, `docs/`). Commit e push direto na `main` são bloqueados pelos hooks em `.githooks/`, ativados pelo `npm ci` via script `prepare`.
 2. `git push -u origin <prefixo>/descricao`; o `pre-push` roda o typecheck quando a árvore está limpa.
 3. `gh pr create --fill --base main`.
-4. `bash scripts/merge-sem-actions.sh <numero-da-pr>`: roda audit, lint, typecheck, testes unitários, build e `test:navigation` (E2E de navegação, pgTAP e integração num banco descartável) num worktree isolado no commit exato da PR, passa o gitleaks e faz squash merge preso a esse commit. PR que toca `supabase/` exige antes conferir os tipos gerados, e então `--banco-conferido`. No GitHub, a `main` só aceita PR com squash e recusa force-push e exclusão.
+4. `gh pr merge <pr> --squash --match-head-commit <sha> --subject "<título> (#<pr>)"`. PR que toca `supabase/` exige antes conferir os tipos gerados. No GitHub, a `main` só aceita PR com squash e recusa force-push e exclusão.
+
+Gate opcional, no lugar do passo 4: `bash scripts/merge-sem-actions.sh <numero-da-pr>` roda audit, lint, typecheck, testes unitários, build e `test:navigation` (E2E de navegação, pgTAP e integração num banco descartável) num worktree isolado no commit exato da PR, passa o gitleaks e faz squash merge preso a esse commit. PR que toca `supabase/` pede `--banco-conferido`.
 
 ## Produção
 

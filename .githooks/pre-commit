@@ -1,5 +1,5 @@
 #!/bin/sh
-# Blocks direct commits on main. The flow is branch -> PR -> scripts/merge-sem-actions.sh.
+# Blocks direct commits on main. The flow is branch -> PR -> squash merge.
 # Escape hatch: git commit --no-verify.
 BRANCH=$(git symbolic-ref --short HEAD 2>/dev/null)
 if [ "$BRANCH" = "main" ]; then

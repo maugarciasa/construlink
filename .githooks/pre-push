@@ -28,7 +28,7 @@ pre-push: BLOQUEADO - push direto para main não existe neste fluxo.
   git switch -c <prefixo>/descricao      # feat/ fix/ chore/ docs/
   git push -u origin <prefixo>/descricao
   gh pr create --fill --base main
-  bash scripts/merge-sem-actions.sh <numero-da-pr>
+  gh pr merge <numero-da-pr> --squash
 FIM
   exit 1
 fi
@@ -52,7 +52,7 @@ if [ ! -d node_modules ]; then
   exit 0
 fi
 
-echo "pre-push: conferindo tipos (o gate completo é o merge-sem-actions.sh)..."
+echo "pre-push: conferindo tipos (gate completo, opcional: merge-sem-actions.sh)..."
 if ! npm run --silent typecheck; then
   echo "pre-push: BLOQUEADO - typecheck falhou. Veja os erros acima." >&2
   exit 1

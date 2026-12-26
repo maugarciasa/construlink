@@ -9,11 +9,11 @@ Atualizado em 08/10/2026. A produção está no ar em `https://construlink.nallo
 | Ambiente | Aplicação | Dados | Finalidade |
 |---|---|---|---|
 | Desenvolvimento | Next.js local | Supabase local com project_id e portas próprios | Implementação e testes com dados fictícios |
-| Gate local (`merge-sem-actions.sh`) | Worktree efêmero isolado | Supabase efêmero / local compartilhado | Validar ci, audit, lint, types, unit, build, Docker e gitleaks antes do merge |
+| Gate local opcional (`merge-sem-actions.sh`) | Worktree efêmero isolado | Supabase efêmero / local compartilhado | Validar ci, audit, lint, types, unit, build, Docker e gitleaks antes do merge |
 | Staging | Serviço EasyPanel independente | Projeto Supabase exclusivo de homologação | Validar imagem, autenticação, Storage, restauração e E2E |
 | Produção | VPS de produção (`<host-de-producao>`), compose em `/opt/construlink` (container `construlink-app`) | Projeto Supabase exclusivo de produção | Dados reais do proprietário |
 
-O GitHub Actions está desligado no repositório; `.github/workflows/ci.yml` só serviria por disparo manual. O gate real de integridade e merge é o script local `scripts/merge-sem-actions.sh`, executado pelo mantenedor em worktree descartável isolado.
+O GitHub Actions está desligado no repositório; `.github/workflows/ci.yml` só serviria por disparo manual. O gate de merge é opcional: o script local `scripts/merge-sem-actions.sh`, executado pelo mantenedor em worktree descartável isolado.
 
 Não usar banco, bucket, chave, domínio, serviço, rede privilegiada ou configuração do Nallon. Compartilhar fisicamente o VPS só será possível se houver capacidade e autorização para o novo serviço; nenhum serviço existente deve ser reiniciado como parte desse deploy.
 
@@ -29,7 +29,7 @@ Preencher `docs/operations/environment-record.md` na execução, sem segredos:
 - E-mail do primeiro proprietário e provedor SMTP.
 - Local de backup externo, retenção, responsável e processo de recuperação de chave.
 - Versões de runtime, Supabase CLI, schema e digest Docker aprovado.
-- Registro de execução do portão local (`scripts/merge-sem-actions.sh`), com commit match e digest da imagem.
+- Registro de execução do portão local (`scripts/merge-sem-actions.sh`), quando usado, com commit match e digest da imagem.
 
 Esses são pré-requisitos de publicação. Credenciais devem ser fornecidas por configuração segura, nunca anexadas ao relatório. Sem destinos definidos, concluir ambiente local e registrar publicação como bloqueada.
 
@@ -99,7 +99,7 @@ Instalação não deve depender de comandos, arquivos ou segredos existentes em 
 
 ## 6. Pipeline e publicação
 
-1. Portão local (`scripts/merge-sem-actions.sh`) valida em worktree efêmero isolado: `npm ci`, `npm audit`, `npm run lint`, `npm run typecheck`, `npm run test:unit`, `npm run build`, build da imagem Docker (`docker compose --env-file .env.example build app` quando arquivos de container/build são alterados) e `gitleaks` sobre o range de commits da PR. O gate de navegação recria um Supabase descartável a partir das migrations e roda nele o E2E de navegação, pgTAP (`test:db`) e integração (`test:integration`). PR que toca `supabase/` ainda exige conferir os tipos gerados antes da flag `--banco-conferido`.
+1. Portão local, opcional (`scripts/merge-sem-actions.sh`), valida em worktree efêmero isolado: `npm ci`, `npm audit`, `npm run lint`, `npm run typecheck`, `npm run test:unit`, `npm run build`, build da imagem Docker (`docker compose --env-file .env.example build app` quando arquivos de container/build são alterados) e `gitleaks` sobre o range de commits da PR. O gate de navegação recria um Supabase descartável a partir das migrations e roda nele o E2E de navegação, pgTAP (`test:db`) e integração (`test:integration`). PR que toca `supabase/` ainda exige conferir os tipos gerados antes da flag `--banco-conferido`.
 2. Construir imagem de staging com configuração pública correta; registrar digest e publicar em registro próprio.
 3. Aplicar migrations de staging após revisar diff e permissões, verificando project ref e histórico. Gerar tipos a partir do schema efetivo e conferir divergências.
 4. EasyPanel executa a imagem por digest, TLS, env adequado e health checks. Validar domínio, redirects de Auth e SMTP.
