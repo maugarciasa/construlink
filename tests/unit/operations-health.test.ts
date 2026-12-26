@@ -34,11 +34,10 @@ describe("health endpoints", () => {
     expect(response.status).toBe(200);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(String(fetchMock.mock.calls[0]?.[0])).toBe(
-      "http://127.0.0.1:56321/rest/v1/",
+      "http://127.0.0.1:56321/rest/v1/works?select=id&limit=1",
     );
     const requestOptions = fetchMock.mock.calls[0]?.[1] as RequestInit | undefined;
     expect(requestOptions?.headers).toEqual({
-      Accept: "application/openapi+json",
       apikey: "sb_publishable_local-test",
     });
     expect(requestOptions?.cache).toBe("no-store");
@@ -56,7 +55,7 @@ describe("health endpoints", () => {
 
     expect(response.status).toBe(200);
     expect(String(fetchMock.mock.calls[0]?.[0])).toBe(
-      "http://host.docker.internal:56321/rest/v1/",
+      "http://host.docker.internal:56321/rest/v1/works?select=id&limit=1",
     );
   });
 
@@ -71,30 +70,25 @@ describe("health endpoints", () => {
 
     expect(response.status).toBe(200);
     expect(String(fetchMock.mock.calls[0]?.[0])).toBe(
-      "http://supabase-kong:8000/rest/v1/",
+      "http://supabase-kong:8000/rest/v1/works?select=id&limit=1",
     );
   });
 
-  it("falls back to the Auth health endpoint when hosted Supabase restricts the OpenAPI root", async () => {
+  it("is ready when Postgres itself refuses the anonymous read", async () => {
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://project.supabase.co");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_hosted-test");
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(new Response(null, { status: 401 }))
-      .mockResolvedValueOnce(new Response(null, { status: 200 }));
-    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ code: "42501", message: "permission denied for table works" }, { status: 401 })));
 
-    const response = await getReady();
-
-    expect(response.status).toBe(200);
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(String(fetchMock.mock.calls[1]?.[0])).toBe("https://project.supabase.co/auth/v1/health");
+    expect((await getReady()).status).toBe(200);
   });
 
-  it("stays not ready when the publishable key is rejected by both endpoints", async () => {
+  it.each([
+    ["the gateway rejects the key", 401, { message: "Invalid API key" }],
+    ["PostgREST cannot reach the database", 503, { code: "PGRST001", message: "Database client error" }],
+  ])("stays not ready when %s", async (_case, status, body) => {
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://project.supabase.co");
-    vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_bad");
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 401 })));
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_hosted-test");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json(body, { status })));
 
     const response = await getReady();
 

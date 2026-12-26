@@ -2,11 +2,12 @@
 
 Uso na VPS (/opt/construlink), depois de `docker load` da imagem construlink:<sha7>:
     python3 release.py <sha-de-40-caracteres>
+Para voltar a uma versao anterior, o mesmo comando com o sha dela (a imagem construlink:<sha7> precisa estar na VPS).
 
 A imagem antiga e a lida do container em producao; a nova e a tag construlink:<sha7>.
 O smoke (smoke.mjs) fica ao lado deste arquivo.
 """
-import json, pathlib, re, shutil, subprocess, sys, time
+import json, os, pathlib, re, shutil, subprocess, sys, time
 
 root = pathlib.Path('/opt/construlink')
 release = sys.argv[1]
@@ -19,15 +20,19 @@ assert old != image, 'Producao ja esta nesta imagem'
 compose, env = root / 'compose.yaml', root / '.env'
 original_compose, original_env = compose.read_text(), env.read_text()
 assert original_compose.count('image: ' + old) == 1, 'compose.yaml nao cita a imagem em producao uma vez so'
-backup_compose = root / ('compose.yaml.before-' + release[:7])
-backup_env = root / ('.env.before-' + release[:7])
-assert not backup_compose.exists() and not backup_env.exists(), 'Backup ja existe'
+# Data e hora no nome: repetir um deploy ou voltar a uma versao ja publicada nao esbarra na copia antiga.
+suffix = release[:7] + time.strftime('-%Y%m%d-%H%M%S')
+backup_compose = root / ('compose.yaml.before-' + suffix)
+backup_env = root / ('.env.before-' + suffix)
 shutil.copy2(compose, backup_compose)
 shutil.copy2(env, backup_env)
 if re.search(r'^APP_RELEASE_SHA=', original_env, re.M):
     new_env = re.sub(r'^APP_RELEASE_SHA=.*$', 'APP_RELEASE_SHA=' + release, original_env, flags=re.M)
 else:
     new_env = original_env.rstrip() + '\nAPP_RELEASE_SHA=' + release + '\n'
+# O log some junto com o container antigo; guarda antes da troca.
+with os.fdopen(os.open(root / 'logs' / ('app-ate-' + suffix + '.log'), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'wb') as log:
+    subprocess.run(['docker', 'logs', '--timestamps', 'construlink-app'], stdout=log, stderr=subprocess.STDOUT, check=True)
 command = ['docker', 'compose', 'up', '-d', '--no-build', '--pull', 'never', 'app']
 try:
     compose.write_text(original_compose.replace('image: ' + old, 'image: ' + image))
