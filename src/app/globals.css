@@ -160,10 +160,13 @@ body {
   color: var(--text);
 }
 
-a {
-  color: var(--text);
-  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
-  text-underline-offset: 0.18em;
+/* Em @layer base: fora de camada, estas regras venceriam as classes de cor do Tailwind. */
+@layer base {
+  a {
+    color: var(--text);
+    text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+    text-underline-offset: 0.18em;
+  }
 }
 
 a.text-white,
@@ -623,9 +626,11 @@ textarea[aria-invalid="true"],
 }
 
 /* Let grid/flex children reflow when text is enlarged. Explicit control sizes
-   keep precedence over this zero-specificity intrinsic-size reset. */
-:where(.app-content *) {
-  min-width: 0;
+   (utilities included, hence the layer) keep precedence over this reset. */
+@layer base {
+  :where(.app-content *) {
+    min-width: 0;
+  }
 }
 
 .app-content {
@@ -1563,9 +1568,12 @@ textarea[aria-invalid="true"],
   }
 
   .ui-page-eyebrow {
+    overflow: hidden;
     font-size: 0.75rem;
     margin-bottom: 0.125rem;
     line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .mobile-bottom-bar {

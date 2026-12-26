@@ -58,7 +58,7 @@ export function PriceSearch({ workId, records }: { workId?: string; records?: Pr
     : null;
 
   return (
-    <Disclosure title="Pesquisar histórico de preços">
+    <Disclosure reveal title="Pesquisar histórico de preços">
       <div className="grid gap-3">
         <p className="text-sm text-[var(--muted)]">Preços pagos e cotações anteriores desta obra.</p>
         <Input

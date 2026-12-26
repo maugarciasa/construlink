@@ -12,6 +12,7 @@
 .root > summary::-webkit-details-marker { display: none; }
 .root > summary > svg { flex: none; transition: transform 150ms ease-out; }
 .root[open] > summary > svg { transform: rotate(45deg); }
+.root[open] > summary > svg.chevron { transform: rotate(180deg); }
 .root > summary :global(.ui-card-title) { margin: 0; color: var(--text); }
 
 /* .ui-card é grid com gap e padding vertical: fechado, sobraria espaço sob o título. */

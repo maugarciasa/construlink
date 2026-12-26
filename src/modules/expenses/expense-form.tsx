@@ -429,7 +429,7 @@ export function ExpenseForm({
     setItemsMode(nextMode);
     setDetailRequested(nextMode === "products");
     // The editor moves in or out of the disclosure and remounts: give the focus back to the mode button.
-    requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>("[data-expense-items-editor] button[aria-pressed]")?.focus());
+    requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>("[data-expense-items-editor] button[data-items-mode]")?.focus());
     if (nextMode === "products") {
       const sum = sumDraftRowsCents(itemRowsRef.current);
       const summary = summarizeDraftRows(itemRowsRef.current);

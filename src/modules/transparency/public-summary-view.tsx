@@ -15,7 +15,7 @@ function Stat({ label, cents, className = "" }: { label: string; cents: number; 
 export function PublicSummaryView({ summary }: { summary: PublicSummary }) {
   const { totals, budget, categories, progress } = summary;
   const percent = totals && budget ? percentSpent(totals.spentCents, budget.plannedCents) : null;
-  const showPlanned = categories?.some((c) => c.plannedCents !== undefined) ?? false;
+  const showPlanned = categories?.some((c) => c.plannedCents) ?? false;
   return (
     <div className="grid gap-4">
       <header className="grid gap-1">
@@ -42,7 +42,7 @@ export function PublicSummaryView({ summary }: { summary: PublicSummary }) {
         </section>
       ) : null}
 
-      {budget ? (
+      {budget?.plannedCents ? (
         <Card className="grid gap-2">
           <p className="text-sm text-[var(--muted)]">Previsto</p>
           <p className="stat-value"><NumericText>{formatBRL(budget.plannedCents)}</NumericText></p>
@@ -71,7 +71,7 @@ export function PublicSummaryView({ summary }: { summary: PublicSummary }) {
                 <TableCell label="Gasto" numeric><NumericText>{formatBRL(c.spentCents)}</NumericText></TableCell>
                 {showPlanned ? (
                   <TableCell label="Previsto" numeric>
-                    {c.plannedCents !== undefined ? <NumericText>{formatBRL(c.plannedCents)}</NumericText> : "—"}
+                    {c.plannedCents ? <NumericText>{formatBRL(c.plannedCents)}</NumericText> : "—"}
                   </TableCell>
                 ) : null}
               </TableRow>

@@ -1,5 +1,8 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { parsePublicSummary, percentSpent } from "@/modules/transparency/summary";
+import { PublicSummaryView } from "@/modules/transparency/public-summary-view";
 import { publicLinkInputSchema } from "@/modules/transparency/schemas";
 
 describe("parsePublicSummary", () => {
@@ -53,5 +56,16 @@ describe("publicLinkInputSchema", () => {
     expect(publicLinkInputSchema.safeParse({ ...base, title: "x".repeat(81) }).success).toBe(false);
     expect(publicLinkInputSchema.safeParse({ ...base, showTotals: false, showBudget: true }).success).toBe(true);
     expect(publicLinkInputSchema.safeParse({ ...base, showTotals: false, showProgress: true }).success).toBe(true);
+  });
+});
+
+describe("PublicSummaryView", () => {
+  const render = (plannedCents: number) => renderToStaticMarkup(createElement(PublicSummaryView, { summary: parsePublicSummary({
+    title: null, workName: "Casa", status: "active", expectedEndOn: null,
+    budget: { plannedCents }, categories: [{ name: "Fundação", spentCents: 13000, plannedCents }],
+  })! }));
+  it("só mostra o previsto quando há orçamento", () => {
+    expect(render(0)).not.toContain("Previsto");
+    expect(render(50000)).toContain("Previsto");
   });
 });
