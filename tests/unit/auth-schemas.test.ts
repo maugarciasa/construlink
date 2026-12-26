@@ -7,8 +7,8 @@ describe("signUpSchema", () => {
   it("aceita credenciais válidas com senha no tamanho mínimo", () => {
     const result = signUpSchema.safeParse({
       email: "novo@construlink.local",
-      password: "a1b2c3d4e5f6",
-      confirmation: "a1b2c3d4e5f6",
+      password: "aaaaaa111111",
+      confirmation: "aaaaaa111111",
     });
     expect(result.success).toBe(true);
   });
@@ -16,8 +16,8 @@ describe("signUpSchema", () => {
   it("rejeita e-mail malformado", () => {
     const result = signUpSchema.safeParse({
       email: "email-invalido",
-      password: "a1b2c3d4e5f6",
-      confirmation: "a1b2c3d4e5f6",
+      password: "aaaaaa111111",
+      confirmation: "aaaaaa111111",
     });
     expect(result.success).toBe(false);
     if (!result.success) {
