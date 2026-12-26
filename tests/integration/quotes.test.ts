@@ -3,7 +3,7 @@ import { createScenario, type Scenario } from "../helpers/scenario";
 import { acceptInvite, createInvite } from "@/modules/sharing/service";
 import { saveExpense } from "@/modules/expenses/service";
 import { compareOfferWithHistory, summarizePriceHistory } from "@/modules/quotes/price-history";
-import { addOffer, chooseOffer, createQuote, deleteQuote, launchChosenOffer, listQuotes, loadItemPriceHistory, loadQuoteComparisonRecords, searchWorkPriceSummary } from "@/modules/quotes/service";
+import { addOffer, chooseOffer, createQuote, deleteQuote, launchChosenOffer, listQuotes, loadQuoteComparisonRecords, searchWorkPriceSummary } from "@/modules/quotes/service";
 
 describe("cotações de fornecedores", () => {
   let s: Scenario;
@@ -99,15 +99,10 @@ describe("cotações de fornecedores", () => {
     const paid = await s.userA.client.from("expenses").update({ paid: true }).eq("work_id", s.workA);
     expect(paid.error).toBeNull();
 
-    const history = await loadItemPriceHistory(s.userA.client, s.workA, "Cimento");
-    expect(history.matchCount).toBeGreaterThanOrEqual(1);
-    expect(history.lastPaid).not.toBeNull();
-    expect(history.lastPaid?.amountCents).toBe(190_000);
-    expect(history.lastPaid?.counterparty).toBe("Depósito A");
-
     const onDemand = await searchWorkPriceSummary(s.userA.client, s.workA, "Cimento");
     expect(onDemand?.matchCount).toBeGreaterThanOrEqual(1);
     expect(onDemand?.lastPaid?.amountCents).toBe(190_000);
+    expect(onDemand?.lastPaid?.counterparty).toBe("Depósito A");
   });
 
   it("compra parcelada entra na comparação pelo total: 1.100 contra 1.200 em 3x é mais barato", async () => {
@@ -127,7 +122,6 @@ describe("cotações de fornecedores", () => {
     if (!quotes.ok) throw new Error(quotes.error);
     const summaries = [
       await searchWorkPriceSummary(s.userA.client, s.workA, "Porta maciça"),
-      await loadItemPriceHistory(s.userA.client, s.workA, "Porta maciça"),
       summarizePriceHistory("Porta maciça", await loadQuoteComparisonRecords(s.userA.client, s.workA, quotes.data.filter((q) => q.id === quote.data.id)) ?? []),
     ];
     for (const summary of summaries) {
