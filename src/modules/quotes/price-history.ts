@@ -8,6 +8,8 @@ export interface PriceRecord {
   unit?: string | null;
   occurredOn: string;
   source: "expense" | "quote";
+  /** Só despesa quitada: proposta e conta em aberto não contam como "último pago". */
+  paid?: boolean;
 }
 
 export interface ItemPriceSummary {
@@ -24,6 +26,39 @@ export interface OfferComparison {
   diffCents: number;
   percentDiff: number;
   label: string;
+}
+
+export interface ExpensePriceRow {
+  id: string;
+  description: string;
+  counterparty: string | null;
+  amount_cents: number;
+  occurred_on: string;
+  paid: boolean;
+  installment_group: string | null;
+  installment_number: number | null;
+}
+
+/**
+ * Compra parcelada tem uma linha por parcela; o preço do item é a soma delas. Espera as linhas ordenadas por data e grupo:
+ * se a consulta bateu no `limit`, a última compra pode ter vindo pela metade e sai da comparação.
+ */
+export function joinInstallments(rows: ExpensePriceRow[], limit: number): ExpensePriceRow[] {
+  const cutGroup = rows.length >= limit ? rows.at(-1)?.installment_group : null;
+  const purchases = new Map<string, ExpensePriceRow>();
+  for (const row of rows) {
+    if (row.installment_group && row.installment_group === cutGroup) continue;
+    const key = row.installment_group ?? row.id;
+    const seen = purchases.get(key);
+    if (!seen) {
+      purchases.set(key, row);
+      continue;
+    }
+    const first = (row.installment_number ?? 0) < (seen.installment_number ?? 0) ? row : seen;
+    purchases.set(key, { ...first, amount_cents: seen.amount_cents + row.amount_cents, paid: seen.paid && row.paid });
+  }
+  return [...purchases.values()].map((row) =>
+    row.installment_group ? { ...row, description: row.description.replace(/ \(\d+\/\d+\)$/, "") } : row);
 }
 
 export function normalizeItem(text: string): string {
@@ -71,7 +106,7 @@ export function summarizePriceHistory(query: string, records: PriceRecord[]): It
   }
 
   const sorted = [...matching].sort((a, b) => b.occurredOn.localeCompare(a.occurredOn));
-  const lastPaid = sorted.find((r) => r.source === "expense") ?? sorted[0] ?? null;
+  const lastPaid = sorted.find((r) => r.paid) ?? null;
 
   let lowest = sorted[0];
   let highest = sorted[0];

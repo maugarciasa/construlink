@@ -96,7 +96,24 @@ describe("saveDiaryEntryAction", () => {
     data.set("id", ENTRY);
     expect(await saveDiaryEntryAction({}, data)).toEqual({ success: "Registro salvo", id: ENTRY });
     expect(mocks.saveDiaryEntry).not.toHaveBeenCalled();
-    expect(mocks.attachWorkFile).toHaveBeenCalledWith(expect.anything(), "owner", WORK, { kind: "diary", refId: ENTRY, title: "Foto do diário" }, expect.anything());
+    expect(mocks.attachWorkFile).toHaveBeenCalledWith(expect.anything(), "owner", WORK, { kind: "diary", refId: ENTRY, title: "Foto do diário" }, expect.anything(), expect.stringMatching(/^[0-9a-f-]{36}$/));
+  });
+
+  it("keeps the entry on retry when the lookup fails, instead of creating another", async () => {
+    const chain = { select: () => chain, eq: () => chain, maybeSingle: async () => ({ data: null, error: { message: "boom" } }) };
+    mocks.session.mockResolvedValueOnce({ db: { tag: "db", from: () => chain }, userId: "user" });
+    const data = diaryForm([photo()]);
+    data.set("id", ENTRY);
+    expect(await saveDiaryEntryAction({}, data)).toEqual({ error: "Não foi possível salvar. Tente de novo.", id: ENTRY });
+    expect(mocks.saveDiaryEntry).not.toHaveBeenCalled();
+  });
+
+  it("gives the same photo the same id on every send, so a retry never repeats it", async () => {
+    await saveDiaryEntryAction({}, diaryForm([photo("a.png")]));
+    await saveDiaryEntryAction({}, diaryForm([photo("a.png")]));
+    const [first, second] = mocks.attachWorkFile.mock.calls.map((call) => call[5]);
+    expect(first).toMatch(/^[0-9a-f-]{36}$/);
+    expect(second).toBe(first);
   });
 
   it("refuses saving on an archived work", async () => {

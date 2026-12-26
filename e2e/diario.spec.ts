@@ -72,4 +72,45 @@ test.describe("diário de obra", () => {
       await owner.dispose();
     }
   });
+
+  test("foto que falha é reenviada no mesmo registro, sem duplicar", async ({ page }, testInfo) => {
+    const owner = await createLocalE2EUser();
+    try {
+      await signIn(page, owner.email, owner.password);
+      const workId = await createWork(page, `Obra Reenvio ${randomUUID()}`);
+      await page.goto(`/obras/${workId}/diario`);
+      const good = { name: "boa.png", mimeType: "image/png", buffer: PNG };
+      const broken = { name: "quebrada.png", mimeType: "image/png", buffer: Buffer.from("não é imagem") };
+      const photos = page.getByLabel("Fotos (opcional)");
+      const retry = page.getByRole("button", { name: "Enviar fotos de novo" });
+      const remove = page.getByRole("button", { name: /^Excluir registro/ });
+      const images = page.getByRole("img", { name: /^Foto do diário de/ });
+
+      await page.getByLabel("O que foi feito").fill("Reboco da fachada");
+      await photos.setInputFiles([good, broken]);
+      await page.getByRole("button", { name: "Salvar registro" }).click();
+      await expect(page.getByText(/a foto 2 não subiu/)).toBeVisible();
+      for (const [width, height] of [[1366, 768], [1440, 900], [375, 812]]) {
+        await page.setViewportSize({ width, height });
+        await retry.scrollIntoViewIfNeeded();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+        await page.screenshot({ path: testInfo.outputPath(`reenvio-${width}.png`) });
+      }
+      await photos.setInputFiles([good]);
+      await retry.click();
+      await expect(page.getByText("Registro salvo")).toBeVisible();
+      await expect(remove).toHaveCount(1);
+      await expect(images).toHaveCount(1);
+
+      await page.getByLabel("O que foi feito").fill("Pintura interna");
+      await photos.setInputFiles([broken]);
+      await page.getByRole("button", { name: "Salvar registro" }).click();
+      await page.getByRole("button", { name: "Seguir sem as fotos que faltam" }).click();
+      await expect(page.getByRole("button", { name: "Salvar registro" })).toBeVisible();
+      await expect(remove).toHaveCount(2);
+      await expect(images).toHaveCount(1);
+    } finally {
+      await owner.dispose();
+    }
+  });
 });

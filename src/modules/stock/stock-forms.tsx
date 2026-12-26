@@ -3,6 +3,7 @@
 import { startTransition, useActionState, useState } from "react";
 import { Copy, Trash2 } from "lucide-react";
 import { Button, ConfirmDialog, FieldError, FieldLabel, Input } from "@/components/ui";
+import { quantityToInput } from "@/modules/expenses/products";
 import { keepFieldsOnSubmit, useSuccessKey } from "@/modules/shared/keep-fields";
 import type { ActionState } from "@/modules/shared/result";
 import { createItemAction, deleteItemAction, registerMoveAction, updateItemAction } from "./actions";
@@ -29,7 +30,7 @@ export function ItemForm({ workId, item }: { workId: string; item?: EditableItem
         </div>
         <div className="grid min-w-0 gap-1.5">
           <FieldLabel htmlFor={id("min")}>Mínimo</FieldLabel>
-          <Input enterKeyHint="next" aria-describedby={id("min-hint")} className="w-full min-w-0" defaultValue={item?.minQty ?? 0} id={id("min")} inputMode="decimal" name="minQty" size={1} />
+          <Input enterKeyHint="next" aria-describedby={id("min-hint")} className="w-full min-w-0" defaultValue={quantityToInput(item?.minQty ?? 0) || "0"} id={id("min")} inputMode="decimal" name="minQty" size={1} />
         </div>
       </div>
       <p className="text-sm text-[var(--muted)]" id={id("min-hint")}>Abaixo do mínimo, o item entra na lista de compras.</p>

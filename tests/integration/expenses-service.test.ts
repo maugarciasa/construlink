@@ -218,5 +218,14 @@ describe("expenses service", () => {
       expect(await findPossibleDuplicate(s.userA.client, { ...p, ignoreId: made.data.id })).toBeNull();
       expect(await findPossibleDuplicate(s.userB.client, p)).toBeNull();
     });
+
+    it("compra parcelada também é comparada pelo total das parcelas", async () => {
+      const made = await saveExpense(s.userA.client, s.userA.id, { ...base(), amountCents: 120_000, occurredOn: "2026-08-03", description: "Porta", paid: false, dueOn: "2026-08-10", installments: 3 });
+      if (!made.ok) throw new Error(made.error);
+      const p = { workId: s.workA, amountCents: 120_000, occurredOn: "2026-08-03", counterparty: "Depósito" };
+      expect(await findPossibleDuplicate(s.userA.client, p)).toEqual({ id: made.data.id, description: "Porta (1/3)" });
+      expect(await findPossibleDuplicate(s.userA.client, { ...p, amountCents: 80_000 })).toBeNull();
+      expect(await findPossibleDuplicate(s.userA.client, { ...p, ignoreId: made.data.id })).toBeNull();
+    });
   });
 });

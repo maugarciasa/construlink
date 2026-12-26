@@ -1,3 +1,5 @@
+import { monthsUntil } from "./projection";
+
 export type OverrunRisk = "over" | "watch" | "ok" | "no-budget";
 
 export interface CategoryForecastInput {
@@ -22,12 +24,10 @@ const RATE_MONTHS = 3;
 const ymIndex = (iso: string) => Number(iso.slice(0, 4)) * 12 + Number(iso.slice(5, 7)) - 1;
 const ymKey = (index: number) => `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, "0")}`;
 
-/** Meses de calendário entre hoje e o término (arredonda para cima; 0 se já passou). */
+/** Meses entre hoje e o término (0 se já passou; 3 sem previsão). */
 function horizonMonths(today: string, expectedEndOn: string | null): number {
   if (!expectedEndOn) return DEFAULT_HORIZON_MONTHS;
-  if (expectedEndOn <= today) return 0;
-  const months = ymIndex(expectedEndOn) - ymIndex(today);
-  return Math.max(1, months + (Number(expectedEndOn.slice(8, 10)) > Number(today.slice(8, 10)) ? 1 : 0));
+  return expectedEndOn <= today ? 0 : monthsUntil(today, expectedEndOn);
 }
 
 export function forecastCategory(

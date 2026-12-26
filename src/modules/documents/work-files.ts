@@ -18,10 +18,11 @@ const ids = z.object({ ownerId: z.uuid(), workId: z.uuid(), refId: z.uuid().opti
 /**
  * Sobe para `<dono da obra>/<obra>/<uuid>.<ext>` e registra a linha. Use SEMPRE o cliente da sessão do usuário:
  * o Storage grava owner_id a partir do JWT e a leitura do lançador depende disso.
+ * Com um `id` estável, reenviar um arquivo que já entrou devolve a linha existente.
  * Se a linha falhar, tenta remover o objeto; o lançador não tem permissão de apagar, então ali pode sobrar um órfão (best-effort).
  */
 export async function attachWorkFile(
-  db: Db, ownerId: string, workId: string, meta: WorkFileMeta, file: { bytes: Uint8Array; mimeType: string },
+  db: Db, ownerId: string, workId: string, meta: WorkFileMeta, file: { bytes: Uint8Array; mimeType: string }, id: string = randomUUID(),
 ): Promise<ServiceResult<{ id: string }>> {
   if (!ids.safeParse({ ownerId, workId, refId: meta.refId }).success) return fail("Dados inválidos");
   if (!isAllowedFileType(file.mimeType)) return fail("Formato não suportado. Envie PDF, JPEG, PNG ou WebP.");
@@ -29,11 +30,14 @@ export async function attachWorkFile(
   if (!matchesDeclaredType(file.bytes, file.mimeType)) return fail("O conteúdo do arquivo não confere com o formato. Envie PDF, JPEG, PNG ou WebP de verdade.");
   const title = meta.title.trim();
   if (!title || title.length > 150) return fail("Informe um título de até 150 letras.");
+  const existing = await db.from("work_files").select("id").eq("id", id).eq("work_id", workId).maybeSingle();
+  if (existing.error) return fail(GENERIC_ERROR);
+  if (existing.data) return { ok: true, data: { id: existing.data.id } };
   const path = `${ownerId}/${workId}/${randomUUID()}.${FILE_EXTENSIONS[file.mimeType]}`;
   const up = await db.storage.from(WORK_FILES_BUCKET).upload(path, file.bytes, { contentType: file.mimeType, upsert: false });
   if (up.error) return fail(GENERIC_ERROR);
   const row = await db.from("work_files").insert({
-    owner_id: ownerId, work_id: workId, kind: meta.kind, ref_id: meta.refId ?? null, doc_type: meta.docType ?? null,
+    id, owner_id: ownerId, work_id: workId, kind: meta.kind, ref_id: meta.refId ?? null, doc_type: meta.docType ?? null,
     title, storage_path: path, mime_type: file.mimeType, size_bytes: file.bytes.byteLength, expires_on: meta.expiresOn ?? null,
   }).select("id").single();
   if (row.error) {

@@ -94,6 +94,13 @@ describe("normalização e catálogo de produtos", () => {
     expect(parseQuantityInput("1,5")).toBe(1.5);
     expect(parseQuantityInput("1.250,375")).toBe(1250.375);
     expect(parseQuantityInput("abc")).toBeNaN();
+    // ponto seguido de três dígitos é milhar, como em parseBRL; os demais seguem decimais
+    expect(parseQuantityInput("1.000")).toBe(1000);
+    expect(parseQuantityInput("12.500")).toBe(12_500);
+    expect(parseQuantityInput("1.000.000")).toBe(1_000_000);
+    expect(parseQuantityInput("1.5")).toBe(1.5);
+    expect(parseQuantityInput("0.500")).toBe(0.5);
+    expect(parseQuantityInput(quantityToInput(1.125))).toBe(1.125);
     expect(formatQuantityBR(1.5)).toBe("1,5");
     expect(formatQuantityBR(10)).toBe("10");
     expect(quantityToInput(2.25)).toBe("2,25");

@@ -1,7 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createScenario, type Scenario } from "../helpers/scenario";
 import { acceptInvite, createInvite } from "@/modules/sharing/service";
-import { addOffer, chooseOffer, createQuote, deleteQuote, launchChosenOffer, listQuotes, loadItemPriceHistory, searchWorkPriceSummary } from "@/modules/quotes/service";
+import { saveExpense } from "@/modules/expenses/service";
+import { compareOfferWithHistory, summarizePriceHistory } from "@/modules/quotes/price-history";
+import { addOffer, chooseOffer, createQuote, deleteQuote, launchChosenOffer, listQuotes, loadItemPriceHistory, loadQuoteComparisonRecords, searchWorkPriceSummary } from "@/modules/quotes/service";
 
 describe("cotações de fornecedores", () => {
   let s: Scenario;
@@ -92,6 +94,11 @@ describe("cotações de fornecedores", () => {
   });
 
   it("carrega histórico comparativo de preços do insumo", async () => {
+    // lançada mas ainda em aberto: não é "último pago"
+    expect((await searchWorkPriceSummary(s.userA.client, s.workA, "Cimento")).lastPaid).toBeNull();
+    const paid = await s.userA.client.from("expenses").update({ paid: true }).eq("work_id", s.workA);
+    expect(paid.error).toBeNull();
+
     const history = await loadItemPriceHistory(s.userA.client, s.workA, "Cimento");
     expect(history.matchCount).toBeGreaterThanOrEqual(1);
     expect(history.lastPaid).not.toBeNull();
@@ -101,5 +108,31 @@ describe("cotações de fornecedores", () => {
     const onDemand = await searchWorkPriceSummary(s.userA.client, s.workA, "Cimento");
     expect(onDemand.matchCount).toBeGreaterThanOrEqual(1);
     expect(onDemand.lastPaid?.amountCents).toBe(190_000);
+  });
+
+  it("compra parcelada entra na comparação pelo total: 1.100 contra 1.200 em 3x é mais barato", async () => {
+    const bought = await saveExpense(s.userA.client, s.userA.id, {
+      workId: s.workA, categoryId: s.categoryA, amountCents: 120_000, counterparty: "Madeireira", description: "Porta maciça",
+      occurredOn: "2026-09-01", paid: false, dueOn: "2026-09-10", installments: 3,
+    });
+    if (!bought.ok) throw new Error(bought.error);
+    expect((await s.userA.client.from("expenses").update({ paid: true }).eq("description", "Porta maciça (1/3)")).error).toBeNull();
+    expect((await searchWorkPriceSummary(s.userA.client, s.workA, "Porta maciça")).lastPaid).toBeNull();
+    expect((await s.userA.client.from("expenses").update({ paid: true }).like("description", "Porta maciça (%")).error).toBeNull();
+
+    const quote = await createQuote(s.userA.client, s.userA.id, { workId: s.workA, item: "Porta maciça", quantity: 1, unit: "un" });
+    if (!quote.ok) throw new Error(quote.error);
+    expect((await addOffer(s.userA.client, s.userA.id, { workId: s.workA, quoteId: quote.data.id, supplier: "Outra", totalCents: 110_000, deliveryDays: null })).ok).toBe(true);
+    const quotes = await listQuotes(s.userA.client, s.workA);
+    if (!quotes.ok) throw new Error(quotes.error);
+    const summaries = [
+      await searchWorkPriceSummary(s.userA.client, s.workA, "Porta maciça"),
+      await loadItemPriceHistory(s.userA.client, s.workA, "Porta maciça"),
+      summarizePriceHistory("Porta maciça", await loadQuoteComparisonRecords(s.userA.client, s.workA, quotes.data.filter((q) => q.id === quote.data.id))),
+    ];
+    for (const summary of summaries) {
+      expect(summary.lastPaid?.amountCents).toBe(120_000);
+      expect(compareOfferWithHistory(110_000, summary)?.percentDiff).toBe(-8);
+    }
   });
 });

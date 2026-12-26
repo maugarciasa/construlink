@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   compareOfferWithHistory,
+  joinInstallments,
   matchesItem,
   normalizeItem,
   summarizePriceHistory,
@@ -27,6 +28,29 @@ describe("matchesItem", () => {
   });
 });
 
+describe("joinInstallments", () => {
+  const row = (n: number, over = {}) => ({
+    id: `p${n}`, description: `Porta (${n}/3)`, counterparty: "Loja", amount_cents: 40_000, occurred_on: "2026-12-01", paid: true,
+    installment_group: "g" as string | null, installment_number: n as number | null, ...over,
+  });
+  const single = row(9, { id: "avulsa", description: "Porta (1/2 folha)", amount_cents: 90_000, installment_group: null, installment_number: null });
+
+  it("soma as parcelas numa compra só, com o id da primeira e a descrição sem o número", () => {
+    expect(joinInstallments([row(3), single, row(1), row(2)], 100)).toEqual([
+      { ...row(1), description: "Porta", amount_cents: 120_000 },
+      single,
+    ]);
+  });
+
+  it("só é paga quando todas as parcelas foram pagas", () => {
+    expect(joinInstallments([row(1), row(2), row(3, { paid: false })], 100)[0].paid).toBe(false);
+  });
+
+  it("descarta a compra que o limite da consulta pode ter cortado no meio", () => {
+    expect(joinInstallments([single, row(1), row(2)], 3)).toEqual([single]);
+  });
+});
+
 describe("summarizePriceHistory", () => {
   const records: PriceRecord[] = [
     {
@@ -44,6 +68,7 @@ describe("summarizePriceHistory", () => {
       amountCents: 3200,
       occurredOn: "2026-10-05",
       source: "expense",
+      paid: true,
     },
     {
       id: "3",
@@ -87,6 +112,15 @@ describe("summarizePriceHistory", () => {
     expect(summary.averageCents).toBe(3500);
     expect(summary.history).toHaveLength(3);
     expect(summary.history[0].occurredOn).toBe("2026-10-05");
+  });
+
+  it("só despesa paga vira último pago: proposta e conta em aberto ficam só no histórico", () => {
+    const unpaid = records.map((r) => ({ ...r, paid: false }));
+    const summary = summarizePriceHistory("cimento cpii", unpaid);
+    expect(summary.matchCount).toBe(3);
+    expect(summary.lastPaid).toBeNull();
+    expect(summary.lowestPrice?.amountCents).toBe(3200);
+    expect(compareOfferWithHistory(3000, summary)).toBeNull();
   });
 
   it("retorna resumo vazio para insumo sem correspondência", () => {

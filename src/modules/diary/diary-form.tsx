@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useMemo, useRef, useState, type ChangeEvent } from "react";
+import { startTransition, useActionState, useRef, useState, type ChangeEvent } from "react";
 import { Camera } from "lucide-react";
 import { Button, FieldError, FieldLabel, Input } from "@/components/ui";
 import { MAX_REQUEST_PHOTO_BYTES } from "@/modules/shared/receipt-limits";
@@ -15,15 +15,19 @@ const MAX_PHOTOS = 6;
 /** Cria um registro ou, com `entry`, corrige os dados do que já existe (as fotos ficam como estão). */
 export function DiaryForm({ workId, today, entry, onSaved }: { workId: string; today: string; entry?: DiaryEntry; onSaved?: () => void }) {
   const [state, save, pending] = useActionState<ActionState, FormData>(async (previous, formData) => {
-    if (!entry) return saveDiaryEntryAction(previous, formData);
+    if (!entry) {
+      const created = await saveDiaryEntryAction(previous, formData);
+      // Um erro sem id (ex.: fotos demais) não pode fazer o próximo envio criar outro registro.
+      return created.error && previous.error && previous.id ? { id: previous.id, ...created } : created;
+    }
     const result = await updateDiaryEntryAction(previous, formData);
     if (result.success) onSaved?.();
     return result;
   }, {});
   const fieldId = (field: string) => `diary-${field}${entry ? `-${entry.id}` : ""}`;
-  // Um id também indica que o registro já foi salvo no diário, mesmo se a foto falhar depois.
-  const savedState = useMemo(() => ({ success: state.success ?? state.id }), [state]);
-  const successKey = useSuccessKey(savedState);
+  // O registro entrou, mas uma foto falhou: o próximo envio completa este registro em vez de criar outro.
+  const retryId = !entry && state.error ? state.id : undefined;
+  const successKey = useSuccessKey(state);
   const [photoLabel, setPhotoLabel] = useState({ successKey: 0, text: "" });
   const [photoError, setPhotoError] = useState("");
   const [preparing, setPreparing] = useState(false);
@@ -60,7 +64,8 @@ export function DiaryForm({ workId, today, entry, onSaved }: { workId: string; t
       onSubmit={keepFieldsOnSubmit(save)}
     >
       <input name="workId" type="hidden" value={workId} />
-      {entry ? <input name="id" type="hidden" value={entry.id} /> : null}
+      {entry || retryId ? <input name="id" type="hidden" value={entry?.id ?? retryId} /> : null}
+      <div className={`grid gap-3 ${retryId ? "opacity-60" : ""}`} inert={Boolean(retryId)}>
       <div className="grid gap-1.5">
         <FieldLabel htmlFor={fieldId("date")}>Data</FieldLabel>
         <Input defaultValue={entry?.entryOn ?? today} id={fieldId("date")} max={today} name="entryOn" required type="date" />
@@ -89,6 +94,7 @@ export function DiaryForm({ workId, today, entry, onSaved }: { workId: string; t
         <FieldLabel htmlFor={fieldId("note")}>O que foi feito</FieldLabel>
         <textarea defaultValue={entry?.note} id={fieldId("note")} maxLength={2000} name="note" required rows={4} />
       </div>
+      </div>
       {entry ? null : <div className="grid gap-2">
         <FieldLabel htmlFor="diary-photo">Fotos (opcional)</FieldLabel>
         <p className="text-sm text-[var(--muted)]">Até {MAX_PHOTOS} fotos.</p>
@@ -109,7 +115,21 @@ export function DiaryForm({ workId, today, entry, onSaved }: { workId: string; t
       </div>}
       {state.error ? <FieldError id={fieldId("error")}>{state.error}</FieldError> : null}
       {state.success ? <p className="text-sm text-[var(--muted)]" role="status">{state.success}</p> : null}
-      <Button disabled={pending || preparing || Boolean(photoError)} type="submit" variant="primary">Salvar registro</Button>
+      <Button disabled={pending || preparing || Boolean(photoError)} type="submit" variant="primary">{retryId ? "Enviar fotos de novo" : "Salvar registro"}</Button>
+      {retryId ? (
+        <Button
+          disabled={pending}
+          onClick={(event) => {
+            const formData = new FormData(event.currentTarget.form!);
+            formData.delete("photo");
+            startTransition(() => save(formData));
+          }}
+          type="button"
+          variant="secondary"
+        >
+          Seguir sem as fotos que faltam
+        </Button>
+      ) : null}
     </form>
   );
 }

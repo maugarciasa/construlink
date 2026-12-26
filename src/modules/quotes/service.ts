@@ -4,7 +4,7 @@ import { todayISO } from "@/lib/format";
 import { fail, GENERIC_ERROR, type Db, type ServiceResult } from "@/modules/shared/result";
 import { rankOffers } from "./compare";
 import { launchInputSchema, offerInputSchema, quoteInputSchema } from "./schema";
-import { summarizePriceHistory, type ItemPriceSummary, type PriceRecord } from "./price-history";
+import { joinInstallments, summarizePriceHistory, type ExpensePriceRow, type ItemPriceSummary, type PriceRecord } from "./price-history";
 
 export interface QuoteOffer {
   id: string;
@@ -148,14 +148,17 @@ function extractSearchNeedles(queries: string[]): string[] {
   return [...needles];
 }
 
+const EXPENSE_PRICE_COLUMNS = "id, description, counterparty, amount_cents, occurred_on, paid, installment_group, installment_number";
+const EXPENSE_PRICE_LIMIT = 200;
+
 function buildPriceRecords(
-  expensesData: Array<{ id: string; description: string; counterparty: string | null; amount_cents: number; occurred_on: string }> | null,
+  expensesData: ExpensePriceRow[] | null,
   quotesData: Array<{ id: string; item: string; quantity: number; unit: string }> | null,
   offersData: Array<{ id: string; quote_id: string; supplier: string; total_cents: number; created_at: string }> | null,
 ): PriceRecord[] {
   const records: PriceRecord[] = [];
   if (expensesData) {
-    for (const exp of expensesData) {
+    for (const exp of joinInstallments(expensesData, EXPENSE_PRICE_LIMIT)) {
       records.push({
         id: exp.id,
         itemDescription: exp.description,
@@ -163,6 +166,7 @@ function buildPriceRecords(
         amountCents: exp.amount_cents,
         occurredOn: exp.occurred_on,
         source: "expense",
+        paid: exp.paid,
       });
     }
   }
@@ -191,10 +195,11 @@ export async function loadWorkPriceRecords(db: Db, workId: string): Promise<Pric
   const [expensesRes, quotesRes, offersRes] = await Promise.all([
     db
       .from("expenses")
-      .select("id, description, counterparty, amount_cents, occurred_on")
+      .select(EXPENSE_PRICE_COLUMNS)
       .eq("work_id", workId)
       .order("occurred_on", { ascending: false })
-      .limit(200),
+      .order("installment_group")
+      .limit(EXPENSE_PRICE_LIMIT),
     db
       .from("work_quotes")
       .select("id, item, quantity, unit")
@@ -229,10 +234,11 @@ export async function loadQuoteComparisonRecords(db: Db, workId: string, quotes:
   const needles = extractSearchNeedles(quotes.map((q) => q.item));
   let expQuery = db
     .from("expenses")
-    .select("id, description, counterparty, amount_cents, occurred_on")
+    .select(EXPENSE_PRICE_COLUMNS)
     .eq("work_id", workId)
     .order("occurred_on", { ascending: false })
-    .limit(200);
+    .order("installment_group")
+    .limit(EXPENSE_PRICE_LIMIT);
   if (needles.length > 0) {
     expQuery = expQuery.or(needles.map((n) => `description.ilike.${ilikeTerm(n)}`).join(","));
   }
@@ -247,10 +253,11 @@ export async function searchWorkPriceSummary(db: Db, workId: string, itemQuery: 
   const needles = extractSearchNeedles([trimmed]);
   let expQuery = db
     .from("expenses")
-    .select("id, description, counterparty, amount_cents, occurred_on")
+    .select(EXPENSE_PRICE_COLUMNS)
     .eq("work_id", workId)
     .order("occurred_on", { ascending: false })
-    .limit(100);
+    .order("installment_group")
+    .limit(EXPENSE_PRICE_LIMIT);
   if (needles.length > 0) {
     expQuery = expQuery.or(needles.map((n) => `description.ilike.${ilikeTerm(n)}`).join(","));
   }
