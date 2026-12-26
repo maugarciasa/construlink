@@ -5,7 +5,8 @@ import { PAYMENT_METHODS } from "./schema";
 import { formatRegisteredAt, paidPercent, paymentSituation, SITUATION_LABEL, type PaymentRow } from "./payment-status";
 import { ReversePaymentButton } from "./reverse-payment-button";
 
-const SITUATION_VARIANT = { pendente: "warning", parcial: "info", quitada: "success" } as const;
+/** Mesmas cores do selo da lista (`paymentBadge`). */
+const SITUATION_VARIANT = { pendente: "warning", parcial: "warning", quitada: "success" } as const;
 
 /** dd/mm, como aparece em "Corrige pagamento de dd/mm". */
 const shortDate = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;

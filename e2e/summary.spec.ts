@@ -25,7 +25,7 @@ test.describe("resumo da obra", () => {
     try {
       await signIn(page, owner.email, owner.password);
       const workId = await createWork(page, `Obra E2E ${randomUUID()}`);
-      await expect(page.getByText("Gasto total", { exact: true })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Lançar primeira despesa" })).toBeVisible();
       await page.locator("summary").filter({ hasText: "Ajustes da obra" }).click();
       await expect(page.getByRole("heading", { name: "Ajustes da obra", exact: true })).toBeVisible();
 
@@ -62,7 +62,7 @@ test.describe("resumo da obra", () => {
       const payables = page.getByRole("region", { name: "A pagar" });
       await expect(payables.getByText(/R\$\s*90,00/).first()).toBeVisible();
       await expect(payables.getByText("Brita")).toBeVisible();
-      await expect(page.getByRole("region", { name: "Projeção" })).toContainText("No ritmo atual a obra termina em");
+      await expect(page.getByRole("region", { name: "Projeção" })).toContainText("No ritmo atual, a obra vai custar cerca de");
       await expect(page.getByRole("img", { name: /^Gasto por mês de / })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 

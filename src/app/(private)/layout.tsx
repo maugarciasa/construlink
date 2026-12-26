@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { CircleUserRound } from "lucide-react";
 import { LogoutButton } from "@/modules/auth/logout-button";
 import { getAuthClaims } from "@/lib/supabase/server";
 import { MobileNavigation } from "@/components/layout/mobile-navigation";
@@ -8,6 +9,7 @@ import { MobileBottomBar } from "@/components/layout/mobile-bottom-bar";
 import { NavigationLinks, type NavigationWork } from "@/components/layout/navigation-links";
 import { DraftUserProvider } from "@/modules/expenses/draft-user";
 import { DraftSync } from "@/modules/expenses/draft-sync";
+import { NoticeRegion } from "@/modules/shared/notice";
 import { ThemeSwitch } from "@/components/layout/theme-switch";
 import { loadWorkList } from "@/modules/works/queries";
 import { VERSAO } from "@/lib/versao";
@@ -64,12 +66,16 @@ export default async function PrivateLayout({ children }: Readonly<{ children: R
           <div className="app-header-actions">
             <Link className="app-user-email" href="/conta" title={userEmail}>{userEmail ?? "Minha conta"}</Link>
             <ThemeSwitch />
+            <Link aria-label="Minha conta" className="app-header-account" href="/conta">
+              <CircleUserRound aria-hidden="true" size={20} />
+            </Link>
           </div>
         </header>
         <DraftSync />
         <main className="app-content" id="main-content" tabIndex={-1}>
           {children}
         </main>
+        <NoticeRegion />
         <footer className="app-footer">
           <span>Construlink · v{VERSAO}</span>
           <Link className="app-footer-link" href="/privacidade">Privacidade</Link>

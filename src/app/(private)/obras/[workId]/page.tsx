@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
-import { Badge, NumericText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
+import { Badge, EmptyState, LoadError, NumericText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
 import { formatBRL, formatDateBR, formatMonthBR, todayISO } from "@/lib/format";
 import { BudgetAlert } from "@/modules/dashboard/budget-alert";
 import { budgetPercent } from "@/modules/dashboard/budget-alerts";
@@ -8,7 +8,7 @@ import { LauncherHome } from "@/modules/dashboard/launcher-home";
 import { WorkChartsTabs } from "@/modules/dashboard/work-charts";
 import { buildSCurveData } from "@/modules/dashboard/s-curve";
 import { projectFinalCost } from "@/modules/dashboard/projection";
-import { OverrunCard } from "@/modules/dashboard/overrun-card";
+import { criticalForecasts, OverrunCard } from "@/modules/dashboard/overrun-card";
 import { forecastCategoriesFromSummary } from "@/modules/dashboard/overrun";
 import { PayablesCard, ProjectionCard } from "@/modules/dashboard/summary-cards";
 import { monthSeries } from "@/modules/expenses/totals";
@@ -60,6 +60,9 @@ export default async function WorkSummaryPage({
   const scurveData = !loadFailed ? buildSCurveData({ history, budgetCents: budget, expectedEndOn: work.expected_end_on, today })
     : null;
 
+  // Obra sem nenhuma despesa: em vez de telas de zeros, o próximo passo. O orçamento já definido continua à mostra.
+  const empty = !loadFailed && monthRows.length === 0 && payables?.count === 0 && budget === 0;
+
   return (
     <div className={styles.summary}>
       <div className="ui-page-header">
@@ -85,7 +88,21 @@ export default async function WorkSummaryPage({
       ) : null}
 
       {loadFailed ? (
-        <p className="field-error" role="alert">Não foi possível carregar os totais da obra. Recarregue a página.</p>
+        <LoadError>Não foi possível carregar os totais da obra.</LoadError>
+      ) : empty ? (
+        <EmptyState
+          action={isOwner && work.status === "active" ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <Link className="ui-button ui-button-primary" href={`/obras/${work.id}/despesas/nova`}>
+                <Plus aria-hidden="true" size={18} />
+                <span>Lançar primeira despesa</span>
+              </Link>
+              <Link className="ui-button ui-button-secondary" href={`/obras/${work.id}/orcamento`}>Definir orçamento</Link>
+            </div>
+          ) : undefined}
+          description={isOwner && work.status === "active" ? "Os totais, as contas a pagar e os gráficos aparecem aqui depois do primeiro lançamento." : "Ainda não há gastos nesta obra."}
+          title="Nenhuma despesa ainda"
+        />
       ) : (
         <section aria-label="Resumo financeiro" className={styles.hero}>
           <div className={styles.heroTotal}>
@@ -135,12 +152,12 @@ export default async function WorkSummaryPage({
         </section>
       )}
 
-      <PayablesCard payables={payables} workId={work.id} />
+      {empty ? null : <PayablesCard payables={payables} workId={work.id} />}
 
-      {!loadFailed && scurveData ? <div className={styles.monthly}><WorkChartsTabs months={months} scurveData={scurveData} workId={work.id} /></div> : null}
+      {!loadFailed && !empty && scurveData ? <div className={styles.monthly}><WorkChartsTabs months={months} scurveData={scurveData} workId={work.id} /></div> : null}
 
-      {loadFailed ? null : (
-        <>
+      {loadFailed || empty ? null : (
+        <div className="grid gap-2">
         <Table caption="Previsto e gasto por categoria" className="data-table-stack summary-categories">
           <TableHead>
             <TableRow>
@@ -158,7 +175,7 @@ export default async function WorkSummaryPage({
               const percent = Math.max(0, Math.min(100, shown));
               const over = planned > 0 && spent > planned;
               return (
-                <TableRow key={category.category_id}>
+                <TableRow data-unused={(planned === 0 && spent === 0) || undefined} key={category.category_id}>
                   <TableCell label="Categoria">
                     <span className="category-name">
                       {category.name}
@@ -179,23 +196,22 @@ export default async function WorkSummaryPage({
             })}
           </TableBody>
         </Table>
-
-        </>
+        <Link className="ui-button ui-button-quiet justify-self-start lg:hidden!" href={`/obras/${work.id}/orcamento`}>Ver orçamento por categoria</Link>
+        </div>
       )}
 
       {!loadFailed && projection && work.expected_end_on ? (
-        <ProjectionCard budgetCents={budget} expectedEndOn={work.expected_end_on} projection={projection} />
-      ) : null}
-      {!loadFailed ? (
+        <ProjectionCard budgetCents={budget} critical={criticalForecasts(forecasts)} expectedEndOn={work.expected_end_on} projection={projection} />
+      ) : !loadFailed ? (
         <OverrunCard forecasts={forecasts} />
       ) : null}
 
       {isOwner ? (
         <>
           {/* Independent load failures stay visible even while owner controls are collapsed. */}
-          {members?.ok === false ? <p className="field-error" role="status">Não foi possível carregar pessoas com acesso. Recarregue a página.</p> : null}
-          {invites?.ok === false ? <p className="field-error" role="status">Não foi possível carregar convites. Recarregue a página.</p> : null}
-          {publicLinks?.ok === false ? <p className="field-error" role="status">Não foi possível carregar links públicos. Recarregue a página.</p> : null}
+          {members?.ok === false ? <LoadError role="status">Não foi possível carregar pessoas com acesso.</LoadError> : null}
+          {invites?.ok === false ? <LoadError role="status">Não foi possível carregar convites.</LoadError> : null}
+          {publicLinks?.ok === false ? <LoadError role="status">Não foi possível carregar links públicos.</LoadError> : null}
           <details className={styles.settings}>
             <summary>Ajustes da obra</summary>
             <WorkSettings

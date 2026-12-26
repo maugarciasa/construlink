@@ -1,4 +1,4 @@
-import { Disclosure, EmptyState } from "@/components/ui";
+import { Disclosure, EmptyState, LoadError } from "@/components/ui";
 import { todayISO } from "@/lib/format";
 import { DiaryForm } from "@/modules/diary/diary-form";
 import { DiaryList } from "@/modules/diary/diary-list";
@@ -15,7 +15,7 @@ export default async function DiaryPage({ params }: { params: Promise<{ workId: 
   const canWrite = active && (role === "owner" || role === "launcher");
   const entries = result.ok ? result.data : [];
   // só caminhos que a consulta (já filtrada pela RLS) devolveu
-  const urls = await signedWorkFileUrls(db, entries.flatMap((e) => e.photos.map((p) => p.path)), 300);
+  const urls = await signedWorkFileUrls(db, entries.flatMap((e) => e.photos.map((p) => p.path)));
 
   return (
     <div className="grid gap-6">
@@ -34,14 +34,14 @@ export default async function DiaryPage({ params }: { params: Promise<{ workId: 
         </div>
       ) : null}
       {!result.ok ? (
-        <p className="text-sm text-[var(--danger-text)]" role="alert">{result.error}</p>
+        <LoadError>Não foi possível carregar o diário.</LoadError>
       ) : entries.length === 0 ? (
         <EmptyState
           description={canWrite ? "Anote o que foi feito hoje e anexe fotos." : "Ainda não há registros nesta obra."}
           title="Nenhum registro ainda"
         />
       ) : (
-        <DiaryList canDelete={active && role === "owner"} entries={entries} urls={urls} workId={work.id} />
+        <DiaryList canManage={active && role === "owner"} entries={entries} today={todayISO()} urls={urls} workId={work.id} />
       )}
     </div>
   );

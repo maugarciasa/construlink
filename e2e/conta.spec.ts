@@ -40,12 +40,12 @@ test.describe("minha conta", () => {
       await createWork(page, `Obra Excluída ${randomUUID()}`);
       await page.goto("/conta");
 
-      await page.getByLabel("Senha atual").fill("senha-errada");
+      await page.getByLabel("Senha atual", { exact: true }).fill("senha-errada");
       await page.getByRole("button", { name: "Excluir minha conta" }).click();
       await page.getByRole("dialog").getByRole("button", { name: "Excluir conta" }).click();
       await expect(page.locator("#delete-account-error")).toHaveText("Senha incorreta.");
 
-      await page.getByLabel("Senha atual").fill(owner.password);
+      await page.getByLabel("Senha atual", { exact: true }).fill(owner.password);
       await page.getByRole("button", { name: "Excluir minha conta" }).click();
       await page.getByRole("dialog").getByRole("button", { name: "Excluir conta" }).click();
       await expect(page).toHaveURL(/\/entrar\?conta=excluida$/);

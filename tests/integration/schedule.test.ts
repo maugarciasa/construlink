@@ -17,11 +17,33 @@ describe("cronograma por fases", () => {
     expect(res.ok && res.data.map((p) => p.name)).toEqual(["Fundação", "Alvenaria"]);
   });
 
-  it("mesmo nome (outra caixa) atualiza sem duplicar", async () => {
-    expect((await savePhase(s.userA.client, s.userA.id, phase(" fundação ", "2026-10-01", "2026-10-31", 80))).ok).toBe(true);
-    const res = await listPhases(s.userA.client, s.workA);
-    expect(res.ok && res.data).toHaveLength(2);
-    expect(res.ok && res.data.find((p) => p.name === "Fundação")?.percentDone).toBe(80);
+  it("criar com nome repetido (outra caixa) é recusado e não mexe na fase que existe", async () => {
+    const res = await savePhase(s.userA.client, s.userA.id, phase(" fundação ", "2026-10-05", "2026-10-31"));
+    expect(res).toEqual({ ok: false, error: "Já existe a fase Fundação. Para mudar as datas ou o andamento, toque em Editar nela." });
+    const list = await listPhases(s.userA.client, s.workA);
+    expect(list.ok && list.data).toHaveLength(2);
+    expect(list.ok && list.data.find((p) => p.name === "Fundação")).toMatchObject({ plannedStart: "2026-10-01", percentDone: 50 });
+  });
+
+  it("dono edita nome, datas e andamento pelo id, sem duplicar", async () => {
+    const before = await listPhases(s.userA.client, s.workA);
+    if (!before.ok) throw new Error("setup");
+    const [foundation, walls] = before.data;
+    const edit = (id: string, input: object) => savePhase(s.userA.client, s.userA.id, { ...input, id });
+    // manter o próprio nome não é repetição
+    expect((await edit(foundation.id, phase("Fundação", "2026-10-01", "2026-10-31", 80))).ok).toBe(true);
+    expect((await edit(foundation.id, phase("fundação e baldrame", "2026-10-02", "2026-11-05", 90))).ok).toBe(true);
+    expect((await edit(foundation.id, phase("ALVENARIA", "2026-10-02", "2026-11-05", 90))).ok).toBe(false);
+    const after = await listPhases(s.userA.client, s.workA);
+    expect(after.ok && after.data).toEqual([
+      { ...foundation, name: "fundação e baldrame", plannedStart: "2026-10-02", plannedEnd: "2026-11-05", percentDone: 90 },
+      walls,
+    ]);
+    // id de outra obra, de outra pessoa ou inválido não grava nada
+    expect((await edit(walls.id, { ...phase("Trocada", "2026-10-01", "2026-10-02"), workId: s.workB })).ok).toBe(false);
+    expect((await savePhase(s.userB.client, s.userB.id, { ...phase("Trocada", "2026-10-01", "2026-10-02"), id: walls.id })).ok).toBe(false);
+    expect((await edit("x", phase("Trocada", "2026-10-01", "2026-10-02"))).ok).toBe(false);
+    expect(await listPhases(s.userA.client, s.workA)).toEqual(after);
   });
 
   it("fim antes do início e percentual inválido voltam ok:false", async () => {

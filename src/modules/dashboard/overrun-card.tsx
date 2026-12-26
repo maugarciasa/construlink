@@ -3,9 +3,12 @@ import { Badge, Card, NumericText } from "@/components/ui";
 import { formatBRL } from "@/lib/format";
 import type { CategoryForecast } from "./overrun";
 
+/** Categorias que podem passar do previsto no ritmo atual, as três piores. */
+export const criticalForecasts = (forecasts: CategoryForecast[] | null) =>
+  (forecasts ?? []).filter((f) => f.risk === "over" || f.risk === "watch").slice(0, 3);
+
 export function OverrunCard({ forecasts }: { forecasts: CategoryForecast[] | null }) {
-  if (!forecasts) return null;
-  const critical = forecasts.filter((f) => f.risk === "over" || f.risk === "watch").slice(0, 3);
+  const critical = criticalForecasts(forecasts);
   if (critical.length === 0) return null;
 
   return (
@@ -15,6 +18,15 @@ export function OverrunCard({ forecasts }: { forecasts: CategoryForecast[] | nul
         <h2 className="text-base font-bold" id="overrun-title">Previsão de orçamento</h2>
       </div>
 
+      <OverrunList critical={critical} />
+    </Card>
+  );
+}
+
+/** A lista, para o cartão próprio ou dentro da Projeção. */
+export function OverrunList({ critical }: { critical: CategoryForecast[] }) {
+  return (
+    <>
       <ul className="grid gap-2">
         {critical.map((item, index) => (
           <li className="flex flex-wrap items-baseline justify-between gap-2 text-sm border-b border-[var(--line)] pb-2 last:border-none last:pb-0" key={`${item.name}-${index}`}>
@@ -33,10 +45,9 @@ export function OverrunCard({ forecasts }: { forecasts: CategoryForecast[] | nul
           </li>
         ))}
       </ul>
-
       <p className="text-xs text-[var(--muted)]">
         Estimativa calculada pelo ritmo médio dos últimos 3 meses fechados.
       </p>
-    </Card>
+    </>
   );
 }

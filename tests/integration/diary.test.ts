@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createScenario, type Scenario } from "../helpers/scenario";
 import { acceptInvite, createInvite } from "@/modules/sharing/service";
 import { attachWorkFile, signedWorkFileUrls, WORK_FILES_BUCKET } from "@/modules/documents/work-files";
-import { deleteDiaryEntry, listDiary, saveDiaryEntry } from "@/modules/diary/service";
+import { deleteDiaryEntry, listDiary, saveDiaryEntry, updateDiaryEntry } from "@/modules/diary/service";
 
 const PNG = Uint8Array.from(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==", "base64"));
 const entry = (workId: string, note: string) => ({ workId, entryOn: "2026-10-01", weather: "sol", workers: 3, note, progressPct: 10 });
@@ -61,6 +61,27 @@ describe("diário de obra", () => {
     expect((await saveDiaryEntry(viewer.client, s.userA.id, entry(s.workA, "x"))).ok).toBe(false);
     expect((await deleteDiaryEntry(launcher.client, s.workA, launcherEntry)).ok).toBe(false);
     expect((await listDiary(launcher.client, s.workA)).ok).toBe(true);
+  });
+
+  it("dono corrige qualquer registro e as fotos ficam; lançador e estranho não corrigem", async () => {
+    const fixed = { ...entry(s.workA, "Texto corrigido"), weather: null, workers: null };
+    const [launcher] = [await s.addUser()];
+    const invite = await createInvite(s.userA.client, s.workA, "launcher");
+    if (!invite.ok) throw new Error(invite.error);
+    expect((await acceptInvite(launcher.client, invite.data.token)).ok).toBe(true);
+    const own = await saveDiaryEntry(launcher.client, s.userA.id, entry(s.workA, "Original do lançador"));
+    if (!own.ok) throw new Error(own.error);
+    expect((await updateDiaryEntry(launcher.client, own.data.id, fixed)).ok).toBe(false);
+    expect((await updateDiaryEntry(s.userB.client, launcherEntry, fixed)).ok).toBe(false);
+    expect((await updateDiaryEntry(s.userA.client, launcherEntry, { ...fixed, note: " " })).ok).toBe(false);
+    // o registro só muda pela obra a que pertence
+    expect((await updateDiaryEntry(s.userA.client, launcherEntry, { ...fixed, workId: "00000000-0000-4000-8000-000000000000" })).ok).toBe(false);
+    expect((await updateDiaryEntry(s.userA.client, launcherEntry, fixed)).ok).toBe(true);
+    const list = await listDiary(s.userA.client, s.workA);
+    if (!list.ok) throw new Error(list.error);
+    expect(list.data.find((e) => e.id === launcherEntry)).toMatchObject({ note: "Texto corrigido", weather: null, workers: null, photos: [{ path: launcherPhoto }] });
+    expect(list.data.find((e) => e.id === own.data.id)?.note).toBe("Original do lançador");
+    expect((await deleteDiaryEntry(s.userA.client, s.workA, own.data.id)).ok).toBe(true);
   });
 
   it("dono apaga a entrada e a foto some do Storage", async () => {

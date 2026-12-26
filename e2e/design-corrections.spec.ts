@@ -13,12 +13,20 @@ test("mobile: instalação, resumo, menu e despesa sem perder campos opcionais",
     const id = await createWork(page, "Correções de design");
     const added = await owner.client.from("categories").insert({ owner_id: owner.id, work_id: id, kind: "other", name: "Serviços complementares", position: 5 });
     expect(added.error).toBeNull();
+    // obra sem despesas: o próximo passo no lugar de telas de zeros
+    await page.reload();
+    await expect(page.getByRole("link", { name: "Lançar primeira despesa" })).toBeVisible();
+    await expect(page.locator(".summary-categories")).toHaveCount(0);
+    const category = await owner.client.from("categories").select("id").eq("work_id", id).eq("name", "Serviços complementares").single();
+    const paid = await owner.client.from("expenses").insert({ owner_id: owner.id, work_id: id, category_id: category.data!.id, occurred_on: new Date().toISOString().slice(0, 10), amount_cents: 150_000, description: "Frete", paid: true });
+    expect(paid.error).toBeNull();
     await page.reload();
     await expect(page.getByRole("region", { name: "A pagar" })).toBeVisible();
     const emptyHeight = (await page.getByRole("region", { name: "A pagar" }).boundingBox())!.height;
     expect(emptyHeight).toBeLessThan(65);
-    const rows = page.locator(".summary-categories tbody tr");
-    expect(await rows.count()).toBe(6);
+    // no celular só entram as categorias com previsto ou gasto
+    const rows = page.locator(".summary-categories tbody tr").filter({ visible: true });
+    expect(await rows.count()).toBe(1);
     const rowHeights: number[] = [];
     for (const row of await rows.all()) {
       const height = (await row.boundingBox())!.height;

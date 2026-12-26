@@ -1,15 +1,18 @@
 import { Badge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
 import { formatDateBR } from "@/lib/format";
+import { EditDocument } from "./edit-document";
 import { DeleteDocument } from "./delete-document";
+import { OpenDocument } from "./open-document";
 import { DOC_TYPE_LABEL } from "./schema";
 import type { DocumentRow } from "./service";
 
-/** Server Component: `urls` vem de signedWorkFileUrls (60 s), pedido só para os caminhos que a RLS deixou ler. */
-export function DocumentList({ workId, documents, urls, canDelete }: {
+/** Server Component: `urls` vem de signedWorkFileUrls, pedido só para os caminhos que a RLS deixou ler. */
+export function DocumentList({ workId, documents, urls, urlsExpireAt, canManage }: {
   workId: string;
   documents: DocumentRow[];
   urls: Record<string, string>;
-  canDelete: boolean;
+  urlsExpireAt: number;
+  canManage: boolean;
 }) {
   return (
     <Table caption="Documentos da obra" className="data-table-stack">
@@ -19,7 +22,7 @@ export function DocumentList({ workId, documents, urls, canDelete }: {
           <TableHeader>Tipo</TableHeader>
           <TableHeader>Validade</TableHeader>
           <TableHeader>Arquivo</TableHeader>
-          {canDelete ? <TableHeader>Ações</TableHeader> : null}
+          {canManage ? <><TableHeader>Editar</TableHeader><TableHeader>Ações</TableHeader></> : null}
         </TableRow>
       </TableHead>
       <TableBody>
@@ -39,13 +42,14 @@ export function DocumentList({ workId, documents, urls, canDelete }: {
               )}
             </TableCell>
             <TableCell label="Arquivo">
-              {urls[doc.path] ? (
-                <a aria-label={`Abrir ${doc.title}`} className="underline" href={urls[doc.path]} rel="noreferrer" target="_blank">Abrir</a>
-              ) : (
-                <span className="text-[var(--muted)]">Indisponível</span>
-              )}
+              <OpenDocument expiresAt={urlsExpireAt} id={doc.id} title={doc.title} url={urls[doc.path]} workId={workId} />
             </TableCell>
-            {canDelete ? (
+            {canManage ? (
+              <TableCell className="table-edit" wide>
+                <EditDocument document={{ id: doc.id, docType: doc.docType, title: doc.title, expiresOn: doc.expiresOn }} workId={workId} />
+              </TableCell>
+            ) : null}
+            {canManage ? (
               <TableCell data-actions label="Ações">
                 <DeleteDocument id={doc.id} title={doc.title} workId={workId} />
               </TableCell>

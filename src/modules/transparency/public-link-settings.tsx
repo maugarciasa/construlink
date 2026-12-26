@@ -2,7 +2,7 @@
 
 import { useActionState, useRef, useState } from "react";
 import { Copy, Link2, X } from "lucide-react";
-import { Button, ConfirmDialog, FieldError, FieldLabel, Input } from "@/components/ui";
+import { Button, ConfirmDialog, FieldError, FieldLabel, Input, LoadError } from "@/components/ui";
 import { formatTimestampBR } from "@/modules/sharing/invite";
 import { keepFieldsOnSubmit } from "@/modules/shared/keep-fields";
 import type { ActionState } from "@/modules/shared/result";
@@ -129,7 +129,7 @@ export function PublicLinkSettings({ workId, links, loadFailed = false }: { work
       {state.error ? <FieldError id="public-link-create-error">{state.error}</FieldError> : null}
       {state.id ? <CopyLink id="public-url-new" key={state.id} token={state.id} /> : null}
 
-      {loadFailed ? <p className="field-error" role="alert">Não foi possível carregar links públicos. Recarregue a página.</p> : links.length ? (
+      {loadFailed ? <LoadError>Não foi possível carregar links públicos.</LoadError> : links.length ? (
         <div className="grid gap-2">
           <h4 className="text-sm font-semibold">Links ativos</h4>
           <ul className="grid gap-2">

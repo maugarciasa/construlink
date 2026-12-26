@@ -11,7 +11,7 @@ const success = { ok: true, data: [] };
 const data = () => [
   { data: [{ category_id: "c", name: "Materiais", planned_cents: 900000000000, spent_cents: 123456789012 }], error: null },
   { data: [{ month: "2026-01-01", spent_cents: 123456789012, paid_cents: 100000000000, pending_cents: 23456789012 }], error: null },
-  { totalCents: 23456789012, count: 1, overdueCount: 0, upcoming: [] }, success, success, success,
+  { totalCents: 23456789012, count: 1, overdue: [], upcoming: [] }, success, success, success,
 ];
 async function page(role = "owner", rows = data(), status = "active") {
   vi.mocked(loadWorkSummary).mockResolvedValue({ db: {}, work: { ...work, status }, role, data: rows } as never);

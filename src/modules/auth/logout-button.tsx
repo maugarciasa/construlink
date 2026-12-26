@@ -4,6 +4,7 @@ import { useState } from "react";
 import { LogOut } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui";
 import { useDraftUser } from "@/modules/expenses/draft-user";
+import { clearExpenseDrafts } from "@/modules/expenses/expense-form-draft";
 import { clearDrafts, listDrafts } from "@/modules/expenses/offline-queue";
 import { clearPwaShellCache } from "@/modules/pwa/runtime";
 
@@ -39,7 +40,10 @@ export function LogoutButton({ className }: { className?: string } = {}) {
       return;
     }
     // drafts belong to the user who wrote them: they do not outlive the session
-    if (userId) await clearDrafts(userId).catch(() => undefined);
+    if (userId) {
+      clearExpenseDrafts(userId);
+      await clearDrafts(userId).catch(() => undefined);
+    }
     await clearPwaShellCache();
     // Full navigation clears cached private RSC data at an authentication boundary.
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- navegação completa de propósito (router.push manteria o cache RSC privado); o destino é fixo

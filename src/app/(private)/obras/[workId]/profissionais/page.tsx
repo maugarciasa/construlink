@@ -1,8 +1,9 @@
 import { notFound } from "next/navigation";
-import { Badge, Disclosure, EmptyState, NumericText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
-import { formatBRL } from "@/lib/format";
+import { Badge, Disclosure, EmptyState, LoadError, NumericText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
+import { centsToInput, formatBRL } from "@/lib/format";
 import { listCounterparties } from "@/modules/expenses/service";
 import { AgreementForm } from "@/modules/professionals/agreement-form";
+import { EditAgreement } from "@/modules/professionals/edit-agreement";
 import { DeleteAgreement } from "@/modules/professionals/delete-agreement";
 import { listProfessionals } from "@/modules/professionals/service";
 import { loadWorkData } from "@/modules/works/queries";
@@ -25,7 +26,7 @@ export default async function ProfessionalsPage({ params }: { params: Promise<{ 
       <div>
         <p className="ui-page-eyebrow">{work.name}</p>
         <h1 className="ui-page-title">Profissionais</h1>
-        <p className="ui-page-description">Despesas de categorias de mão de obra, por profissional. Saldo é o combinado menos o que já foi lançado.</p>
+        <p className="ui-page-description">Saldo é o combinado menos o que já foi lançado.</p>
       </div>
       {canEdit ? (
         <div className="max-w-xl">
@@ -38,7 +39,7 @@ export default async function ProfessionalsPage({ params }: { params: Promise<{ 
         </div>
       ) : null}
       {!result.ok ? (
-        <p className="text-sm text-[var(--danger-text)]" role="alert">{result.error}</p>
+        <LoadError>Não foi possível carregar os profissionais.</LoadError>
       ) : rows.length === 0 ? (
         <EmptyState
           description={canEdit ? "Lance despesas em uma categoria de mão de obra ou combine um valor acima." : "Ainda não há despesas de mão de obra nesta obra."}
@@ -54,7 +55,7 @@ export default async function ProfessionalsPage({ params }: { params: Promise<{ 
               <TableHeader numeric>Total</TableHeader>
               <TableHeader numeric>Combinado</TableHeader>
               <TableHeader numeric>Saldo</TableHeader>
-              {canEdit ? <TableHeader>Ações</TableHeader> : null}
+              {canEdit ? <><TableHeader>Editar</TableHeader><TableHeader>Ações</TableHeader></> : null}
             </TableRow>
           </TableHead>
           <TableBody>
@@ -77,6 +78,13 @@ export default async function ProfessionalsPage({ params }: { params: Promise<{ 
                     <NumericText className={row.balanceCents < 0 ? "text-[var(--danger-text)]" : undefined}>{formatBRL(row.balanceCents)}</NumericText>
                   )}
                 </TableCell>
+                {canEdit ? (
+                  <TableCell className="table-edit" data-empty={!row.agreement || undefined} wide>
+                    {row.agreement ? (
+                      <EditAgreement agreement={{ id: row.agreement.id, name: row.name, kind: row.agreement.kind, agreed: centsToInput(row.agreement.agreedCents) }} workId={work.id} />
+                    ) : "—"}
+                  </TableCell>
+                ) : null}
                 {canEdit ? (
                   <TableCell data-actions label="Ações">
                     {row.agreement ? <DeleteAgreement id={row.agreement.id} name={row.name} workId={work.id} /> : "—"}

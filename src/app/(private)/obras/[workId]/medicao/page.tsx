@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { EmptyState } from "@/components/ui";
+import { EmptyState, LoadError } from "@/components/ui";
 import { todayISO } from "@/lib/format";
 import { MeasurementList } from "@/modules/measurements/measurement-list";
 import { listMeasurements } from "@/modules/measurements/service";
@@ -28,11 +28,11 @@ export default async function MeasurementsPage({ params }: { params: Promise<{ w
         <p className="ui-page-eyebrow">{work.name}</p>
         <h1 className="ui-page-title">Medição</h1>
         <p className="ui-page-description">
-          Avanço do serviço de cada profissional combinado. Liberar o pagamento de uma medição cria uma despesa a pagar com o valor da etapa.
+          Liberar uma medição cria uma despesa a pagar.
         </p>
       </div>
       {!result.ok ? (
-        <p className="text-sm text-[var(--danger-text)]" role="alert">{result.error}</p>
+        <LoadError>Não foi possível carregar as medições.</LoadError>
       ) : groups.length === 0 ? (
         <EmptyState
           action={

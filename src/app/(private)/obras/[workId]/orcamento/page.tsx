@@ -26,7 +26,7 @@ export default async function BudgetPage({ params }: { params: Promise<{ workId:
       <div>
         <h1 className="ui-page-title">Orçamento</h1>
         <p className="ui-page-description">
-          {work.name} · {canEdit ? "Informe o valor previsto de cada categoria. Salva ao sair do campo." : "Valor previsto e gasto de cada categoria."}
+          {work.name} · {canEdit ? "O previsto salva ao sair do campo." : "Previsto e gasto por categoria."}
         </p>
       </div>
 

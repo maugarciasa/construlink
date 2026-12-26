@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createScenario, type Scenario } from "../helpers/scenario";
-import { listCounterparties } from "@/modules/expenses/service";
+import { listCounterparties, listRecentCounterparties } from "@/modules/expenses/service";
 import { createInvite, acceptInvite } from "@/modules/sharing/service";
 import type { Db } from "@/modules/shared/result";
 import { execFileSync } from "node:child_process";
@@ -53,6 +53,16 @@ describe("distinct counterparties with real RLS", () => {
         plan,
       }, null, 2));
     }
+  });
+
+  it("recentes: o último lançado vem primeiro e o lançador só vê os dele", async () => {
+    await insert(s.userA.client, ["Zebra"]);
+    await insert(s.userA.client, [null]);
+    await insert(s.userA.client, ["Ana"]);
+    await insert(s.userA.client, ["Zebra"]);
+    expect(await listRecentCounterparties(s.userA.client, s.workA)).toEqual(["Zebra", "Ana"]);
+    await invite(s.userB, "launcher");
+    expect(await listRecentCounterparties(s.userB.client, s.workA)).toEqual([]);
   });
 
   it("keeps 1001 distinct names including the last page", async () => {

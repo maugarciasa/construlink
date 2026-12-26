@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Manrope } from "next/font/google";
 import { headers } from "next/headers";
+import { FieldValidation } from "@/modules/shared/field-validation";
 import { PwaRuntime } from "@/modules/pwa/runtime";
 import "./globals.css";
 
@@ -13,8 +14,9 @@ const manrope = Manrope({
 // Every page renders per request: the CSP nonce from src/proxy.ts exists only then.
 export const dynamic = "force-dynamic";
 
+/** Antes da pintura: o tema escolhido em Minha conta ou, sem escolha, o do aparelho. */
 export const THEME_INIT_SCRIPT =
-  'try{var t=window.localStorage.getItem("construlink-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch{}';
+  'try{var t;try{t=window.localStorage.getItem("construlink-theme")}catch{}if(t!=="dark"&&t!=="light")t=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch{}';
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://construlink.nallon.com.br"),
@@ -77,6 +79,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         {children}
         {/* After children so the skip link stays first in tab order; the installation notice reserves its own space. */}
         <PwaRuntime />
+        <FieldValidation />
       </body>
     </html>
   );

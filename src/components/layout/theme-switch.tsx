@@ -1,50 +1,12 @@
 "use client";
 
 import { Moon, Sun } from "lucide-react";
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect } from "react";
+import { chooseTheme, syncDocumentTheme, useTheme } from "./theme";
 
-type Theme = "light" | "dark";
-const themeEvent = "construlink:theme-change";
-
-function getSavedTheme(): Theme {
-  try {
-    return window.localStorage.getItem("construlink-theme") === "dark" ? "dark" : "light";
-  } catch {
-    return "light";
-  }
-}
-
-function subscribeTheme(callback: () => void) {
-  window.addEventListener(themeEvent, callback);
-  window.addEventListener("storage", callback);
-  return () => {
-    window.removeEventListener(themeEvent, callback);
-    window.removeEventListener("storage", callback);
-  };
-}
-
-function syncDocumentTheme(theme: Theme) {
-  document.documentElement.dataset.theme = theme;
-  const canvas = getComputedStyle(document.documentElement).getPropertyValue("--canvas").trim();
-  if (canvas) {
-    document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((meta) => {
-      meta.content = canvas;
-    });
-  }
-}
-
-function applyTheme(theme: Theme) {
-  syncDocumentTheme(theme);
-  try {
-    window.localStorage.setItem("construlink-theme", theme);
-  } catch {
-    // The selected theme still works for this page when storage is unavailable.
-  }
-  window.dispatchEvent(new Event(themeEvent));
-}
-
+/** Atalho do cabeçalho no computador. No celular ele some e a escolha fica em Minha conta, mas é este componente que aplica o tema nas telas logadas. */
 export function ThemeSwitch() {
-  const theme = useSyncExternalStore<Theme>(subscribeTheme, getSavedTheme, () => "light");
+  const theme = useTheme();
 
   useEffect(() => {
     syncDocumentTheme(theme);
@@ -56,10 +18,7 @@ export function ThemeSwitch() {
       aria-checked={dark}
       aria-label="Tema escuro"
       className="theme-switch"
-      onClick={() => {
-        const next = dark ? "light" : "dark";
-        applyTheme(next);
-      }}
+      onClick={() => chooseTheme(dark ? "light" : "dark")}
       role="switch"
       type="button"
     >

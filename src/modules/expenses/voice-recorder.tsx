@@ -150,11 +150,11 @@ export function VoiceRecorder({
     if (recorderRef.current?.state === "recording") recorderRef.current.stop();
   }
 
-  // Fragment: the caller lays the button out in its grid; errors and cancel controls span cleanly.
+  // Fragment: the caller lays the button out in its row; errors and cancel controls span cleanly.
   return (
     <>
       {recording ? (
-        <div className="col-span-2 grid grid-cols-[1fr_auto] gap-2">
+        <div className="receipt-quick-full grid grid-cols-[1fr_auto] gap-2">
           <Button className="w-full min-w-0" onClick={stop} type="button" variant="danger">
             <Square aria-hidden="true" size={16} />
             <span className="min-w-0 truncate tabular-nums">
@@ -167,15 +167,15 @@ export function VoiceRecorder({
           </Button>
         </div>
       ) : (
-        <Button className="w-full min-w-0" disabled={processing} onClick={start} type="button" variant="secondary">
+        <Button className="min-w-0" disabled={processing} onClick={start} type="button" variant="secondary">
           <span className="quick-pill">
             <Mic aria-hidden="true" size={16} />
-            <span className="min-w-0 truncate">{processing ? "Entendendo…" : "Gravar áudio"}</span>
+            <span className="quick-label">{processing ? "Entendendo…" : "Gravar áudio"}</span>
           </span>
         </Button>
       )}
       <span className="sr-only" role="status">{statusMessage}</span>
-      {error ? <div className="col-span-2"><FieldError id="voice-error">{error}</FieldError></div> : null}
+      {error ? <div className="receipt-quick-full"><FieldError id="voice-error">{error}</FieldError></div> : null}
     </>
   );
 }

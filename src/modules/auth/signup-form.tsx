@@ -2,11 +2,13 @@
 
 import { FormEvent, useRef, useState } from "react";
 import Link from "next/link";
-import { Button, FieldError, FieldLabel, Input } from "@/components/ui";
+import { Button, FieldError, FieldLabel, Input, PasswordInput } from "@/components/ui";
 import { useHydrated } from "@/modules/shared/use-hydrated";
 import { FieldMessages } from "@/modules/shared/field-messages";
 import { fieldErrorProps, validationFailure } from "@/modules/shared/field-errors";
 import { browserClient } from "./browser-client";
+import { weakPasswordMessage } from "./login-error";
+import { MIN_PASSWORD_LENGTH } from "./password-policy";
 
 export function SignUpForm({ onSwitchToLogin, next }: { onSwitchToLogin?: () => void; next?: string } = {}) {
   const hydrated = useHydrated();
@@ -58,6 +60,13 @@ export function SignUpForm({ onSwitchToLogin, next }: { onSwitchToLogin?: () => 
       if (signUpError) {
         // error.code is the stable contract; the English message is only a fallback for older Auth servers
         const code = signUpError.code;
+        const weak = weakPasswordMessage(signUpError);
+        if (weak) {
+          setError(weak);
+          setFieldErrors({ password: weak });
+          passwordRef.current?.focus();
+          return;
+        }
         const msg = signUpError.message.toLowerCase();
         if (code === "user_already_exists" || code === "email_exists" || msg.includes("already registered") || msg.includes("user already exists")) {
           setError("Este e-mail já está cadastrado. Tente entrar ou recupere sua senha.");
@@ -105,34 +114,32 @@ export function SignUpForm({ onSwitchToLogin, next }: { onSwitchToLogin?: () => 
       </div>
 
       <div className="grid gap-1.5">
-        <FieldLabel htmlFor="signup-password">Senha (mínimo 6 caracteres)</FieldLabel>
-        <Input
+        <FieldLabel htmlFor="signup-password">{`Senha (mínimo ${MIN_PASSWORD_LENGTH} caracteres)`}</FieldLabel>
+        <PasswordInput
           autoComplete="new-password"
           enterKeyHint="next"
           id="signup-password"
           ref={passwordRef}
           {...fieldErrorProps({ error, fieldErrors }, "password", "signup-error")}
-          minLength={6}
+          minLength={MIN_PASSWORD_LENGTH}
           name="password"
           placeholder="Crie sua senha"
           required
-          type="password"
         />
       </div>
 
       <div className="grid gap-1.5">
         <FieldLabel htmlFor="signup-confirmation">Confirmar senha</FieldLabel>
-        <Input
+        <PasswordInput
           autoComplete="new-password"
           enterKeyHint="go"
           id="signup-confirmation"
           ref={confirmationRef}
           {...fieldErrorProps({ error, fieldErrors }, "confirmation", "signup-error")}
-          minLength={6}
+          minLength={MIN_PASSWORD_LENGTH}
           name="confirmation"
           placeholder="Repita sua senha"
           required
-          type="password"
         />
       </div>
 

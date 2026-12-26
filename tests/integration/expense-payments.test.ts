@@ -118,7 +118,7 @@ describe("pagamento parcial: fluxo do saldo", () => {
     const id = await partialExpense(15_000_000, "Chave reutilizada");
     const requestKey = randomUUID();
     expect((await pay(id, 1_000_000, { requestKey })).ok).toBe(true);
-    expect(await pay(id, 2_000_000, { requestKey })).toEqual({ ok: false, error: "Este pagamento já foi enviado com outros dados. Recarregue a página." });
+    expect(await pay(id, 2_000_000, { requestKey })).toEqual({ ok: false, error: "Este pagamento já foi enviado com outros dados. Volte e abra a despesa de novo." });
   });
 
   it("estorno devolve o valor ao saldo e mantém o lançamento no histórico", async () => {

@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { Disclosure, EmptyState } from "@/components/ui";
+import { Disclosure, EmptyState, LoadError } from "@/components/ui";
 import { todayISO } from "@/lib/format";
 import { QuoteCard } from "@/modules/quotes/quote-card";
 import { QuoteForm } from "@/modules/quotes/quote-form";
@@ -35,7 +35,7 @@ export default async function QuotesPage({ params }: { params: Promise<{ workId:
         <p className="ui-page-eyebrow">{work.name}</p>
         <h1 className="ui-page-title">Cotações</h1>
         <p className="ui-page-description">
-          Compare os orçamentos dos fornecedores antes de comprar. A proposta escolhida pode virar uma despesa a pagar.
+          Compare os fornecedores antes de comprar.
         </p>
       </div>
 
@@ -53,9 +53,7 @@ export default async function QuotesPage({ params }: { params: Promise<{ workId:
       </div>
 
       {!result.ok ? (
-        <p className="text-sm text-[var(--danger-text)]" role="alert">
-          {result.error}
-        </p>
+        <LoadError>Não foi possível carregar as cotações.</LoadError>
       ) : quotes.length === 0 ? (
         <EmptyState
           description={canEdit ? "Crie uma cotação para o item e anote o preço de cada fornecedor." : "Ainda não há cotações nesta obra."}

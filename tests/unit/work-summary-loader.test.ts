@@ -19,10 +19,11 @@ describe("summary loader", () => {
     expect(rpc).not.toHaveBeenCalled();
   });
   it("uses one RPC and preserves payable calculation", async () => {
-    const { db, rpc } = client({ ...payload, payables: [{ id: work.id, description: "Conta", amount_cents: 123, due_on: "2026-10-10" }] });
+    const bill = { id: work.id, description: "Conta", amount_cents: 123, due_on: "2026-10-10" };
+    const { db, rpc } = client({ ...payload, payables: [bill] });
     const result = await loadWorkSummary(work.id, "2026-10-11", db);
     expect(rpc).toHaveBeenCalledExactlyOnceWith("get_work_summary", { p_work_id: work.id });
-    expect(result.data[2]).toEqual({ totalCents: 123, count: 1, overdueCount: 1, upcoming: [] });
+    expect(result.data[2]).toEqual({ totalCents: 123, count: 1, overdue: [bill], upcoming: [] });
   });
   it("keeps failed financial reads distinct from empty successful reads", async () => {
     const { db } = client({ ...payload, months: null, payables: null, invites: null });

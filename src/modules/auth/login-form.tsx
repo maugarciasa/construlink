@@ -3,7 +3,7 @@
 import { FormEvent, useRef, useState } from "react";
 import Link from "next/link";
 import { Mail } from "lucide-react";
-import { Button, FieldError, FieldLabel, Input } from "@/components/ui";
+import { Button, FieldError, FieldLabel, Input, PasswordInput } from "@/components/ui";
 import { useHydrated } from "@/modules/shared/use-hydrated";
 import { browserClient } from "./browser-client";
 import { loginErrorMessage } from "./login-error";
@@ -126,7 +126,7 @@ export function LoginForm({ next = "/obras" }: { next?: string } = {}) {
             Esqueci minha senha
           </Link>
         </div>
-        <Input
+        <PasswordInput
           aria-describedby={error ? "login-error" : undefined}
           autoComplete="current-password"
           enterKeyHint="go"
@@ -134,7 +134,6 @@ export function LoginForm({ next = "/obras" }: { next?: string } = {}) {
           name="password"
           placeholder="Sua senha segura"
           required
-          type="password"
         />
       </div>
 

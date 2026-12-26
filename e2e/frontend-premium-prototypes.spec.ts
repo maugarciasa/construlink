@@ -94,6 +94,8 @@ async function assertSummary(page: Page, today: string) {
   await expect(page.getByText(money(864000), { exact: true }).first()).toBeVisible();
   const table = page.getByRole("table", { name: "Previsto e gasto por categoria", exact: true });
   await expect(table).toBeVisible();
+  // no celular a tabela mostra só nome, gasto e progresso; o previsto fica na tela Orçamento
+  const compact = page.viewportSize()!.width < 1024;
   if ([390, 1440].includes(page.viewportSize()!.width)) {
     // Browser role locators and DOM/CSS evidence, not AT column-association proof.
     await expect(table.getByRole("columnheader")).toHaveCount(4);
@@ -101,7 +103,7 @@ async function assertSummary(page: Page, today: string) {
       await expect(table.getByRole("columnheader", { name: heading, exact: true })).toHaveCount(1);
     }
     await expect(table.getByRole("row")).toHaveCount(7); // header + 5 defaults + Instalações
-    await expect(table.getByRole("cell")).toHaveCount(24);
+    await expect(table.getByRole("cell")).toHaveCount(compact ? 18 : 24);
     const headerStyle = await table.locator("thead").evaluate(element => {
       const style = getComputedStyle(element);
       return { display: style.display, visibility: style.visibility };
@@ -111,13 +113,13 @@ async function assertSummary(page: Page, today: string) {
   }
   for (const c of categories) {
     const row = table.getByRole("row").filter({ has: page.getByRole("cell", { name: new RegExp("^" + c.name) }) });
-    // Mobile ::before data-label participates in AX names ("Previsto R$ …").
+    // Mobile ::before data-label participates in AX names.
     // Select the actual column through its browser role + DOM label, then require
     // the full exact currency text; do not strip currency or relax the amount.
     const planned = row.getByRole("cell").and(row.locator('[data-label="Previsto"]'));
     const spent = row.getByRole("cell").and(row.locator('[data-label="Gasto"]'));
-    await expect(planned).toBeVisible();
-    await expect(planned).toHaveText(money(c.planned));
+    if (compact) await expect(row.locator('[data-label="Previsto"]')).toBeHidden();
+    else await expect(planned).toHaveText(money(c.planned));
     await expect(spent).toBeVisible();
     await expect(spent).toHaveText(money(c.spent));
   }
@@ -260,8 +262,7 @@ test.describe("Gate B — frontend premium, dados fictícios locais", () => {
       await summary.click();
       await expect(details).not.toHaveAttribute("open");
       await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" });
-      await page.getByRole("switch", { name: "Tema escuro", exact: true }).click();
-      await expect(page.getByRole("switch", { name: "Tema escuro", exact: true })).toBeChecked();
+      // sem escolha salva, o tema acompanha o aparelho
       await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
       await assertSummary(page, today);
       await capture("owner-summary", 390, "dark-reduced-motion");

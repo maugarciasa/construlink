@@ -29,7 +29,7 @@ beforeEach(() => {
   harness.values = []; harness.setters = []; harness.client.mockReset();
 });
 afterEach(() => vi.unstubAllGlobals());
-function event(password = "secret123", confirmation = password) {
+function event(password = "secret123456", confirmation = password) {
   const data = new FormData();
   data.set("email", "owner@example.com"); data.set("password", password); data.set("confirmation", confirmation);
   vi.stubGlobal("FormData", class { constructor() { return data; } });
@@ -65,7 +65,7 @@ it.each(cases)("keeps $method returned auth errors general rather than marking f
 });
 it("signup mismatch identifies confirmation only, with its own message", async () => {
   const form = SignUpForm({});
-  await form.props.onSubmit(event("secret123", "different123"));
+  await form.props.onSubmit(event("secret123456", "different123456"));
   expect(harness.client).not.toHaveBeenCalled();
   const fieldErrors = harness.setters[3].mock.calls.at(-1)?.[0];
   expect(Object.keys(fieldErrors)).toEqual(["confirmation"]);
@@ -78,7 +78,7 @@ it("signup mismatch identifies confirmation only, with its own message", async (
 });
 it("password update mismatch identifies confirmation and never invokes SDK", async () => {
   const form = PasswordUpdateForm();
-  await form.props.onSubmit(event("secret123", "different123"));
+  await form.props.onSubmit(event("secret123456", "different123456"));
   expect(harness.client).not.toHaveBeenCalled();
   expect(harness.setters[3]).toHaveBeenLastCalledWith({ confirmation: "Confirme a senha exatamente igual." });
   expect(harness.setters[2]).toHaveBeenLastCalledWith(false);
@@ -123,4 +123,11 @@ it("troca de senha com sucesso navega e mantém pending", async () => {
   await form.props.onSubmit(event());
   expect(assign).toHaveBeenCalledWith("/entrar?senha=atualizada");
   expect(harness.setters[2].mock.calls).toEqual([[true]]);
+});
+it.each([cases[1], cases[2]])("$method recusado por senha fraca aponta o campo e o mínimo do servidor", async ({ Form, method }) => {
+  const form = Form({});
+  harness.client.mockResolvedValue({ auth: { [method]: vi.fn().mockResolvedValue({ data: {}, error: { code: "weak_password", message: "Password should be at least 16 characters." } }) } });
+  await form.props.onSubmit(event());
+  expect(harness.setters[0]).toHaveBeenLastCalledWith("A senha deve ter pelo menos 16 caracteres.");
+  expect(harness.setters[3]).toHaveBeenLastCalledWith({ password: "A senha deve ter pelo menos 16 caracteres." });
 });

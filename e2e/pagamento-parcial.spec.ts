@@ -80,6 +80,8 @@ test.describe("pagamento parcial", () => {
       await expect(page).toHaveURL(new RegExp(`/obras/${workId}/despesas$`));
 
       await page.getByRole("link", { name: "Cimento já pago", exact: true }).click();
+      await page.getByRole("link", { name: "Editar", exact: true }).click();
+      await expect(page.getByRole("heading", { name: "Editar despesa" })).toBeVisible();
       await expect(page.getByRole("note")).toHaveCount(0);
       await page.getByText("Vou pagar aos poucos", { exact: true }).click();
       await expect(page.getByRole("note")).toContainText("Esta despesa está marcada como paga.");

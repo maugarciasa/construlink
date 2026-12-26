@@ -8,7 +8,7 @@ describe("summarizePayables", () => {
   const today = "2026-10-07";
 
   it("empty list", () => {
-    expect(summarizePayables([], today)).toEqual({ totalCents: 0, count: 0, overdueCount: 0, upcoming: [] });
+    expect(summarizePayables([], today)).toEqual({ totalCents: 0, count: 0, overdue: [], upcoming: [] });
   });
 
   it("sums all pending, counts overdue and lists the next 7 days in order", () => {
@@ -18,8 +18,14 @@ describe("summarizePayables", () => {
     );
     expect(s.totalCents).toBe(1500);
     expect(s.count).toBe(5);
-    expect(s.overdueCount).toBe(1);
+    expect(s.overdue.map((r) => r.id)).toEqual(["vencida"]);
     expect(s.upcoming.map((r) => r.id)).toEqual(["hoje", "dia-14"]);
+  });
+
+  it("lists overdue from the oldest, across years, and never counts today as overdue", () => {
+    const s = summarizePayables([row("ontem", 100, "2026-10-06"), row("ano-passado", 200, "2025-12-30"), row("hoje", 300, today)], today);
+    expect(s.overdue.map((r) => r.id)).toEqual(["ano-passado", "ontem"]);
+    expect(s.upcoming.map((r) => r.id)).toEqual(["hoje"]);
   });
 
   it("addDaysISO crosses months and years", () => {

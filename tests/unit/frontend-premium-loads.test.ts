@@ -45,7 +45,7 @@ it.each([[[]],[[{id:"item",name:"Cimento",unit:"un",minQty:0,balance:1}]]])("sto
 });
 
 it("successful empty summary sharing loads contain no failure alerts", async () => {
-  vi.mocked(loadWorkSummary).mockResolvedValue({ db: {}, work, role: "owner", data: [{ data: [], error: null }, { data: [], error: null }, { totalCents: 0, count: 0, overdueCount: 0, upcoming: [] }, success, success, success] } as never);
+  vi.mocked(loadWorkSummary).mockResolvedValue({ db: {}, work, role: "owner", data: [{ data: [], error: null }, { data: [], error: null }, { totalCents: 0, count: 0, overdue: [], upcoming: [] }, success, success, success] } as never);
   const html = renderToStaticMarkup(await WorkSummaryPage({ params: Promise.resolve({ workId: "work" }), searchParams: Promise.resolve({}) }));
   expect(html).toContain("Ninguém além de você.");
   expect(html).not.toContain('role="alert"');
@@ -55,7 +55,7 @@ it("successful empty summary sharing loads contain no failure alerts", async () 
 it("failed members preserve nonempty successful invites and public links", async () => {
   const invite: import("@/modules/sharing/service").PendingInvite = { token: "pending-invite", expiresAt: "2026-10-20T12:00:00.000Z", inviteeEmail: null };
   const link: import("@/modules/transparency/service").PublicLink = { token: "family-public-link", title: "Resumo para a família", showTotals: true, showCategories: true, showBudget: false, showProgress: false, expiresAt: null };
-  vi.mocked(loadWorkSummary).mockResolvedValue({ db: {}, work, role: "owner", data: [{ data: [], error: null }, { data: [], error: null }, { totalCents: 0, count: 0, overdueCount: 0, upcoming: [] }, { ok: false, error: "fail" }, { ok: true, data: [invite] }, { ok: true, data: [link] }] } as never);
+  vi.mocked(loadWorkSummary).mockResolvedValue({ db: {}, work, role: "owner", data: [{ data: [], error: null }, { data: [], error: null }, { totalCents: 0, count: 0, overdue: [], upcoming: [] }, { ok: false, error: "fail" }, { ok: true, data: [invite] }, { ok: true, data: [link] }] } as never);
   const html = renderToStaticMarkup(await WorkSummaryPage({ params: Promise.resolve({ workId: "work" }), searchParams: Promise.resolve({}) }));
   expect(html).toContain("Não foi possível carregar pessoas com acesso");
   expect(html).not.toContain("Ninguém além de você.");

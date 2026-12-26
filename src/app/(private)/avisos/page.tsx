@@ -16,7 +16,7 @@ export default async function AlertsPage() {
       <div>
         <p className="ui-page-eyebrow">Conta</p>
         <h1 className="ui-page-title">Avisos</h1>
-        <p className="ui-page-description">Receba no celular um aviso quando uma conta a pagar estiver perto de vencer.</p>
+        <p className="ui-page-description">Um aviso no celular antes de cada conta vencer.</p>
       </div>
       {vapidPublicKey && prefs ? (
         <AlertsForm daysBefore={prefs.daysBefore} devices={prefs.devices} enabled={prefs.enabled} vapidPublicKey={vapidPublicKey} />

@@ -1,8 +1,25 @@
 import Link from "next/link";
-import { useId } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Badge, NumericText } from "@/components/ui";
 import { formatBRL, formatBRLCompact, formatMonthBR } from "@/lib/format";
 import type { SCurveSummary } from "./s-curve";
+
+const FONT_SIZE = 12;
+/** Largura média de um caractere dos rótulos, em px, com folga. */
+const CHAR_WIDTH = 6.3;
+
+/**
+ * Meses que ganham rótulo no eixo: o atual, o primeiro e o último têm prioridade; os outros entram
+ * da esquerda para a direita enquanto houver `minGap` até os já escolhidos.
+ */
+export function visibleMonthLabels(xs: number[], currentIndex: number, minGap: number): Set<number> {
+  const shown = new Set<number>();
+  for (const i of [currentIndex, 0, xs.length - 1, ...xs.keys()]) {
+    if (i < 0 || i >= xs.length) continue;
+    if ([...shown].every((other) => Math.abs(xs[other] - xs[i]) >= minGap)) shown.add(i);
+  }
+  return shown;
+}
 
 export function SCurveChart({
   summary,
@@ -15,10 +32,24 @@ export function SCurveChart({
   const chartId = rawId.replace(/:/g, "");
   const { points, maxCents, status, variancePercent, hasBudget, hasExpectedEnd } = summary;
 
-  // Dimensões do SVG
-  const width = 640;
+  // O desenho tem a largura real do cartão: 1 unidade do SVG = 1 px, e a letra não encolhe no celular.
+  const plotRef = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(640);
+  useLayoutEffect(() => {
+    const plot = plotRef.current;
+    if (!plot) return;
+    const observer = new ResizeObserver(() => {
+      const next = Math.floor(plot.clientWidth);
+      if (next > 0) setWidth(next);
+    });
+    observer.observe(plot);
+    return () => observer.disconnect();
+  }, []);
+
   const height = 240;
-  const paddingLeft = 60;
+  // Grid Y: 4 divisões (0%, 33%, 66%, 100%)
+  const yTicks = [0, 0.33, 0.66, 1].map((fraction) => ({ fraction, label: formatBRLCompact(Math.round(fraction * maxCents)) }));
+  const paddingLeft = Math.ceil(Math.max(...yTicks.map((tick) => tick.label.length)) * CHAR_WIDTH) + 8;
   const paddingRight = 24;
   const paddingTop = 20;
   const paddingBottom = 38;
@@ -29,9 +60,6 @@ export function SCurveChart({
   const count = points.length;
   const getX = (index: number) => paddingLeft + (count > 1 ? (index / (count - 1)) * chartWidth : chartWidth / 2);
   const getY = (cents: number) => paddingTop + chartHeight - (Math.max(0, cents) / maxCents) * chartHeight;
-
-  // Grid Y: 4 divisões (0%, 33%, 66%, 100%)
-  const yDivisions = [0, 0.33, 0.66, 1];
 
   // Coordenadas da Curva Planejada (Previsto Acumulado)
   const plannedPointsCoords = points.map((p, i) => ({
@@ -57,9 +85,8 @@ export function SCurveChart({
     ? `${realPathD} L ${pastPoints[pastPoints.length - 1].x.toFixed(1)},${groundY.toFixed(1)} L ${pastPoints[0].x.toFixed(1)},${groundY.toFixed(1)} Z`
     : "";
 
-  // Lógica anti-colisão de rótulos no eixo X para obras longas
-  const skipStep = count > 16 ? 3 : count > 8 ? 2 : 1;
-  const currentIdx = points.findIndex((pt) => pt.isCurrent);
+  const longestMonth = Math.max(0, ...points.map((p) => p.label.length));
+  const labelled = visibleMonthLabels(points.map((_, i) => getX(i)), points.findIndex((p) => p.isCurrent), longestMonth * CHAR_WIDTH + 8);
 
   return (
     <div className="grid min-w-0 gap-3">
@@ -115,14 +142,14 @@ export function SCurveChart({
       {/* Container SVG Responsivo com foco acessível (sem borda dupla, contorno gerenciado pelo card pai) */}
       <div
         aria-label={summary.summaryText}
-        className="w-full overflow-hidden p-1 focus-visible:outline-2 focus-visible:outline-[var(--focus)]"
+        className="w-full overflow-hidden focus-visible:outline-2 focus-visible:outline-[var(--focus)]"
+        ref={plotRef}
         role="img"
         tabIndex={0}
       >
         <svg
           aria-hidden="true"
           className="w-full h-auto block select-none"
-          preserveAspectRatio="xMidYMid meet"
           viewBox={`0 0 ${width} ${height}`}
         >
           <defs>
@@ -133,11 +160,10 @@ export function SCurveChart({
           </defs>
 
           {/* Linhas de Grade Horizontais */}
-          {yDivisions.map((fraction, i) => {
+          {yTicks.map(({ fraction, label }) => {
             const y = paddingTop + chartHeight - fraction * chartHeight;
-            const value = Math.round(fraction * maxCents);
             return (
-              <g key={`grid-${i}`}>
+              <g key={`grid-${fraction}`}>
                 <line
                   stroke="var(--line)"
                   strokeDasharray="3 3"
@@ -151,12 +177,12 @@ export function SCurveChart({
                   alignmentBaseline="middle"
                   className="tabular-nums"
                   fill="var(--muted)"
-                  fontSize="11"
+                  fontSize={FONT_SIZE}
                   textAnchor="end"
                   x={paddingLeft - 8}
                   y={y}
                 >
-                  {formatBRLCompact(value)}
+                  {label}
                 </text>
               </g>
             );
@@ -234,9 +260,7 @@ export function SCurveChart({
 
           {/* Eixo X: Rótulos dos Meses com proteção anti-colisão */}
           {points.map((p, i) => {
-            const isAdjacentToCurrent = currentIdx !== -1 && Math.abs(i - currentIdx) === 1;
-            const shouldShowLabel = p.isCurrent || i === 0 || i === count - 1 || (i % skipStep === 0 && !isAdjacentToCurrent);
-            if (!shouldShowLabel) return null;
+            if (!labelled.has(i)) return null;
 
             const x = getX(i);
             const y = height - 12;
@@ -245,7 +269,7 @@ export function SCurveChart({
                 key={`label-${p.month}`}
                 className="tabular-nums"
                 fill={p.isCurrent ? "var(--accent)" : "var(--muted)"}
-                fontSize={p.isCurrent ? "11.5" : "11"}
+                fontSize={FONT_SIZE}
                 fontWeight={p.isCurrent ? "700" : "500"}
                 textAnchor="middle"
                 x={x}

@@ -27,7 +27,7 @@ test.describe("papel lançador", () => {
       const guest = await launcherContext.newPage();
       await guest.goto(url);
       await guest.getByLabel("E-mail").fill(launcher.email);
-      await guest.getByLabel("Senha").fill(launcher.password);
+      await guest.getByLabel("Senha", { exact: true }).fill(launcher.password);
       await guest.getByRole("button", { name: "Entrar" }).click();
       await expect(guest).toHaveURL(new URL(url).pathname);
       await guest.getByRole("button", { name: "Aceitar convite" }).click();
@@ -77,6 +77,7 @@ test.describe("papel lançador", () => {
 
       // editar a própria despesa vale; excluir fica com o dono
       await guest.getByRole("link", { name: "Areia lançada" }).click();
+      await guest.getByRole("link", { name: "Editar", exact: true }).click();
       await expect(guest.getByRole("heading", { name: "Editar despesa" })).toBeVisible();
       await expect(guest.getByRole("button", { name: "Excluir despesa" })).toHaveCount(0);
 

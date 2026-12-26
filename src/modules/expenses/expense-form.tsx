@@ -4,18 +4,28 @@ import { startTransition, useActionState, useEffect, useLayoutEffect, useRef, us
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Sparkles, Store } from "lucide-react";
-import { Button, Card, Disclosure, FieldError, FieldLabel, Input } from "@/components/ui";
+import { Button, Card, Disclosure, FieldError, FieldLabel, Input, LoadError } from "@/components/ui";
 import { centsToInput, formatBRL } from "@/lib/format";
 import { triggerHaptic } from "@/lib/haptics";
 import { brlToCents } from "@/lib/form";
 import { scanReceiptAction, type VoiceExpenseData } from "@/modules/assistant/actions";
 import { fieldErrorProps } from "@/modules/shared/field-errors";
+import { showNotice } from "@/modules/shared/notice";
 import type { ActionState } from "@/modules/shared/result";
 import { useStickyOpen } from "@/modules/shared/use-sticky-open";
 import { CategoryPicker, LaborCalculator, type CategoryOption } from "./category-picker";
 import { DeleteExpenseForm } from "./delete-expense-form";
 import { useDraftUser } from "./draft-user";
 import { DuplicateNotice } from "./duplicate-notice";
+import {
+  expenseDraftKey,
+  hasDraftContent,
+  readExpenseDraft,
+  removeExpenseDraft,
+  writeExpenseDraft,
+  type ExpenseFieldsState,
+  type ExpenseFormDraft,
+} from "./expense-form-draft";
 import { createEmptyItemRow, ExpenseItemsEditor } from "./expense-items-editor";
 import { saveOrQueue } from "./expense-save";
 import { retryExpenseId } from "./form-helpers";
@@ -64,19 +74,6 @@ export interface ExpenseFormValues {
   installmentCount?: number;
 }
 
-interface ExpenseFieldsState {
-  amount: string;
-  occurredOn: string;
-  description: string;
-  counterparty: string;
-  notes: string;
-  categoryId: string;
-  paid: boolean;
-  partial: boolean;
-  dueOn: string;
-  installments: string;
-}
-
 function initialDraftRows(initialItems: readonly ExpenseItemSummary[]): ExpenseItemDraftRow[] {
   if (!initialItems.length) return [createEmptyItemRow("item-0")];
   return initialItems.map((item, index) => ({
@@ -117,17 +114,19 @@ export function ExpenseForm({
   workId,
   categories,
   counterparties,
+  recentCounterparties,
   products = [],
   initialItems: loadedItems = [],
   values,
   receipts = [],
   canDelete = true,
-  paymentIsPrimary = false,
   canMarkPaid = true,
 }: {
   workId: string;
   categories: CategoryOption[];
   counterparties: string[];
+  /** Atalhos abaixo do campo: os últimos usados na obra. */
+  recentCounterparties: string[];
   products?: ProductCatalogEntry[];
   /** `null` = a leitura falhou: o formulário não envia produtos, e os já salvos ficam como estão. */
   initialItems?: ExpenseItemSummary[] | null;
@@ -135,8 +134,6 @@ export function ExpenseForm({
   receipts?: { id: string; url: string; mimeType: string }[];
   /** Excluir despesa e remover nota: só o dono (o lançador só cria e edita). */
   canDelete?: boolean;
-  /** Despesa parcial com saldo: o CTA primário é "Registrar pagamento" (acima), então salvar vira secundário. */
-  paymentIsPrimary?: boolean;
   /** Quem lança não marca como paga: o estado inicial é "a pagar". */
   canMarkPaid?: boolean;
 }) {
@@ -146,7 +143,13 @@ export function ExpenseForm({
   const router = useRouter();
   const userId = useDraftUser();
   const listHref = `/obras/${workId}/despesas`;
-  const [state, save, saving] = useActionState<ActionState, FormData>((prev, body) => saveOrQueue(userId, prev, body), {});
+  const draftKey = !values.id && userId ? expenseDraftKey(userId, workId) : null;
+  const [state, save, saving] = useActionState<ActionState, FormData>(async (prev, body) => {
+    const result = await saveOrQueue(userId, prev, body);
+    // Here and not only in an effect: whoever leaves while it saves must not find, later, the draft of an expense that exists.
+    if (draftKey && (result.id || result.queued)) removeExpenseDraft(draftKey);
+    return result;
+  }, {});
 
   const amountRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -197,6 +200,7 @@ export function ExpenseForm({
   const [reviewed, setReviewed] = useState<ActionState | null>(null);
   const [retryId, setRetryId] = useState<string | undefined>(undefined);
   const [resetKey, setResetKey] = useState(0);
+  const [restored, setRestored] = useState(false);
   const [scanning, startScan] = useTransition();
 
   const creationKeyRef = useRef<string | undefined>(undefined);
@@ -208,6 +212,8 @@ export function ExpenseForm({
   const baseOccurredOnRef = useRef(values.occurredOn);
   const retryIdRef = useRef<string | undefined>(undefined);
   const lastStateRef = useRef<ActionState>(state);
+  /** O que este formulário fez com o rascunho: só apaga o que ele mesmo gravou, e não grava mais depois de salvar. */
+  const draftStatus = useRef<"empty" | "stored" | "closed">("empty");
 
   // readReceipt is hoisted below; the hook always invokes its latest callback after shrinking photos.
   const photos = useReceiptPhotos(() => readReceipt(false));
@@ -243,6 +249,7 @@ export function ExpenseForm({
 
   // On a slow connection the person types before hydration, and in Safari React does not replay those events:
   // the next render would write the empty state over what was typed. Adopt the DOM values first.
+  // A stored draft comes back here too, under whatever was already typed, so the blank form never flashes.
   useLayoutEffect(() => {
     if (editing || !formRef.current) return;
     const typed = new FormData(formRef.current);
@@ -253,13 +260,16 @@ export function ExpenseForm({
     }
     const paid = read("paid");
     if (paid && paid !== (fieldsRef.current.partial ? "p" : fieldsRef.current.paid ? "1" : "0")) Object.assign(patch, { paid: paid === "1", partial: paid === "p" });
+    const typedCategoryId = read("categoryId");
+    const categoryTyped = typedCategoryId && typedCategoryId !== fieldsRef.current.categoryId;
+    const draft = draftKey ? readExpenseDraft(draftKey) : null;
+    if (draft) restoreDraft(draft);
     if (Object.keys(patch).length) {
       bump(...Object.keys(patch));
       // eslint-disable-next-line react-hooks/set-state-in-effect -- the DOM is the source here, once, before the first paint
       patchFields(patch);
     }
-    const categoryId = read("categoryId");
-    if (categoryId && categoryId !== fieldsRef.current.categoryId) handleCategoryChange(categoryId);
+    if (categoryTyped) handleCategoryChange(typedCategoryId);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on mount
   }, []);
 
@@ -268,6 +278,18 @@ export function ExpenseForm({
     if (!editing && window.matchMedia("(pointer: fine)").matches) amountRef.current?.focus();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on mount
   }, []);
+
+  useEffect(() => {
+    if (!draftKey || editing || draftStatus.current === "closed") return;
+    const draft = { fields, itemRows, itemsMode, modeLocked, customDescription };
+    if (hasDraftContent(draft)) {
+      writeExpenseDraft(draftKey, draft);
+      draftStatus.current = "stored";
+    } else if (draftStatus.current === "stored") {
+      removeExpenseDraft(draftKey);
+      draftStatus.current = "empty";
+    }
+  }, [customDescription, draftKey, editing, fields, itemRows, itemsMode, modeLocked]);
 
   // Consolidated post-submit handling: navigation, next-expense reset, duplicate scroll and error focus.
   useEffect(() => {
@@ -281,6 +303,8 @@ export function ExpenseForm({
     if (state.success) {
       triggerHaptic("success");
       if (!state.again) {
+        closeDraft();
+        showNotice({ message: values.id ? "Alterações salvas." : `Despesa salva: ${formatBRL(brlToCents(fieldsRef.current.amount))}.` });
         router.push(listHref);
         return;
       }
@@ -288,44 +312,7 @@ export function ExpenseForm({
 
     if (state.again || state.queued) {
       setSaveStatus(state.again ? "Despesa salva." : QUEUED_MESSAGE);
-      const nextOccurredOn = fieldsRef.current.occurredOn;
-      baseOccurredOnRef.current = nextOccurredOn;
-      const keepCat = fieldsRef.current.categoryId;
-      const keepKind = categories.find((c) => c.id === keepCat)?.kind;
-      patchFields((prev) => ({
-        amount: "",
-        occurredOn: prev.occurredOn,
-        description: "",
-        counterparty: "",
-        notes: "",
-        categoryId: prev.categoryId,
-        paid: canMarkPaid,
-        partial: false,
-        dueOn: canMarkPaid ? "" : prev.occurredOn,
-        installments: "1",
-      }));
-      const blankRows = [createEmptyItemRow()];
-      itemRowsRef.current = blankRows;
-      setItemRows(blankRows);
-      setItemsMode(keepKind === "labor" ? "simple" : "products");
-      setModeLocked(false);
-      setDetailRequested(false);
-      setCustomDescription(false);
-      setTranscript("");
-      setAiFilled([]);
-      setAiNotice("");
-      setScanError("");
-      setNfeText("");
-      setNfeNotice("");
-      photos.clear();
-      creationKeyRef.current = undefined;
-      fieldRevisions.current = {};
-      completedScanFileRef.current = null;
-      inFlightScanFileRef.current = null;
-      scanRequest.current += 1;
-      voiceGeneration.current += 1;
-      setResetKey((key) => key + 1);
-      if (fileRef.current) fileRef.current.value = "";
+      resetForm(fieldsRef.current);
       if (state.again || window.matchMedia("(pointer: fine)").matches) amountRef.current?.focus();
       return;
     }
@@ -352,6 +339,69 @@ export function ExpenseForm({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- photos.clear is stable in behavior; only react to action state transitions
   }, [state, canMarkPaid, listHref, router]);
+
+  /** Volta ao formulário em branco, mantendo só a data e a categoria pedidas. */
+  function resetForm({ occurredOn, categoryId }: Pick<ExpenseFieldsState, "occurredOn" | "categoryId">) {
+    baseOccurredOnRef.current = occurredOn;
+    patchFields({
+      amount: "",
+      occurredOn,
+      description: "",
+      counterparty: "",
+      notes: "",
+      categoryId,
+      paid: canMarkPaid,
+      partial: false,
+      dueOn: canMarkPaid ? "" : occurredOn,
+      installments: "1",
+    });
+    const blankRows = [createEmptyItemRow()];
+    itemRowsRef.current = blankRows;
+    setItemRows(blankRows);
+    setItemsMode(categories.find((c) => c.id === categoryId)?.kind === "labor" ? "simple" : "products");
+    setModeLocked(false);
+    setDetailRequested(false);
+    setCustomDescription(false);
+    setTranscript("");
+    setAiFilled([]);
+    setAiNotice("");
+    setScanError("");
+    setNfeText("");
+    setNfeNotice("");
+    setRestored(false);
+    photos.clear();
+    creationKeyRef.current = undefined;
+    fieldRevisions.current = {};
+    completedScanFileRef.current = null;
+    inFlightScanFileRef.current = null;
+    scanRequest.current += 1;
+    voiceGeneration.current += 1;
+    setResetKey((key) => key + 1);
+    if (fileRef.current) fileRef.current.value = "";
+  }
+
+  function restoreDraft(draft: ExpenseFormDraft) {
+    // The work may have changed since: a deleted category or product, or a role that no longer marks as paid.
+    const categoryId = categories.some((c) => c.id === draft.fields.categoryId) ? draft.fields.categoryId : initialCategoryId;
+    patchFields({ ...draft.fields, categoryId, paid: draft.fields.paid && canMarkPaid });
+    const rows = draft.itemRows.map((row, index) => ({
+      ...row,
+      // new keys: the editor numbers the rows it adds from zero again
+      localKey: `item-draft-${index}`,
+      productId: products.some((p) => p.id === row.productId) ? row.productId : undefined,
+    }));
+    itemRowsRef.current = rows;
+    setItemRows(rows);
+    setItemsMode(draft.itemsMode);
+    setModeLocked(draft.modeLocked);
+    setCustomDescription(draft.customDescription);
+    setRestored(true);
+  }
+
+  function closeDraft() {
+    draftStatus.current = "closed";
+    if (draftKey) removeExpenseDraft(draftKey);
+  }
 
   function handleItemsChange(nextRows: ExpenseItemDraftRow[]) {
     const prevSumCents = sumDraftRowsCents(itemRowsRef.current);
@@ -691,6 +741,23 @@ export function ExpenseForm({
           {saveStatus}
         </p>
 
+        {restored ? (
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface-soft)] py-1 pl-3 pr-1 text-sm text-[var(--text)]">
+            <p role="status">Rascunho recuperado, sem fotos.</p>
+            <Button
+              className="shrink-0"
+              onClick={() => {
+                resetForm({ occurredOn: values.occurredOn, categoryId: initialCategoryId });
+                amountRef.current?.focus();
+              }}
+              type="button"
+              variant="quiet"
+            >
+              Descartar
+            </Button>
+          </div>
+        ) : null}
+
         <div
           className={
             aiFilled.length > 0 || aiNotice
@@ -729,7 +796,7 @@ export function ExpenseForm({
               Esta despesa já foi salva. Valor e pagamento ficam bloqueados enquanto você reenvia a foto ou ajusta outros campos.
             </p>
             {Number(fields.installments) > 1 ? (
-              <Link className="inline-flex min-h-11 items-center font-semibold text-[var(--accent)] underline justify-self-start" href={`/obras/${workId}/despesas/${expenseId}`}>
+              <Link className="inline-flex min-h-11 items-center font-semibold text-[var(--accent)] underline justify-self-start" href={`/obras/${workId}/despesas/${expenseId}?editar=1`}>
                 Abrir parcela 1 para anexar a foto
               </Link>
             ) : null}
@@ -875,9 +942,7 @@ export function ExpenseForm({
             Os produtos desta compra ficam vinculados à parcela 1.
           </p>
         ) : itemsUnavailable ? (
-          <p className="field-error" role="alert">
-            Não foi possível carregar os produtos desta despesa. Eles não serão alterados ao salvar; para editá-los, recarregue a página.
-          </p>
+          <LoadError>Não foi possível carregar os produtos desta despesa. Eles não serão alterados ao salvar.</LoadError>
         ) : itemsMode === "products" ? (
           <Disclosure key={resetKey} open={detailRequested || itemsFilled || Boolean(itemsError)} title="Detalhar produtos (opcional)" variant="inline">
             {itemsEditor}
@@ -953,9 +1018,9 @@ export function ExpenseForm({
                 <datalist id="counterparty-options">
                   {counterparties.map((name) => <option key={name} value={name} />)}
                 </datalist>
-                {counterparties.length > 0 ? (
-                  <div aria-label="Sugestões de fornecedores recentes" className="flex flex-wrap gap-1.5 pt-1">
-                    {counterparties.slice(0, 5).map((name) => (
+                {recentCounterparties.length > 0 ? (
+                  <div aria-label="Sugestões de fornecedores recentes" className="flex flex-wrap gap-1.5 pt-1" role="group">
+                    {recentCounterparties.map((name) => (
                       <button
                         className="inline-flex min-h-11 min-w-11 items-center justify-center px-3 py-1.5 rounded-full border border-[var(--input-border)] bg-[var(--surface-soft)] text-xs font-medium text-[var(--text)] hover:border-[var(--action)] transition-colors"
                         key={name}
@@ -1033,20 +1098,21 @@ export function ExpenseForm({
           </div>
         ) : null}
 
-        {/* On phones this bar sticks to the bottom (globals.css), one row tall so it never covers much of the form. */}
+        {/* On phones this bar sticks to the bottom (globals.css), one row tall so it never covers much of the form.
+            With enlarged text the two buttons stack instead of breaking words. */}
         {duplicate ? null : (
-          <div className={`expense-actions grid gap-2 ${editing ? "" : "grid-cols-[1.15fr_1fr]"} sm:flex sm:items-center`}>
+          <div className={`expense-actions gap-2 ${editing ? "grid" : "flex flex-wrap"} sm:flex sm:flex-nowrap sm:items-center`}>
             <Button
-              className="w-full sm:w-auto"
+              className={`w-full sm:w-auto ${editing ? "" : "flex-[1.15_1_7.5rem] sm:flex-none"}`}
               disabled={saving || photos.preparingPhotos || !hasCategories}
               type="submit"
-              variant={paymentIsPrimary ? "secondary" : "primary"}
+              variant="primary"
             >
               {saving ? "Salvando…" : photos.preparingPhotos ? "Preparando fotos…" : "Salvar despesa"}
             </Button>
             {!editing ? (
               <Button
-                className="w-full sm:w-auto expense-save-another"
+                className="w-full flex-[1_1_7.5rem] sm:w-auto sm:flex-none expense-save-another"
                 disabled={saving || photos.preparingPhotos || !hasCategories}
                 name="intent"
                 type="submit"
@@ -1056,7 +1122,15 @@ export function ExpenseForm({
                 Salvar e lançar outra
               </Button>
             ) : null}
-            <Button className="w-full sm:w-auto sm:ml-auto expense-cancel" onClick={() => router.push(listHref)} type="button" variant="quiet">
+            <Button
+              className="w-full sm:w-auto sm:ml-auto expense-cancel"
+              onClick={() => {
+                closeDraft();
+                router.push(listHref);
+              }}
+              type="button"
+              variant="quiet"
+            >
               Cancelar
             </Button>
           </div>

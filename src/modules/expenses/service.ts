@@ -16,7 +16,7 @@ import {
 } from "./schema";
 
 // 23503 on expenses: the category or the work was deleted in another tab.
-const EXPENSE_ERRORS = { "23503": "A categoria ou a obra não existe mais. Recarregue a página." };
+const EXPENSE_ERRORS = { "23503": "A categoria ou a obra não existe mais. Volte e abra a despesa de novo." };
 // hints do gatilho que derivam paid/paid_cents (migration de pagamento parcial)
 const EXPENSE_HINT_ERRORS: Record<string, string> = {
   amount_below_paid: "O valor total não pode ficar abaixo do que já foi pago.",
@@ -206,9 +206,9 @@ export async function deleteExpense(db: Db, expenseId: string): Promise<ServiceR
   return { ok: true, data: undefined };
 }
 
-/** Marca como paga; RLS garante que só o dono altera. Repetir não é erro. Despesa parcial não passa por aqui: o saldo é dos pagamentos. */
-export async function markExpensePaid(db: Db, expenseId: string): Promise<ServiceResult> {
-  const res = await db.from("expenses").update({ paid: true }).eq("id", expenseId).eq("partial", false).select("id");
+/** Marca como paga, ou desfaz com `paid: false`; RLS garante que só o dono altera. Repetir não é erro. Despesa parcial não passa por aqui: o saldo é dos pagamentos. */
+export async function markExpensePaid(db: Db, expenseId: string, paid = true): Promise<ServiceResult> {
+  const res = await db.from("expenses").update({ paid }).eq("id", expenseId).eq("partial", false).select("id");
   if (res.error || res.data.length === 0) return fail(GENERIC_ERROR);
   return { ok: true, data: undefined };
 }
@@ -306,11 +306,25 @@ export async function listCounterparties(db: Db, workId: string): Promise<string
     .sort((a, b) => a.localeCompare(b, "pt-BR"));
 }
 
+const RECENT_COUNTERPARTIES = 5;
+/** Lançamentos olhados para achar os nomes: uma compra parcelada ou uma semana de diárias repete o mesmo. */
+const RECENT_COUNTERPARTIES_WINDOW = 60;
+
+/** Últimos fornecedores lançados na obra, do mais recente para o mais antigo. Se falhar, devolve vazio: são só atalhos. */
+export async function listRecentCounterparties(db: Db, workId: string): Promise<string[]> {
+  const { data } = await db.from("expenses").select("counterparty")
+    .eq("work_id", workId).not("counterparty", "is", null)
+    .order("created_at", { ascending: false }).order("id")
+    .limit(RECENT_COUNTERPARTIES_WINDOW);
+  return [...new Set((data ?? []).flatMap((row) => row.counterparty ?? []))].slice(0, RECENT_COUNTERPARTIES);
+}
+
 export interface ExpenseListFilters {
   month?: string;
   categoryId?: string;
   situation?: "pagas" | "a-pagar";
   productId?: string;
+  search?: string;
 }
 
 export const EXPENSE_PAGE_SIZE = 50;
@@ -379,7 +393,7 @@ const productSummarySchema = z.object({
 });
 
 /** A página e seus agregados são calculados na mesma sessão/snapshot/RLS. Null é falha, não lista vazia. */
-export async function listExpensesPage(db: Db, workId: string, filters: Omit<ExpenseListFilters, "productId">, requestedPage = 1) {
+export async function listExpensesPage(db: Db, workId: string, filters: Omit<ExpenseListFilters, "productId" | "search">, requestedPage = 1) {
   const page = Number.isFinite(requestedPage) ? Math.min(2147483647, Math.max(1, Math.trunc(requestedPage))) : 1;
   const res = await db.rpc("list_expenses_page", {
     p_work_id: workId, p_month: filters.month || undefined, p_category_id: filters.categoryId,
@@ -390,7 +404,7 @@ export async function listExpensesPage(db: Db, workId: string, filters: Omit<Exp
   return parsed.success ? parsed.data : null;
 }
 
-/** Versão com filtro por produto e itens estruturados de cada despesa na página. */
+/** Versão com busca por texto, filtro por produto e itens estruturados de cada despesa na página. */
 export async function listExpensesFilteredPage(db: Db, workId: string, filters: ExpenseListFilters, requestedPage = 1) {
   const page = Number.isFinite(requestedPage) ? Math.min(2147483647, Math.max(1, Math.trunc(requestedPage))) : 1;
   const res = await db.rpc("list_expenses_filtered", {
@@ -400,6 +414,7 @@ export async function listExpensesFilteredPage(db: Db, workId: string, filters: 
     p_situation: filters.situation,
     p_product_id: filters.productId,
     p_page: page,
+    p_search: filters.search,
   });
   if (res.error) return null;
   const parsed = filteredExpensePageSchema.safeParse(res.data);
@@ -409,7 +424,7 @@ export async function listExpensesFilteredPage(db: Db, workId: string, filters: 
 export async function getWorkProductSummary(
   db: Db,
   workId: string,
-  filters: Omit<ExpenseListFilters, "productId">,
+  filters: Omit<ExpenseListFilters, "productId" | "search">,
 ): Promise<WorkProductSummary | null> {
   const res = await db.rpc("list_work_product_summary", {
     p_work_id: workId,

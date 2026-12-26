@@ -1,13 +1,14 @@
 import Form from "next/form";
 import Link from "next/link";
 import { z } from "zod";
-import { Package, Plus, Receipt, X } from "lucide-react";
-import { Badge, EmptyState, NumericText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
+import { MAX_EXPENSE_SEARCH } from "@/modules/expenses/schema";
+import { Package, Plus, Receipt, Search, X } from "lucide-react";
+import { Badge, EmptyState, LoadError, NumericText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
 import { MONTH_PATTERN } from "@/lib/dates";
 import { formatBRL, formatDateBR, todayISO } from "@/lib/format";
 import { paymentBadge } from "@/modules/dashboard/payables";
 import { CollapsibleFilters } from "@/modules/expenses/collapsible-filters";
-import { MarkPaidButton, PaidNotice } from "@/modules/expenses/mark-paid-button";
+import { MarkPaidButton } from "@/modules/expenses/mark-paid-button";
 import { ProductConsolidation } from "@/modules/expenses/product-consolidation";
 import { formatQuantityBR } from "@/modules/expenses/products";
 import {
@@ -29,10 +30,10 @@ export default async function ExpensesPage({
   searchParams,
 }: {
   params: Promise<{ workId: string }>;
-  searchParams: Promise<{ mes?: string; categoria?: string; situacao?: string; produto?: string; visao?: string; pagina?: string }>;
+  searchParams: Promise<{ mes?: string; categoria?: string; situacao?: string; produto?: string; visao?: string; pagina?: string; busca?: string }>;
 }) {
   const { workId } = await params;
-  const { mes, categoria, situacao, produto, visao, pagina } = await searchParams;
+  const { mes, categoria, situacao, produto, visao, pagina, busca } = await searchParams;
   const month = mes && MONTH_PATTERN.test(mes) ? mes : "";
   const categoryId = z.uuid().safeParse(categoria).success ? categoria : undefined;
   const productId = z.uuid().safeParse(produto).success ? produto : undefined;
@@ -41,12 +42,14 @@ export default async function ExpensesPage({
   const currentMonth = today.slice(0, 7);
   const requested = Number.parseInt(pagina ?? "1", 10);
   const wantsProducts = visao === "produtos";
+  // "Por produto" tem a própria busca, na tabela
+  const search = wantsProducts || typeof busca !== "string" ? "" : busca.trim().slice(0, MAX_EXPENSE_SEARCH);
 
   const { work, role, data: [loadedExpenses, categoriesResult, workProducts = [], loadedSummary = null] } = await loadWorkData(workId, (db) =>
     Promise.all([
       wantsProducts
         ? Promise.resolve(null)
-        : listExpensesFilteredPage(db, workId, { month, categoryId, productId, situation: situation || undefined }, requested),
+        : listExpensesFilteredPage(db, workId, { month, categoryId, productId, situation: situation || undefined, search: search || undefined }, requested),
       listCategories(db, workId),
       wantsProducts ? Promise.resolve([]) : listWorkProducts(db, workId, false),
       wantsProducts
@@ -73,6 +76,7 @@ export default async function ExpensesPage({
     if (categoryId) query.set("categoria", categoryId);
     if (situation) query.set("situacao", situation);
     if (nextView === "lancamentos" && productId && !overrides.clearProduct) query.set("produto", productId);
+    if (nextView === "lancamentos" && search) query.set("busca", search);
     if (overrides.page && overrides.page > 1) query.set("pagina", String(overrides.page));
     const text = query.toString();
     return text ? `/obras/${work.id}/despesas?${text}` : `/obras/${work.id}/despesas`;
@@ -89,7 +93,10 @@ export default async function ExpensesPage({
       : situation === "a-pagar"
         ? "Saldo a pagar"
         : "Total";
-  const filtered = Boolean(month || categoryId || situation || (view === "lancamentos" && productId));
+  const panelFiltered = Boolean(month || categoryId || situation || (view === "lancamentos" && productId));
+  const filtered = panelFiltered || Boolean(search);
+  /** Os atalhos trocam o filtro e mantêm o texto buscado; "Todas" limpa tudo. */
+  const quickHref = (filter: string) => `/obras/${work.id}/despesas?${view === "produtos" ? "visao=produtos&" : ""}${filter}${search ? `&busca=${encodeURIComponent(search)}` : ""}`;
   // Filtro que um atalho rápido já expressa não precisa abrir o painel; qualquer outro abre, para o "Limpar" aparecer.
   const chipOnly = !categoryId && !productId && ((situation && !month) || (month === currentMonth && !situation));
   const pageCount = Math.max(1, Math.ceil(count / EXPENSE_PAGE_SIZE));
@@ -97,7 +104,6 @@ export default async function ExpensesPage({
 
   return (
     <div className="grid gap-3 sm:gap-5">
-      <PaidNotice />
       <div className="ui-page-header">
         <div>
           <p className="ui-page-eyebrow">{work.name}</p>
@@ -116,12 +122,12 @@ export default async function ExpensesPage({
       {seeMoney ? (
         <div
           aria-label="Visão do módulo de despesas"
-          className="inline-flex w-full sm:w-auto justify-self-start rounded-xl border border-[var(--line)] bg-[var(--surface-soft)] p-1 text-sm"
+          className="inline-flex flex-wrap w-full sm:w-auto justify-self-start rounded-xl border border-[var(--line)] bg-[var(--surface-soft)] p-1 text-sm"
           role="navigation"
         >
           <Link
             aria-current={view === "lancamentos" ? "page" : undefined}
-            className={`inline-flex min-h-11 flex-1 sm:flex-none items-center justify-center gap-2 rounded-lg px-4 font-semibold transition-colors ${
+            className={`inline-flex min-h-11 flex-auto sm:flex-none items-center justify-center gap-2 rounded-lg px-3 sm:px-4 font-semibold whitespace-nowrap transition-colors ${
               view === "lancamentos"
                 ? "bg-[var(--surface)] text-[var(--text)] shadow-xs"
                 : "text-[var(--muted)] hover:text-[var(--text)]"
@@ -133,7 +139,7 @@ export default async function ExpensesPage({
           </Link>
           <Link
             aria-current={view === "produtos" ? "page" : undefined}
-            className={`inline-flex min-h-11 flex-1 sm:flex-none items-center justify-center gap-2 rounded-lg px-4 font-semibold transition-colors ${
+            className={`inline-flex min-h-11 flex-auto sm:flex-none items-center justify-center gap-2 rounded-lg px-3 sm:px-4 font-semibold whitespace-nowrap transition-colors ${
               view === "produtos"
                 ? "bg-[var(--surface)] text-[var(--text)] shadow-xs"
                 : "text-[var(--muted)] hover:text-[var(--text)]"
@@ -144,6 +150,29 @@ export default async function ExpensesPage({
             <span>Por produto</span>
           </Link>
         </div>
+      ) : null}
+
+      {view === "lancamentos" ? (
+        <Form action={`/obras/${work.id}/despesas`} className="flex gap-2 sm:max-w-xl" key={`busca|${month}|${categoryId ?? ""}|${productId ?? ""}|${situation}|${search}`} role="search">
+          {month ? <input name="mes" type="hidden" value={month} /> : null}
+          {categoryId ? <input name="categoria" type="hidden" value={categoryId} /> : null}
+          {productId ? <input name="produto" type="hidden" value={productId} /> : null}
+          {situation ? <input name="situacao" type="hidden" value={situation} /> : null}
+          <input
+            aria-label="Buscar despesa"
+            autoComplete="off"
+            className="ui-input min-w-0 flex-1"
+            defaultValue={search}
+            enterKeyHint="search"
+            maxLength={MAX_EXPENSE_SEARCH}
+            name="busca"
+            placeholder="Descrição, fornecedor…"
+            type="search"
+          />
+          <button aria-label="Buscar" className="ui-button ui-button-secondary ui-button-icon shrink-0" type="submit">
+            <Search aria-hidden="true" size={18} />
+          </button>
+        </Form>
       ) : null}
 
       {/* Atalhos de filtros rápidos com um toque para polegar */}
@@ -164,7 +193,7 @@ export default async function ExpensesPage({
               ? "bg-[var(--action)] text-white shadow-xs"
               : "border border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--text)]"
           }`}
-          href={view === "produtos" ? `/obras/${work.id}/despesas?visao=produtos&situacao=a-pagar` : `/obras/${work.id}/despesas?situacao=a-pagar`}
+          href={quickHref("situacao=a-pagar")}
         >
           A pagar
         </Link>
@@ -174,7 +203,7 @@ export default async function ExpensesPage({
               ? "bg-[var(--action)] text-white shadow-xs"
               : "border border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--text)]"
           }`}
-          href={view === "produtos" ? `/obras/${work.id}/despesas?visao=produtos&situacao=pagas` : `/obras/${work.id}/despesas?situacao=pagas`}
+          href={quickHref("situacao=pagas")}
         >
           Pagas
         </Link>
@@ -184,7 +213,7 @@ export default async function ExpensesPage({
               ? "bg-[var(--action)] text-white shadow-xs"
               : "border border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--text)]"
           }`}
-          href={view === "produtos" ? `/obras/${work.id}/despesas?visao=produtos&mes=${currentMonth}` : `/obras/${work.id}/despesas?mes=${currentMonth}`}
+          href={quickHref(`mes=${currentMonth}`)}
         >
           Este mês
         </Link>
@@ -201,14 +230,15 @@ export default async function ExpensesPage({
 
       <CollapsibleFilters
         active={[month, categoryId, situation, view === "lancamentos" ? productId : undefined].filter(Boolean).length}
-        defaultOpen={filtered && !chipOnly}
+        defaultOpen={panelFiltered && !chipOnly}
       >
         <Form
           action={`/obras/${work.id}/despesas`}
           className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 grid grid-cols-2 gap-2.5 sm:p-3.5 sm:flex sm:flex-wrap sm:items-end sm:gap-3"
-          key={`${view}|${month}|${categoryId ?? ""}|${productId ?? ""}|${situation}`}
+          key={`${view}|${month}|${categoryId ?? ""}|${productId ?? ""}|${situation}|${search}`}
         >
           {view === "produtos" ? <input name="visao" type="hidden" value="produtos" /> : null}
+          {search ? <input name="busca" type="hidden" value={search} /> : null}
           <label className="grid min-w-0 overflow-hidden gap-1 text-xs font-semibold text-[var(--muted)] sm:text-sm sm:text-[var(--text)] sm:gap-1.5">
             Mês
             <input className="ui-input w-full min-w-0" defaultValue={month} name="mes" type="month" />
@@ -252,7 +282,7 @@ export default async function ExpensesPage({
 
       {view === "produtos" ? (
         loadFailed || !loadedSummary ? (
-          <p className="field-error" role="alert">Não foi possível carregar o resumo por produto. Recarregue a página.</p>
+          <LoadError>Não foi possível carregar o resumo por produto.</LoadError>
         ) : (
           <>
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 py-2.5 text-sm">
@@ -290,7 +320,7 @@ export default async function ExpensesPage({
           ) : null}
 
           {loadFailed ? (
-            <p className="field-error" role="alert">Não foi possível carregar as despesas. Recarregue a página.</p>
+            <LoadError>Não foi possível carregar as despesas.</LoadError>
           ) : expenses.length ? (
             <Table caption="Despesas da obra" className="data-table-expenses">
               <TableHead>
@@ -364,17 +394,21 @@ export default async function ExpensesPage({
             <EmptyState
               action={
                 filtered ? (
-                  <Link className="ui-button ui-button-secondary" href={`/obras/${work.id}/despesas`}>Limpar filtro</Link>
+                  <Link className="ui-button ui-button-secondary" href={`/obras/${work.id}/despesas`}>{search && !panelFiltered ? "Limpar busca" : "Limpar filtro"}</Link>
                 ) : canLaunch && work.status === "active" ? (
                   <Link className="ui-button ui-button-primary" href={newHref}>Lançar despesa</Link>
                 ) : undefined
               }
               description={
-                filtered
+                search
+                  ? `Nenhuma despesa encontrada para "${search}"${panelFiltered ? " com este filtro" : ""}.`
+                  : filtered
                   ? "Nenhuma despesa encontrada para este filtro."
-                  : work.status === "archived"
-                    ? "Esta obra está arquivada e não possui despesas registradas."
-                    : "Nenhuma despesa registrada nesta obra ainda."
+                  : !seeMoney // o lançador só vê o que ele mesmo lançou: a obra pode ter despesas de outros
+                    ? work.status === "archived" ? "Você não lançou despesas nesta obra. Ela está arquivada." : "Você ainda não lançou despesas nesta obra."
+                    : work.status === "archived"
+                      ? "Esta obra está arquivada e não possui despesas registradas."
+                      : "Nenhuma despesa registrada nesta obra ainda."
               }
               title="Sem despesas"
             />

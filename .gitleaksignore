@@ -13,3 +13,6 @@
 07b969ee11731cc2e68bbe4e8cc6a009b546eb6c:tests/unit/cron-vencimentos-route.test.ts:generic-api-key:33
 55f19f3d363c2e73c00d6b38c8de550917e275ba:docs/superpowers/plans/2026-10-10-02-alerta-vencimento-web-push.md:generic-api-key:639
 55f19f3d363c2e73c00d6b38c8de550917e275ba:docs/superpowers/plans/2026-10-10-02-alerta-vencimento-web-push.md:generic-api-key:778
+# Senha fictícia do teste de cadastro (PR #223), trocada depois por valor de baixa entropia.
+ef9c6f026a552bc40924edeb34ee83ddb90ef3f0:tests/unit/auth-schemas.test.ts:generic-api-key:10
+ef9c6f026a552bc40924edeb34ee83ddb90ef3f0:tests/unit/auth-schemas.test.ts:generic-api-key:19

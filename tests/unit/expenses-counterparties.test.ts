@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { listCounterparties } from "@/modules/expenses/service";
+import { listCounterparties, listRecentCounterparties } from "@/modules/expenses/service";
 import type { Db } from "@/modules/shared/result";
 
 function database(names: string[], failPage?: number) {
@@ -56,4 +56,13 @@ it("returns no partial suggestions when a later page fails", async () => {
 
 it("accepts an empty history", async () => {
   expect(await listCounterparties(database([]).db, "work")).toEqual([]);
+});
+
+it("atalhos de fornecedor: último lançado primeiro, sem repetir e no máximo cinco", async () => {
+  const launched = ["Zebra", "Ana", "Zebra", null, "Bia", "Caio", "Davi", "Edu", "Fabi"];
+  const query = {
+    select: () => query, eq: () => query, not: () => query, order: () => query,
+    limit: async () => ({ data: launched.map((counterparty) => ({ counterparty })), error: null }),
+  };
+  expect(await listRecentCounterparties({ from: () => query } as unknown as Db, "work")).toEqual(["Zebra", "Ana", "Bia", "Caio", "Davi"]);
 });

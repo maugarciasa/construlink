@@ -3,7 +3,9 @@ import { fail, GENERIC_ERROR, type Db, type ServiceResult } from "@/modules/shar
 import { READ_ONLY_ERROR } from "@/modules/sharing/invite";
 import { expiryStatus, type ExpiryStatus } from "./expiry";
 import { documentInputSchema } from "./schema";
-import { attachWorkFile, type DocType } from "./work-files";
+import { attachWorkFile, signedWorkFileUrls, type DocType } from "./work-files";
+
+const OPEN_ERROR = "Não foi possível abrir o documento. Tente de novo.";
 
 export interface DocumentRow {
   id: string;
@@ -32,6 +34,17 @@ export async function uploadDocument(
   return attachWorkFile(db, ownerId, workId, { kind: "document", docType, title, expiresOn: expiresOn ?? undefined }, file);
 }
 
+/** Corrige título, tipo e validade; o arquivo não muda. Só o dono (RLS): sem permissão nenhuma linha volta. */
+export async function updateDocument(db: Db, id: string, input: unknown): Promise<ServiceResult> {
+  const parsed = documentInputSchema.safeParse(input);
+  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Dados inválidos");
+  const { workId, docType, title, expiresOn } = parsed.data;
+  const res = await db.from("work_files").update({ doc_type: docType, title, expires_on: expiresOn })
+    .eq("id", id).eq("work_id", workId).eq("kind", "document").select("id");
+  if (res.error || res.data.length === 0) return fail(GENERIC_ERROR);
+  return { ok: true, data: undefined };
+}
+
 export async function listDocuments(db: Db, workId: string, today = todayISO()): Promise<ServiceResult<DocumentRow[]>> {
   const res = await db
     .from("work_files")
@@ -55,4 +68,13 @@ export async function listDocuments(db: Db, workId: string, today = todayISO()):
       status: expiryStatus(f.expires_on, today),
     })),
   };
+}
+
+/** Link novo para um documento da obra; sem acesso, a RLS não devolve a linha. */
+export async function documentUrl(db: Db, workId: string, id: string): Promise<ServiceResult<{ url: string }>> {
+  const row = await db.from("work_files").select("storage_path").eq("id", id).eq("work_id", workId).eq("kind", "document").maybeSingle();
+  if (row.error) return fail(OPEN_ERROR);
+  if (!row.data) return fail("Documento não encontrado.");
+  const url = (await signedWorkFileUrls(db, [row.data.storage_path]))[row.data.storage_path];
+  return url ? { ok: true, data: { url } } : fail(OPEN_ERROR);
 }

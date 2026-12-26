@@ -6,4 +6,6 @@ export { Disclosure } from "./disclosure";
 export { FieldError, FieldHint, FieldLabel } from "./field";
 export { EmptyState, Skeleton } from "./feedback";
 export { Input } from "./input";
+export { LoadError } from "./load-error";
+export { PasswordInput } from "./password-input";
 export { NumericText, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./table";
