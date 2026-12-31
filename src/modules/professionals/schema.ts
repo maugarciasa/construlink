@@ -13,4 +13,3 @@ export const agreementInputSchema = z.object({
     .max(MAX_AMOUNT_CENTS, "Valor alto demais"),
 });
 
-export type AgreementInput = z.infer<typeof agreementInputSchema>;

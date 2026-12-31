@@ -19,5 +19,3 @@ export const prefsSchema = z.object({
   enabled: z.boolean(),
   daysBefore: z.number().int().min(0).max(14),
 });
-export type SubscriptionInput = z.infer<typeof subscriptionSchema>;
-export type PrefsInput = z.infer<typeof prefsSchema>;

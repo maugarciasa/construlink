@@ -119,7 +119,3 @@ export const budgetItemInputSchema = z.object({
   plannedCents: z.number().int().min(0).max(MAX_AMOUNT_CENTS),
 });
 
-export type ExpenseItemSchemaInput = z.infer<typeof expenseItemInputSchema>;
-export type ExpenseInput = z.infer<typeof expenseInputSchema>;
-export type CategoryInput = z.infer<typeof categoryInputSchema>;
-export type BudgetItemInput = z.infer<typeof budgetItemInputSchema>;

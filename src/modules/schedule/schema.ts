@@ -15,4 +15,3 @@ export const phaseInputSchema = z
   })
   .refine((v) => v.plannedEnd >= v.plannedStart, { message: "A data final deve ser igual ou depois da inicial", path: ["plannedEnd"] });
 
-export type PhaseInput = z.infer<typeof phaseInputSchema>;

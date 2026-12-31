@@ -1,4 +1,3 @@
-export type AgreementKind = "diaria" | "empreitada";
 
 export interface LaborExpense {
   counterparty: string | null;

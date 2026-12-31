@@ -35,5 +35,3 @@ export const moveInputSchema = z.object({
   expenseId: z.uuid("Despesa inválida").nullable().optional(),
 });
 
-export type ItemInput = z.infer<typeof itemInputSchema>;
-export type MoveInput = z.infer<typeof moveInputSchema>;
