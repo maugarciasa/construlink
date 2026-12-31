@@ -2,7 +2,7 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/). A versão vive em `package.json`; o SHA do commit publicado aparece em `/api/health/release`.
 
-## [Não publicado]
+## [1.33.6] - 2026-12-31
 
 ### Removido
 - Código, tipos exportados e leitura de view sem uso.
