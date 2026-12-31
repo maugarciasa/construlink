@@ -2,6 +2,146 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/). A versão vive em `package.json`; o SHA do commit publicado aparece em `/api/health/release`.
 
+## [Não publicado]
+
+### Removido
+- Código, tipos exportados e leitura de view sem uso.
+
+### Segurança
+- Dependências atualizadas para corrigir vulnerabilidades.
+
+<!-- 1.24.4 a 1.33.5 reconstruídas a partir dos commits. Não há tags 1.28 a 1.30: o que entrou nesse intervalo está na 1.31.0. -->
+
+## [1.33.5] - 2026-12-26
+
+### Corrigido
+- Seta de voltar, cor dos links e acabamento no celular.
+
+## [1.33.4] - 2026-12-26
+
+### Alterado
+- Dependências atualizadas e código sem uso removido.
+
+## [1.33.3] - 2026-12-26
+
+### Corrigido
+- Despesa vencida, produtos em parcelas, histórico de preços e miniaturas do diário.
+
+## [1.33.2] - 2026-12-26
+
+### Corrigido
+- Rolagem lateral do rodapé.
+
+## [1.33.1] - 2026-12-26
+
+### Corrigido
+- Preços, parcelas, diário, projeção e nota de despesa paga.
+
+## [1.33.0] - 2026-12-25
+
+### Adicionado
+- Recuperação de ações e busca de despesas, com leitura melhor no celular.
+
+### Corrigido
+- Backup espera o Docker; CI assume trava de gate morto e dispensa E2E em PR só de documentação ou backup.
+
+## [1.32.1] - 2026-12-23
+
+### Corrigido
+- Perda dos produtos ao editar uma despesa; backup completo.
+
+## [1.32.0] - 2026-12-23
+
+### Adicionado
+- Revisão do celular e nova despesa sem rolagem.
+
+### Alterado
+- Repositório preparado para código aberto, com licença no README.
+
+## [1.31.2] - 2026-11-29
+
+### Corrigido
+- Achados de auditoria geral e desempenho.
+
+## [1.31.1] - 2026-11-29
+
+### Corrigido
+- Usabilidade dos produtos nas despesas.
+
+## [1.31.0] - 2026-11-29
+
+### Adicionado
+- Produtos estruturados nas despesas.
+- Curva S do acompanhamento financeiro acumulado.
+- Inteligência de negócio, detecção de duplicidade, assistente e login.
+- Aviso de atualização do PWA, layout compacto e navegação para celular.
+
+### Alterado
+- Desempenho: cache de assets, PWA, autenticação e consultas SQL.
+- Refinamento visual e ergonomia no celular.
+
+### Corrigido
+- Acessibilidade, contraste, alvos de toque, sobreposição de campos, câmera e fluxo offline.
+
+## [1.27.1] - 2026-10-28
+
+### Corrigido
+- CI, configuração de testes e dependências.
+
+## [1.27.0] - 2026-10-28
+
+### Adicionado
+- Instalação do PWA com guia para iOS e imagem de compartilhamento.
+
+## [1.26.0] - 2026-10-28
+
+### Alterado
+- Experiência e ergonomia no celular.
+
+## [1.25.1] - 2026-10-27
+
+### Corrigido
+- Marca do cabeçalho aparecia vazia em várias telas.
+
+## [1.25.0] - 2026-10-27
+
+### Adicionado
+- Marcar despesa como paga só pelo dono, convite por e-mail, tetos de IA e armazenamento, controle de envio de avisos.
+
+### Segurança
+- Guarda de papel única.
+
+## [1.24.9] - 2026-10-27
+
+### Corrigido
+- Medição, total filtrado, login, fila offline, formulário de despesa e PWA offline.
+
+## [1.24.8] - 2026-10-27
+
+### Alterado
+- Scripts de deploy e Dependabot.
+
+### Segurança
+- Guarda única de papel nas ações e backup de produção cifrado.
+
+## [1.24.7] - 2026-10-27
+
+### Corrigido
+- Botão Sair duplicado no cabeçalho, contraste do esqueleto de voz e testes E2E.
+
+## [1.24.6] - 2026-10-26
+
+### Corrigido
+- Falha do provedor de IA passa a ser registrada; logo mais leve; compose com cron e cabeçalho.
+
+### Segurança
+- Teto de R$ 1 bilhão nas colunas de dinheiro.
+
+## [1.24.4] - 2026-10-26
+
+### Corrigido
+- Mensagem de erro duplicada e alvos de toque do rodapé e do Voltar.
+
 ## [1.24.3] - 2026-10-25
 
 ### Corrigido
