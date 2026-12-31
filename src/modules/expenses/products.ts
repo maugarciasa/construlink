@@ -22,15 +22,6 @@ export interface ProductCatalogEntry {
   lastUnitPriceCents?: number | null;
 }
 
-export interface ExpenseItemInput {
-  productId?: string;
-  productName: string;
-  quantity: number;
-  unit: string;
-  unitPriceCents: number;
-  totalCents: number;
-}
-
 export interface ExpenseItemDraftRow {
   localKey: string;
   productId?: string;

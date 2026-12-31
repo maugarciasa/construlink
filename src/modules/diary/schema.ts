@@ -13,4 +13,3 @@ export const diaryEntryInputSchema = z.object({
   note: z.string().trim().min(1, "Escreva o que aconteceu hoje").max(2000, "Texto longo demais (máximo 2000 letras)"),
   progressPct: optionalInt(100),
 });
-export type DiaryEntryInput = z.infer<typeof diaryEntryInputSchema>;

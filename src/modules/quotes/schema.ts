@@ -32,6 +32,3 @@ export const launchInputSchema = z.object({
   dueOn: z.string().refine(isISODate, "Informe o vencimento"),
 });
 
-export type QuoteInput = z.infer<typeof quoteInputSchema>;
-export type OfferInput = z.infer<typeof offerInputSchema>;
-export type LaunchInput = z.infer<typeof launchInputSchema>;

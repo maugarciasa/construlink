@@ -22,5 +22,3 @@ export const releaseInputSchema = z.object({
   dueOn: z.string().refine(isISODate, "Informe o vencimento"),
 });
 
-export type MeasurementInput = z.infer<typeof measurementInputSchema>;
-export type ReleaseInput = z.infer<typeof releaseInputSchema>;

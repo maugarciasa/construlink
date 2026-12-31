@@ -15,4 +15,3 @@ export const signUpSchema = z
     path: ["confirmation"],
   });
 
-export type SignUpInput = z.infer<typeof signUpSchema>;

@@ -9,4 +9,3 @@ export const documentInputSchema = z.object({
   title: z.string().trim().min(1, "Informe o título").max(150, "Título longo demais (máximo 150 letras)"),
   expiresOn: z.string().refine(isISODate, "Data de validade inválida").nullable(),
 });
-export type DocumentInput = z.infer<typeof documentInputSchema>;
