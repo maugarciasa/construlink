@@ -1,22 +1,10 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
 import { Badge, Card, LoadError, NumericText } from "@/components/ui";
 import { formatBRL, formatDateBR } from "@/lib/format";
 import type { PayablesSummary, PendingExpense } from "./payables";
 import type { CategoryForecast } from "./overrun";
 import { OverrunList } from "./overrun-card";
 import type { Projection } from "./projection";
-
-/** Cartão de total: o valor encolhe com a largura do cartão (container query) para caber R$ 1.234.567,89 no celular. */
-export function StatCard({ label, cents, primary, children }: { label: string; cents: number; primary?: boolean; children?: ReactNode }) {
-  return (
-    <Card className="stat-card" data-primary={primary || undefined}>
-      <p className="text-sm font-medium text-[var(--muted)]">{label}</p>
-      <p className="stat-value"><NumericText>{formatBRL(cents)}</NumericText></p>
-      {children}
-    </Card>
-  );
-}
 
 const MAX_OVERDUE = 5;
 

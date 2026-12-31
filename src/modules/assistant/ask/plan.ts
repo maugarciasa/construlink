@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { isISODate } from "@/lib/dates";
 
-export const TOOLS = [
+const TOOLS = [
   "spend_total",
   "spend_by_category",
   "top_counterparties",

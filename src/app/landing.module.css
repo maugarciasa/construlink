@@ -41,7 +41,6 @@
 .quietLink { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; padding-inline: 12px; color: var(--landing-ink); font-size: 14px; font-weight: 500; }
 .hero { display: grid; gap: 28px; padding-block: 28px 36px; }
 .editorial { min-width: 0; }
-.intro { color: var(--landing-muted); font-size: 13px; font-weight: 500; }
 .editorial h1 { max-width: 10.5em; margin-block: 0 16px; font-size: 32px; font-weight: 600; line-height: 1.15; letter-spacing: -.05em; text-wrap: balance; }
 .description { max-width: 35ch; color: var(--landing-muted); font-size: 15px; line-height: 1.6; }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }

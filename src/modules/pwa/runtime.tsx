@@ -77,7 +77,7 @@ export function dismissPwaInstall(now = Date.now()): void {
   }
 }
 
-export const PWA_UPDATE_DISMISS_KEY = "construlink-pwa-update-dismissed";
+const PWA_UPDATE_DISMISS_KEY = "construlink-pwa-update-dismissed";
 export const PWA_UPDATE_DISMISS_MS = 60 * 60 * 1000; // 1 hora
 
 export function isPwaUpdateDismissed(version: string, now = Date.now()): boolean {

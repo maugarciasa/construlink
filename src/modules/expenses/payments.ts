@@ -6,7 +6,7 @@ import { readAllPages } from "@/modules/shared/pagination";
 import { fail, GENERIC_ERROR, type Db, type ServiceResult } from "@/modules/shared/result";
 import { paymentInputSchema } from "./schema";
 
-export const PAYMENT_COLUMNS = "id, paid_on, amount_cents, method, description, notes, corrects_id, created_at, reversed_at, reversal_reason";
+const PAYMENT_COLUMNS = "id, paid_on, amount_cents, method, description, notes, corrects_id, created_at, reversed_at, reversal_reason";
 
 /** Mensagens por `hint` estável que o banco devolve (ver migration de pagamento parcial). */
 const HINT_ERRORS: Record<string, string> = {

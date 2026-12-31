@@ -15,9 +15,9 @@ export const MAX_EXPENSE_SEARCH = 100;
 const threeDecimals = (n: number) => Math.abs(n * 1000 - Math.round(n * 1000)) < 1e-6;
 
 export { PAYMENT_METHODS } from "./payment-methods";
-export const PAYMENT_METHOD_KEYS = ["pix", "dinheiro", "transferencia", "boleto", "cartao", "cheque", "outro"] as const;
+const PAYMENT_METHOD_KEYS = ["pix", "dinheiro", "transferencia", "boleto", "cartao", "cheque", "outro"] as const;
 
-export const expenseItemInputSchema = z.object({
+const expenseItemInputSchema = z.object({
   productId: z.uuid().optional(),
   productName: z.string().trim().min(1, "Informe o produto").max(120, "Nome do produto longo demais"),
   quantity: z

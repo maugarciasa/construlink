@@ -18,13 +18,3 @@ export function EmptyState({
     </section>
   );
 }
-
-export function Skeleton({
-  className = "",
-  label = "Carregando conteúdo",
-}: {
-  className?: string;
-  label?: string;
-}) {
-  return <span aria-label={label} aria-busy="true" className={`skeleton ${className}`.trim()} role="status" />;
-}
