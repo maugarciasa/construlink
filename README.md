@@ -31,9 +31,9 @@ Limite de 10 leituras por minuto por usuário.
 
 ## Stack e versões
 
-- Node.js 24.x, Next.js 16.3.x, React 19.3.0, Tailwind CSS 4.3.3 e TypeScript strict.
-- Supabase CLI 2.118.0; Postgres, Auth e Storage locais usam o projeto `construlink-local-20260928-a83d` e portas próprias.
-- Vitest 5.0.2 e Playwright 1.63.0. Docker é necessário para o Supabase local e para os testes de banco, integração e E2E.
+- Node.js 24.x, Next.js 16, React 19, Tailwind CSS 4 e TypeScript strict. As versões exatas estão em `package.json`.
+- Supabase CLI do projeto (`node_modules/.bin/supabase`); Postgres, Auth e Storage locais usam o projeto `construlink-local-20260928-a83d` e portas próprias.
+- Vitest 5 e Playwright 1. Docker é necessário para o Supabase local e para os testes de banco, integração e E2E.
 
 ## Executar localmente
 
