@@ -67,7 +67,7 @@ Playwright calcula os pares com os tokens CSS computados em cada tema e reprova 
 
 ## Componentes e conteúdo
 
-`src/components/ui/` oferece botão (`danger-soft` para o gatilho de exclusão; o vermelho sólido fica na confirmação), campo, mensagem de erro, estado vazio, skeleton, tabela horizontalmente rolável e texto numérico tabular. Labels permanecem visíveis; `FieldError` deve ter `id` único, e o controle deve referenciá-lo em `aria-describedby` e marcar `aria-invalid`.
+`src/components/ui/` oferece botão (`danger-soft` para o gatilho de exclusão; o vermelho sólido fica na confirmação), campo, mensagem de erro, estado vazio, tabela horizontalmente rolável e texto numérico tabular. Labels permanecem visíveis; `FieldError` deve ter `id` único, e o controle deve referenciá-lo em `aria-describedby` e marcar `aria-invalid`.
 
 Skeleton comunica carregamento sem mostrar valor estimado. Estados vazios explicam próxima ação. Erros dizem o que falhou e como continuar. Valores financeiros não são inventados para preencher gráficos ou tabelas.
 

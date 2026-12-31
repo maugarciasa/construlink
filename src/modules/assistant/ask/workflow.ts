@@ -42,7 +42,7 @@ const answerJsonSchema = {
 const answerSchema = z.object({ answer: z.string() });
 
 const MAX_DATA_CHARS = 6000;
-export const MAX_ANSWER_CHARS = 700;
+const MAX_ANSWER_CHARS = 700;
 
 export async function composeAnswer(providers: AssistantProvider[], input: { question: string; result: ToolResult }): Promise<string> {
   let data = JSON.stringify({ title: input.result.title, columns: input.result.columns, rows: input.result.rows, truncated: input.result.truncated });

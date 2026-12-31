@@ -111,9 +111,9 @@ Data: 29/09/2026. O restante deste arquivo descreve o modelo financeiro anterior
 | --- | --- |
 | SO/host | Windows 11 Pro, build 26200; AMD Ryzen 7 5700X3D, 16 CPUs lógicas, 47,9 GiB de RAM reconhecida pelo runtime |
 | Runtime declarado pelo projeto | Node `>=24 <25` (`package.json`) |
-| Runtime do PATH atual | Node v26.7.0; fora da faixa declarada. Para garantir conformidade com o engine `node: >=24 <25`, a execução local de scripts, testes e benchmarks deve ser feita via wrapper `scripts/run-node24.ps1` |
+| Runtime do PATH atual | Node v26.7.0; fora da faixa declarada. Para garantir conformidade com o engine `node: >=24 <25`, a execução local de scripts, testes e benchmarks deveria ser feita via wrapper `scripts/run-node24.ps1` (removido em 2026-12-31) |
 | Runtime compatível disponível | Node v24.19.0 em `C:\Users\Mau\.cache\codex-runtimes\codex-primary-runtime\dependencies\node\bin\node.exe` |
-| Wrapper recomendado local | `scripts/run-node24.ps1` (injetor do Node 24.19.0 no PATH para execução de comandos npm/vitest no host Windows) |
+| Wrapper recomendado local | `scripts/run-node24.ps1` (injetor do Node 24.19.0 no PATH para execução de comandos npm/vitest no host Windows). Removido na limpeza de 2026-12-31: o runtime Codex apontado não existe mais. |
 | Supabase CLI / Docker | Shim Scoop `supabase` 2.117.0; `npx --no-install supabase` 2.118.0; Docker CLI e Engine 29.8.0 |
 | Banco local | Supabase isolado `construlink-local-20260928-a83d`; PostgreSQL 17.6, container `supabase_db_construlink-local-20260928-a83d` |
 | Limites do container do banco | Docker reports CPU quota `0` e memory limit `0` (sem limite explícito no container) |
@@ -124,7 +124,7 @@ O benchmark usa somente o projeto local isolado `construlink-local-20260928-a83d
 
 Para garantir a execução no Node v24 conforme especificado em `package.json` (`"node": ">=24 <25"`), o padrão recomendado no ambiente local Windows é invocar através do wrapper:
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts/run-node24.ps1 npm run test:integration -- tests/integration/performance-summary.test.ts
+# comando histórico (script removido em 2026-12-31): powershell -ExecutionPolicy Bypass -File scripts/run-node24.ps1 npm run test:integration -- tests/integration/performance-summary.test.ts
 ```
 
 ## Benchmark de 10.000 eventos

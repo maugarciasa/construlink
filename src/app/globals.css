@@ -37,8 +37,6 @@
   --action-active: #0062c4;
   --accent-soft: #eef5fc;
   --brand-navy: #283a49;
-  --brand-ice: #eef5fc;
-  --brand-blue: #0066cc;
   --focus: #0071e3;
   --danger: #ff3b30;
   --danger-text: #c7261c;
@@ -47,8 +45,6 @@
   --danger-solid: #d62b20;
   --danger-solid-hover: #c0261c;
   --danger-solid-active: #a81f16;
-  --danger-hover: #e0352b;
-  --danger-active: #c92a20;
   --success: #34c759;
   --warning: #ff9500;
   --shadow-sm: 0 1px 2px 0 rgb(40 58 73 / 6%);
@@ -60,9 +56,7 @@
   --sal: env(safe-area-inset-left, 0px);
   --sar: env(safe-area-inset-right, 0px);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-  --ease-spring: cubic-bezier(0.175, 0.885, 0.32, 1.1);
   --duration-instant: 80ms;
   --duration-fast: 160ms;
   --duration-normal: 220ms;
@@ -87,15 +81,11 @@
   --action-active: #0062c4;
   --accent-soft: rgba(10, 132, 255, 0.15);
   --brand-navy: #283a49;
-  --brand-ice: rgba(10, 132, 255, 0.15);
-  --brand-blue: #0a84ff;
   --focus: #40a2ff;
   --danger: #ff453a;
   --danger-text: #ff8a80;
   --success-text: #30d158;
   --warning-text: #ffd60a;
-  --danger-hover: #ff6961;
-  --danger-active: #d63027;
   --success: #30d158;
   --warning: #ffd60a;
   --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 25%);
@@ -1207,25 +1197,9 @@ textarea[aria-invalid="true"],
   color: var(--text);
 }
 
-.ui-card-description {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.8125rem;
-  line-height: 1.45;
-}
-
 .ui-card-content {
   display: grid;
   gap: 0.75rem;
-}
-
-.ui-card-footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
-  border-top: 1px solid var(--line);
-  padding-top: 0.875rem;
 }
 
 /* UI Badges */
@@ -1341,13 +1315,6 @@ textarea[aria-invalid="true"],
   font-weight: 650;
 }
 
-.field-hint {
-  display: block;
-  margin-top: 0.25rem;
-  color: var(--muted);
-  font-size: 0.8125rem;
-}
-
 .field-error[hidden] {
   display: none;
 }
@@ -1371,7 +1338,7 @@ textarea[aria-invalid="true"],
   margin-bottom: 0.125rem;
 }
 
-.grid > :is(.field-hint, .field-error) {
+.grid > .field-error {
   margin-top: -0.125rem;
 }
 
@@ -2213,11 +2180,6 @@ html:has(dialog[open]) {
   padding: clamp(0.875rem, 3vw, 1.5rem);
 }
 
-.stat-card[data-primary] {
-  border-color: color-mix(in srgb, var(--accent) 32%, var(--line));
-  background-color: color-mix(in srgb, var(--accent-soft) 28%, var(--surface));
-}
-
 /* cqi = largura do cartão: R$ 1.234.567,89 cabe em meia tela de 360px */
 .stat-value {
   margin: 0;
@@ -2227,16 +2189,6 @@ html:has(dialog[open]) {
   line-height: 1.15;
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
-}
-
-.stat-sub {
-  display: grid;
-  gap: 0.125rem;
-  margin: 0.125rem 0 0;
-  padding-top: 0.375rem;
-  border-top: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
-  color: var(--muted);
-  font-size: 0.8125rem;
 }
 
 .budget-progress {

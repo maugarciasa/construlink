@@ -31,7 +31,7 @@ const PRODUCT_ERRORS = {
   "23505": "Já existe outro produto com esse nome. Use Unificar para juntar os dois.",
   "23503": "Este produto tem compras registradas. Unifique-o com outro produto em vez de excluir.",
 };
-export const MAX_CATEGORIES_PER_WORK = 200;
+const MAX_CATEGORIES_PER_WORK = 200;
 
 /** Corta por code point: cortar no meio de um emoji deixa surrogate solto e o Postgres recusa a linha. */
 function installmentDescription(description: string, number: number, count: number): string {

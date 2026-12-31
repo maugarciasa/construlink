@@ -18,7 +18,7 @@ export interface CategoryForecast {
   horizonMonths: number;
 }
 
-export const DEFAULT_HORIZON_MONTHS = 3;
+const DEFAULT_HORIZON_MONTHS = 3;
 const RATE_MONTHS = 3;
 
 const ymIndex = (iso: string) => Number(iso.slice(0, 4)) * 12 + Number(iso.slice(5, 7)) - 1;

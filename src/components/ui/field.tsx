@@ -4,10 +4,6 @@ export function FieldLabel({ className = "", ...props }: LabelHTMLAttributes<HTM
   return <label className={`field-label ${className}`.trim()} {...props} />;
 }
 
-export function FieldHint({ children, id }: { children: ReactNode; id?: string }) {
-  return <span className="field-hint" id={id}>{children}</span>;
-}
-
 export function FieldError({ children, id }: { children: ReactNode; id: string }) {
   return <p className="field-error" id={id} role="alert">{children}</p>;
 }
