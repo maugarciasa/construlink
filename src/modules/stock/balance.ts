@@ -1,4 +1,4 @@
-export type StockLevel = "negative" | "low" | "ok";
+type StockLevel = "negative" | "low" | "ok";
 
 /** Negativo quando saiu mais do que entrou; baixo abaixo do mínimo (mínimo zero nunca fica baixo). */
 export const stockLevel = (balance: number, minQty: number): StockLevel =>

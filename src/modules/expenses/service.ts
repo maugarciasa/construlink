@@ -326,7 +326,7 @@ export async function listRecentCounterparties(db: Db, workId: string): Promise<
   return [...new Set((data ?? []).flatMap((row) => row.counterparty ?? []))].slice(0, RECENT_COUNTERPARTIES);
 }
 
-export interface ExpenseListFilters {
+interface ExpenseListFilters {
   month?: string;
   categoryId?: string;
   situation?: "pagas" | "a-pagar";

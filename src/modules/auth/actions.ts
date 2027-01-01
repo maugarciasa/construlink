@@ -11,7 +11,7 @@ const recoveryRateLimiter = createRateLimiter({
   maxRequests: 5,
 });
 
-export interface RecoveryActionState {
+interface RecoveryActionState {
   sent?: boolean;
 }
 

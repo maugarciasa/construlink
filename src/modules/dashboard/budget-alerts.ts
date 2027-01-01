@@ -1,6 +1,6 @@
-export type BudgetAlertLevel = "warning" | "danger";
+type BudgetAlertLevel = "warning" | "danger";
 
-export interface BudgetAlertInfo {
+interface BudgetAlertInfo {
   level: BudgetAlertLevel;
   label: "Atenção" | "Estourou";
   percent: number;

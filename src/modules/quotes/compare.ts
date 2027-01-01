@@ -1,4 +1,4 @@
-export interface OfferForRank { id: string; totalCents: number; deliveryDays: number | null }
+interface OfferForRank { id: string; totalCents: number; deliveryDays: number | null }
 
 const NO_DELIVERY = Number.MAX_SAFE_INTEGER;
 

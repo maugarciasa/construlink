@@ -6,7 +6,7 @@ export const TOO_MANY_ROWS_ERROR = "Muitas despesas para exportar. Reduza o per�
 
 export const SITUATIONS = { pagas: "Pagas", "a-pagar": "A pagar" } as const;
 export type Situation = keyof typeof SITUATIONS;
-export type ReportFormat = "xlsx" | "pdf";
+type ReportFormat = "xlsx" | "pdf";
 
 export interface ReportFilters {
   de?: string;
@@ -34,7 +34,7 @@ export interface CategoryRow {
 }
 
 /** "Vencida · parcial" é a forma curta de "Vencida · parcialmente paga", para caber na coluna Situação do PDF. */
-export type ExpenseStatus = "Paga" | "A pagar" | "Vencida" | "Vencida · parcial" | "Parcialmente paga";
+type ExpenseStatus = "Paga" | "A pagar" | "Vencida" | "Vencida · parcial" | "Parcialmente paga";
 
 export interface ReportExpense {
   date: string;

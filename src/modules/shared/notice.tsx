@@ -8,7 +8,7 @@ const NOTICE_MS = 4000;
 /** Com "Desfazer" o aviso fica mais tempo: a pessoa precisa ler, decidir e alcançar o botão. */
 const UNDO_MS = 8000;
 
-export interface Notice {
+interface Notice {
   message: string;
   /** Mostra "Desfazer". O resultado vira o próximo aviso; com erro, o botão continua ali. */
   undo?: () => Promise<ActionState>;

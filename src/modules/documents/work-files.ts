@@ -12,7 +12,7 @@ const SIGNED_URL_SECONDS = 300;
 /** Chame antes de assinar: assim o link nunca vence antes do que a página acredita. */
 export const signedUrlsExpireAt = () => Date.now() + SIGNED_URL_SECONDS * 1000;
 export type DocType = "alvara" | "art" | "projeto" | "contrato" | "outro";
-export interface WorkFileMeta { kind: "diary" | "document"; refId?: string; docType?: DocType; title: string; expiresOn?: string }
+interface WorkFileMeta { kind: "diary" | "document"; refId?: string; docType?: DocType; title: string; expiresOn?: string }
 
 const ids = z.object({ ownerId: z.uuid(), workId: z.uuid(), refId: z.uuid().optional() });
 

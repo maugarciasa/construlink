@@ -22,7 +22,7 @@ export interface ItemPriceSummary {
   history: PriceRecord[];
 }
 
-export interface OfferComparison {
+interface OfferComparison {
   diffCents: number;
   percentDiff: number;
   label: string;

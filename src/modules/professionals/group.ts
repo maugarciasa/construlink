@@ -7,7 +7,7 @@ export interface LaborExpense {
   paid_cents: number;
 }
 
-export interface AgreementRow {
+interface AgreementRow {
   id: string;
   name: string;
   agreed_cents: number;

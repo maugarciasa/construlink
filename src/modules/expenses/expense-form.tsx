@@ -58,7 +58,7 @@ const FIELD_INPUT_SELECTOR: Record<string, string> = {
   items: '[data-expense-items-editor] [aria-invalid="true"], [data-expense-items-editor] input',
 };
 
-export interface ExpenseFormValues {
+interface ExpenseFormValues {
   id?: string;
   categoryId?: string;
   occurredOn: string;

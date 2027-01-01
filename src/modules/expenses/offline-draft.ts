@@ -76,7 +76,7 @@ export function draftToFormData(draft: DraftFields & { id?: string }): FormData 
   return body;
 }
 
-export type OfflineDecision = "queue" | "photos" | "edit";
+type OfflineDecision = "queue" | "photos" | "edit";
 
 /** Despesa nova só com texto vai para a fila; com foto ou em edição, não. */
 export function offlineDecision(formData: FormData): OfflineDecision {

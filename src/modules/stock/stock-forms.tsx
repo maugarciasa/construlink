@@ -8,7 +8,7 @@ import { keepFieldsOnSubmit, useSuccessKey } from "@/modules/shared/keep-fields"
 import type { ActionState } from "@/modules/shared/result";
 import { createItemAction, deleteItemAction, registerMoveAction, updateItemAction } from "./actions";
 
-export interface EditableItem { id: string; name: string; unit: string; minQty: number }
+interface EditableItem { id: string; name: string; unit: string; minQty: number }
 
 /** Cria um item ou, com `item`, edita nome, unidade e mínimo dele. */
 export function ItemForm({ workId, item }: { workId: string; item?: EditableItem }) {

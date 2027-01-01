@@ -1,4 +1,4 @@
-export type PaymentSituation = "pendente" | "parcial" | "quitada";
+type PaymentSituation = "pendente" | "parcial" | "quitada";
 
 export const SITUATION_LABEL = { pendente: "Pendente", parcial: "Parcialmente paga", quitada: "Quitada" } as const;
 

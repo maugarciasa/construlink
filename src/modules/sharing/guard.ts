@@ -3,7 +3,7 @@ import { type ActionState, type Db, NOT_SIGNED_IN } from "@/modules/shared/resul
 import { canLaunchExpense, getWorkAccess, type WorkAccess } from "./access";
 import { READ_ONLY_ERROR } from "./invite";
 
-export type WorkSession = { db: Db; userId: string; access: WorkAccess };
+type WorkSession = { db: Db; userId: string; access: WorkAccess };
 
 /**
  * Porta única de escrita por papel: sem sessão, sem acesso à obra ou papel insuficiente devolve o erro

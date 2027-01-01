@@ -2,13 +2,13 @@ import { fail, GENERIC_ERROR, type Db, type ServiceResult } from "@/modules/shar
 import { readAllPages } from "@/modules/shared/pagination";
 import { dateRange, MAX_REPORT_ROWS, TOO_MANY_ROWS_ERROR, type CategoryRow, type ExpenseRow, type ReportFilters } from "./build-report";
 
-export interface ReportData {
+interface ReportData {
   workName: string;
   categories: CategoryRow[];
   expenses: ExpenseRow[];
 }
 
-export type LoadReportResult = ServiceResult<ReportData> | { ok: false; error: string; notFound: true };
+type LoadReportResult = ServiceResult<ReportData> | { ok: false; error: string; notFound: true };
 
 const PAGE_SIZE = 1000; // teto de linhas por resposta do PostgREST
 

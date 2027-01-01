@@ -16,7 +16,7 @@ const EXTENSIONS: Record<string, string> = {
 
 export const sha256Hex = (bytes: Uint8Array): string => createHash("sha256").update(bytes).digest("hex");
 
-export interface ReceiptFileInput {
+interface ReceiptFileInput {
   bytes: Uint8Array;
   mimeType: string;
 }

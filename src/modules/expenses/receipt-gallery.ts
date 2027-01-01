@@ -5,7 +5,7 @@ import { thumbnailPath } from "./receipt-thumbnail";
 export const GALLERY_PAGE_SIZE = 30;
 const SIGNED_URL_SECONDS = 300;
 
-export interface GalleryItem {
+interface GalleryItem {
   id: string;
   /** The original, opened by the tile. */
   url: string;
@@ -19,7 +19,7 @@ export interface GalleryItem {
   amountCents: number;
 }
 
-export interface GalleryFilters {
+interface GalleryFilters {
   q?: string;
   /** YYYY-MM */
   month?: string;

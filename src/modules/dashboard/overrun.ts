@@ -2,7 +2,7 @@ import { monthsUntil } from "./projection";
 
 export type OverrunRisk = "over" | "watch" | "ok" | "no-budget";
 
-export interface CategoryForecastInput {
+interface CategoryForecastInput {
   name: string;
   plannedCents: number;
   spentCents: number;
@@ -56,7 +56,7 @@ export function forecastWork(
   return inputs.map((i) => forecastCategory(i, ctx)).sort((a, b) => ORDER[a.risk] - ORDER[b.risk] || b.overByCents - a.overByCents);
 }
 
-export interface CategoryMonthRow {
+interface CategoryMonthRow {
   category_id: string | null;
   month: string | null;
   spent_cents: number | null;

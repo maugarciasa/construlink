@@ -1,4 +1,4 @@
-export interface ActionErrorLogPayload {
+interface ActionErrorLogPayload {
   action: string;
   name: string;
   message: string;
