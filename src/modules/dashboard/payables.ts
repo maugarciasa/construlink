@@ -34,7 +34,7 @@ export function summarizePayables(rows: PendingExpense[], today: string): Payabl
   };
 }
 
-export type PaymentBadge = { label: string; variant: "warning" | "danger" };
+type PaymentBadge = { label: string; variant: "warning" | "danger" };
 
 /**
  * Selo da despesa na lista: nada se paga; "Vencida" se o vencimento passou (com "· parcialmente paga" se já há

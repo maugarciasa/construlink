@@ -2,7 +2,7 @@ import { addDaysISO } from "@/lib/dates";
 
 export const DUPLICATE_WINDOW_DAYS = 3;
 
-export interface DuplicateProbe {
+interface DuplicateProbe {
   amountCents: number;
   occurredOn: string;
   counterparty?: string | null;

@@ -13,7 +13,7 @@ function PendingHint() {
   return <span aria-hidden className={`mobile-bottom-pending${pending ? " is-pending" : ""}`} />;
 }
 
-export interface MobileBottomBarProps {
+interface MobileBottomBarProps {
   works?: NavigationWork[];
   /** Obras compartilhadas comigo: sem atalho de "Nova despesa". */
   readOnlyWorkIds?: string[];

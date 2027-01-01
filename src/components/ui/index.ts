@@ -1,5 +1,5 @@
 export { Badge, type BadgeVariant } from "./badge";
-export { Button, type ButtonVariant, type ButtonSize } from "./button";
+export { Button } from "./button";
 export { Card, CardContent, CardHeader } from "./card";
 export { ConfirmDialog } from "./confirm-dialog";
 export { Disclosure } from "./disclosure";

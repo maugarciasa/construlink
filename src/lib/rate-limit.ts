@@ -5,12 +5,12 @@ interface RateLimitRecord {
   resetAt: number;
 }
 
-export interface RateLimiterOptions {
+interface RateLimiterOptions {
   windowMs: number;
   maxRequests: number;
 }
 
-export interface RateLimitResult {
+interface RateLimitResult {
   success: boolean;
   remaining: number;
   resetMs: number;

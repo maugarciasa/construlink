@@ -4,8 +4,6 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { WorkRole } from "@/modules/sharing/access";
 import type { Db } from "@/modules/shared/result";
 
-export type { WorkRole } from "@/modules/sharing/access";
-
 async function loadWork(workId: string, client?: Awaited<ReturnType<typeof createSupabaseServerClient>>) {
   const db = client ?? await createSupabaseServerClient();
   const [{ data: work }, { data: claims }] = await Promise.all([

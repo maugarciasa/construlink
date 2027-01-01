@@ -13,7 +13,7 @@ const querySchema = z
   })
   .refine((q) => !q.de || !q.ate || q.de <= q.ate, { message: "O mês inicial deve vir antes do final.", path: ["de"] });
 
-export type ReportQuery = z.infer<typeof querySchema>;
+type ReportQuery = z.infer<typeof querySchema>;
 
 /** Valida a query string do export; parâmetros vazios (formulário em branco) contam como ausentes. */
 export function parseReportQuery(params: URLSearchParams): { ok: true; data: ReportQuery } | { ok: false; error: string } {

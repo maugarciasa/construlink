@@ -19,7 +19,7 @@ const inputSchema = z.object({
   question: z.string().trim().min(3, "Escreva sua pergunta.").max(300, "Pergunta longa demais (máximo 300 letras)."),
 });
 
-export type AskResult =
+type AskResult =
   | { ok: true; answer: string; used: ToolResult | null }
   | { ok: false; error: string };
 

@@ -25,7 +25,7 @@ const voiceExpenseSchema = z.object({
   occurredOn: z.string().nullable().transform((value) => (value && isISODate(value) ? value : null)),
 });
 
-export type VoiceExpense = z.infer<typeof voiceExpenseSchema>;
+type VoiceExpense = z.infer<typeof voiceExpenseSchema>;
 
 const INSTRUCTIONS = [
   "Você extrai uma despesa de obra de uma frase falada em português do Brasil, já transcrita.",

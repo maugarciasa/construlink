@@ -2,7 +2,7 @@ import { formatBRL, formatDateBR } from "@/lib/format";
 import { fail, GENERIC_ERROR, type Db, type ServiceResult } from "@/modules/shared/result";
 import { itemInputSchema, moveInputSchema } from "./schema";
 
-export interface StockRow {
+interface StockRow {
   id: string;
   name: string;
   unit: string;
@@ -49,7 +49,7 @@ export async function updateItem(db: Db, workId: string, itemId: string, input: 
   return { ok: true, data: undefined };
 }
 
-export interface StockMove { id: string; itemId: string; kind: "in" | "out"; qty: number; movedOn: string; note: string | null; expenseId: string | null }
+interface StockMove { id: string; itemId: string; kind: "in" | "out"; qty: number; movedOn: string; note: string | null; expenseId: string | null }
 
 /** Últimas movimentações da obra, da mais nova para a mais antiga. */
 export async function listMoves(db: Db, workId: string, limit = 30): Promise<ServiceResult<StockMove[]>> {

@@ -20,7 +20,7 @@ import { extractExpenseFromText, matchCategoryId } from "./voice-workflow";
 
 const limiter = createRateLimiter({ windowMs: 60_000, maxRequests: 10 });
 
-export type ScanReceiptResult = { ok: true; data: ReceiptExtractionOutput } | { ok: false; error: string };
+type ScanReceiptResult = { ok: true; data: ReceiptExtractionOutput } | { ok: false; error: string };
 
 const FALLBACK = "Não consegui ler a nota, preencha à mão";
 
@@ -67,7 +67,7 @@ export interface VoiceExpenseData {
   occurredOn: string | null;
 }
 
-export type TranscribeExpenseResult = { ok: true; data: VoiceExpenseData } | { ok: false; error: string };
+type TranscribeExpenseResult = { ok: true; data: VoiceExpenseData } | { ok: false; error: string };
 
 const VOICE_FALLBACK = "Não entendi o áudio, preencha à mão";
 
