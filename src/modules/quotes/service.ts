@@ -1,4 +1,5 @@
 import { validationFailure } from "@/modules/shared/field-errors";
+import { ilikeTerm } from "@/modules/shared/ilike";
 import { z } from "zod";
 import { dateISO, todayISO } from "@/lib/format";
 import { fail, GENERIC_ERROR, type Db, type ServiceResult } from "@/modules/shared/result";
@@ -130,11 +131,6 @@ export async function deleteQuote(db: Db, workId: string, quoteId: string): Prom
   return { ok: true, data: undefined };
 }
 
-
-function ilikeTerm(q: string) {
-  const pattern = `%${q.replace(/[\\%_]/g, "\\$&")}%`;
-  return `"${pattern.replace(/[\\"]/g, "\\$&")}"`;
-}
 
 function extractSearchNeedles(queries: string[]): string[] {
   const needles = new Set<string>();

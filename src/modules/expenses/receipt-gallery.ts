@@ -1,4 +1,5 @@
 import { monthRange } from "@/lib/dates";
+import { ilikeTerm } from "@/modules/shared/ilike";
 import type { Db } from "@/modules/shared/result";
 import { thumbnailPath } from "./receipt-thumbnail";
 
@@ -24,12 +25,6 @@ interface GalleryFilters {
   /** YYYY-MM */
   month?: string;
   page?: number;
-}
-
-/** Texto livre para o filtro `or` do PostgREST: `%`, `_` e `\` literais no ilike; aspas protegem vírgula e parênteses. */
-function ilikeTerm(q: string) {
-  const pattern = `%${q.replace(/[\\%_]/g, "\\$&")}%`;
-  return `"${pattern.replace(/[\\"]/g, "\\$&")}"`;
 }
 
 /** Notas de uma obra, mais recentes primeiro. URLs assinadas só para a página pedida. */
